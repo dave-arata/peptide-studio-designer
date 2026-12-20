@@ -1,5 +1,8 @@
 import {parsePDB,buildPeptide,mutate,setTorsion} from './model.js'
 import {parseCIF} from './cif.js'
+import {packSideChain,setChi1} from './packing.js'
+import {applyRelaxation} from './engineering.js'
+import {modifyPeptide} from './peptide.js'
 import {interfaceContacts} from './interface.js'
 
 export const samples={
@@ -92,11 +95,45 @@ export function annotate(model,{chain,role,cdrs=[]}) {
   return attrib(role,ranges)
 }
 function advance({model,roles,reference},edit) {
+  if(edit.action==='number') {
+    const next={...roles}
+    if(!Array.isArray(edit.rows)||!edit.rows.length||edit.rows.length>32) throw Error('Invalid chain assignment.')
+    for(const row of edit.rows) {
+      const assignment=annotate(model,{chain:row.id,role:row.role,cdrs:row.cdrs})
+      const chain=model.residues.filter(r=>!r.hetero&&r.chain===row.id)
+      let previous=-1
+      if(!Array.isArray(row.positions)||!row.positions.length||row.positions.length>chain.length) throw Error('Invalid domain length.')
+      for(const p of row.positions){
+        const r=chain[p.index]
+        if(!r||!Number.isInteger(p.index)||p.index<=previous||p.letter!==r.letter||
+           p.author!==String(r.number)+(r.icode||'')||!/^([1-9]\d{0,2})[A-Z]*$/.test(p.imgt))
+          throw Error('The numbering table does not match the observed residues.')
+        previous=p.index
+      }
+      next[row.id]={...assignment,positions:row.positions,version:row.version}
+    }
+    return {model,reference,roles:next}
+  }
   if(edit.action==='annotate')
     return {model,reference,roles:{...roles,[edit.chain]:annotate(model,edit)}}
   if(!validIndex(model.residues,edit.ri)) throw Error('Choose a residue to edit.')
-  if(edit.action==='mutate') return {roles,reference:model,model:mutate(model,edit.ri,edit.letter,edit.rotamer)}
+  if(edit.action==='relax')return {roles,reference:model,model:applyRelaxation(model,edit)}
+  if(edit.action==='chemistry'||edit.action==='mutate') {
+    const updated=edit.action==='chemistry'?modifyPeptide(model,edit):mutate(model,edit.ri,edit.letter,edit.rotamer)
+    const {chain,name}=model.residues[edit.ri]
+    const prior=roles[chain]
+    // Preserve user-visible loop boundaries while flagging an assignment that
+    // was made against a different sequence. Undo restores the original table.
+    if(prior?.positions && updated.residues[edit.ri].name!==name)
+      roles={...roles,[chain]:{role:prior.role,cdrs:prior.cdrs,numberingStale:true}}
+    return {roles,reference:model,model:updated}
+  }
   if(edit.action==='torsion') return {roles,reference:model,model:setTorsion(model,edit.ri,edit.kind,edit.degrees)}
+  if(edit.action==='pack') {
+    const result=packSideChain(model,edit.ri,{minimize:edit.minimize!==false})
+    return {roles,reference:model,model:result.model}
+  }
+  if(edit.action==='chi1') return {roles,reference:model,model:setChi1(model,edit.ri,edit.degrees)}
   throw Error('Unrecognized operation in project.')
 }
 function remember(doc,index,state) {
@@ -107,12 +144,25 @@ function remember(doc,index,state) {
 function install(doc,index,state) {
   Object.assign(doc,state,{cursor:index,dirty:doc.saved!==index})
   if(!doc.reference) doc.compare=false
-  doc.options={...doc.options,atom:-1,distance:[]}
+  doc.options={...doc.options,selected:state.model.residues[doc.options.selected]?doc.options.selected:-1,atom:-1,distance:[]}
 }
 export function change(doc,edit) {
   if(doc.cursor>=5000||(doc.cursor+1)*doc.original.model.atoms.length>4e7)
     throw Error('This revision history has reached the project limit. Save and export a new starting structure.')
   const state=advance(doc,edit)
+  const old=doc.model.residues[edit.ri], next=state.model.residues[edit.ri]
+  const site=old?((old.chain||'–')+' '+old.name+' '+old.number+old.icode):''
+  const summary={
+    number:'IMGT annotation · '+(edit.rows??[]).map(r=>r.id+' '+r.role).join(', '),
+    chemistry:site+' · '+edit.kind,
+    relax:site+' · OpenMM · '+Number(edit.before).toFixed(2)+' → '+Number(edit.after).toFixed(2)+' kJ/mol',
+    mutate:site+' → '+next?.name+' · orientation '+(edit.rotamer+1),
+    torsion:site+' · '+edit.kind+' '+edit.degrees+'°',
+    annotate:'Assign chain '+(edit.chain||'–')+' · '+edit.role,
+    pack:site+' · '+(edit.minimize?'Pack and minimize overlap':'Pack side chain'),
+    chi1:site+' · χ1 '+edit.degrees+'°'
+  }[edit.action]
+  if(summary) edit={...edit,summary}
   if(doc.saved>doc.cursor) doc.saved=-1
   doc.history.splice(doc.cursor,Infinity,structuredClone(edit))
   for(const i of doc.cache.keys()) if(i>doc.cursor) doc.cache.delete(i)

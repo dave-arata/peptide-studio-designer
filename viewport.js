@@ -373,7 +373,7 @@ export class Viewport {
     const changed = model.residues.flatMap((r,i) => {
       if (hidden.has(r.chain) || r.hetero) return []
       const next=this.model.residues[i]
-      if (r.name!==next?.name || r.rotamer!==next.rotamer) return r.atoms
+      if (r.name!==next?.name || r.rotamer!==next.rotamer || r.chi1!==next.chi1) return r.atoms
       return []
     })
     if (changed.length) {

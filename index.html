@@ -28,6 +28,8 @@
     <i class="split"></i>
     <button data-action="compare" data-icon="compare" title="Overlay geometry from before the last edit" aria-pressed="false" disabled>Compare</button>
     <button data-action="interfaceView" data-icon="pair" title="Highlight interchain contacts" aria-pressed="false">Interface</button>
+    <button data-action="review" data-icon="review" aria-haspopup="dialog" title="Check geometry and review revisions">Review</button>
+    <button data-menu="toolsMenu" data-arrow>Tools</button>
     <span class="flex"></span>
     <button data-action="left" data-icon="left" title="Show or hide structure panel" aria-label="Structure panel" aria-pressed="true"></button>
     <button data-action="right" data-icon="right" title="Show or hide inspector" aria-label="Inspector" aria-pressed="true"></button>
@@ -99,6 +101,16 @@
             <span>Heavy atom pairs with other residues less than 2 Å apart, excluding directly bonded atoms.</span>
           </output>
         </form>
+        <form id="chi1Form">
+          <div class="row"><h4>Side chain</h4><output id="chi1Reading"></output></div>
+          <div class="row">
+            <input type="number" id="chi1Degrees" min="-180" max="180" step="any" aria-label="Target chi one angle in degrees" required>°
+            <button class="outline" type="submit">Set χ₁</button>
+          </div>
+          <label><input id="minimize" type="checkbox" checked>Minimize local torsion</label>
+          <button class="outline" type="button" data-action="pack" data-icon="ribbon">Pack side chain</button>
+          <small id="packNote"></small>
+        </form>
         <form id="torsion">
           <h4>Backbone rotation</h4>
           <div class="row">
@@ -107,7 +119,7 @@
           </div>
           <button class="outline" type="submit" data-icon="orbit">Set angle</button>
         </form>
-        <p class="note">Rotamers use fixed templates without automatic packing. Edits are unrelaxed. Check geometry before calculations.</p>
+        <p class="note">Substitutions use fixed templates. Review geometry before calculations. Undo edits from the toolbar.</p>
       </div>
     </div>
   </aside>
@@ -130,6 +142,42 @@
 </section>
 <footer><span id="status" role="status">Ready</span><span class="flex"></span><span id="selected"></span><span id="counts"></span></footer>
 <div id="menu" hidden></div>
+<dialog id="reviewDialog" aria-labelledby="reviewTitle">
+  <header>
+    <h2 id="reviewTitle">Structure review</h2>
+    <span id="reviewName"></span>
+    <button type="button" data-action="closeReview" data-icon="x" aria-label="Close review" autofocus></button>
+  </header>
+  <div id="reviewPanels">
+    <section aria-labelledby="qualityHeading">
+      <div class="reviewHeading">
+        <div class="row">
+          <h3 id="qualityHeading">Geometry checks</h3>
+          <select id="level" aria-label="Filter findings by level"></select>
+        </div>
+        <p id="issueCount"></p>
+      </div>
+      <div id="issues" class="reviewList" tabindex="0"></div>
+      <details id="qualityNotes">
+        <summary>Checks and limitations</summary>
+        <ul></ul>
+      </details>
+      <div class="reviewButtons">
+        <button class="outline" data-action="qualityCSV" data-icon="export">Export findings CSV</button>
+      </div>
+    </section>
+    <section aria-labelledby="changesHeading">
+      <div class="reviewHeading">
+        <div class="row"><h3 id="changesHeading">Changes</h3><span id="revisionCount"></span></div>
+        <p>Choose a revision to return to it.</p>
+      </div>
+      <div id="revisions" class="reviewList" tabindex="0"></div>
+      <div class="reviewButtons">
+        <button class="outline" data-action="changesCSV" data-icon="export">Export changes CSV</button>
+      </div>
+    </section>
+  </div>
+</dialog>
 <dialog id="dialog" aria-labelledby="dialogTitle">
   <form id="entry">
     <header><h2 id="dialogTitle"></h2><button type="button" data-action="cancel" data-icon="x" aria-label="Close"></button></header>

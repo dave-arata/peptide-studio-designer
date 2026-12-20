@@ -6,7 +6,7 @@ const proof = !app.isPackaged && process.argv.includes('--proof')
 const examples = {antibody:'1FDL',protein:'1UBQ',peptide:'1L2Y'}
 const formats = {
   psdesign:'Designer project', pdb:'Protein Data Bank coordinates',
-  png:'Viewport image', csv:'Interface residue pairs'
+  png:'Viewport image', csv:'Data table'
 }
 const userDir = path.join(app.getPath('appData'),'Peptide Studio Designer')
 app.setPath('userData', proof ? path.join(app.getPath('temp'),'designer-test-'+process.pid) : userDir)
@@ -39,6 +39,7 @@ function handle(channel,fn) {
     return fn(...args)
   })
 }
+require('./runtime.cjs')({handle,dialog,window:()=>win,userData:app.getPath('userData'),writeSafe})
 handle('example',async kind=>{
   if (!Object.hasOwn(examples,kind)) throw Error('Unknown example.')
   return fs.readFile(path.join(__dirname,'examples',examples[kind]+'.pdb'),'utf8')

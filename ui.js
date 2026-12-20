@@ -1,5 +1,8 @@
 // The UI is a projection of the current document. Local state covers panels,
 // filters and form drafts only. Model edits always pass through send().
+import {analyzeStructure} from './quality.js'
+
+const reviews=new WeakMap()
 const $ = id => document.getElementById(id)
 const query = selector => document.querySelector(selector)
 const action = name => query('[data-action="' + name + '"]')
@@ -9,6 +12,7 @@ const AA = {
   T:'Thr', W:'Trp', Y:'Tyr', V:'Val'
 }
 const icons = {
+  review:'M8 5H5v16h14V5h-3M9 3h6v4H9zM8 14l3 3 5-6',
   pair:'M7 4a8 8 0 0 0 0 16V4ZM17 4a8 8 0 0 1 0 16V4ZM11 8h2m-2 4h2m-2 4h2',
   plus: 'M5 12h14M12 5v14', x:'M6 6l12 12M6 18L18 6',
   down:'M6 9l6 6 6-6', up:'M6 15l6-6 6 6',
@@ -119,6 +123,9 @@ const exportsList = [
   ['image','Viewport image (.png)','image']
 ]
 const menus = {
+  toolsMenu:[['numbering','Number antibody chains','antibody'],
+    ['peptideTools','Peptide chemistry','peptide'],['relax','Minimize in OpenMM','ribbon'],
+    ['differences','Compare structures','compare'],['scheduler','Compute Scheduler','review']],
   newMenu:[...createItems, ...examples],
   exportMenu:exportsList,
   fileMenu:[...createItems, null, ['save','Save project','save'], ['saveAs','Save as…','save'],
@@ -184,7 +191,7 @@ export function createUI(send) {
     if (menuOwner && !event.target.closest('#menu,[data-menu]')) closeMenu()
   })
   document.addEventListener('keydown',event=>{
-    if (dialog.open) return
+    if (query('dialog[open]')) return
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase()==='n') {
       event.preventDefault()
       closeMenu()
@@ -290,6 +297,80 @@ export function createUI(send) {
     })
   }
 
+
+  // Keep revision summaries readable for older files without a saved description.
+  // Advance just the displayed names, leaving actual replay to the controller.
+  function revisionLabel(edit,names) {
+    const r=state.doc.original.model.residues[edit.ri]
+    const previous=names.get(edit.ri) || r?.name
+    const site=r?chainName(r.chain)+' '+previous+' '+code(r)+' · ':''
+    const next=AA[edit.letter]?.toUpperCase()
+    if (edit.action==='mutate' && next) names.set(edit.ri,next)
+    if (typeof edit.summary==='string' && edit.summary.trim()) return edit.summary
+    const angle=Number.isFinite(edit.degrees)?edit.degrees.toFixed(1)+'°':''
+    switch (edit.action) {
+      case 'mutate': return site+'Change to '+(next || edit.letter)+' · rotamer '+((edit.rotamer??0)+1)
+      case 'annotate': return 'Chain '+chainName(edit.chain)+' · '+edit.role+
+        (edit.cdrs?.length?' · '+edit.cdrs.map(c=>c.name+' '+c.start+'–'+c.end).join(', '):'')
+      case 'torsion': return site+'Set '+(edit.kind==='phi'?'φ':'ψ')+' to '+angle
+      case 'chi1': return site+'Set χ₁ to '+angle
+      case 'pack': return site+'Pack side chain'+(edit.minimize?' and minimize torsion':'')
+      default: return site+String(edit.action || 'Edit').replace(/([a-z])([A-Z])/g,'$1 $2')
+    }
+  }
+  function showFindings() {
+    const {issues,truncated,complete,counts,total}=reviews.get(model)
+    const level=$('level').value
+    const list=issues.filter(issue=>level==='all' || issue.level===level)
+    const pane=$('issues')
+    pane.replaceChildren()
+    const description=['error','warning','info'].map(key=>count(counts[key])+' '+({
+      error:counts[key]===1?'error':'errors',warning:counts[key]===1?'warning':'warnings',info:'info'
+    })[key]).join('   ·   ')
+    $('issueCount').textContent=description+(!complete?' · Partial scan':'')
+    for (const issue of list) {
+      const b=button('issue',null,null,issue.ri,'Select and focus this residue')
+      b.disabled=!model.residues[issue.ri]
+      b.append(element('b',issue.level,issue.level),element('span',issue.message),icon('focus',15))
+      pane.append(b)
+    }
+    if (!total) pane.append(element('p','No findings from these geometry checks. Review the limitations before using the structure.'))
+    if (truncated) pane.append(element('p','Showing '+count(list.length)+' of '+count(level==='all'?total:counts[level])+
+      ' findings. The on-screen list prioritizes errors and warnings.'))
+    pane.scrollTop=0
+  }
+  $('level').onchange=showFindings
+  function review() {
+    if (!state?.doc) return
+    try {
+      if (!reviews.has(model)) reviews.set(model,analyzeStructure(model))
+    } catch (err) { return toast(err.message,true) }
+    const {notes,counts}=reviews.get(model)
+    const {doc}=state
+    $('reviewName').textContent=doc.name
+    $('level').replaceChildren(new Option('All findings','all'))
+    for (const [key,title] of [['error','Errors'],['warning','Warnings'],['info','Info']])
+      if (counts[key]) $('level').add(new Option(title,key))
+    $('qualityNotes').open=false
+    $('qualityNotes').querySelector('ul').replaceChildren(...notes.map(note=>element('li',note)))
+    showFindings()
+    const pane=$('revisions'), names=new Map()
+    pane.replaceChildren()
+    $('revisionCount').textContent='Revision '+doc.cursor+' of '+doc.history.length
+    const labels=['Original structure',...doc.history.map(edit=>revisionLabel(edit,names))]
+    labels.forEach((label,index)=>{
+      const current=index===doc.cursor
+      const b=button('revision',null,null,index,current?'Current revision':'Go to revision '+index)
+      b.append(element('b',String(index)),element('span',label))
+      if (current) {
+        b.setAttribute('aria-current','step')
+        b.append(element('small','Current'))
+      }
+      pane.append(b)
+    })
+    $('reviewDialog').showModal()
+    pane.children[doc.cursor]?.scrollIntoView({block:'nearest'})
+  }
 
   function renderTabs() {
     const key = JSON.stringify([state.active,state.tabs])
@@ -517,6 +598,19 @@ export function createUI(send) {
     $('degrees').placeholder=missing?'N/A':''
     $('torsion').title=missing?'Angle unavailable at this residue':'Set backbone angle in degrees'
   }
+  function showChi1(refresh) {
+    const angle=state.chi1
+    const missing=!Number.isFinite(angle), preview=!!state.doc.preview
+    $('chi1Reading').textContent='χ₁ '+(missing?'—':angle.toFixed(1)+'°')
+    const input=$('chi1Degrees')
+    if (refresh || missing) input.value=missing?'':angle.toFixed(1)
+    input.placeholder=missing?'N/A':''
+    input.disabled=$('minimize').disabled=action('pack').disabled=
+      $('chi1Form').querySelector('button[type=submit]').disabled=missing || preview
+    $('packNote').textContent=preview?'Apply the mutation or exit Preview before packing.':
+      missing?'No editable χ₁ angle for this residue.':
+      'Only the selected residue moves. The soft overlap score measures geometry in Å², not energy.'
+  }
   function mutationSelection() {
     return {letter:$('letter').value,rotamer:+$('rotamer').value}
   }
@@ -556,6 +650,19 @@ export function createUI(send) {
     if (region) info.push(region.name)
     if (!res.hetero) info.push(({sheet:'Sheet',helix:'Helix',coil:'Coil'})[res.ss] || 'Coil')
     identity.append(head,element('p',info.join(' · ')))
+    if (!res.hetero) {
+      const role=roleOf(res.chain)
+      const index=role.positions?chains.get(res.chain)?.polymer.indexOf(options.selected):-1
+      const p=role.positions?.find(item=>item.index===index)
+      if(p) {
+        const labels=['IMGT '+p.imgt,p.kabat&&'Kabat '+p.kabat,p.chothia&&'Chothia '+p.chothia]
+        const line=element('p',labels.filter(Boolean).join(' · '),'numberedSite')
+        line.title='ANARCII '+role.version+' · '+p.region
+        identity.append(line)
+      } else if(role.numberingStale) {
+        identity.append(element('p','Sequence changed. Run numbering again to verify the previous loop ranges.','staleSite'))
+      }
+    }
     const atom=model.atoms[options.atom]
     if (atom && atom.ri===options.selected) {
       const record=element('code',atom.name+'  ·  '+[atom.x,atom.y,atom.z].map(n=>n.toFixed(1)).join(', ')+' Å')
@@ -576,6 +683,7 @@ export function createUI(send) {
       }
       updateRotamer()
       updatePreview()
+      showChi1(refresh)
       return
     }
     const geometry=$('geometry')
@@ -605,6 +713,10 @@ export function createUI(send) {
     }
   }
   $('kind').onchange=showAngle
+  $('chi1Form').onsubmit=e=>{
+    e.preventDefault()
+    send('chi1',{degrees:+$('chi1Degrees').value})
+  }
   $('letter').onchange=$('rotamer').onchange=()=>{
     updateRotamer()
     if (state.doc.preview) send('preview',mutationSelection())
@@ -641,6 +753,8 @@ export function createUI(send) {
     action('undo').disabled=!state.undo
     action('redo').disabled=!state.redo
     action('compare').disabled=!state.canCompare
+    action('review').disabled=!!doc.preview
+    action('review').title=doc.preview?'Apply or exit Preview to review changes':'Check geometry and review revisions'
     pressed('compare',doc.compare)
     pressed('interfaceView',doc.interfaceView)
     pressed('measure',doc.measuring)
@@ -685,6 +799,8 @@ export function createUI(send) {
   document.addEventListener('click',event=>{
     const b=event.target.closest('button')
     if (!b || b.disabled) return
+    const owner=b.closest('dialog')
+    if (owner && owner!==dialog && owner!==$('reviewDialog')) return
     if (b.dataset.menu) return openMenu(b)
     if (!b.dataset.action) return
     closeMenu()
@@ -694,6 +810,19 @@ export function createUI(send) {
       case 'fetch': return fetchPdb()
       case 'annotate': return annotation(value)
       case 'cancel': return dialog.close()
+      case 'review': return review()
+      case 'closeReview': return $('reviewDialog').close()
+      case 'issue':
+        $('reviewDialog').close()
+        send('select',+value)
+        return send('focus')
+      case 'revision':
+        $('reviewDialog').close()
+        return send('revision',+value)
+      case 'qualityCSV': case 'changesCSV':
+        $('reviewDialog').close()
+        return send(name)
+      case 'pack': return send('pack',{minimize:$('minimize').checked})
       case 'close': case 'select': case 'tab': return send(name,+value)
       case 'measure': return send(name,!state.doc.measuring)
       case 'preview': return send('preview',state.doc.preview?null:mutationSelection())

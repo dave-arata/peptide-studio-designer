@@ -19,7 +19,16 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 
 **Test record.** 35 automated tests passed. The desktop test exercised file writes, reload, 3D rendering, preview and commit, a live 1UBQ fetch and example exports. The installed window was checked alongside Scheduler. A 52,855-atom file passed the model import and export check. Frame rate and concurrent simulation throughput are still unmeasured. See the [user guide](README.md) for data limits, assumptions and how to reproduce the checks.
 
-**Next engineering priorities.** First add stable atom identifiers across edits, a visible change list and structure-preserving round-trip tests for more diverse complexes. Then validate side-chain geometry and packing, add restrained local relaxation, extend antibody numbering beyond the example, and benchmark the complex-preserving Scheduler handoff. The numbered milestones below retain their full release criteria.
+## Windows 0.2.0 engineering preview
+
+- [x] Track atom sites across serial renumbering and side-chain edits. Review geometry findings, navigate the revision list and export both reports.
+- [x] Set χ1 and search local side-chain orientations. Review a CPU OpenMM minimization on a complete standard chain and apply just the selected side-chain coordinates.
+- [x] Number observed antibody variable domains using the optional ANARCII helper. Check all six 1FDL loops, two negative controls and insertion mapping. Show imported positions in the residue inspector.
+- [x] Apply D stereochemistry, terminal caps, disulfides and head-to-tail closure on supported inputs. Reject unsuitable closure geometry and replay edits after saving.
+- [x] Submit a held inspection to the local Scheduler. Check duplicate handling, report identity and readback using an isolated CPU job.
+- [x] Compare a revision with its input or another tab by fitting matched Cα atoms. Report site displacements and contact gains and losses. Validate rigid transforms, reflection rejection, missing sites and agreement with an independent fit.
+
+**Next engineering priorities.** Expand round-trip fixtures for ligands, alternate locations and modified residues. Add more independent antibody reference structures, fit masks for selected domains and a review of chain and ligand retention before connecting dynamics jobs. Each checked item above covers a tested subset of the full release criteria below.
 
 ## What we will compare
 

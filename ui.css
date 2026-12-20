@@ -114,6 +114,8 @@ aside>* { flex-shrink:0 }
 #identity .row { gap:8px }
 #identity button { min-width:24px; min-height:24px; padding:0; color:var(--muted) }
 #identity p { margin-top:6px; color:var(--muted); overflow-wrap:anywhere }
+#identity .numberedSite { color:var(--green); font:12px/1.55 var(--mono); user-select:text }
+#identity .staleSite { color:#8a5319; font-size:12px }
 #identity code { display:block; margin-top:9px; font:12px var(--mono); user-select:text }
 #geometry .row { margin-top:10px }
 .angle { flex:1; min-width:0; font:14px var(--mono); color:var(--ink) }
@@ -131,6 +133,10 @@ aside>* { flex-shrink:0 }
 #mutation .primary { flex:1 }
 #mutation button[aria-pressed=true] { color:var(--green); border-color:var(--teal); background:var(--light) }
 #previewInfo { display:grid; gap:3px; font-size:12px; color:var(--muted); line-height:1.4 }
+#chi1Reading { margin-left:auto; font:13px var(--mono); color:var(--green) }
+#chi1Form input[type=number] { flex:1 }
+#chi1Form label { flex-direction:row; align-items:center; gap:7px; font-weight:450; cursor:pointer }
+#chi1Form button[type=submit] { min-width:74px }
 #closePairs { font-weight:600; color:var(--green) }
 #closePairs.warning { color:#91531a }
 #torsion select,#torsion input { flex:1 }
@@ -203,6 +209,113 @@ dialog h2 { font-size:16px }
 .dialogButtons { justify-content:end; background:var(--shade); border-top:1px solid var(--rule) }
 .dialogButtons button { min-width:78px }
 
+/* Review uses two independently scrollable, keyboard-accessible lists. */
+#reviewDialog { width:min(950px,94vw); height:min(636px,90vh) }
+#reviewDialog[open] { display:flex; flex-direction:column }
+#reviewName { flex:1; margin-left:8px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#reviewPanels { display:grid; grid-template-columns:minmax(0,1.28fr) minmax(0,1fr); grid-template-rows:minmax(0,1fr); flex:1; min-height:0 }
+#reviewPanels section { display:flex; flex-direction:column; min-height:0 }
+#reviewPanels section+section { border-left:1px solid var(--line) }
+.reviewHeading { border-bottom:1px solid var(--line); padding:11px 18px 13px; background:var(--shade) }
+.reviewHeading .row { justify-content:space-between; min-height:31px }
+.reviewHeading h3 { font-size:14px }
+.reviewHeading p,#revisionCount { color:var(--muted); font-size:12px; margin-top:3px }
+.reviewHeading select { height:28px; font-size:12px }
+.reviewList { overflow-y:auto; flex:1; min-height:60px }
+.reviewList p { padding:16px 18px; color:var(--muted) }
+.reviewList button { width:100%; min-height:44px; display:grid; align-items:center; text-align:left; grid-template-columns:25px minmax(0,1fr) auto; gap:10px; border-radius:0; padding:11px 18px; border-bottom:1px solid var(--rule); white-space:normal; overflow-wrap:anywhere; font-weight:450 }
+.reviewList button[aria-current] { background:var(--light); color:var(--green); box-shadow:inset 3px 0 var(--teal); font-weight:600 }
+.reviewList b { font:13px var(--mono); color:var(--muted) }
+#issues button { grid-template-columns:49px minmax(0,1fr) 16px }
+#issues b { text-transform:capitalize; font:600 12px "Segoe UI",sans-serif }
+#issues .error { color:#9c3328 }
+#issues .warning { color:#95530c }
+#issues svg { color:var(--teal) }
+#qualityNotes { padding:10px 18px; font-size:12px; overflow:auto; max-height:36%; border-top:1px solid var(--line); color:var(--muted) }
+#qualityNotes summary { font-weight:600; color:var(--green) }
+#qualityNotes ul { padding-left:17px }
+#qualityNotes li { margin-top:6px; user-select:text }
+.reviewButtons { display:flex; align-items:center; padding:13px 18px; border-top:1px solid var(--line) }
+
+/* Engineering tools share the editor's dialog chrome. The footer remains
+   visible when the result table or the local inspection report is long. */
+#toolDialog { width:min(504px,94vw); max-height:93vh }
+#toolDialog[open] { display:flex; flex-direction:column }
+#toolDialog[data-tool=numbering] { width:min(742px,94vw) }
+#toolDialog[data-tool=scheduler] { width:min(568px,94vw) }
+#toolDialog[data-tool=differences] { width:min(775px,94vw) }
+.compareFields { display:grid; grid-template-columns:minmax(0,2fr) minmax(125px,1fr); gap:14px }
+.compareResults { display:grid; gap:12px; min-width:0 }
+#compareSummary { display:flex; flex-wrap:wrap; gap:6px 17px; align-items:center; color:var(--green); background:var(--light); padding:10px 12px; font-size:12px }
+#compareSummary strong { font-size:14px }
+#compareTable { width:100%; border-spacing:0; text-align:left; font:13px var(--mono); font-variant-numeric:tabular-nums }
+#compareTable th,#compareTable td { padding:5px 10px; border-bottom:1px solid var(--rule) }
+#compareTable thead th { position:sticky; top:0; color:var(--muted); background:var(--shade); font:600 12px "Segoe UI",sans-serif; white-space:nowrap }
+#compareTable tbody th { padding:1px 6px }
+#compareTable button { padding:0 5px; color:var(--green); min-height:27px; font:600 13px var(--mono); border:0; text-decoration:underline; text-underline-offset:3px }
+#compareTable tr.changed { color:var(--green); background:var(--light) }
+#compareTable tbody tr:hover { background:#e6f0f3 }
+#compareTable td:nth-child(2) { white-space:nowrap }
+#compareTable tr>:is(:nth-child(3),:nth-child(4)) { text-align:right }
+#toolDialog header,#toolDialog .dialogButtons { flex-shrink:0 }
+#toolDialog header { justify-content:flex-start }
+#toolDialog fieldset { padding:0; border:0; margin:0; min-width:0 }
+#toolDialog .toolControls { overflow-y:auto; min-height:0 }
+#toolDialog .toolName { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-left:7px; flex:1; min-width:0 }
+#toolDialog .toolClose { color:var(--muted); min-width:28px; padding:0 6px; font:21px/1 "Segoe UI",sans-serif }
+#toolDialog .toolField { display:flex; flex-direction:column; align-items:stretch; gap:5px; font-size:12px; font-weight:600; min-width:0 }
+#toolDialog .toolField :is(input,select) { min-width:0; font-size:13px; font-weight:400 }
+#toolBody { display:grid; grid-template-columns:minmax(0,1fr); gap:15px; line-height:1.48; padding:17px 19px 19px }
+#toolDialog .toolNote { color:var(--muted); font-size:12px }
+#toolDialog .toolRow,#toolDialog .toolSite,#toolActions { display:flex; align-items:center; gap:12px }
+#toolDialog .toolSite { border-bottom:1px solid var(--rule); padding-bottom:12px; justify-content:space-between }
+#toolDialog .toolSite b { font:14px var(--mono); color:var(--green) }
+#toolDialog .toolButtons:has(#toolActions:empty),
+#toolDialog .toolButtons:not(:has(button:not([hidden]))) { display:none }
+#toolActions { gap:8px }
+#toolBusy,#toolError { margin:0 18px 13px; padding:9px 11px; color:var(--green); background:var(--light); border-radius:4px; max-height:18vh; overflow:auto; flex-shrink:0; overflow-wrap:anywhere }
+#toolError { color:#8f321e; background:#fff0eb; user-select:text }
+#toolDialog[aria-busy=true] .toolControls { cursor:progress }
+
+#numberResults { display:grid; grid-template-columns:minmax(0,1fr); gap:11px }
+#numberRows { border-block:1px solid var(--rule); padding:9px 0; overflow-y:auto; max-height:155px }
+#numberRows h4 { padding-bottom:5px }
+#numberRows .numberChoice,#numberRows .numberSkipped { display:flex; padding:5px 3px; align-items:center; gap:10px; border-radius:4px }
+#numberRows .numberChoice { cursor:pointer }
+#numberRows .numberChoice:hover { background:var(--shade) }
+#numberRows b { font-weight:600; flex-shrink:0; min-width:110px }
+#numberRows .numberChoice span { color:var(--green); font:13px var(--mono); white-space:pre-wrap }
+#numberRows .numberSkipped { padding-left:26px; color:var(--muted); font-size:12px; align-items:start }
+.numberMapping { display:flex; align-items:center; justify-content:space-between; gap:8px }
+#toolDialog .numberMapping .toolField { flex-direction:row; gap:9px; align-items:center }
+#numberWarnings { padding-left:18px; font-size:12px; color:#8a5319 }
+.numberScroll { height:clamp(125px,32vh,272px); overflow:auto; border:1px solid var(--line); border-radius:4px; user-select:text }
+#numberTable { border-spacing:0; width:100%; text-align:left; font:13px var(--mono); font-variant-numeric:tabular-nums }
+#numberTable caption { position:absolute; height:1px; width:1px; overflow:hidden; clip-path:inset(50%) }
+#numberTable :is(td,th) { padding:5px 13px; border-bottom:1px solid var(--rule) }
+#numberTable thead th { background:var(--shade); color:var(--muted); font:600 12px "Segoe UI",sans-serif; position:sticky; top:0; border-bottom-color:var(--line); white-space:nowrap }
+#numberTable tbody th { font-weight:500 }
+#numberTable tbody .loop { background:var(--light); color:var(--green) }
+#numberTable tbody tr:hover { background:#e6f0f3 }
+
+#relaxResults,#jobResults { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; border-top:1px solid var(--rule); padding-top:13px; user-select:text }
+.energyList { display:grid; grid-template-columns:auto 1fr; row-gap:5px; margin:0; background:var(--shade); padding:11px 13px; border-radius:4px }
+.energyList dd { margin:0; text-align:right; font:13px var(--mono) }
+.energyList :nth-last-child(-n+2) { padding-top:6px; border-top:1px solid var(--line); color:var(--green); font-weight:600 }
+#jobPath { color:var(--muted); overflow-wrap:anywhere; font-size:12px; user-select:text }
+.jobDestination { background:var(--shade); border-radius:5px; padding:9px 11px; justify-content:space-between }
+.jobSettings { display:grid; grid-template-columns:minmax(0,1fr) 110px; gap:16px }
+#jobState { font-weight:600; color:var(--green); overflow-wrap:anywhere }
+#jobSnapshot { font:12px var(--mono); color:var(--muted) }
+#jobReport { max-height:clamp(110px,24vh,260px); overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; border:1px solid var(--line); background:var(--shade); border-radius:5px; padding:11px; margin:0; font:12px/1.5 var(--mono) }
+@media (max-height:720px) {
+  #toolBody { padding:12px 16px; gap:10px }
+  #toolDialog header,#toolDialog .dialogButtons { padding-block:9px }
+  #numberRows { max-height:100px }
+  #numberResults { gap:7px }
+  .numberScroll { height:clamp(125px,26vh,170px) }
+}
+
 @media (max-width:1100px) {
   :root { --pad:12px; --edge:10px }
   nav { gap:1px; padding:0 7px }
@@ -210,6 +323,15 @@ dialog h2 { font-size:16px }
   #structure { width:186px }
   #inspector { width:229px }
   .contact { gap:5px }
+}
+@media (max-width:1010px) {
+  nav button { padding-inline:5px; gap:4px }
+  nav button.primary { padding-inline:8px }
+  nav button[data-menu=fileMenu] { margin-right:0 }
+  nav .split { margin-inline:3px }
+}
+@media (max-width:950px) {
+  nav button:is([data-action=open],[data-action=save],[data-action=fetch]) svg { display:none }
 }
 @media (max-width:960px) {
   #structure { width:175px }

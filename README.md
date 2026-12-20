@@ -1,16 +1,38 @@
-# Peptide Studio – Designer 0.1.0
+# Peptide Studio – Designer 0.2.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
 
+![D1.3 Fab bound to lysozyme, with heavy chain residue 100 selected in the 3D view, sequence and inspector](workspace.png)
+
 ## Try the three starting projects
 
-Open **Peptide Studio - Designer** from the Windows desktop or Start menu. Designer runs separately from Compute Scheduler. There is no job submission or remote device access in this version.
+Open **Peptide Studio - Designer** from the Windows desktop or Start menu. The editor works independently of [Compute Scheduler](https://github.com/dave-arata/peptide-studio-compute-scheduler). A local Scheduler connection is optional.
 
 1. **Antibody.** The first tab shows the D1.3 Fab bound to lysozyme. Pick **H** in Chains, select CDR3 and click **Focus**. The inspector shows coordinates, angles and neighbors. **Interface** colors residues across chain boundaries in magenta. Toggle it off to return to annotated loop highlighting. **Export → Interface contacts** writes one row per residue pair. The role columns distinguish heavy–light from antibody–antigen contacts.
 2. **Protein.** Switch to **Ubiquitin**. Click a residue or search by motif or residue number. Use **File → Duplicate project** for a branch. In **Design** choose a substitution, inspect a **Preview** and switch between available side-chain orientations. Click Preview again to cancel or **Apply mutation** to commit. **Compare** overlays the preceding geometry. Undo and redo affect only the current project. Backbone rotation changes downstream coordinates and can have a large effect.
 3. **Peptide.** Open **Trp-cage** or **New peptide**. Enter a single FASTA record or sequence using the 20 standard amino acids. Choose an idealized helix, strand or extended chain. Inspect short chains as sticks. For a measurement, select **Measure** and pick two atoms for distance, three for angle or four for signed torsion. A fifth pick starts over. Press Esc or toggle Measure to stop.
 
-Click **Annotate** for chain roles and up to three ordered, non-overlapping CDR ranges per chain. Endpoints are inclusive author residue numbers, with insertion codes where present. The bundled Fab comes annotated. For other antibodies, verify and enter the assignments yourself. There is no automatic antibody numbering or loop prediction.
+Click **Annotate** for chain roles and up to three ordered, non-overlapping CDR ranges per chain. Endpoints are inclusive author residue numbers, with insertion codes where present. The bundled Fab comes annotated.
+
+## Engineering tools
+
+1. **Review** lists issues with links to affected sites and a revision history. Check missing standard heavy atoms, chirality, breaks, disulfides and severe contacts. The contact screen excludes atoms one or two bonds apart, incompatible alternate conformations and zero occupancy. Unusual chemistry, metals and incomplete topology need separate inspection. Export review results or the edit history as CSV. Returning to an earlier revision preserves redo until a new edit branches the history.
+2. **Design** accepts a manual χ1 angle or a local side-chain packing search. Packing compares the input with three starting orientations. Optional bounded torsion refinement considers up to four angles, using an angular restraint and a squared overlap penalty below 85% of the sum of atomic radii. The displayed overlap in Å² is geometric. **Tools → Minimize in OpenMM** runs a different calculation, using [OpenMM](https://docs.openmm.org/latest/api-python/generated/openmm.openmm.LocalEnergyMinimizer.html) and Amber ff14SB in vacuum with the other heavy atoms fixed. Use a complete single chain of up to 250 standard residues without hydrogens, heterogens, alternate locations or crosslinks. Try Lys on a new AKLYAE peptide. The temporary calculation adds hydrogens at pH 7. Only the selected side-chain heavy coordinates are applied, after review. Inspect geometry afterwards. Before and after potential energies in kJ/mol describe this calculation alone.
+3. **Tools → Number antibody chains** uses [ANARCII](https://github.com/oxpig/ANARCII) on the local CPU. Inspect the IMGT, Kabat and Chothia position table, export CSV, then apply the selected assignments. [IMGT regions](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html) define the six loop intervals even when other numbering columns are displayed. Check missing residues, chain breaks and insertions before accepting. This tool operates on observed sequences with 70–1,500 standard residues per chain. Run numbering again after changing a sequence. The example and controls test one Fab plus two non-antibody chains. General validation on diverse antibodies is still needed.
+4. **Tools → Peptide chemistry** supports L-to-D inversion at suitable sites, N-terminal acetylation and C-terminal amidation on generated chains, disulfide formation and head-to-tail closure. The closure tools require compatible prepositioned atoms. They do not generate a loop or pull the termini together. Use a native project for modified residues and review exported PDB connectivity independently.
+5. **Tools → Compute Scheduler** connects to a trusted Windows installation folder containing the Scheduler source and its Python environment. This runs that installation's local Python code. Choose only a trusted folder. Enter author residue numbers and a cutoff, then submit a held CPU inspection. The Scheduler stores a frozen PDB, site map and versioned manifest. Release it manually in Scheduler. Return to the same revision and settings and press **Check status** to view its digest-checked report. Repeated submissions with identical coordinates, revision and settings find the same ticket. The inspection covers protein atoms across all chains, not ligands or waters. This bridge never submits dynamics, SSH or cloud jobs.
+
+### Compare an edited structure with its parent
+
+Use **Tools → Compare structures** for a numerical comparison. Select the original input, the geometry before the last structural edit, or another open tab. Choose all chains or one chain for the fit. Matching uses the chain, author residue number and insertion code. Check that these identifiers describe corresponding sites, especially across tabs. There is no sequence alignment.
+
+The fit uses at least three non-collinear, unambiguous Cα pairs. It removes rigid translation and rotation without reflecting or editing either model. Cα RMSD summarizes only the sites used in the fit. The table gives the displacement at each matched Cα and the RMSD of shared, identically named side-chain heavy atoms for unchanged residue types. Exchanging symmetry-equivalent atom labels can raise this value. Skipped sites include positions present in only one model and ambiguous or missing Cα atoms. Contact changes count unique interchain pairs within 4 Å among shared sites. Select a site to focus it in 3D. Export the full table with the fit mask and both reference labels.
+
+After applying antibody numbering, select a mapped residue to see its IMGT, Kabat and Chothia positions in the inspector. A sequence change clears that chain’s automatic numbering and leaves the old loop ranges marked for review. Undo restores the earlier assignment.
+
+### Optional CPU helpers
+
+On Windows with the Python 3.11 launcher, run `.\setup-numbering.ps1` and/or `.\setup-relax.ps1` in the application source directory. They install separate environments under local AppData, including the CPU PyTorch wheel for ANARCII. No third-party model weights are redistributed. The normal editor, structure checks, side-chain packing and peptide chemistry need neither environment.
 
 ## Navigation
 
@@ -53,9 +75,17 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.1.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.2.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
 
 Run `npm run proof` from source for a hidden Electron desktop test with isolated temporary recovery files and automated file picker responses. It exercises real rendering, edit controls, measurements, image, coordinate and contact exports, project save/open, reload and the builder. Desktop captures go in `preview/`. Append `-- --network-test` to also check the RCSB fetch with 1UBQ. Ordinary tests run offline. The isolated session contains only public examples and generated test models.
+
+After installing both optional helpers, run `npm run proof -- --engines` to exercise the real ANARCII and OpenMM calculations. To check the Scheduler integration, run the following from the Designer source folder with the path to your configured Scheduler. The contract test uses a temporary queue and cache, exercises a held inspection, and checks that the same request cannot enqueue twice or read back a mismatched report.
+
+```powershell
+$scheduler = 'C:\path\to\peptide-studio-compute-scheduler'
+& "$scheduler\.venv\Scripts\python.exe" -I -B .\test_handoff.py $scheduler
+& "$env:LOCALAPPDATA\Peptide Studio Designer\tools\Scripts\python.exe" -I -B .\test_numbering.py
+```
 
 ## Source and credits
 

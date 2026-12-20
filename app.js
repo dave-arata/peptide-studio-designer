@@ -3,6 +3,10 @@ import {Viewport,chainColors,measure} from './viewport.js'
 import {toPDB,backboneAngles,nearestContacts,mutate} from './model.js'
 import {samples,makeProject,fromFASTA,pairs,change,goTo,serialize,restore,highlights,closePairs} from './project.js'
 import {interfaceCSV} from './interface.js'
+import {chi1Angle,packSideChain} from './packing.js'
+import {qualityCSV,changesCSV} from './reports.js'
+import {openTool} from './tools.js'
+import {toolAPI} from './tool-api.js'
 
 const io=window.studio, host=document.getElementById('viewport')
 const ui=createUI(send), docs=[]
@@ -46,6 +50,7 @@ function state(status='') {
   return {tabs:docs.map(({name,dirty})=>({name,dirty})),active,doc,chainColors:chainColors(model),
     undo:doc.cursor>0,redo:doc.cursor<doc.history.length,canCompare:!!doc.reference&&!doc.preview,
     clashCount:doc.preview?.clashes??0,
+    chi1:r?chi1Angle(model,o.selected):null,
     angles:r?backboneAngles(model,o.selected):{phi:null,psi:null,omega:null},contacts,
     interfaceCount:pairs(model).length,measurement:doc.measuring?measurement:'',
     sequenceLength:model.residues.filter(r=>!r.hetero).length,
@@ -149,10 +154,17 @@ function pick(index) {
 async function act(action,payload) {
   const d=current(),o=d?.options
   if(!d) return
-  if(d.preview&&['save','saveAs','export','image','interface','duplicate'].includes(action))
+  if(d.preview&&['save','saveAs','export','image','interface','duplicate','pack','chi1','numbering','peptideTools','scheduler','relax','differences','qualityCSV','changesCSV'].includes(action))
     throw Error('Apply or cancel the mutation preview first.')
-  if(['undo','redo','hide','measure','interfaceView','compare'].includes(action)) d.preview=null
+  if(['undo','redo','hide','measure','interfaceView','compare','revision'].includes(action)) d.preview=null
   switch(action) {
+    case 'numbering':case 'peptideTools':case 'scheduler':case 'relax':case 'differences':
+      return openTool(action,d,toolAPI(d,io,current,render,docs,index=>{
+        select(index)
+        render()
+        view.focus(index)
+        schedule()
+      }))
     case 'new': {
       const {name,sequence,shape}=payload
       add(makeProject({kind:'sequence',sequence:fromFASTA(sequence),shape},{name}))
@@ -168,6 +180,12 @@ async function act(action,payload) {
     }
     case 'example':return add(await example(payload))
     case 'save':case 'saveAs':return save(d,action==='saveAs')
+    case 'qualityCSV':case 'changesCSV': {
+      const check=action==='qualityCSV'
+      const result=await io.write('csv',d.name+(check?' structure checks':' changes'),check?qualityCSV(d.model):changesCSV(d))
+      if(result) ui.toast('Exported '+result.name)
+      return
+    }
     case 'export':case 'image':case 'interface': {
       const type={export:'pdb',image:'png',interface:'csv'}[action]
       const data=action==='export'?toPDB(d.model):action==='image'?view.snapshot():interfaceCSV(d.model,d.roles,pairs(d.model))
@@ -193,6 +211,7 @@ async function act(action,payload) {
       add(copy)
       return
     }
+    case 'revision':goTo(d,payload);break
     case 'undo':case 'redo':goTo(d,d.cursor+(action==='undo'?-1:1));break
     case 'fit':view.fit();schedule();return
     case 'focus':view.focus(o.selected);schedule();return
@@ -222,7 +241,14 @@ async function act(action,payload) {
       }
       break
     }
-    case 'mutate':case 'torsion':case 'annotate': {
+    case 'pack': {
+      const result=packSideChain(d.model,o.selected,payload)
+      if(!result.changed) {ui.toast('Current orientation retained · no lower overlap found');return}
+      change(d,{action,ri:o.selected,minimize:payload.minimize})
+      render('Local overlap · '+result.before.toFixed(3)+' → '+result.after.toFixed(3)+' Å²')
+      return
+    }
+    case 'mutate':case 'torsion':case 'annotate':case 'chi1': {
       change(d,{...payload,ri:o.selected,action})
       d.preview=null
       if(action==='annotate') d.interfaceView=false
