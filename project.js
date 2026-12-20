@@ -4,6 +4,7 @@ import {packSideChain,setChi1} from './packing.js'
 import {applyRelaxation} from './engineering.js'
 import {modifyPeptide} from './peptide.js'
 import {interfaceContacts} from './interface.js'
+import {readBookmarks} from './bookmarks.js'
 
 export const samples={
   antibody:{id:'1FDL',name:'D1.3 Fab',description:'Fab D1.3 bound to lysozyme',roles:{L:'Light',H:'Heavy',Y:'Antigen'},site:['H',100]},
@@ -70,8 +71,8 @@ export function makeProject(input,info={}) {
   let selected=sample?model.residues.findIndex(r=>r.chain===sample.site[0]&&r.number===sample.site[1]):-1
   if(selected<0) selected=model.residues.findIndex(r=>!r.hetero)
   const options={style:model.residues.length<6?'sticks':'cartoon',color:'chain',mode:'orbit',selected,atom:-1,
-    hidden:[],water:false,ligands:true,distance:[],speed:1,highlight:[],radius:5}
-  return {input,example:sample?info.example:null,name,description,source,model,roles,options,
+    hidden:[],water:false,ligands:true,distance:[],speed:1,highlight:[],radius:5,marked:[]}
+  return {input,example:sample?info.example:null,name,description,source,model,roles,options,bookmarks:readBookmarks(),
     original:{model,roles},reference:null,preview:null,compare:false,measuring:false,interfaceView:false,
     token:null,camera:null,history:[],cursor:0,saved:generated?-1:0,dirty:generated,cache:new Map()}
 }
@@ -144,7 +145,9 @@ function remember(doc,index,state) {
 function install(doc,index,state) {
   Object.assign(doc,state,{cursor:index,dirty:doc.saved!==index})
   if(!doc.reference) doc.compare=false
-  doc.options={...doc.options,selected:state.model.residues[doc.options.selected]?doc.options.selected:-1,atom:-1,distance:[]}
+  const marked=doc.options.marked.filter(i=>state.model.residues[i])
+  const selected=marked.at(-1)??(state.model.residues[doc.options.selected]?doc.options.selected:-1)
+  doc.options={...doc.options,marked:marked.length>1?marked:[],selected,atom:-1,distance:[]}
 }
 export function change(doc,edit) {
   if(doc.cursor>=5000||(doc.cursor+1)*doc.original.model.atoms.length>4e7)
@@ -201,13 +204,14 @@ export function highlights(doc) {
 export function serialize(doc,forRecovery=false) {
   const {name,example,input,description,source,options,history,cursor,camera,interfaceView,compare,measuring}=doc
   return {format:'peptide-studio-designer',version:1,name,description,source,example,input,options,
-    history,cursor,camera,interfaceView,compare,measuring,saved:forRecovery?doc.saved:cursor}
+    bookmarks:doc.bookmarks,history,cursor,camera,interfaceView,compare,measuring,saved:forRecovery?doc.saved:cursor}
 }
 export function restore(data,forRecovery=false) {
   if(data?.format!=='peptide-studio-designer'||data.version!==1||!Array.isArray(data.history)||
      !Number.isInteger(data.cursor)||data.cursor<0||data.cursor>data.history.length)
     throw Error('Unsupported or damaged Designer project.')
   const doc=makeProject(data.input,data)
+  doc.bookmarks=readBookmarks(data.bookmarks)
   if((data.history.length>5000)||(data.history.length*doc.model.atoms.length>4e7)) throw Error('Too many edits to replay safely.')
   doc.history=structuredClone(data.history)
   doc.saved=forRecovery&&Number.isInteger(data.saved)?data.saved:data.cursor
@@ -225,6 +229,10 @@ export function restore(data,forRecovery=false) {
   if(Array.isArray(o.hidden)) out.hidden=o.hidden.filter(id=>typeof id==='string')
   if(Array.isArray(o.distance)) out.distance=o.distance.slice(0,4).filter(i=>validIndex(doc.model.atoms,i))
   out.selected=validIndex(doc.model.residues,o.selected)?o.selected:-1
+  if(Array.isArray(o.marked)&&o.marked.at(-1)===out.selected&&out.selected>=0) {
+    const marked=[...new Set(o.marked.filter(i=>i!==out.selected&&validIndex(doc.model.residues,i)))]
+    if(marked.length)out.marked=[...marked,out.selected]
+  }
   out.atom=validIndex(doc.model.atoms,o.atom)&&doc.model.atoms[o.atom].ri===out.selected?o.atom:-1
   out.water=o.water===true
   out.ligands=o.ligands!==false

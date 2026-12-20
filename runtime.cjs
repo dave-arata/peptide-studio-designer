@@ -30,15 +30,6 @@ async function checkRoot(root) {
 }
 module.exports=function register({handle,dialog,window,userData,writeSafe}) {
   const settings=path.join(userData,'scheduler-location.json')
-  const local=process.env.LOCALAPPDATA||userData
-  const engine=folder=>path.join(local,'Peptide Studio Designer',folder,'Scripts','python.exe')
-  for(const [id,folder] of [['numbering','tools'],['relax','relax']]){
-    handle(id,async data=>{
-      const exe=engine(folder)
-      await fs.access(exe).catch(()=>{throw Error('Install the optional CPU helper with setup-'+id+'.ps1 in the Designer source folder.')})
-      return run(exe,id+'.py',data)
-    })
-  }
   async function root(){
     try{return await checkRoot(JSON.parse(await fs.readFile(settings,'utf8')).root)}
     catch{return null}
@@ -54,10 +45,12 @@ module.exports=function register({handle,dialog,window,userData,writeSafe}) {
     const folder=await root()
     if(action==='location') return folder
     if(!folder) throw Error('Choose your Compute Scheduler installation folder first.')
-    if(!['submit','status'].includes(action)||!data?.pdb||typeof data.pdb!=='string'||data.pdb.length>12000000) throw Error('Invalid Scheduler request.')
+    if(!['submit','status','history'].includes(action)||!data?.pdb||typeof data.pdb!=='string'||data.pdb.length>12000000) throw Error('Invalid Scheduler request.')
     const digest=sha(data.pdb)
-    const key=sha(JSON.stringify([1,digest,data.revision,data.positions,data.radius]))
-    return run(path.join(folder,...['.venv','Scripts','python.exe']),'handoff.py',
-      {...data,action,digest,key},[folder])
+    if(!/^[0-9a-f]{64}$/.test(data.lineage)) throw Error('Unknown revision identity.')
+    const identity=sha(JSON.stringify([digest,data.lineage]))
+    const title=String(data.title||'Project').replace(/[^a-zA-Z0-9 _().-]/g,' ').trim().slice(0,40)||'Project'
+    return run(path.join(folder,'.venv','Scripts','python.exe'),'handoff.py',
+      {...data,action,digest,identity,title,version:2},[folder])
   })
 }

@@ -1,0 +1,42 @@
+"""Build an isolated test copy of a trusted Scheduler for Electron's --proof."""
+from pathlib import Path
+import shutil
+import sys
+import venv
+
+root=Path(sys.argv[1]).resolve()
+if not root.parent.name.startswith('designer-test-') or root.name!='proof-scheduler':
+    raise ValueError('Expected a temporary Designer proof folder.')
+if sys.argv[2]=='create':
+    source=Path(sys.argv[3]).resolve()
+    if source==root or not (source/'studio_link.py').is_file():
+        raise ValueError('Select the Scheduler source folder.')
+    root.mkdir()
+    for path in source.glob('*.py'):
+        if path.name.startswith('studio_') or path.name in ('gpu.py','pc_link.py','worker.py','interactive_idle.py'):
+            shutil.copyfile(path,root/path.name)
+    venv.EnvBuilder(with_pip=False).create(root/'.venv')
+    (root/'.venv/Lib/site-packages/engines.pth').write_text(str(Path(sys.prefix)/'Lib/site-packages')+'\n')
+    (root/'test-copy').touch()
+else:
+    if not (root/'test-copy').exists():
+        raise ValueError('Test Scheduler missing.')
+    sys.path.insert(0,str(root))
+    import studio_queue as q
+    import studio_dispatch as dispatch
+    import studio_link as links
+    if q.ROOT!=root or not q.HOME.is_relative_to(root):
+        raise RuntimeError('Refusing to run in a live queue.')
+    with q.db() as c:
+        held=c.execute(links.JOIN+"WHERE j.state='Held' AND j.device='cpu'").fetchall()
+    if len(held)!=1 or held[0]['tool']!=sys.argv[2] or sys.argv[2] not in ('inspect','relax','numbering','prepare'):
+        raise ValueError('Unexpected held job in the isolated queue.')
+    task=held[0]['id']
+    q.wake=lambda:None
+    q.change('release',task)
+    dispatch.dispatch()
+    with q.db() as c:
+        row=links.one(c,task)
+    if row['state']!='Complete':
+        raise RuntimeError((q.folder(row)/'task.log').read_text(encoding='utf8')[-700:])
+    print(row['title'],row['state'])

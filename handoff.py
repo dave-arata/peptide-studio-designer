@@ -90,7 +90,16 @@ if __name__=='__main__':
     try:
         sys.path.insert(0,str(Path(sys.argv[1]).resolve()))
         import studio_queue
-        print(json.dumps(inspector(studio_queue,json.load(sys.stdin)),allow_nan=False))
+        req=json.load(sys.stdin)
+        if req.get('version')==2:
+            try:
+                import studio_link
+            except ImportError:
+                raise ValueError('Update Peptide Studio Compute Scheduler to a version supporting Designer 0.4.') from None
+            result=studio_link.execute(studio_queue,req)
+        else:
+            result=inspector(studio_queue,req)
+        print(json.dumps(result,allow_nan=False))
     except Exception as exc:
         print(json.dumps({'error':str(exc)[:320]}))
         sys.exit(1)

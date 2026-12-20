@@ -374,3 +374,94 @@ dialog h2 { font-size:16px }
   #editor form { gap:7px; padding-block:9px }
   #roles .range { min-height:23px }
 }
+
+/* Project selections and reusable views */
+#sequence { position:relative }
+#sequence [data-action=bookmarks] { font-size:12px; padding-inline:8px; min-height:26px; margin:0; color:var(--green) }
+#sequence [data-action=bookmarks] svg { transform:none }
+#setCount { min-width:19px; padding:1px 5px; color:white; background:var(--teal); border-radius:4px; font:12px/16px var(--mono) }
+#strip button.marked:not(.selected) b { background:#c7eef2; color:#054458; border-bottom-color:#06899c }
+#bookmarks {
+  position:absolute; bottom:calc(100% + 6px); left:var(--pad); z-index:5;
+  width:min(336px,calc(100vw - 2 * var(--pad))); max-height:calc(100vh - 150px); overflow:auto;
+  border:1px solid #bbcfd5; border-radius:7px; background:white; box-shadow:0 7px 22px #102d3926;
+}
+#bookmarks header,#bookmarks section>.row { display:flex; align-items:center; justify-content:space-between; gap:8px }
+#bookmarks header { background:var(--shade); padding:5px 7px 5px 14px }
+#bookmarks section { border-top:1px solid var(--line); padding:11px 14px }
+#bookmarks section>.row span { color:var(--green); font-size:12px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#bookmarks section>small { display:block; margin:4px 0 9px }
+#bookmarks [data-action=selectPocket] { color:var(--teal); font-weight:600; font-size:12px; margin:-4px 0 6px -6px; padding:0 6px; min-height:23px }
+#bookmarks input { flex:1 }
+#bookmarks .savedItems { max-height:125px; overflow:auto; margin-inline:-5px }
+#bookmarks .savedItems:not(:empty) { margin-top:7px }
+#bookmarks .savedRow { display:flex; align-items:center; gap:3px; font-size:12px }
+#bookmarks .savedRow button { padding-inline:5px }
+#bookmarks .savedRow button:first-child { justify-content:space-between; flex:1; min-width:0 }
+#bookmarks .savedRow b { font-weight:600; overflow:hidden; text-overflow:ellipsis }
+#bookmarks .savedRow small { font:12px var(--mono) }
+#bookmarks .savedRow.unavailable button:first-child { opacity:1; color:var(--muted) }
+#bookmarks .savedRow.unavailable small { color:#894808 }
+#bookmarks .savedRow [data-icon],#bookmarks .savedRow svg { color:var(--muted) }
+#bookmarks .savedRow button.delete { background:#f8e8e3; color:#8b321f; font-weight:600 }
+#bookmarkStatus { padding:8px 14px; font-size:12px; background:var(--shade); border-top:1px solid var(--rule); color:var(--muted) }
+#bookmarkStatus.warning { background:#fff1e5; color:#813607 }
+@media (max-height:675px) {
+  #bookmarks .savedItems { max-height:92px }
+  #bookmarks section { padding-block:8px }
+}
+
+/* A single queue surface serves the two tool shortcuts and Compute Scheduler. */
+#toolDialog:is([data-tool=scheduler],[data-tool=relax],[data-tool=numbering]) { width:min(722px,94vw) }
+#toolDialog:has(#jobKind) #toolBody { gap:13px }
+#toolDialog:has(#jobKind) .toolButtons { flex:1 }
+#toolDialog:has(#jobKind) #toolActions { justify-content:end; flex-wrap:wrap }
+#toolDialog:has(#jobKind) #toolCancel { margin-right:auto }
+#toolDialog .jobDestination { padding:0 0 10px; border-radius:0; background:none; border-bottom:1px solid var(--rule); gap:10px }
+#toolDialog .jobDestination b { font-weight:600; color:var(--green); white-space:nowrap }
+#jobPath { flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; padding-left:10px; border-left:1px solid var(--line) }
+#jobConnect { min-height:26px; font-size:12px }
+#toolDialog .jobPicker, #toolDialog .prepFields, #toolDialog .runFields { display:grid; gap:10px }
+#toolDialog .jobPicker { grid-template-columns:minmax(202px,.85fr) minmax(0,1.4fr) }
+#jobHistory:disabled { background:var(--shade); cursor:default; color:var(--muted) }
+#toolDialog .jobForm { display:grid; grid-template-columns:minmax(0,1fr); gap:8px }
+#toolDialog .prepFields { grid-template-columns:minmax(0,1.75fr) minmax(0,.7fr) minmax(0,1fr) }
+#toolDialog .prepFields:has([hidden]) { grid-template-columns:minmax(0,1fr) 110px }
+#toolDialog .runFields { grid-template-columns:1.12fr 1.23fr .75fr .81fr 1.17fr 1fr }
+#toolDialog .jobWarning { color:#8a480e; font-size:12px; line-height:1.45 }
+#jobHint { color:var(--green); font-size:12px; background:var(--light); border-left:3px solid var(--teal); padding:8px 10px }
+#jobResults .toolNote { overflow-wrap:anywhere }
+#jobResults .jobCaption { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap }
+#jobProgress { width:100%; height:7px; appearance:none; border:0 }
+#jobProgress::-webkit-progress-bar { background:var(--rule); border-radius:3px }
+#jobProgress::-webkit-progress-value { background:var(--teal); border-radius:3px }
+#jobTopology { display:grid; gap:7px; grid-template-columns:minmax(0,1fr); user-select:text; overflow-wrap:anywhere }
+#jobTopologyTitle { color:var(--green) }
+#jobResults.blocked #jobState,#jobTopology.blocked #jobTopologyTitle,#jobIssues { color:#934718 }
+#jobIssues { font-size:12px; max-height:95px; overflow:auto; padding-left:18px }
+#jobTopology .jobMetrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); background:var(--shade); padding-block:8px; margin:0 }
+#jobTopology .jobMetrics div { display:flex; justify-content:space-between; align-items:baseline; padding-inline:13px; gap:6px; flex-wrap:wrap }
+#jobTopology .jobMetrics div+div { border-left:1px solid var(--line) }
+#jobTopology dt { color:var(--muted); font-size:12px }
+#jobTopology dd { font:600 14px var(--mono); margin:0 }
+#jobTopology summary { color:var(--green); font-size:12px; font-weight:600 }
+#jobMapReport { margin:6px 0; max-height:24vh; padding:8px; border:1px solid var(--line); overflow:auto; font:12px/1.45 var(--mono); white-space:pre-wrap }
+#jobTopology .jobAccept { cursor:pointer; font-weight:600; padding-block:3px }
+#toolDialog #jobInspection[hidden]+.preflightDynamics { border-top:0 }
+#toolDialog #jobInspection[hidden]+.preflightDynamics .preflightControls { justify-content:end }
+@media (max-height:720px) {
+  #toolDialog:has(#jobKind) #toolBody { gap:10px }
+  #toolDialog .jobDestination { padding-bottom:7px }
+}
+@media (max-height:650px) {
+  #toolDialog:has(#jobKind) :is(header,.dialogButtons) { padding-block:5px }
+  #toolDialog:has(#jobKind) #toolBody { gap:7px; padding-block:8px }
+  #toolDialog .jobForm,#jobTopology,#jobResults,#relaxResults { gap:5px }
+  #jobResults,#relaxResults { padding-top:7px }
+  #toolDialog .jobDestination,#jobHint,#jobTopology .jobMetrics { padding-block:4px }
+  #toolDialog:has(#jobKind) .toolField { gap:3px }
+}
+@media (max-width:700px) {
+  #toolDialog .runFields { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  #toolDialog .jobPicker { grid-template-columns:minmax(0,1fr) }
+}

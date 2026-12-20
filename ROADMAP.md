@@ -36,7 +36,15 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Review the exported PDB before a Scheduler inspection and estimate single-chain preparation losses. Distinguish the preview from the submitted job.
 - [x] Isolate a 2–15 Å neighborhood, inspect nearby residues and return to the previous view. Test the atom-distance screen against an exhaustive calculation.
 
-**Next engineering priorities.** Add named selections and reusable camera views, expand mmCIF component handling and compare prepared topologies against the original atom map before enabling dynamics submission. The checked items above cover tested subsets of the release criteria below.
+## Windows 0.4.0 engineering preview
+
+- [x] Select multiple sites, save named selections and camera views, restore them across recovery, duplication and reload.
+- [x] Read component bonds and site-specific modifications from compatible mmCIF records. Warn on ambiguity and unsupported detail.
+- [x] Route ANARCII numbering, side-chain minimization, structure inspection, protein preparation and dynamics through held local Compute Scheduler tasks. Keep revision-specific history and verify results before display.
+- [x] Check the prepared protein against the original atom map. Require review before a local CPU or CUDA Dynamics submission. Verify that the worker uses the reviewed files.
+- [x] Exercise the workflow with a small CPU preparation and a two-picosecond technical run. This verifies file and job handling only.
+
+**Next engineering priorities.** Load a finished trajectory against its frozen source, overlay a selected frame without changing the edited project and compare a saved selection across revisions. Extend preparation to preserved complexes only after validating chain, ligand and bond identity. Use Compute Scheduler for expensive new design methods. The checked items above cover tested subsets of the release criteria below.
 
 ## What we will compare
 

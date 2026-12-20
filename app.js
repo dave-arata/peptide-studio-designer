@@ -8,6 +8,7 @@ import {qualityCSV,changesCSV} from './reports.js'
 import {openTool} from './tools.js'
 import {toolAPI} from './tool-api.js'
 import {pocketSites} from './neighborhood.js'
+import {extendSelection,saveBookmark,removeBookmark,recallBookmark} from './bookmarks.js'
 
 const io=window.studio, host=document.getElementById('viewport')
 const ui=createUI(send), docs=[]
@@ -126,7 +127,7 @@ async function save(doc,as=false) {
   const data=serialize(doc)
   const result=await io.write('psdesign',doc.name,JSON.stringify(data),as?null:doc.token)
   if(!result) return false
-  doc.saved=data.cursor
+  doc.saved=doc.bookmarks===data.bookmarks?data.cursor:-1
   doc.dirty=doc.cursor!==doc.saved
   doc.token=result.token
   render('Saved '+result.name)
@@ -157,15 +158,18 @@ function select(ri,atom=-1) {
   if(r&&opts.pocket&&!neighborhood(d,d.model).includes(ri))exitPocket(opts)
   if(r) opts.hidden=opts.hidden.filter(chain=>chain!==r.chain)
   opts.selected=r?ri:-1
+  opts.marked=[]
   opts.atom=atom
 }
-function pick(index) {
+function pick(index,event={}) {
   const d=current(),o=d.options,a=rendered?.atoms[index]
   if(!a) return
   if(d.preview) {
     if(o.selected!==a.ri) {select(a.ri); render()}
     return
   }
+  if(!d.measuring&&(event.ctrlKey||event.metaKey||event.shiftKey))
+    return send('extend',{ri:a.ri,range:event.shiftKey,atom:index})
   select(a.ri,index)
   if(d.measuring) {
     if(o.distance.length>=4) o.distance=[]
@@ -177,7 +181,7 @@ function pick(index) {
 async function act(action,payload) {
   const d=current(),o=d?.options
   if(!d) return
-  if(d.preview&&['save','saveAs','export','image','interface','duplicate','pack','chi1','numbering','peptideTools','scheduler','relax','differences','qualityCSV','changesCSV'].includes(action))
+  if(d.preview&&['save','saveAs','export','image','interface','duplicate','pack','chi1','numbering','peptideTools','scheduler','relax','differences','qualityCSV','changesCSV','saveSelection','saveView','recallSelection','recallView'].includes(action))
     throw Error('Apply or cancel the mutation preview first.')
   if(['undo','redo','hide','measure','interfaceView','compare','revision'].includes(action)) d.preview=null
   switch(action) {
@@ -263,13 +267,59 @@ async function act(action,payload) {
       return
     }
     case 'fit':view.fit();schedule();return
-    case 'focus':view.focus(o.selected);schedule();return
+    case 'focus':view.focus();schedule();return
     case 'select':select(payload);break
+    case 'selectPocket': {
+      if(!o.pocket||d.preview)throw Error('Isolate a site first.')
+      const center=o.pocket.center
+      const sites=neighborhood(d,d.model).filter(i=>i!==center&&view.visible[i])
+      select(center)
+      if(sites.length)o.marked=[...sites,center]
+      render('Selected visible sites within '+o.radius+' Å')
+      return true
+    }
+    case 'extend': {
+      const {ri,range,atom=-1}=payload
+      const sites=extendSelection(d,ri,range)
+      select(sites.at(-1)??-1,sites.at(-1)===ri?atom:-1)
+      if(sites.length>1) {
+        o.marked=sites
+        const chains=new Set(sites.map(i=>d.model.residues[i].chain))
+        o.hidden=o.hidden.filter(id=>!chains.has(id))
+      }
+      break
+    }
+    case 'saveSelection': case 'saveView': {
+      const kind=action==='saveView'?'views':'selections'
+      saveBookmark(d,kind,payload,view.getCamera())
+      render('Added '+payload.trim()+' to this project')
+      return true
+    }
+    case 'deleteSelection': case 'deleteView':
+      removeBookmark(d,action==='deleteView'?'views':'selections',payload)
+      render('Removed from project')
+      return true
+    case 'recallSelection': case 'recallView': {
+      const cameraView=action==='recallView', isolated=o.pocket
+      const name=recallBookmark(d,cameraView?'views':'selections',payload)
+      if(!cameraView&&isolated)o.style=isolated.style
+      render(name)
+      if(cameraView)view.setCamera(d.camera)
+      else view.focus()
+      schedule()
+      return true
+    }
     case 'chain':select(d.model.residues.findIndex(r=>r.chain===payload&&!r.hetero));break
     case 'hide': {
       const hidden=o.hidden.includes(payload)
       if(!hidden&&o.pocket&&d.model.residues[o.pocket.center]?.chain===payload)exitPocket(o)
-      if(!hidden&&d.model.residues[o.selected]?.chain===payload) select(-1)
+      if(!hidden&&o.marked.length) {
+        const remain=o.marked.filter(i=>d.model.residues[i].chain!==payload)
+        if(remain.length!==o.marked.length) {
+          select(remain.at(-1)??-1)
+          if(remain.length>1)o.marked=remain
+        }
+      } else if(!hidden&&d.model.residues[o.selected]?.chain===payload) select(-1)
       o.hidden=hidden?o.hidden.filter(c=>c!==payload):[...o.hidden,payload]
       o.distance=[]
       break

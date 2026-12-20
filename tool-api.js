@@ -18,7 +18,39 @@ export function toolAPI(doc,io,current,render,docs=[],focus) {
     if(edit.action==='chemistry'&&['acetyl','amide'].includes(edit.kind))doc.options.ligands=true
     render(status)
   }
+  // Keep the structure immutable while a dialog is open. The lineage also
+  // distinguishes metadata-only edits and same-number revisions on other branches.
+  let frozen
+  async function job(kind,action,settings={}) {
+    checked()
+    if(!frozen){
+      const pdb=toPDB(model)
+      const bytes=new TextEncoder().encode(JSON.stringify([doc.input,doc.history.slice(0,cursor),doc.roles]))
+      const hash=await crypto.subtle.digest('SHA-256',bytes)
+      const lineage=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
+      frozen={pdb,revision:cursor,lineage,title:doc.name}
+    }
+    checked()
+    if(kind==='relax'){
+      if(!model.residues[ri]||model.residues[ri].hetero)throw Error('Select a protein residue first.')
+      if(settings.ri!=null&&settings.ri!==ri)throw Error('Select the original residue before retrieving this result.')
+      settings={ri}
+    }
+    const params={...frozen,kind,settings}
+    if(action==='submit'){
+      params.atoms=siteMap(model)
+      if(kind==='numbering')params.chains=sequences(model)
+    }
+    const result=await io.scheduler(action,params)
+    checked()
+    if(action==='history')return result
+    if(result.revision!==cursor||result.kind!==kind)throw Error('Unexpected task result. Reopen the tool.')
+    if(kind==='numbering'&&result.payload)result.payload=mapNumbering(model,result.payload)
+    return result
+  }
   return {
+    job,
+    history:()=>job(null,'history'),
     references(){
       const options=[{model:doc.original.model,label:doc.name+' · original (r0)'}]
       if(doc.reference&&doc.reference!==doc.original.model) {
@@ -42,15 +74,6 @@ export function toolAPI(doc,io,current,render,docs=[],focus) {
       checked()
       focus(index)
     },
-    async number() {
-      checked()
-      const chains=sequences(model)
-      if(!chains.length)throw Error('No protein chains were found.')
-      if(chains.length>32) throw Error('Use a structure with up to 32 protein chains.')
-      const reply=await io.number({chains})
-      checked()
-      return mapNumbering(model,reply)
-    },
     async exportNumbering(rows){
       checked()
       return io.write('csv',doc.name+' antibody numbering',numberingCSV(rows),null)
@@ -61,13 +84,6 @@ export function toolAPI(doc,io,current,render,docs=[],focus) {
     },
     async chemistry(kind,rj) {
       commit({action:'chemistry',kind,rj},'Peptide chemistry edited · check geometry')
-    },
-    async relax(){
-      checked()
-      if(!model.residues[ri]||model.residues[ri].hetero)throw Error('Select a protein residue first.')
-      const result=await io.relax({pdb:toPDB(model),ri})
-      checked()
-      return result
     },
     async applyRelax(result){
       commit({action:'relax',positions:result.positions,before:result.before,after:result.after,version:result.version},
@@ -84,11 +100,7 @@ export function toolAPI(doc,io,current,render,docs=[],focus) {
       const entries=String(positions).trim().split(',').map(s=>s.trim()).filter(Boolean)
       if(entries.length>32||entries.some(n=>! /^-?\d{1,4}$/.test(n))) throw Error('Enter up to 32 comma-separated PDB numbers.')
       if(!Number.isFinite(+radius)||radius<1||radius>10) throw Error('Choose a radius between 1 and 10 Å.')
-      const pdb=toPDB(model)
-      const result=await io.scheduler(action,{revision:cursor,pdb,positions:entries.join(','),radius:+radius,
-        atoms:action==='submit'?siteMap(model):[]})
-      checked()
-      return result
+      return job('inspect',action,{positions:entries.join(','),radius:+radius})
     }
   }
 }

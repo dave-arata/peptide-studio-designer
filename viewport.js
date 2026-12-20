@@ -230,7 +230,7 @@ function distanceMark(group, points, text) {
 
 const defaults = {
   style: 'cartoon', color: 'chain', mode: 'orbit', selected: -1, atom: -1,
-  hidden: [], water: false, ligands: true, ghost: null, distance: [], speed: 1, highlight: [],
+  hidden: [], water: false, ligands: true, ghost: null, distance: [], speed: 1, highlight: [], marked: [],
 }
 const same = (a,b) => a === b || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v,i) => v === b[i]))
 const vectorOK = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite)
@@ -311,7 +311,7 @@ export class Viewport {
     if (changed(['hidden','style','water','ligands','color','highlight','isolate'])) this.rebuild()
     else {
       if (changed(['ghost'])) this.drawReference()
-      if (changed(['selected','atom','distance'])) this.drawSelection()
+      if (changed(['selected','atom','distance','marked'])) this.drawSelection()
     }
     this.request()
   }
@@ -396,11 +396,11 @@ export class Viewport {
     const {model,options:o} = this
     if (!model) return
     const marked = o.distance.filter(id => this.visible[model.atoms[id]?.ri])
-    const residue = this.visible[o.selected] ? model.residues[o.selected] : null
+    const sites = o.marked.length ? o.marked : [o.selected]
     const active = new Set(marked)
     if (this.visible[model.atoms[o.atom]?.ri]) active.add(o.atom)
-    const ids = [...new Set([...(residue?.atoms || []), ...active])]
-    const paint = id => active.has(id) ? 0xff5e09 : accent
+    const ids = [...new Set([...sites.flatMap(i=>this.visible[i]?model.residues[i].atoms:[]), ...active])]
+    const paint = id => active.has(id) ? 0xff5e09 : model.atoms[id].ri===o.selected ? accent : 0x00acc5
     drawAtoms(this.selection,model,ids,paint,id => {
       const r = radii[element(model.atoms[id])] || 1.6
       if (o.style === 'spheres') return r + (active.has(id) ? .17 : .05)
@@ -443,15 +443,16 @@ export class Viewport {
     this.request()
   }
 
-  focus(ri = this.options.selected) {
-    const r = this.model?.residues[ri]
-    if (!r || !this.visible[ri] || !r.atoms.length) return this.fit()
+  focus(ri) {
+    const sites = ri!==undefined ? [ri] : this.options.marked.length ? this.options.marked : [this.options.selected]
+    const atoms = sites.flatMap(i=>this.model&&this.visible[i]?this.model.residues[i].atoms:[])
+    if (!atoms.length) return this.fit()
     this.autoFit = false
     this.target.set(0,0,0)
-    for (const id of r.atoms) this.target.add(this.model.atoms[id])
-    this.target.divideScalar(r.atoms.length)
+    for (const id of atoms) this.target.add(this.model.atoms[id])
+    this.target.divideScalar(atoms.length)
     let size = 0
-    for (const id of r.atoms) size = Math.max(size,this.target.distanceTo(this.model.atoms[id]))
+    for (const id of atoms) size = Math.max(size,this.target.distanceTo(this.model.atoms[id]))
     this.distance = Math.max(29, (size+2)*4.5)/Math.min(1,this.camera.aspect)
     this.reposition()
     this.request()

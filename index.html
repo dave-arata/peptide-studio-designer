@@ -133,6 +133,7 @@
     <button data-action="sequence" aria-expanded="true" data-icon="down">Sequence</button>
     <select id="scope" aria-label="Filter sequence by chain"></select>
     <small id="length"></small>
+    <button data-action="bookmarks" data-icon="bookmark" aria-controls="bookmarks" aria-expanded="false" title="Save and recall selections and camera views in this project">Selections &amp; views<span id="setCount" hidden></span></button>
     <div class="flex"></div>
     <div class="search">
       <span data-icon="search"></span>
@@ -142,6 +143,32 @@
       <button data-action="next" aria-label="Next match" data-icon="down" title="Next match" disabled></button>
     </div>
   </div>
+  <section id="bookmarks" aria-labelledby="bookmarkTitle" hidden>
+    <header>
+      <h2 id="bookmarkTitle">Selections &amp; views</h2>
+      <button data-action="closeBookmarks" data-icon="x" aria-label="Close selections and views"></button>
+    </header>
+    <section aria-labelledby="setHeading">
+      <div class="row"><h4 id="setHeading">Selections</h4><span id="activeSet"></span></div>
+      <small>Ctrl-click to toggle sites. Shift-click for a range.</small>
+      <button data-action="selectPocket" type="button" hidden>Select visible pocket</button>
+      <div class="row">
+        <input id="selectionName" aria-label="Selection name" placeholder="Selection name" maxlength="60" spellcheck="false">
+        <button class="outline" data-action="saveSelection" aria-label="Save selection">Save</button>
+      </div>
+      <div class="savedItems" id="savedSelections"></div>
+    </section>
+    <section aria-labelledby="viewHeading">
+      <div class="row"><h4 id="viewHeading">Camera views</h4><span id="activeView"></span></div>
+      <small>Keep the camera, selection and display settings.</small>
+      <div class="row">
+        <input id="viewName" aria-label="Camera view name" placeholder="View name" maxlength="60" spellcheck="false">
+        <button class="outline" data-action="saveView" aria-label="Save camera view">Save</button>
+      </div>
+      <div class="savedItems" id="savedViews"></div>
+    </section>
+    <p id="bookmarkStatus" role="status">Saved with this project.</p>
+  </section>
   <div id="strip" tabindex="0" aria-label="Residue sequence"></div>
 </section>
 <footer><span id="status" role="status">Ready</span><span class="flex"></span><span id="selected"></span><span id="counts"></span></footer>

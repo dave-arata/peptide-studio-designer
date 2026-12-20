@@ -1,6 +1,7 @@
 // The UI is a projection of the current document. Local state covers panels,
 // filters and form drafts only. Model edits always pass through send().
 import {analyzeStructure} from './quality.js'
+import {selectedSites,resolveBookmark} from './bookmarks.js'
 
 const reviews=new WeakMap()
 const $ = id => document.getElementById(id)
@@ -12,6 +13,8 @@ const AA = {
   T:'Thr', W:'Trp', Y:'Tyr', V:'Val'
 }
 const icons = {
+  bookmark:'M6 3h12v18l-6-4-6 4V3Z',
+  remove:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
   review:'M8 5H5v16h14V5h-3M9 3h6v4H9zM8 14l3 3 5-6',
   pair:'M7 4a8 8 0 0 0 0 16V4ZM17 4a8 8 0 0 1 0 16V4ZM11 8h2m-2 4h2m-2 4h2',
   plus: 'M5 12h14M12 5v14', x:'M6 6l12 12M6 18L18 6',
@@ -145,6 +148,10 @@ export function createUI(send) {
   })
   for (const key of Object.keys(AA).sort()) $('letter').add(new Option(key + '  ·  ' + AA[key],key))
   function toast(text,isError=false) {
+    if(isError&&!$('bookmarks').hidden) {
+      bookmarkStatus(text,true)
+      return
+    }
     const el = $('notice')
     el.textContent = text
     el.hidden = !text
@@ -168,6 +175,89 @@ export function createUI(send) {
     menuOwner?.setAttribute('aria-expanded','false')
     menuOwner = null
   }
+  function bookmarkStatus(text,warning=false) {
+    $('bookmarkStatus').textContent=text
+    $('bookmarkStatus').classList.toggle('warning',warning)
+  }
+  function closeBookmarks(returnFocus=false) {
+    $('bookmarks').hidden=true
+    action('bookmarks').setAttribute('aria-expanded','false')
+    if(returnFocus)action('bookmarks').focus()
+  }
+  function showBookmarks() {
+    if(!$('bookmarks').hidden)return closeBookmarks(true)
+    $('bookmarks').hidden=false
+    action('bookmarks').setAttribute('aria-expanded','true')
+    bookmarkStatus(state.doc.options.marked.length?'Edits target the active site shown in orange.':'Saved with this project.')
+    drawBookmarks()
+    $(action('saveSelection').disabled?'viewName':'selectionName').focus()
+  }
+  function drawBookmarks() {
+    const {options:o,bookmarks}=state.doc
+    const sites=selectedSites(o),active=model.residues[o.selected]
+    $('setCount').hidden=sites.length<2
+    $('setCount').textContent=count(sites.length)
+    action('bookmarks').disabled=!!state.doc.preview
+    if($('bookmarks').hidden)return
+    $('activeSet').textContent=sites.length>1?count(sites.length)+' sites · '+chainName(active.chain)+' '+code(active):
+      active?chainName(active.chain)+' · '+short(active):'No sites selected'
+    $('activeView').textContent=(o.pocket?o.radius+' Å · ':'')+o.style+' · '+o.color
+    action('selectPocket').hidden=!o.pocket
+    if(o.pocket)action('selectPocket').textContent='Select visible sites within '+o.radius+' Å'
+    action('saveSelection').disabled=$('selectionName').disabled=!sites.length
+    for(const [kind,suffix] of [['selections','Selection'],['views','View']]) {
+      const list=$('saved'+suffix+'s')
+      list.replaceChildren()
+      bookmarks[kind].forEach((entry,i)=>{
+        const {missing,sites}=resolveBookmark(model,entry)
+        const row=element('div',null,'savedRow')
+        const label=entry.name
+        const details=missing?missing+' unavailable':kind==='selections'?
+          count(sites.length)+(sites.length===1?' site':' sites'):(entry.pocket?entry.radius+' Å · ':'')+entry.style
+        const recall=button('recall'+suffix,null,null,i,
+          missing?'Saved sites are unavailable in this revision':(kind==='views'?'Restore view ':'Select and focus ')+label)
+        recall.append(element('b',label),element('small',details))
+        if(missing) {recall.disabled=true;row.classList.add('unavailable')}
+        const remove=button('remove'+suffix,null,'remove',i,'Remove '+label)
+        remove.onclick=event=>{
+          event.stopPropagation()
+          const confirm=button('delete'+suffix,'Delete',null,i,'Delete '+label+' from this project')
+          confirm.className='delete'
+          const cancel=button(null,'Cancel')
+          delete cancel.dataset.action
+          cancel.onclick=()=>{confirm.remove();cancel.replaceWith(remove);remove.focus()}
+          remove.replaceWith(confirm,cancel)
+          cancel.focus()
+        }
+        row.append(recall,remove)
+        list.append(row)
+      })
+    }
+  }
+  function addBookmark(name) {
+    const isView=name==='saveView', field=$(isView?'viewName':'selectionName')
+    if(field.disabled)return
+    send(name,field.value).then(saved=>{
+      if(saved) {
+        field.value=''
+        const list=$(isView?'savedViews':'savedSelections')
+        list.scrollTop=list.scrollHeight
+        bookmarkStatus((isView?'View':'Selection')+' added. Save the project to keep it.')
+      }
+      field.focus()
+    })
+  }
+  for(const id of ['selectionName','viewName']) {
+    $(id).onkeydown=e=>{
+      if(e.key==='Enter'&&!e.isComposing) {
+        e.preventDefault()
+        addBookmark(id==='selectionName'?'saveSelection':'saveView')
+      }
+    }
+  }
+  for(const type of ['pointerdown','focusin'])document.addEventListener(type,e=>{
+    if(!$('bookmarks').hidden&&!e.target.closest('#bookmarks,[data-action=bookmarks]'))closeBookmarks()
+  })
   function openMenu(owner) {
     if (owner === menuOwner) return closeMenu()
     closeMenu()
@@ -192,6 +282,10 @@ export function createUI(send) {
   })
   document.addEventListener('keydown',event=>{
     if (query('dialog[open]')) return
+    if(event.key==='Escape'&&!$('bookmarks').hidden) {
+      event.preventDefault()
+      return closeBookmarks(true)
+    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase()==='n') {
       event.preventDefault()
       closeMenu()
@@ -504,7 +598,7 @@ export function createUI(send) {
         }
         row.indices.push(ri)
         row.letters+=letter
-        const title=chainName(chain)+' · '+short(res)+(cdr.has(ri)?' · '+cdr.get(ri):'')
+        const title=chainName(chain)+' · '+short(res)+(cdr.has(ri)?' · '+cdr.get(ri):'')+' · Ctrl-click to toggle · Shift-click for range'
         const b=button('select',null,null,ri,title)
         b.style.setProperty('--chain-color',color)
         b.classList.toggle('inRange',cdr.has(ri))
@@ -576,12 +670,23 @@ export function createUI(send) {
     const at=Array.from(residueButtons.keys()), next=at[at.indexOf(state.doc.options.selected)+(e.key==='ArrowRight'?1:-1)]
     if (next!=null) {
       e.preventDefault()
-      send('select',next)
+      if(e.shiftKey)send('extend',{ri:next,range:true})
+      else send('select',next)
       residueButtons.get(next)?.focus({preventScroll:true})
     }
   })
   function updateSequence(scroll) {
     const ri=state.doc.options.selected
+    for(const el of $('strip').querySelectorAll('.marked')) {
+      el.classList.remove('marked')
+      el.removeAttribute('aria-pressed')
+    }
+    for(const index of state.doc.options.marked) {
+      const el=residueButtons.get(index)
+      if(!el)continue
+      el.classList.add('marked')
+      el.setAttribute('aria-pressed','true')
+    }
     const last=$('strip').querySelector('.selected')
     last?.classList.remove('selected')
     last?.removeAttribute('aria-current')
@@ -742,6 +847,8 @@ export function createUI(send) {
     model=doc.model
     roleKey=key
     if (switched) {
+      closeBookmarks()
+      $('selectionName').value=$('viewName').value=''
       $('query').value=''
       $('scope').value='*'
       $('strip').scrollLeft=0
@@ -761,6 +868,7 @@ export function createUI(send) {
     action('interfaceView').disabled=state.interfaceCount===0 && !doc.interfaceView
     action('interfaceView').title=action('interfaceView').disabled?'No interchain contacts within 4 Å':'Highlight interchain contacts within 4 Å'+(state.interfaceCount!=null?' · '+state.interfaceCount+' residue pairs':'')
     action('focus').disabled=!model.residues[options.selected]
+    action('focus').title=options.marked.length?'Frame all visible selected sites (F)':'Center on selection (F)'
     action('isolate').disabled=!options.pocket && !model.residues[options.selected]
     action('isolate').textContent=options.pocket?'Show all':'Isolate'
     action('isolate').title=options.pocket?'Restore the previous view':'Show nearby residues and ligands as sticks'
@@ -785,6 +893,7 @@ export function createUI(send) {
     updateChains(selected)
     showInspector(moved || rebuild)
     updateSequence(moved || rebuild)
+    drawBookmarks()
     for (const id of ['ligands','water']) $(id).checked=!!options[id]
     for (const id of ['style','color','speed']) $(id).value=options[id] ?? 1
     pressed('orbit',options.mode==='orbit')
@@ -828,7 +937,28 @@ export function createUI(send) {
         $('reviewDialog').close()
         return send(name)
       case 'pack': return send('pack',{minimize:$('minimize').checked})
-      case 'close': case 'select': case 'tab': return send(name,+value)
+      case 'bookmarks': return showBookmarks()
+      case 'closeBookmarks': return closeBookmarks(true)
+      case 'saveSelection': case 'saveView': return addBookmark(name)
+      case 'selectPocket':
+        return send(name).then(chosen=>{
+          if(!chosen)return
+          bookmarkStatus('Selection captures the sites visible now. Edits target the center.')
+          $('selectionName').focus()
+        })
+      case 'recallSelection': case 'recallView':
+        closeBookmarks(true)
+        return send(name,+value)
+      case 'deleteSelection': case 'deleteView':
+        return send(name,+value).then(removed=>{
+          if(!removed)return
+          bookmarkStatus('Removed from this project.')
+          $(name==='deleteView'?'viewName':'selectionName').focus()
+        })
+      case 'select':
+        if(+value>=0&&(event.metaKey||event.ctrlKey||event.shiftKey))return send('extend',{ri:+value,range:event.shiftKey})
+        return send(name,+value)
+      case 'close': case 'tab': return send(name,+value)
       case 'measure': return send(name,!state.doc.measuring)
       case 'preview': return send('preview',state.doc.preview?null:mutationSelection())
       case 'compare': case 'interfaceView': return send(name,!state.doc[name])

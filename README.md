@@ -1,4 +1,4 @@
-# Peptide Studio – Designer 0.3.0
+# Peptide Studio – Designer 0.4.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
 
@@ -20,15 +20,49 @@ Pick a residue or ligand, select a radius from 2 to 15 Å and click **Isolate**.
 
 ![Neighborhood around Asp100 of the D1.3 heavy chain within 7 angstroms](neighborhood.png)
 
+### Save a selection or camera
+
+Ctrl-click to toggle individual residues. Shift-click to add a range on the same chain. Press **F** to frame it. Open **Selections & views** above the sequence, give the selection or camera a name and click **Save**. Click a saved entry to recall it. The orange site stays the editing target. Additional sites are cyan. A missing site disables recall for the affected revision. Save the project to keep the entries.
+
+![Three peptide sites selected together, with a saved selection and camera](bookmarks.png)
+
 ## Engineering tools
 
 1. **Review** lists issues with links to affected sites and a revision history. Check missing standard heavy atoms, chirality, breaks, disulfides and severe contacts. The contact screen excludes atoms one or two bonds apart, incompatible alternate conformations and zero occupancy. Unusual chemistry, metals and incomplete topology need separate inspection. Export review results or the edit history as CSV. Returning to an earlier revision preserves redo until a new edit branches the history.
-2. **Design** accepts a manual χ1 angle or a local side-chain packing search. Packing compares the input with three starting orientations. Optional bounded torsion refinement considers up to four angles, using an angular restraint and a squared overlap penalty below 85% of the sum of atomic radii. The displayed overlap in Å² is geometric. **Tools → Minimize in OpenMM** runs a different calculation, using [OpenMM](https://docs.openmm.org/latest/api-python/generated/openmm.openmm.LocalEnergyMinimizer.html) and Amber ff14SB in vacuum with the other heavy atoms fixed. Use a complete single chain of up to 250 standard residues without hydrogens, heterogens, alternate locations or crosslinks. Try Lys on a new AKLYAE peptide. The temporary calculation adds hydrogens at pH 7. Only the selected side-chain heavy coordinates are applied, after review. Inspect geometry afterwards. Before and after potential energies in kJ/mol describe this calculation alone.
-3. **Tools → Number antibody chains** uses [ANARCII](https://github.com/oxpig/ANARCII) on the local CPU. Inspect the IMGT, Kabat and Chothia position table, export CSV, then apply the selected assignments. [IMGT regions](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html) define the six loop intervals even when other numbering columns are displayed. Check missing residues, chain breaks and insertions before accepting. This tool operates on observed sequences with 70–1,500 standard residues per chain. Run numbering again after changing a sequence. The examples cover three Fabs, a single-domain antibody and two negative controls.
+2. **Design** accepts a manual χ1 angle or a local side-chain packing search. Packing compares the input with three starting orientations. Optional bounded torsion refinement considers up to four angles, using an angular restraint and a squared overlap penalty below 85% of the sum of atomic radii. The displayed overlap in Å² is geometric. **Tools → Minimize in OpenMM** queues a CPU task in Compute Scheduler using [OpenMM](https://docs.openmm.org/latest/api-python/generated/openmm.openmm.LocalEnergyMinimizer.html) and Amber ff14SB in vacuum with the other heavy atoms fixed. Use a complete single chain of up to 250 standard residues without hydrogens, heterogens, alternate locations or crosslinks. Try Lys on a new AKLYAE peptide. The temporary calculation adds hydrogens at pH 7. Only the selected side-chain heavy coordinates are applied, after review. Inspect geometry afterwards. Before and after potential energies in kJ/mol describe this calculation alone.
+3. **Tools → Number antibody chains** queues [ANARCII](https://github.com/oxpig/ANARCII) on the local CPU. Inspect the IMGT, Kabat and Chothia position table, export CSV, then apply the selected assignments. [IMGT regions](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html) define the six loop intervals even when other numbering columns are displayed. Check missing residues, chain breaks and insertions before accepting. This tool operates on observed sequences with 70–1,500 standard residues per chain. Run numbering again after changing a sequence. The examples cover three Fabs, a single-domain antibody and two negative controls.
 4. **Tools → Peptide chemistry** supports L-to-D inversion at suitable sites, N-terminal acetylation and C-terminal amidation on generated chains, disulfide formation and head-to-tail closure. The closure tools require compatible prepositioned atoms. They do not generate a loop or pull the termini together. Use a native project for modified residues and review exported PDB connectivity independently.
-5. **Tools → Compute Scheduler** connects to a trusted Windows installation folder containing the Scheduler source and its Python environment. This runs that installation's local Python code. Choose only a trusted folder. Enter author residue numbers and a cutoff, then submit a held CPU inspection. The Scheduler stores a frozen PDB, site map and versioned manifest. Release it manually in Scheduler. Return to the same revision and settings and press **Check status** to view its digest-checked report. Repeated submissions with identical coordinates, revision and settings find the same ticket. The inspection covers protein atoms across all chains, not ligands or waters. This bridge never submits dynamics, SSH or cloud jobs.
 
-In the Scheduler dialog, open **Review PDB components** to see which atom records the inspection reads. The optional single-chain dynamics preview estimates what the current preparation would drop or replace. For example, selecting chain H in 1FDL retains 218 residues and drops 343 from the other chains. This selection only changes the preview. Export the per-residue CSV to keep a record. PDBFixer templates and the final topology still need to be checked before a simulation.
+## Run a calculation in Compute Scheduler
+
+Open **Tools → Compute Scheduler** and connect to the trusted local Scheduler folder containing `studio_link.py` and its configured `.venv`. Designer runs the Python code in the selected installation. Choose a task type and check its parameters.
+
+| Designer option | Task in Scheduler | Result |
+| --- | --- | --- |
+| Structure inspection | Structure inspection | Report and contact table on the CPU |
+| Number antibody chains | Antibody numbering | CPU ANARCII assignments to review, export or apply |
+| Minimize in OpenMM | Side-chain minimization | CPU energy change and a side-chain coordinate preview |
+| Protein preparation | Protein preparation | Solvated system, atom correspondence and preparation report |
+| Molecular dynamics | Dynamics | Local CPU or CUDA trajectory blocks, checkpoints and run protocol |
+
+Each submission appears as **Held**. Open **Compute Scheduler → Queue**, select the task and click **Release**. You can close Designer while a job runs. The Scheduler controls waiting, execution, cancellation and checkpoints. For Dynamics it also supports pause and resume. Jobs sent from Designer stay on this computer. A GPU job waits for an available local GPU.
+
+Return to the original revision and choose **Tasks for this revision** to retrieve a job. The dialog refreshes while open. For minimization, select the original residue first. Apply coordinates or numbering only after review. A different revision has its own task history. Undoing to the original revision restores access. Identical submissions reuse the existing job. Retrying a failed, cancelled or interrupted task creates a new ID. The complete attempt history is in Scheduler.
+
+A task freezes the PDB, full-precision site map, units, revision identity and settings under Scheduler's local `runs/studio-queue` directory. Keep this directory private. The worker checks the frozen inputs at execution. Designer verifies the returned report against the stored result digest. Changes to the live project cannot redirect results. Standalone duplicates in Scheduler are separate calculations.
+
+### Prepare one protein chain for dynamics
+
+1. Choose **Molecular dynamics**, select the protein chain and pH, then inspect **Review PDB components**. This estimate shows what can be lost from the original model. In the Fab example, chain H alone retains 218 residues and drops 343. A single-chain run cannot answer a question about the intact complex.
+2. Queue and release protein preparation. After completion, review the actual matched, missing, added and excluded atoms. The preparation report identifies the saved `topology-review.json` with zero-based indices into the input map and prepared protein. New solvent and ions are outside that protein map.
+3. Confirm the single-chain changes, select CPU or CUDA, and set duration, equilibration, replicas, temperature, checkpoint interval and seed. Queue dynamics and release the second task in Scheduler. The same reviewed system and coordinates are reused. A changed pH, chain, revision or system requires the matching preparation.
+4. Open the finished task's folder for the run protocol, checkpoints and trajectories. Full trajectory playback inside Designer is pending.
+
+The topology gate checks atom identities, residue order, backbone continuity and file integrity. It blocks unsupported changes, explicit links or modifications, ambiguous protein sites and unexpected heavy-atom changes. A terminal oxygen and regenerated hydrogens can be accepted. This check cannot establish correct protonation, stereochemistry or model suitability. Review the prepared coordinates independently. Zero equilibration is for testing the workflow only.
+
+### Engine installation
+
+Use the full Windows [Scheduler setup](https://github.com/dave-arata/peptide-studio-compute-scheduler#scientific-tools) for OpenMM tasks. Run `.\setup-numbering.ps1` once for the optional CPU ANARCII environment. Opening, editing, packing, comparing, saving and exporting structures work offline without either installation. The legacy standalone relaxation setup is unnecessary for Scheduler jobs.
 
 ### Compare an edited structure with its parent
 
@@ -39,10 +73,6 @@ For a local fit, select one chain and choose a custom inclusive author range, a 
 The fit uses at least three non-collinear, unambiguous Cα pairs. It removes rigid translation and rotation without reflecting or editing either model. Cα RMSD summarizes only the sites used in the fit. The table gives the displacement at each matched Cα and the RMSD of shared, identically named side-chain heavy atoms for unchanged residue types. Exchanging symmetry-equivalent atom labels can raise this value. Skipped sites include positions present in only one model and ambiguous or missing Cα atoms. Contact changes count unique interchain pairs within 4 Å among shared sites. Select a site to focus it in 3D. Export the full table with the fit mask and both reference labels.
 
 After applying antibody numbering, select a mapped residue to see its IMGT, Kabat and Chothia positions in the inspector. A sequence change clears that chain’s automatic numbering and leaves the old loop ranges marked for review. Undo restores the earlier assignment.
-
-### Optional CPU helpers
-
-On Windows with the Python 3.11 launcher, run `.\setup-numbering.ps1` and/or `.\setup-relax.ps1` in the application source directory. They install separate environments under local AppData, including the CPU PyTorch wheel for ANARCII. No third-party model weights are redistributed. The normal editor, structure checks, side-chain packing and peptide chemistry need neither environment.
 
 ## Navigation
 
@@ -68,7 +98,7 @@ On Windows with the Python 3.11 launcher, run `.\setup-numbering.ps1` and/or `.\
 
 ## Scientific scope
 
-Coordinates use Å and angles use degrees. PDB/mmCIF import displays the first coordinate model and does not expand a biological assembly. This mmCIF subset requires PDB-compatible author IDs and fields, including single-character chains. Unsupported structures may be rejected. mmCIF secondary structure stays in the project. There is no mmCIF export. Edited PDB files omit stale sequence and secondary-structure records.
+Coordinates use Å and angles use degrees. PDB/mmCIF import displays the first coordinate model and does not expand a biological assembly. This mmCIF subset requires PDB-compatible author IDs and fields, including single-character chains. Unsupported structures may be rejected. mmCIF secondary structure stays in the project. Within this subset, ligand and nonstandard component bonds can come from _chem_comp_bond. Unambiguous site-specific modifications can be exported as MODRES. Check warnings for alternate locations, missing sites, aromatic or stereochemical detail and ambiguous author IDs. There is no mmCIF export. Edited PDB files omit stale sequence and secondary-structure records.
 
 The inspector reports the closest heavy atom pair per visible neighbor within 4 Å, including covalent neighbors. Interface analysis finds unique cross-chain residue pairs within 4 Å using non-hetero heavy atoms, shared atoms and the highest mean occupancy alternate per residue, excluding zero occupancy. The interface table covers all chains even when some are hidden. Contacts alone do not establish hydrogen bonds or affinity.
 
@@ -85,11 +115,11 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.3.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.4.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
 
 Run `npm run proof` from source for a hidden Electron desktop test with isolated temporary recovery files and automated file picker responses. It exercises real rendering, edit controls, measurements, image, coordinate and contact exports, project save/open, reload and the builder. Desktop captures go in `preview/`. Append `-- --network-test` to also check the RCSB fetch with 1UBQ. Ordinary tests run offline. The isolated session contains only public examples and generated test models.
 
-After installing both optional helpers, run `npm run proof -- --engines` to exercise the real ANARCII and OpenMM calculations. To check the Scheduler integration, run the following from the Designer source folder with the path to your configured Scheduler. The contract test uses a temporary queue and cache, exercises a held inspection, and checks that the same request cannot enqueue twice or read back a mismatched report.
+For an isolated desktop integration test, set `$env:DESIGNER_TEST_SCHEDULER` to a trusted Scheduler source directory with the full OpenMM installation. Install the optional CPU numbering environment. Run `npm run proof -- --engines --topology` to test actual CPU workers, review and held dynamics submission in a disposable Scheduler copy. No live job is released. To check the Scheduler integration, run the following from the Designer source folder with the path to your configured Scheduler. The contract test uses a temporary queue and cache, exercises a held inspection, and checks that the same request cannot enqueue twice or read back a mismatched report.
 
 ```powershell
 $scheduler = 'C:\path\to\peptide-studio-compute-scheduler'

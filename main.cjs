@@ -122,7 +122,7 @@ async function start() {
   })
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
   win.webContents.on('will-navigate',e=>e.preventDefault())
-  win.webContents.on('console-message',(_,details)=>{
+  win.webContents.on('console-message',details=>{
     if(details.level==='error'||proof) log(details.message+' at '+details.sourceId+':'+details.lineNumber)
   })
   win.webContents.on('render-process-gone',(_,details)=>log('Renderer closed: '+details.reason))

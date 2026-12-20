@@ -3,9 +3,9 @@
 import {preflight,inspectionTargets,dynamicsPreview} from './preflight.js'
 
 const tools = {
-  numbering:['Number antibody chains', numbering],
+  numbering:['Compute Scheduler', scheduler],
   peptideTools:['Peptide chemistry', chemistry],
-  relax:['Minimize in OpenMM', relaxation],
+  relax:['Compute Scheduler', scheduler],
   scheduler:['Compute Scheduler', scheduler],
   differences:['Compare structures', differences],
 }
@@ -106,7 +106,7 @@ export function openTool(action,doc,api) {
     }
   }
   const apply=(message,work)=>run(message,work,()=>dialog.close(),true)
-  const start=build({body,actions,doc,api,run,apply,clearError,fail})
+  const start=build({body,actions,doc,api,run,apply,clearError,fail,dialog,cancel,action})
   document.body.append(dialog)
   dialog.showModal()
   if (start) start()
@@ -263,11 +263,8 @@ function differences({body,actions,api,run,apply,clearError,doc}) {
   return refresh
 }
 
-function numbering({body,actions,api,run,apply}) {
-  const start=button('numberRun','Run numbering',()=>{
-    run('Running ANARCII on the local CPU. This may take 30 seconds…',()=>api.number(),showResults)
-  },true)
-  const intro=group('div','toolRow',el('p','ANARCII identifies antibody variable domains from each observed chain sequence on this computer.'),start)
+function numbering({actions,api,run,apply}) {
+  const intro=el('p','ANARCII identifies antibody variable domains in the observed chain sequences on the local CPU.')
   const caution=note('CDR boundaries follow IMGT in every column. Check gaps and missing residues against the original sequence before applying the proposed loops.')
   const results=setHidden(identified('section','numberResults'))
   const list=identified('div','numberRows')
@@ -281,7 +278,6 @@ function numbering({body,actions,api,run,apply}) {
   const version=identified('small','numberVersion')
   mapping.append(version)
   results.append(list,mapping,warnings,tableArea)
-  body.append(intro,caution,results)
   let rows=[], selections=[]
   const exportCSV=button('numberExport','Export CSV',()=>{
     run('Preparing the numbering table…',()=>api.exportNumbering(rows),()=>{})
@@ -319,9 +315,7 @@ function numbering({body,actions,api,run,apply}) {
     const empty=!selections.length
     exportCSV.hidden=applyRows.hidden=tableArea.hidden=mapping.hidden=warnings.hidden=empty
     results.hidden=false
-    start.textContent='Run again'
     if (!empty) {
-      start.className='outline'
       list.prepend(el('h4','Apply annotations · author positions'))
       displayChain()
       update()
@@ -357,6 +351,14 @@ function numbering({body,actions,api,run,apply}) {
     tableArea.scrollTop=0
   }
   choose.addEventListener('change',displayChain)
+  return {
+    form:group('section','jobForm',intro,caution),results,
+    clear() {
+      results.hidden=exportCSV.hidden=applyRows.hidden=true
+      rows=selections=[]
+    },
+    receive:showResults
+  }
 }
 
 function selectedSite(doc) {
@@ -416,7 +418,7 @@ function chemistry({body,actions,doc,api,apply,clearError}) {
   update()
 }
 
-function relaxation({body,actions,doc,api,run,apply}) {
+function relaxation({actions,doc,api,apply}) {
   const {r,caption}=selectedSite(doc)
   let result
   const requirements=note('Use one complete standard chain of up to 250 residues with heavy atoms only and no crosslinks.')
@@ -424,30 +426,30 @@ function relaxation({body,actions,doc,api,run,apply}) {
   const movement=el('p','Only heavy atoms of the selected side chain are updated in Designer. Other heavy atoms stay fixed.')
   const summary=setHidden(identified('div','relaxResults'))
   summary.setAttribute('role','status')
-  const start=button('relaxRun','Run minimization',()=>{
-    run('Minimizing the selected side chain on the local CPU…',()=>api.relax(),data=>{
-      result=data
+  const applyButton=button('relaxApply','Apply coordinates',()=>{
+    if (result) apply('Applying minimized coordinates…',()=>api.applyRelax(result))
+  },true)
+  const form=group('section','jobForm',caption,description,movement,requirements)
+  const valid=!!r && !r.hetero && r.atoms.some(i=>!['N','CA','C','O','OXT'].includes(doc.model.atoms[i].name))
+  if (!valid) form.append(el('p','Close this window and select a protein residue with a side chain.','preflightCaution'))
+  actions.append(setHidden(applyButton))
+  return {
+    form,results:summary,valid,
+    clear() {result=null;summary.hidden=applyButton.hidden=true},
+    receive(data) {
       const energies=el('dl',null,'energyList')
       for (const [name,value] of [['Before',data.before],['After',data.after],['Change',data.after-data.before]]) {
         energies.append(el('dt',name),el('dd',value.toFixed(2)+' kJ/mol'))
       }
       summary.replaceChildren(el('h4','Potential energy · OpenMM '+data.version),energies,
         note('These energies describe the prepared system. They cannot establish binding affinity.'))
-      summary.hidden=false
-      start.hidden=true
-      applyButton.hidden=false
-    })
-  },true)
-  start.disabled=!r || r.hetero
-  const applyButton=button('relaxApply','Apply coordinates',()=>{
-    if (result) apply('Applying minimized coordinates…',()=>api.applyRelax(result))
-  },true)
-  body.append(caption,description,movement,requirements,summary)
-  if (start.disabled) body.append(note('Close this window and select a standard residue.'))
-  actions.append(start,setHidden(applyButton))
+      result=data
+      summary.hidden=applyButton.hidden=false
+    }
+  }
 }
 
-function preflightPanel(model,positions,api,run) {
+function preflightPanel(model,positions,chain,api,run) {
   const panel=identified('details','jobPreflight')
   const title=identified('summary','jobPreflightSummary','Review PDB components')
   panel.append(title)
@@ -458,7 +460,7 @@ function preflightPanel(model,positions,api,run) {
     title.textContent='PDB export needs attention'
     panel.append(el('p',err.message,'preflightCaution'))
     panel.open=true
-    return panel
+    return {panel,allowed:()=>false,update:()=>{}}
   }
   const inspect=report.inspection
   const n=(number,noun)=>number.toLocaleString('en-US')+' '+noun+(number===1?'':'s')
@@ -478,7 +480,10 @@ function preflightPanel(model,positions,api,run) {
   }
   const targets=identified('p','jobTargets')
   targets.setAttribute('aria-live','polite')
+  let previousPositions
   function showTargets() {
+    if (positions.value===previousPositions) return
+    previousPositions=positions.value
     try {
       const {matches,missing,wanted}=inspectionTargets(report,positions.value)
       const list=matches.slice(0,8).map(row=>(row.chain || '–')+' '+row.name+' '+row.site)
@@ -488,15 +493,17 @@ function preflightPanel(model,positions,api,run) {
     } catch (err) { targets.textContent=err.message }
   }
   showTargets()
-  positions.addEventListener('input',showTargets)
   description.append(targets)
   const selector=identified('select','jobPreflightChain')
   selector.add(new Option('Automatic · first eligible',''))
-  for (const id of new Set(report.candidates.map(segment=>segment.chain)))
-    if (id) selector.add(new Option(chainName(id),id))
+  for (const id of new Set(report.candidates.map(segment=>segment.chain))) {
+    if (!id) continue
+    selector.add(new Option(chainName(id),id))
+    chain.add(new Option(chainName(id),id))
+  }
   selector.disabled=selector.options.length===1
   const exportCSV=button('jobPreflightCSV','Export components CSV',()=>{
-    run('Writing component review…',()=>api.exportPreflight(report,selector.value,positions.value),()=>{})
+    run('Writing component review…',()=>api.exportPreflight(report,selector.value,description.hidden?'':positions.value),()=>{})
   })
   const preview=identified('p','jobDynamics')
   preview.setAttribute('aria-live','polite')
@@ -537,81 +544,445 @@ function preflightPanel(model,positions,api,run) {
     note('Inspection reads first-model ATOM records with blank or A alternate locations. It skips HETATM and elements H and D. Zero occupancy is included. Each requested number matches every insertion code across chains. Coverage counts distinct numbers per chain. Contacts include adjacent residues.'),
     note('Dynamics would use the first matching chain segment with a carbon CA. Other segments are dropped. OpenMM normally takes the first alternate position for each atom. PDBFixer can replace nonstandard residues, including D forms, and remove ligands, terminal caps, original water and ions. Component types and replacements are estimates. Verify stereochemistry in the prepared structure.'),
     note('Missing atoms and up to 12 internal residues can be rebuilt. Hydrogens are regenerated at the selected pH. New TIP3P water and ions are added. This preview performs no preparation.'))
-  const controlRow=group('div','preflightControls',label('Preview chain',selector),exportCSV)
+  const chainLabel=label('Preview chain',selector)
+  const controlRow=group('div','preflightControls',chainLabel,exportCSV)
+  const explanation=note('')
   const dynamics=group('section','preflightDynamics',el('h4','Single-chain Dynamics · preview only'),
-    note('Changing this chain only updates the estimate below. Inspection still uses all chains.'),controlRow,preview,hints,scroll,rules)
+    explanation,controlRow,preview,hints,scroll,rules)
   panel.append(description,dynamics)
-  return panel
+  return {
+    panel,
+    allowed:kind=>kind==='inspect'?!!inspect.atoms&&!inspect.invalidNumbers:!!report.candidates.length,
+    update(kind){
+      description.hidden=chainLabel.hidden=kind!=='inspect'
+      explanation.textContent=kind==='inspect'?'Changing the preview chain only updates the estimate below. Inspection uses all chains.':
+        'Estimate for the chosen chain. Review the actual changes after preparation finishes.'
+      if (kind==='inspect') showTargets()
+      else if (selector.value!==chain.value) {selector.value=chain.value;showPreview()}
+    }
+  }
 }
 
-function scheduler({body,actions,doc,api,run,clearError,fail}) {
-  let location
-  const revision=doc.cursor, r=doc.model.residues[doc.options.selected]
-  const path=identified('span','jobPath','Checking Scheduler location…')
-  const connect=button('jobConnect','Connect…',()=>{
-    run('Choose the local Scheduler installation…',()=>api.connect(),selected=>{
-      if (selected) updateConnection(selected)
-    })
-  })
-  const destination=group('div','toolRow jobDestination',path,connect)
+const jobNames={
+  inspect:'Structure inspection',numbering:'Number antibody chains',relax:'Minimize in OpenMM',
+  prepare:'Protein preparation',dynamics:'Molecular dynamics'
+}
+const retryable=job=>['Failed','Cancelled','Interrupted'].includes(job?.state)
+
+function jobFields(doc,api,run) {
   const positions=textField('jobPositions')
-  positions.value=r?.number!=null?String(r.number):''
-  positions.placeholder='e.g. 12, 36, 81'
   const radius=textField('jobRadius','number')
-  Object.assign(radius,{value:'4',min:'1',max:'10',step:'any',required:true})
-  const settings=group('div','jobSettings',label('Residue numbers · all chains',positions),label('Radius (Å)',radius))
-  const output=setHidden(identified('section','jobResults'))
+  Object.assign(radius,{min:'1',max:'10',step:'any',required:true})
+  positions.placeholder='e.g. 12, 36, 81'
+  const inspect=group('section','jobForm',
+    group('div','jobSettings',label('Residue numbers · all chains',positions),label('Radius (Å)',radius)),
+    note('Inspect up to 32 comma-separated PDB numbers on the local CPU. Leave blank for chain coverage.'))
+  const chain=identified('select','jobChain')
+  chain.add(new Option('First eligible chain',''))
+  const ph=textField('jobPh','number')
+  Object.assign(ph,{min:'2',max:'12',step:'any',required:true})
+  const pre=preflightPanel(doc.model,positions,chain,api,run)
+  const platform=identified('select','jobPlatform')
+  platform.add(new Option('CPU · 1 thread','CPU'))
+  platform.add(new Option('GPU · CUDA','CUDA'))
+  const device=label('Local device',platform)
+  const warning=el('p','Preparation uses one chain on the local CPU. Other chains, ligands and original solvent can be removed.','jobWarning')
+  const prep=group('section','jobForm',group('div','prepFields',label('Protein chain',chain),label('pH',ph),device),warning)
+  const grid=group('div','runFields')
+  const interval=identified('select','jobInterval')
+  for (const n of [2,4,10,20,40]) interval.add(new Option(String(n),String(n)))
+  const fields={platform,interval}
+  function numeric(id,name,key,min,max,step=1) {
+    const input=textField(id,'number')
+    Object.assign(input,{min,max,step,required:true})
+    fields[key]=input
+    grid.append(label(name,input))
+  }
+  numeric('jobNs','Production (ns)','production_ns',0.002,1000,0.001)
+  numeric('jobEq','Equilibration (ps)','eq_ps',0,5000)
+  numeric('jobReplicas','Replicas','replicas',1,32)
+  numeric('jobTemp','Temp (K)','temp',270,350,'any')
+  grid.append(label('Checkpoint (ps)',interval))
+  numeric('jobSeed','Seed base','seed',1,2147400000)
+  const details=note('Per replica · Restraints end at 40 and 80 ps or when equilibration ends. Production frames every 2 ps.')
+  const short=el('p','Equilibration below 80 ps shortens restraint phases. Use 0 ps only for technical checks.','jobWarning')
+  const md=group('section','jobForm',grid,details,short)
+  function fill(settings={}) {
+    positions.value=settings.positions??doc.model.residues[doc.options.selected]?.number??''
+    radius.value=settings.radius??4
+    chain.value=settings.chain??''
+    ph.value=settings.ph??7.4
+    const values={platform:'CPU',interval:20,production_ns:0.1,eq_ps:200,replicas:1,temp:310,seed:93000,...settings}
+    for (const [key,input] of Object.entries(fields)) input.value=values[key]
+  }
+  fill()
+  function read(kind) {
+    if (kind==='inspect') {
+      if (!radius.checkValidity()) throw Error('Choose an inspection radius from 1 to 10 Å.')
+      return {positions:positions.value.trim(),radius:radius.valueAsNumber}
+    }
+    if (kind!=='prepare' && kind!=='dynamics') return {}
+    if (chain.selectedIndex<0) throw Error('Select an available chain.')
+    if (!ph.checkValidity()) throw Error('Choose a pH between 2 and 12.')
+    const settings={chain:chain.value,ph:ph.valueAsNumber}
+    if (kind==='prepare') return settings
+    for (const [key,input] of Object.entries(fields)) {
+      if (!input.checkValidity() || input.value==='') throw Error(input.labels[0].firstChild.textContent+' · '+(input.validationMessage || 'Select a value.'))
+      settings[key]=key==='platform'?input.value:Number(input.value)
+    }
+    if (settings.eq_ps%settings.interval) throw Error('Equilibration must be a multiple of '+settings.interval+' ps.')
+    const n=settings.production_ns*1000/settings.interval
+    if (Math.abs(n-Math.round(n))>1e-7)
+      throw Error('Each production run must be a multiple of '+settings.interval+' ps ('+(settings.interval/1000)+' ns).')
+    return settings
+  }
+  function display(kind) {
+    const preparing=['prepare','dynamics'].includes(kind)
+    short.hidden=!(fields.eq_ps.valueAsNumber<80)
+    md.hidden=device.hidden=kind!=='dynamics'
+    prep.hidden=!preparing
+    inspect.hidden=kind!=='inspect'
+    pre.panel.hidden=inspect.hidden && !preparing
+    if (!pre.panel.hidden) pre.update(kind)
+  }
+  return {inspect,prep,md,pre,chain,ph,fill,display,read}
+}
+
+function topologyReview(use) {
+  const title=identified('h4','jobTopologyTitle')
+  const summary=identified('p','jobTopologySummary')
+  const stats=group('dl','jobMetrics')
+  const issues=identified('ul','jobIssues')
+  const report=identified('pre','jobMapReport')
+  report.tabIndex=0
+  const more=group('details','jobMap',el('summary','Preparation report and atom map location'),
+    note('Open the JSON file listed under Atom mapping to inspect each atom. Its indices start at zero.'),report)
+  const review=textField('jobReview','checkbox')
+  const accept=group('label','jobAccept',review,el('span','I reviewed the atom map and accept the changes for this single chain.'))
+  const next=button('jobUsePreparation','Set up dynamics',use,true)
+  const panel=setHidden(identified('section','jobTopology'))
+  panel.append(title,summary,stats,issues,more,accept)
+  function clear() {
+    review.checked=false
+    review.disabled=true
+    more.open=false
+    next.hidden=panel.hidden=accept.hidden=true
+  }
+  clear()
+  function show(job,kind,alreadySubmitted) {
+    const t=job.topology
+    const ok=t.ok===true && !!t.token
+    panel.classList.toggle('blocked',!ok)
+    title.textContent='Prepared atom map · Job '+job.id+' · '+(ok?'Ready for review':'Dynamics blocked')
+    summary.textContent=t.summary
+    issues.replaceChildren(...t.issues.map(issue=>el('li',issue)))
+    issues.hidden=!t.issues.length
+    stats.replaceChildren()
+    for (const [key,value] of [['Matched',t.matched],['Missing',t.missing],['Added',t.added],['Excluded',t.excluded??0]])
+      stats.append(group('div','',el('dt',key),el('dd',value.toLocaleString('en-US'))))
+    report.textContent=job.report || ''
+    more.hidden=!job.report
+    next.hidden=kind!=='prepare' || !ok
+    accept.hidden=kind!=='dynamics' || !ok || alreadySubmitted
+    review.disabled=accept.hidden
+    if (review.disabled) review.checked=false
+    panel.hidden=false
+  }
+  return {review,panel,next,clear,show}
+}
+
+function jobOutput() {
+  const panel=setHidden(identified('section','jobResults'))
   const line=identified('p','jobState')
   line.setAttribute('role','status')
-  const message=note('')
   const info=identified('p','jobSnapshot')
+  const progress=identified('progress','jobProgress')
+  progress.max=100
+  progress.setAttribute('aria-label','Task progress')
+  const message=note('')
   const report=identified('pre','jobReport')
   report.tabIndex=0
-  report.setAttribute('aria-label','Inspection report')
-  output.append(line,message,info,report)
-  const status=button('jobStatus','Check status',()=>ticket('status'))
-  const submit=button('jobSubmit','Submit held job',()=>ticket('submit'),true)
-  function reset() {
+  report.setAttribute('aria-label','Scheduler report')
+  panel.append(group('div','jobCaption',line,info),progress,message,report)
+  function show(job,task) {
+    const pct=Number(String(job.progress).replace(/%$/,''))
+    const known=job.progress!=null && Number.isFinite(pct)
+    const caption=job.state+(known?' · '+Number(pct.toFixed(2))+'%':'')+' · '+jobNames[task]+(job.id!=null?' · Job '+job.id:'')
+    if (line.textContent!==caption) line.textContent=caption
+    progress.hidden=!known || ['Held','Not submitted'].includes(job.state)
+    progress.value=known?pct:0
+    message.textContent=job.message || ''
+    message.hidden=!job.message || job.state==='Held'
+    info.textContent=job.digest?'SHA-256 '+job.digest.slice(0,12)+'…':''
+    info.title='SHA-256 '+job.digest+'\nSnapshot key '+job.key
+    const result=job.topology?'':job.report || ''
+    if (report.textContent!==result) report.textContent=result
+    report.hidden=!report.textContent
+    panel.classList.toggle('blocked',retryable(job))
+    panel.hidden=false
+  }
+  return {panel,show}
+}
+
+function historyTitle(job,doc) {
+  const p=job.settings
+  let description=jobNames[job.kind]
+  if (job.kind==='relax') description='Minimize · '+residueName(doc.model.residues[p.ri])
+  if (job.kind==='inspect') description='Inspect · '+(p.positions || 'Coverage')+' · '+p.radius+' Å'
+  if (job.kind==='prepare') description='Prepare · '+(p.chain || 'Auto')+' · pH '+p.ph
+  if (job.kind==='dynamics') description='Dynamics · '+(p.chain || 'Auto')+' · '+p.replicas+' × '+p.production_ns+' ns · '+p.platform+' · Seed '+p.seed
+  return description+' · '+job.state+' · '+job.id
+}
+
+// One form owns every Scheduler request. The two engine shortcuts open this
+// same form on their task. Only explicit Apply actions can edit the project.
+function scheduler(ctx) {
+  const {body,actions,doc,api,run,clearError,fail,dialog,cancel,action}=ctx
+  cancel.textContent='Close'
+  const kind=identified('select','jobKind')
+  for (const [value,name] of Object.entries(jobNames)) kind.add(new Option(name,value))
+  kind.value=action==='scheduler'?'inspect':action
+  const history=identified('select','jobHistory')
+  const header=group('div','jobPicker',label('Task type',kind),label('Tasks for this revision',history))
+  const path=identified('span','jobPath','Checking Scheduler location…')
+  const connect=button('jobConnect','Connect…',()=>load(true))
+  const destination=group('div','toolRow jobDestination',el('b','Revision '+doc.cursor),path,connect)
+  const fields=jobFields(doc,api,run)
+  const status=button('jobStatus','Check status',()=>request('status'))
+  actions.append(status)
+  const forms={numbering:numbering(ctx),relax:relaxation(ctx)}
+  const topology=topologyReview(()=>{
+    kind.value='dynamics'
+    edit(true)
+    request('status')
+  })
+  const output=jobOutput()
+  const hint=identified('p','jobHint')
+  const submit=button('jobSubmit','Submit held job',()=>request('submit'),true)
+  const number=button('numberRun','Queue numbering',()=>request('submit'),true)
+  const relax=button('relaxRun','Queue minimization',()=>request('submit'),true)
+  body.append(destination,header,fields.inspect,fields.prep,fields.md,forms.numbering.form,forms.relax.form,
+    hint,output.panel,topology.panel,forms.numbering.results,forms.relax.results,fields.pre.panel)
+  actions.append(topology.next,submit,number,relax)
+
+  let connected=false, jobs=[], displayed=null, preparation=null
+  // Invalidate background refreshes whenever the user edits the request,
+  // changes the Scheduler location or closes the dialog.
+  let generation=0, timer
+  function stop() {
+    clearTimeout(timer)
+    generation++
+  }
+  function scheduleRefresh() {
+    if (['Held','Queued','Running','Pausing','Cancelling','Starting','Paused'].includes(displayed?.state))
+      timer=setTimeout(()=>request('status',true),10000)
+  }
+  dialog.addEventListener('close',stop,{once:true})
+  function currentSite(job) {
+    return job.kind!=='relax' || job.settings.ri===doc.options.selected
+  }
+  function updateHistory() {
+    const placeholder=!connected?'Connect to view tasks':jobs.length?'New task':'No tasks yet'
+    history.replaceChildren(new Option(placeholder,''))
+    for (const job of jobs) {
+      const opt=new Option(historyTitle(job,doc),String(job.id))
+      if (!currentSite(job)) {
+        opt.disabled=true
+        opt.text+=' · Select this residue first'
+      }
+      history.add(opt)
+    }
+    history.value=displayed?.id!=null?String(displayed.id):''
+    history.disabled=!jobs.length
+    history.title=history.selectedOptions[0]?.text || ''
+  }
+  function remember(job) {
+    if (job?.id==null) return
+    const {id,kind,settings,state,key}=job
+    const index=jobs.findIndex(j=>j.id===id)
+    if (index<0) {
+      if (key) jobs=jobs.filter(j=>j.key!==key)
+      jobs.unshift({id,kind,settings,state,key})
+    } else jobs[index]={id,kind,settings,state,key}
+  }
+  function update() {
+    const task=kind.value
+    const valid=forms[task]?forms[task].valid!==false:fields.pre.allowed(task)
+    const md=task==='dynamics'
+    const reviewed=preparation?.topology?.ok===true && !!preparation.topology.token
+    const linked=displayed?.id!=null
+    const retry=retryable(displayed)
+    const blocked=md && preparation && !reviewed
+    const ready=md && reviewed
+    const primary=task==='numbering'?number:task==='relax'?relax:submit
+    for (const b of [submit,number,relax]) {
+      b.hidden=b!==primary || (linked && !retry) || !!blocked
+      b.disabled=b.hidden || !connected || !valid || (ready && !topology.review.checked)
+    }
+    status.disabled=!connected || !valid
+    status.textContent=linked?'Refresh':'Check status'
+    const verb=retry?'Retry ':'Queue '
+    submit.textContent=verb+(task==='inspect'?'inspection':ready?'dynamics':'preparation')
+    number.textContent=verb+'numbering'
+    relax.textContent=verb+'minimization'
+    if (!connected) hint.textContent='Connect to Peptide Studio Compute Scheduler to queue tasks on this computer.'
+    else if (!valid) hint.textContent='Check the structure and the selected site before submitting.'
+    else if (displayed?.state==='Held') hint.textContent='Release this task in Compute Scheduler to start it. You can close this window and keep editing.'
+    else if (displayed?.state==='Paused') hint.textContent='Resume this task in Compute Scheduler.'
+    else if (retry) hint.textContent=(ready?'Review the atom map again. ':'')+'Retry creates a new held task with these settings. Previous attempts stay in Scheduler history.'
+    else if (displayed?.state==='Complete') hint.textContent=forms[task]?'Review the result before applying changes to revision '+doc.cursor+'.':''
+    else if (linked) hint.textContent='This task runs in Compute Scheduler. You can close this window and return to this revision later.'
+    else if (ready) hint.textContent='Review the atom map below. Dynamics will be held for release in Compute Scheduler.'
+    else if (md) hint.textContent='Queue preparation first. Dynamics requires your review of the finished atom map.'
+    else hint.textContent='A copy of this revision will be held in Compute Scheduler until you release it.'
+    hint.hidden=!hint.textContent
+  }
+  function clearResult() {
+    stop()
     clearError()
-    output.hidden=true
-    report.textContent=''
-    status.textContent='Check status'
-    status.disabled=submit.disabled=!location
+    displayed=null
+    history.value=''
+    history.title=history.selectedOptions[0]?.text || ''
+    output.panel.hidden=true
+    for (const f of Object.values(forms)) f.clear()
   }
-  function updateConnection(selected) {
-    location=selected
-    path.textContent=location || 'No local Scheduler connected'
-    path.title=location || ''
-    connect.textContent=location?'Change…':'Connect…'
-    reset()
+  function edit(keepPreparation=false) {
+    clearResult()
+    if (!keepPreparation) preparation=null
+    topology.clear()
+    if (preparation?.topology) topology.show(preparation,kind.value,false)
+    fields.display(kind.value)
+    for (const [name,view] of Object.entries(forms)) view.form.hidden=name!==kind.value
+    update()
   }
-  function ticket(action) {
-    if (!location) return fail('Connect to the local Scheduler first.')
-    if (!radius.checkValidity()) return fail('Enter a contact radius from 1 to 10 Å.')
-    const text=positions.value.trim(), distance=radius.valueAsNumber
-    const submitting=action==='submit'
-    const label=submitting?'Submitting the frozen revision on hold…':'Checking the local queue…'
-    output.hidden=true
-    run(label,()=>api.ticket(action,text,distance),data=>{
-      const progress=data.progress==null?'':' · '+String(data.progress).replace(/%$/,'')+'%'
-      line.textContent=data.state+progress+(data.id!=null?' · Job '+data.id:'')
-      message.textContent=data.message || ''
-      message.hidden=!data.message
-      info.textContent='Revision '+data.revision+' · SHA-256 '+String(data.digest).slice(0,14)+'…'
-      info.title='SHA-256 '+data.digest+'\nSnapshot key '+data.key
-      report.textContent=data.report || ''
-      report.hidden=!data.report
-      report.scrollTop=0
-      output.hidden=false
-      status.textContent='Recheck status'
-      submit.disabled=data.id!=null
-    },submitting)
+  function present({job,prep},quiet) {
+    const task=kind.value
+    if (prep?.topology && prep.state==='Complete') {
+      if (preparation?.topology?.token!==prep.topology.token) topology.clear()
+      preparation=prep
+      topology.show(prep,task,task==='dynamics' && job?.id!=null && !retryable(job))
+    } else {
+      preparation=null
+      topology.clear()
+    }
+    displayed=job || prep
+    remember(prep)
+    remember(job)
+    updateHistory()
+    if (displayed && (displayed.id!=null || (!quiet && !preparation))) output.show(displayed,displayed.kind || task)
+    else output.panel.hidden=true
+    if (forms[task] && job?.state==='Complete' && job.payload) forms[task].receive(job.payload)
+    update()
+    scheduleRefresh()
   }
-  for (const control of [positions,radius]) control.addEventListener('input',reset)
-  body.append(el('p','Submit a frozen copy of revision '+revision+' for inspection on the local CPU. The job stays on hold until you release it in Compute Scheduler.'),
-    destination,settings,note('Enter up to 32 comma-separated PDB residue numbers. Check status with the same settings to retrieve a matching report.'),
-    preflightPanel(doc.model,positions,api,run),output)
-  actions.append(status,submit)
-  reset()
-  return ()=>run('Checking connection…',()=>api.location(),updateConnection)
+  // The review token is read from the verified preparation only. It never
+  // comes from the history menu or a user-editable field.
+  async function lookup(action) {
+    const task=kind.value
+    if (task==='inspect') {
+      const {positions,radius}=fields.read(task)
+      return {job:await api.ticket(action,positions,radius)}
+    }
+    if (forms[task]) return {job:await api.job(task,action)}
+    const inputs=fields.read('prepare')
+    if (task==='prepare') return {prep:await api.job(task,action,inputs)}
+    const approved=topology.review.checked && preparation?.topology?.token
+    const settings=fields.read('dynamics')
+    if (action==='submit' && !approved) {
+      if (preparation) throw Error('Review the prepared atom map before submitting dynamics.')
+      return {prep:await api.job('prepare','submit',inputs)}
+    }
+    const prep=action==='submit'?preparation:await api.job('prepare','status',inputs)
+    if (prep.state!=='Complete' || !prep.topology?.ok || !prep.topology.token) return {prep}
+    const job=await api.job('dynamics',action,{...settings,review:prep.topology.token})
+    return {job,prep}
+  }
+  function request(action,quiet=false) {
+    if (!connected || !dialog.open) return
+    stop()
+    if (!quiet && forms[kind.value]) forms[kind.value].clear()
+    const seq=generation
+    const accept=result=>{
+      if (dialog.open && generation===seq) present(result,quiet)
+    }
+    if (quiet) {
+      lookup(action).then(accept).catch(err=>{
+        if (dialog.open && generation===seq) fail(err.message)
+      })
+    } else {
+      const submit=action==='submit'
+      run(submit?'Sending a frozen copy to Compute Scheduler…':'Reading task status…',
+        ()=>lookup(action),accept,submit)
+    }
+  }
+  function choose(job) {
+    if (job) {
+      if (!currentSite(job)) return fail('Select the original residue before retrieving this result.')
+      kind.value=job.kind
+    }
+    fields.fill(job?.settings)
+    edit()
+    if (job) {
+      history.value=String(job.id)
+      request('status')
+    } else if (kind.value==='dynamics' && !status.disabled) request('status',true)
+  }
+  function latest() {
+    const task=kind.value
+    const match=forms[task] && jobs.find(j=>j.kind===task && currentSite(j))
+    if (match) choose(match)
+    else {
+      edit()
+      if (task==='dynamics' && !status.disabled) request('status',true)
+    }
+  }
+  function load(pick) {
+    stop()
+    const query=pick?()=>api.connect():()=>api.location()
+    run(pick?'Choose the local Scheduler installation…':'Checking connection…',async()=>{
+      const folder=await query()
+      if (!folder) return null
+      try {return {folder,entries:await api.history()}}
+      catch(err) {return {folder,entries:[],error:err.message}}
+    },data=>{
+      if (pick && !data) return scheduleRefresh()
+      connected=!!data
+      path.textContent=data?.folder || 'No local Scheduler connected'
+      path.title=data?.folder || ''
+      connect.textContent=connected?'Change…':'Connect…'
+      // A retry shares the frozen request key with its earlier attempts.
+      // History is newest first. Scheduler keeps the individual attempts.
+      const seen=new Set()
+      jobs=(data?.entries || []).filter(job=>{
+        if (!Object.hasOwn(jobNames,job.kind) || seen.has(job.key??job.id)) return false
+        seen.add(job.key??job.id)
+        return true
+      })
+      displayed=null
+      updateHistory()
+      // Loading a matching job needs its own unlocked read after run() exits.
+      queueMicrotask(()=>{
+        if (!dialog.open) return
+        latest()
+        if (data?.error) fail(data.error)
+      })
+    })
+  }
+  history.addEventListener('change',()=>choose(jobs.find(j=>String(j.id)===history.value)))
+  kind.addEventListener('change',latest)
+  topology.review.addEventListener('change',update)
+  for (const section of [fields.inspect,fields.prep,fields.md]) {
+    for (const input of section.querySelectorAll('input,select')) {
+      const retain=section===fields.md || input.id==='jobPlatform'
+      input.addEventListener('input',()=>edit(retain))
+      if (input!==fields.chain && input!==fields.ph) input.addEventListener('change',()=>edit(retain))
+    }
+  }
+  for (const input of [fields.chain,fields.ph]) input.addEventListener('change',()=>{
+    edit()
+    if (kind.value==='dynamics' && !status.disabled) request('status',true)
+  })
+  updateHistory()
+  edit()
+  return ()=>load(false)
 }

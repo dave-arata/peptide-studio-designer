@@ -8,9 +8,11 @@
  * Reject overflows and ambiguous atom identities rather than aliasing them.
  * Retain the full original input in the project. This is not a lossless
  * CIF writer, dictionary validator or assembly generator. Secondary ranges
- * annotate the document only. Bond orders and crystal mates are out of scope.
+ * annotate the document only. PDB CONECT stores endpoints and, by convention,
+ * integer ligand multiplicities. It cannot preserve all chemical metadata.
  */
-import {parsePDB,toPDB} from './model.js'
+import {AA,parsePDB,toPDB} from './model.js'
+const standard=new Set(Object.values(AA))
 
 function* tokens(text) {
   const lines=text.replace(/^\uFEFF/,'').split(/\r\n?|\n/)
@@ -44,7 +46,8 @@ function* tokens(text) {
   }
 }
 
-const wanted=new Set(['_atom_site','_struct','_struct_conn','_struct_conf','_struct_sheet_range'])
+const wanted=new Set(['_atom_site','_struct','_struct_conn','_struct_conf','_struct_sheet_range',
+  '_entry','_chem_comp_bond','_pdbx_struct_mod_residue'])
 function readRows(text,consume) {
   const it=tokens(text), scalars=new Map(), used=new Set()
   const next=()=>it.next().value
@@ -107,12 +110,16 @@ function charge(value) {
   return Math.abs(+value)+(+value<0?'-':'+')
 }
 function key(...items) { return JSON.stringify(items) }
+function collect(map,id,item) {
+  if (!map.has(id)) map.set(id,[])
+  map.get(id).push(item)
+}
 
 function coordinateReader(warnings) {
   const m={atoms:[],residues:[],header:[],conect:[]}
   const models=new Set(), seen=new Set(), atomNames=new Set(), labels=new Set()
-  const atomLookup=new Map(), residueLookup=new Map()
-  let last='', segment=0, lastChain, lastLabel, firstModel, lastSequence
+  const atomLookup=new Map(), residueLookup=new Map(), components=new Map()
+  let last='', segment=0, lastChain, lastLabel, firstModel, lastSequence, lastComp
   function add(a) {
     const model=a.pdbx_pdb_model_num??'1'
     integer(model,'model number')
@@ -135,17 +142,18 @@ function coordinateReader(warnings) {
       throw Error('Atom or residue number is outside the PDB range supported by this build.')
     const identity=key(chain,number,icode,resName)
     const label=a.label_asym_id??chain
+    const comp=a.label_comp_id??resName
     if (identity!==last) {
       if (seen.has(identity)) throw Error('Non-contiguous or ambiguous residues in mmCIF.')
       seen.add(identity)
       if (last && (chain!==lastChain || label!==lastLabel)) segment++
       const residue={chain,number,icode,name:resName,hetero:group==='HETATM',segment}
-      const ri=m.residues.push(residue)-1
-      residueLookup.set(identity,ri)
+      m.residues.push(residue)
       atomNames.clear()
       labels.clear()
-      last=identity; lastChain=chain; lastLabel=label; lastSequence=a.label_seq_id
-    } else if (label!==lastLabel || a.label_seq_id!==lastSequence || (group==='HETATM')!==m.residues.at(-1).hetero) {
+      last=identity; lastChain=chain; lastLabel=label; lastSequence=a.label_seq_id; lastComp=comp
+    } else if (label!==lastLabel || a.label_seq_id!==lastSequence || comp!==lastComp ||
+        (group==='HETATM')!==m.residues.at(-1).hetero) {
       throw Error('Overlapping mmCIF residues share the same author identifiers.')
     }
     const unique=key(name,altloc)
@@ -162,31 +170,42 @@ function coordinateReader(warnings) {
     m.atoms.push(atom)
     // Connections can mix label atom names with author chain and sequence IDs.
     // Retain both namespaces until all connection endpoints have been checked.
-    const ref={serial,icode,auth_asym_id:chain,auth_seq_id:String(number),auth_comp_id:resName,
+    const ref={serial,icode,altloc,ri:atom.ri,auth_asym_id:chain,auth_seq_id:String(number),auth_comp_id:resName,
       auth_atom_id:name,label_asym_id:label,label_seq_id:a.label_seq_id,
-      label_comp_id:a.label_comp_id??resName,label_atom_id:a.label_atom_id??name}
+      label_comp_id:comp,label_atom_id:a.label_atom_id??name}
+    if (atomNames.size===1) {
+      collect(residueLookup,key('auth',chain,ref.auth_seq_id),ref)
+      if (a.label_seq_id!=null) collect(residueLookup,key('label',label,a.label_seq_id),ref)
+    }
     const labelKey=key(ref.label_atom_id,altloc)
     if (labels.has(labelKey)) throw Error('Ambiguous mmCIF atom label.')
     labels.add(labelKey)
-    for (const atomName of new Set([ref.label_atom_id,name])) {
-      const alias=key(atomName,altloc)
-      if (!atomLookup.has(alias)) atomLookup.set(alias,[])
-      atomLookup.get(alias).push(ref)
+    for (const atomName of new Set([ref.label_atom_id,name])) collect(atomLookup,key(atomName,altloc),ref)
+    // Standard ATOM residues use the editor's editable amino acid templates.
+    // An individual ligand copy must never borrow atoms from another copy.
+    if (group==='HETATM' || !standard.has(resName)) {
+      if (!components.has(atom.ri)) components.set(atom.ri,{comp,sites:new Map()})
+      collect(components.get(atom.ri).sites,ref.label_atom_id,ref)
     }
   }
-  return {m,atomLookup,residueLookup,models,add}
+  return {m,atomLookup,residueLookup,components,models,add}
 }
 
-function reference(row,prefix) {
-  const chain=row[prefix+'_auth_asym_id']??row[prefix+'_label_asym_id']
-  const name=row[prefix+'_auth_comp_id']??row[prefix+'_label_comp_id']
-  const num=row[prefix+'_auth_seq_id']??row[prefix+'_label_seq_id']
-  const ins=row['pdbx_'+prefix+'_pdb_ins_code']??''
-  return key(chain,Number(num),ins,name)
+// Match all supplied identifiers, including both naming systems when present.
+// Label sequence numbers and author residue numbers need not coincide.
+const residueFields=['auth_asym_id','auth_seq_id','auth_comp_id','label_asym_id','label_seq_id','label_comp_id']
+function residueIndex(lookup,row,side='') {
+  const prefix=side?side+'_':''
+  const ins=side?row['pdbx_'+side+'_pdb_ins_code']:row.pdb_ins_code
+  const ns=['auth','label'].find(n=>row[prefix+n+'_asym_id'] && row[prefix+n+'_seq_id'])
+  if (!ns || !(row[prefix+'auth_comp_id'] || row[prefix+'label_comp_id'])) return
+  const id=key(ns,row[prefix+ns+'_asym_id'],row[prefix+ns+'_seq_id'])
+  const matches=lookup.get(id)?.filter(ref=>(ins==null || ref.icode===ins) &&
+    residueFields.every(f=>row[prefix+f]==null || ref[f]===row[prefix+f]))
+  if (matches?.length===1) return matches[0].ri
 }
-const partnerFields=['auth_asym_id','auth_seq_id','auth_comp_id','auth_atom_id',
-  'label_asym_id','label_seq_id','label_comp_id','label_atom_id']
-function partnerSerial(row,prefix,lookup) {
+const partnerFields=[...residueFields,'auth_atom_id','label_atom_id']
+function partner(row,prefix,lookup) {
   const atom=row[prefix+'_label_atom_id']??row[prefix+'_auth_atom_id']
   const alt=row['pdbx_'+prefix+'_label_alt_id']??''
   const ins=row['pdbx_'+prefix+'_pdb_ins_code']
@@ -194,8 +213,10 @@ function partnerSerial(row,prefix,lookup) {
   const supplied=partnerFields.filter(f=>row[prefix+'_'+f]!=null)
   const matches=lookup.get(key(atom,alt))?.filter(ref=>
     (ins==null || ins===ref.icode) && supplied.every(f=>ref[f]===row[prefix+'_'+f]))
-  if (matches?.length===1) return matches[0].serial
+  if (matches?.length===1) return matches[0]
 }
+const compatible=(a,b)=>!a.altloc || !b.altloc || a.altloc===b.altloc
+const pairKey=(a,b)=>a<b?key(a,b):key(b,a)
 function connections(m,atomLookup,rows,warnings) {
   const seen=new Set()
   for (const row of rows) {
@@ -208,20 +229,102 @@ function connections(m,atomLookup,rows,warnings) {
       warnings.add('Links to crystallographic symmetry mates were omitted.')
       continue
     }
-    const ids=['ptnr1','ptnr2'].map(prefix=>partnerSerial(row,prefix,atomLookup))
-    if (!ids[0] || !ids[1] || ids[0]===ids[1])
+    const [a,b]=['ptnr1','ptnr2'].map(prefix=>partner(row,prefix,atomLookup))
+    if (!a || !b || a.serial===b.serial || !compatible(a,b))
       throw Error('Unresolved mmCIF '+kind+' link. Check chain, residue and alternate-location IDs.')
-    const pair=key(Math.min(...ids),Math.max(...ids))
-    if (seen.has(pair)) continue
-    seen.add(pair)
-    m.conect.push(ids,[ids[1],ids[0]])
     if (row.pdbx_value_order && !/^sing$/i.test(row.pdbx_value_order))
       warnings.add('mmCIF link endpoints retained. Link bond orders are omitted in PDB export.')
+    const pair=pairKey(a.serial,b.serial)
+    if (seen.has(pair)) continue
+    seen.add(pair)
+    m.conect.push([a.serial,b.serial],[b.serial,a.serial])
+  }
+  return seen
+}
+
+// _chem_comp_bond is a dictionary for each component, not a list of atom
+// serials. Match by label within a residue and only use observed endpoints.
+// Missing hydrogens and terminal atoms are common in coordinate files.
+// https://mmcif.wwpdb.org/dictionaries/mmcif_pdbx_v50.dic/Categories/chem_comp_bond.html
+function componentBonds(m,components,rows,links,warnings) {
+  const templates=new Map(), counts=new Map([['sing',1],['doub',2],['trip',3]])
+  for (const row of rows) {
+    const {comp_id:id,atom_id_1:a,atom_id_2:b}=row
+    if (!id || !a || !b || a===b) throw Error('Invalid mmCIF component bond. Check component and atom IDs.')
+    if (!templates.has(id)) templates.set(id,new Map())
+    const bonds=templates.get(id), pair=pairKey(a,b), order=row.value_order?.toLowerCase()
+    const old=bonds.get(pair)
+    if (old && old.order!==order) throw Error('Conflicting mmCIF component bond orders for '+id+'.')
+    bonds.set(pair,{a,b,order,aromatic:old?.aromatic || /^y$/i.test(row.pdbx_aromatic_flag),
+      stereo:old?.stereo || /^[ez]$/i.test(row.pdbx_stereo_config)})
+  }
+  let skipped=0, work=0
+  for (const {comp,sites} of components.values()) {
+    const bonds=templates.get(comp)
+    const connected=new Set()
+    if (bonds) for (const {a,b,order,aromatic,stereo} of bonds.values()) {
+      const left=sites.get(a), right=sites.get(b)
+      // Guard against a large template repeated across many small copies.
+      work+=(left?.length||1)*(right?.length||1)
+      if (work>3000000) throw Error('Too many mmCIF component bond combinations for this build.')
+      if (!left || !right) { skipped++; continue }
+      let found=false
+      for (const x of left) for (const y of right) {
+        if (!compatible(x,y)) continue
+        found=true
+        connected.add(x.serial); connected.add(y.serial)
+        if (links.has(pairKey(x.serial,y.serial))) {
+          warnings.add('Explicit mmCIF links take precedence over duplicate component bonds.')
+          continue
+        }
+        if (!counts.has(order) || aromatic || stereo)
+          warnings.add('PDB export keeps component bond endpoints. Only single, double and triple orders are encoded. Aromatic and stereo flags stay in the source.')
+        for (let n=counts.get(order)??1;n>0;n--)
+          m.conect.push([x.serial,y.serial],[y.serial,x.serial])
+      }
+      if (!found) warnings.add('Component bonds between incompatible alternate locations were omitted.')
+    }
+    if (sites.size>1 && !connected.size)
+      warnings.add('Some components lack matching internal bonds. Distance-based display estimates are excluded from PDB export.')
+    else if (connected.size && [...sites.values()].some(group=>group.some(a=>!connected.has(a.serial))))
+      warnings.add('Some observed component atoms lack a matching dictionary bond. Check missing sites and alternate locations.')
+  }
+  if (skipped) warnings.add(skipped+' component bond definitions skipped across copies with missing atoms. No coordinates were added.')
+}
+
+// Only site-specific declarations may become MODRES records. A component
+// can have several parents, which a single PDBFixer replacement cannot express.
+// https://mmcif.wwpdb.org/dictionaries/mmcif_pdbx_v50.dic/Categories/pdbx_struct_mod_residue.html
+function modifications(m,lookup,rows,entry,warnings) {
+  const sites=new Map()
+  for (const row of rows) {
+    const ri=residueIndex(lookup,row)
+    if (ri==null) {
+      warnings.add('Unresolved mmCIF modified residue omitted from MODRES. Check sequence numbers, insertion codes and component IDs.')
+      continue
+    }
+    collect(sites,ri,row)
+  }
+  const id=/^[a-z0-9]{4}$/i.test(entry??'')?entry.toUpperCase():'    '
+  for (const [ri,records] of sites) {
+    const parents=new Set(records.map(row=>row.parent_comp_id))
+    const [parent]=parents
+    if (parents.size!==1 || !parent || !/^[A-Za-z0-9]{1,3}$/.test(parent)) {
+      warnings.add('Modified residues without a single PDB-compatible parent were omitted from MODRES. No parent was inferred.')
+      continue
+    }
+    const r=m.residues[ri]
+    const description=[...new Set(records.map(row=>row.details).filter(Boolean))].join(' / ').replace(/\s+/g,' ').trim()
+    const comment=description.replace(/[^\x20-\x7e]/g,' ').slice(0,41).trim()
+    if (comment!==description) warnings.add('Some MODRES comments were shortened or converted to ASCII for PDB export.')
+    m.header.push('MODRES '+id+' '+r.name.padStart(3)+' '+r.chain+' '+String(r.number).padStart(4)+
+      (r.icode||' ')+' '+parent.padStart(3)+(comment?'  '+comment:''))
   }
 }
+
 function secondary(m,lookup,rows,warnings) {
   for (const [row,kind] of rows) {
-    const start=lookup.get(reference(row,'beg')), end=lookup.get(reference(row,'end'))
+    const start=residueIndex(lookup,row,'beg'), end=residueIndex(lookup,row,'end')
     if (start==null || end==null || end<start || m.residues[start].segment!==m.residues[end].segment) {
       warnings.add('Some mmCIF secondary structure endpoints were unavailable.')
       continue
@@ -232,12 +335,15 @@ function secondary(m,lookup,rows,warnings) {
 
 export function parseCIF(text) {
   if (typeof text!=='string') throw Error('Expected mmCIF text.')
-  const links=[],ranges=[],warnings=new Set()
-  const {m,atomLookup,residueLookup,models,add}=coordinateReader(warnings)
-  let title
+  const links=[],ranges=[],bonds=[],modified=[],warnings=new Set()
+  const {m,atomLookup,residueLookup,components,models,add}=coordinateReader(warnings)
+  let title,entry
   const block=readRows(text,(category,row)=>{
     if (category==='_atom_site') add(row)
     if (category==='_struct') title=row.title
+    if (category==='_entry') entry=row.id
+    if (category==='_chem_comp_bond') bonds.push(row)
+    if (category==='_pdbx_struct_mod_residue') modified.push(row)
     if (category==='_struct_conn') links.push(row)
     if (category==='_struct_conf' && /^helx/i.test(row.conf_type_id)) ranges.push([row,'helix'])
     if (category==='_struct_conf' && /^strn/i.test(row.conf_type_id)) ranges.push([row,'sheet'])
@@ -245,7 +351,9 @@ export function parseCIF(text) {
   })
   if (!m.atoms.length) throw Error('No _atom_site coordinates found in mmCIF.')
   if (models.size>1) warnings.add('Imported the first of '+models.size+' models.')
-  connections(m,atomLookup,links,warnings)
+  const pairs=connections(m,atomLookup,links,warnings)
+  componentBonds(m,components,bonds,pairs,warnings)
+  modifications(m,residueLookup,modified,entry,warnings)
   // Reuse the same PDB-compatible field validation and topology builder.
   // Restore the original numeric values to keep extra CIF precision in projects.
   const model=parsePDB(toPDB(m))
@@ -254,8 +362,8 @@ export function parseCIF(text) {
   for (let i=0;i<m.atoms.length;i++) Object.assign(model.atoms[i],m.atoms[i])
   model.title=title?.replace(/\s+/g,' ').trim() || block.toUpperCase() || 'Imported mmCIF'
   secondary(model,residueLookup,ranges,warnings)
-  if (m.residues.some(r=>r.hetero && !['HOH','WAT'].includes(r.name)))
-    warnings.add('Ligand bonds are estimated for display. Chemical component bond orders were omitted.')
+  if (bonds.length && m.residues.some(r=>!r.hetero && standard.has(r.name)))
+    warnings.add('Standard amino acids in ATOM records use editable protein templates. Component bond orders for those residues are omitted.')
   warnings.add('mmCIF coordinate subset. Assemblies, anisotropic factors and other source metadata are omitted. Secondary ranges stay in the project only.')
   model.warnings.push(...warnings)
   return model
