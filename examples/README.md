@@ -1,0 +1,20 @@
+# Example structures
+
+The supplied data files come from the [wwPDB archive](https://www.wwpdb.org/about/usage-policies) under CC0. Original atom records, depositor credits and literature references are in each file.
+
+- [1FDL](https://www.rcsb.org/structure/1FDL) is the Fab D1.3–lysozyme complex reported by Fischmann and colleagues. L is the light chain, H the heavy chain and Y the lysozyme antigen.
+- [1UBQ](https://www.rcsb.org/structure/1UBQ) is ubiquitin reported by Vijay-Kumar and colleagues.
+- [1L2Y](https://www.rcsb.org/structure/1L2Y) is the TC5b Trp-cage miniprotein reported by Neidigh and colleagues. The viewer uses model 1.
+
+## Fab example annotations
+
+On December 19, 2026 the six loop sequences for this Fab were checked against the heavy and light segments in the [SAbDab2 entry for 1FDL](https://sabdab.opig.stats.ox.ac.uk/api/frontend/pdb/pdb_00001fdl) using the [published API](https://sabdab.opig.stats.ox.ac.uk/api/docs). Each matched exactly once within its own chain. The positions below refer to the deposited 1FDL residue numbers, inclusive. Designer loads these selections only for the bundled example and its saved projects.
+
+| Chain | CDR1 | CDR2 | CDR3 |
+| --- | --- | --- | --- |
+| H | 26–33 | 51–57 | 96–105 |
+| L | 27–32 | 50–52 | 89–97 |
+
+There are 43 highlighted positions. The example opens on H Asp100 within CDR3. Its OD2 atom is 2.631 Å from Y Ser24 OG in the deposited coordinates. At a 4 Å cutoff the complete structure has 110 unique interchain residue pairs, including heavy–light contacts. Filter the contact CSV for role Antigen on either side to inspect only the Fab–lysozyme interface. A contact is a geometric observation. It does not by itself measure binding energy or establish a hydrogen bond.
+
+CDR definitions and numbering schemes vary. No automatic CDR assignment is attempted for newly opened structures. For a new project use Annotate to set the role and enter ranges in that file's author numbering. Check insertions and incomplete coordinates first.
