@@ -1,0 +1,677 @@
+import * as THREE from './node_modules/three/build/three.module.js'
+import {measure as numericMeasure} from './model.js'
+
+const V = THREE.Vector3
+const up = new V(0, 1, 0)
+const clamp = THREE.MathUtils.clamp
+const point = a => new V(a.x, a.y, a.z)
+const colors = [0x169d99, 0x426ed2, 0xe59b35, 0x9167cc, 0xce607c, 0x46a06b, 0x528faa, 0xad7948]
+const elementColors = { C: 0x697d91, O: 0xe24d49, H: 0xf8f8fa, N: 0x446fe6, P: 0xfd8d23, S: 0xe6bf26, CL: 0x53b958, BR: 0x9e492c, F: 0x68d9aa, I: 0x8a5cc9, FE: 0xb75534, MG: 0x4cc378, ZN: 0x8392a7, CA: 0x87b246, NA: 0x9c89e2 }
+const radii = { H: 1.2, C: 1.7, O: 1.52, N: 1.55, P: 1.8, S: 1.8, CL: 1.75, F: 1.47, BR: 1.85, I: 1.98 }
+const secColors = { helix: 0xbc5288, sheet: 0xeaad33, coil: 0x4496af }
+const accent = 0xff8419
+const element = a => (a.element || 'C').toUpperCase()
+const water = r => /^(HOH|DOD|WAT|H2O)$/i.test(r.name)
+const side = x => Math.sign(x) * Math.pow(Math.abs(x), .51)
+const residueColor = r => {
+  const l = r.letter
+  if (!l) return 0x8295a2
+  if ('DE'.includes(l)) return 0xdc5155
+  if ('KRH'.includes(l)) return 0x406fda
+  if ('STNQ'.includes(l)) return 0x27aa87
+  if ('FWY'.includes(l)) return 0x935bbb
+  if ('CM'.includes(l)) return 0xdbac20
+  if ('GP'.includes(l)) return 0xd98351
+  return 0x6d99aa
+}
+
+function surface(ghost = false) {
+  return new THREE.MeshPhongMaterial({
+    specular: 0x30383d, shininess: 34, side: THREE.DoubleSide,
+    transparent: ghost, opacity: ghost ? .25 : 1, depthWrite: !ghost,
+  })
+}
+
+function dispose(group) {
+  group.traverse(o => {
+    if (o.isInstancedMesh) o.dispose()
+    o.geometry?.dispose()
+    o.material?.map?.dispose()
+    o.material?.dispose()
+  })
+  group.clear()
+}
+
+// Split discontinuous chains at missing alpha carbons or large coordinate gaps.
+function traces(model, visible) {
+  const chains = new Map(), loose = []
+  model.residues.forEach((r, ri) => {
+    if (!visible[ri]) return
+    const atom = name => r.atoms.filter(i => model.atoms[i].name.trim() === name)
+      .sort((a,b) => model.atoms[b].occupancy-model.atoms[a].occupancy)[0]
+    const ca = !r.hetero && atom('CA')
+    if (!Number.isInteger(ca)) {
+      loose.push(ri)
+      return
+    }
+    if (!chains.has(r.chain)) chains.set(r.chain, [])
+    const runs = chains.get(r.chain)
+    const p = point(model.atoms[ca])
+    const prev = runs.at(-1)?.at(-1)
+    const gap = prev?.p.distanceTo(p)
+    if (!prev || model.residues[prev.ri].segment !== r.segment || gap > 4.8 || gap < .1) runs.push([])
+    const oxygen = model.atoms[atom('O')], carbon = model.atoms[atom('C')]
+    runs.at(-1).push({ p, ca, ri, ss: r.ss || 'coil', co: oxygen && carbon ? point(oxygen).sub(point(carbon)) : null })
+  })
+  const paths = []
+  for (const runs of chains.values()) {
+    for (const run of runs) {
+      if (run.length > 1) paths.push(run)
+      else loose.push(run[0].ri)
+    }
+  }
+  return { paths, loose }
+}
+
+// Each cross section follows the local peptide plane. Projection and sign
+// matching avoid the 180-degree flips of alternating carbonyl directions.
+function ribbon(path, paint, tube, ghost, quality) {
+  const n = path.length, last = n - 1, steps = quality ? 7 : 4, sides = quality ? 12 : 8
+  const get = i => path[clamp(i, 0, last)]
+  const delta = (i, k) => get(i+k).p.clone().sub(get(i-k).p)
+  const points = path.map(({p,ss},i) => {
+    const smooth = get(i-1).p.clone().add(get(i+1).p).multiplyScalar(.5)
+    return p.clone().lerp(smooth, !i || i === last || tube ? 0 : ss === 'sheet' ? .44 : ss === 'helix' ? .11 : .15)
+  })
+  const curve = new THREE.CatmullRomCurve3(points)
+  const axes = []
+  const albedos = path.map(({ca}) => new THREE.Color(paint(ca, true)))
+  for (let i = 0; i < n; ++i) {
+    const tangent = delta(i, 1).normalize()
+    const a = get(i).ss === 'helix' ? delta(i, 2) : get(i).co?.clone() || axes.at(-1)?.clone() || up.clone()
+    a.projectOnPlane(tangent)
+    if (a.lengthSq() < .001) a.set(1, 0, 0).projectOnPlane(tangent)
+    if (a.lengthSq() < .001) a.set(0, 0, 1).projectOnPlane(tangent)
+    if (i && a.dot(axes[i-1]) < 0) a.negate()
+    axes.push(a.normalize())
+  }
+  // Store the end of each strand to shape a single tapered arrowhead.
+  const end = []
+  for (let i = last; i >= 0; --i)
+    end[i] = i < last && get(i+1).ss === 'sheet' ? end[i+1] : i
+  const positions = [], rgb = [], indices = [], atomIds = []
+  const p = new V(), tan = new V(), a = new V(), b = new V(), v = new V(), c = new THREE.Color()
+  for (let j = 0; j <= steps * last; ++j) {
+    const u = j/steps, t = u/last, i = Math.floor(u), k = Math.min(i+1,last), f = u-i, m = Math.round(u)
+    curve.getPoint(t, p)
+    curve.getTangent(t, tan)
+    a.lerpVectors(axes[i], axes[k], f).projectOnPlane(tan)
+    if (a.lengthSq() < .001) a.set(Math.abs(tan.y) > .8 ? 1 : 0, Math.abs(tan.y) > .8 ? 0 : 1, 0).projectOnPlane(tan)
+    a.normalize()
+    b.crossVectors(tan, a).normalize()
+    const shape = name => tube ? 0 : (path[i].ss === name ? 1-f : 0) + (path[k].ss === name ? f : 0)
+    const strand = shape('sheet'), helix = shape('helix'), flat = strand+helix
+    let w = tube ? .36 : .315 + .73*strand + .92*helix
+    let h = tube ? .36 : .315 - .11*flat
+    if (strand && path[i].ss === 'sheet') {
+      const left = Math.min(last, end[i]+.5) - u
+      if (left < 1.45) {
+        w = left > 1.22 ? 1.05 + .65*(1.45-left)/.23 : Math.max(.28, 1.7*left/1.22)
+        h = .2
+      }
+    }
+    c.copy(albedos[i]).lerp(albedos[k], THREE.MathUtils.smoothstep(f,.3,.7))
+    const start = positions.length/3
+    for (let s = 0; s < sides; ++s) {
+      const theta = 2*Math.PI*s/sides, x = Math.cos(theta), y = Math.sin(theta)
+      v.copy(p).addScaledVector(a, w*(x+(side(x)-x)*flat)).addScaledVector(b, h*(y+(side(y)-y)*flat))
+      positions.push(v.x,v.y,v.z)
+      rgb.push(c.r,c.g,c.b)
+      atomIds.push(path[m].ca)
+      if (j) {
+        const x1 = start+s, x2 = start+(s+1)%sides
+        indices.push(x1-sides,x2-sides,x1, x2-sides,x2,x1)
+      }
+    }
+  }
+  const final = positions.length/3 - sides
+  for (let s = 1; s < sides-1; ++s) indices.push(0,s+1,s, final,final+s,final+s+1)
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3))
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  const material = surface(ghost)
+  material.vertexColors = true
+  const mesh = new THREE.Mesh(geometry, material)
+  mesh.userData.ids = atomIds
+  return mesh
+}
+
+function drawAtoms(group, model, ids, paint, radius, bondWidth) {
+  if (!ids.length) return
+  const matrix = new THREE.Matrix4(), rotation = new THREE.Quaternion(), scale = new V(), color = new THREE.Color()
+  const detail = ids.length > 15000 ? 10 : ids.length > 4000 ? 15 : 22
+  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, detail, Math.ceil(detail*.68)),surface(),ids.length)
+  balls.userData.ids = ids
+  ids.forEach((id,i) => {
+    const a = model.atoms[id], r = radius(id)
+    balls.setMatrixAt(i,matrix.makeScale(r,r,r).setPosition(a.x,a.y,a.z))
+    balls.setColorAt(i,color.setHex(paint(id)))
+  })
+  group.add(balls)
+  if (!bondWidth) return
+  const selected = new Set(ids)
+  const pairs = model.bonds.filter(([i,j]) => selected.has(i) && selected.has(j))
+  if (!pairs.length) return
+  const sticks = new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,Math.min(detail,12),1,true),surface(),pairs.length*2)
+  sticks.userData.ids = []
+  let k = 0
+  for (const [i,j] of pairs) {
+    const from = point(model.atoms[i]), dir = point(model.atoms[j]).sub(from), len = dir.length()
+    if (len < .001) continue
+    rotation.setFromUnitVectors(up, dir.normalize())
+    scale.set(bondWidth,len*.5,bondWidth)
+    from.addScaledVector(dir, len*.25)
+    for (const id of [i,j]) {
+      sticks.setMatrixAt(k,matrix.compose(from,rotation,scale))
+      sticks.setColorAt(k++,color.setHex(paint(id)))
+      sticks.userData.ids.push(id)
+      from.addScaledVector(dir, len*.5)
+    }
+  }
+  sticks.count = k
+  group.add(sticks)
+}
+
+
+export function chainColors(model) {
+  const chains = new Set(model.residues.map(r => r.chain))
+  return Object.fromEntries([...chains].map((chain,i) => [chain,'#'+colors[i%colors.length].toString(16).padStart(6,'0')]))
+}
+
+export function measure(model,ids) {
+  if (!model || ids.length < 2 || ids.length > 4) return ''
+  try {
+    const value = numericMeasure(model,ids)
+    return ids.length === 2 ? value.toFixed(2)+' Å' : value.toFixed(1)+'°'
+  } catch {
+    return 'Undefined'
+  }
+}
+
+function distanceMark(group, points, text) {
+  const geometry = new THREE.BufferGeometry().setFromPoints(points)
+  const line = new THREE.Line(geometry,new THREE.LineDashedMaterial({color:0x263c57, dashSize:.36, gapSize:.14, depthTest:false, transparent:true}))
+  line.computeLineDistances()
+  line.renderOrder = 10
+  group.add(line)
+  const canvas = document.createElement('canvas')
+  canvas.width = 320
+  canvas.height = 88
+  const g = canvas.getContext('2d')
+  g.fillStyle = '#173049'
+  g.beginPath()
+  g.roundRect(0,0,320,88,20)
+  g.fill()
+  g.fillStyle = '#ffffff'
+  g.font = 'bold 45px Segoe UI, sans-serif'
+  g.textBaseline = 'middle'
+  g.textAlign = 'center'
+  g.fillText(text,160,43,292)
+  const map = new THREE.CanvasTexture(canvas)
+  map.colorSpace = THREE.SRGBColorSpace
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({map, depthTest:false, sizeAttenuation:false, fog:false}))
+  label.position.copy(points[Math.floor((points.length-1)/2)]).lerp(points[Math.floor(points.length/2)],.5)
+  label.center.set(.5,-.16)
+  label.renderOrder = 11
+  group.add(label)
+}
+
+const defaults = {
+  style: 'cartoon', color: 'chain', mode: 'orbit', selected: -1, atom: -1,
+  hidden: [], water: false, ligands: true, ghost: null, distance: [], speed: 1, highlight: [],
+}
+const same = (a,b) => a === b || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v,i) => v === b[i]))
+const vectorOK = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite)
+
+export class Viewport {
+  constructor(element, {pick, hover} = {}) {
+    this.host = element
+    this.onPick = pick
+    this.onHover = hover
+    this.options = {...defaults}
+    this.renderer = new THREE.WebGLRenderer({antialias:true, alpha:false, powerPreference:'high-performance'})
+    this.canvas = this.renderer.domElement
+    this.canvas.tabIndex = 0
+    this.canvas.setAttribute('aria-label','Molecular structure. Drag to rotate, right drag to pan, wheel to zoom. Press F to focus the selected residue.')
+    Object.assign(this.canvas.style,{display:'block', width:'100%',height:'100%',touchAction:'none',outline:'none',cursor:'grab'})
+    element.append(this.canvas)
+    this.scene = new THREE.Scene()
+    this.scene.background = new THREE.Color(0xf3f7fa)
+    this.scene.fog = new THREE.Fog(0xf3f7fa,80,180)
+    this.camera = new THREE.PerspectiveCamera(32,1,.1,3000)
+    this.camera.rotation.order = 'YXZ'
+    this.center = new V()
+    this.target = new V()
+    this.radius = 20
+    this.distance = 85
+    this.yaw = 0
+    this.pitch = 0
+    this.reposition()
+    this.scene.add(this.camera,new THREE.HemisphereLight(0xfaffff,0xd7e0ed,1.28))
+    for (const [x,y,z,col,power] of [[-4,6,5,0xfffaf0,1.88], [4,0,3,0xeaf4ff,.68], [3,3,-5,0xf4fcff,1.3]]) {
+      const light = new THREE.DirectionalLight(col,power)
+      light.position.set(x,y,z)
+      this.camera.add(light,light.target)
+    }
+    this.base = new THREE.Group()
+    this.selection = new THREE.Group()
+    this.reference = new THREE.Group()
+    this.marks = new THREE.Group()
+    this.scene.add(this.base,this.reference,this.selection,this.marks)
+    this.keys = new Set()
+    this.ray = new THREE.Raycaster()
+    this.tick = this.tick.bind(this)
+    this.observe = new ResizeObserver(() => this.resize())
+    this.observe.observe(this.host)
+    this.events = new AbortController()
+    this.bind()
+    this.resize()
+  }
+
+  resize() {
+    const w = this.host.clientWidth, h = this.host.clientHeight
+    if (!w || !h) return
+    // Keep supersampling affordable on high-DPI and multi-monitor displays.
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(5000000/(w*h))))
+    this.renderer.setSize(w,h,false)
+    this.camera.aspect = w/h
+    this.camera.updateProjectionMatrix()
+    if (this.autoFit && this.model) this.fit()
+    this.request()
+  }
+
+  setModel(model,options = {}) {
+    this.options = {...defaults, ...options}
+    this.release()
+    this.model = model
+    this.rebuild()
+    this.fit()
+  }
+
+  update(options = {}) {
+    const prev = this.options
+    this.options = {...prev,...options}
+    const changed = keys => keys.some(key => !same(prev[key],this.options[key]))
+    if (changed(['mode'])) {
+      this.release()
+      if (this.options.mode === 'orbit') this.orientOrbit()
+    }
+    if (changed(['hidden','style','water','ligands','color','highlight'])) this.rebuild()
+    else {
+      if (changed(['ghost'])) this.drawReference()
+      if (changed(['selected','atom','distance'])) this.drawSelection()
+    }
+    this.request()
+  }
+
+  rebuild() {
+    dispose(this.base)
+    dispose(this.selection)
+    dispose(this.reference)
+    dispose(this.marks)
+    this.box = new THREE.Box3()
+    const {model,options:o} = this
+    if (!model) return
+    const chains = new Map(), highlight = new Set(o.highlight)
+    const hidden = new Set(o.hidden)
+    this.visible = model.residues.map(r => {
+      if (!chains.has(r.chain)) chains.set(r.chain,colors[chains.size % colors.length])
+      return !hidden.has(r.chain) && (water(r) ? o.water : !r.hetero || o.ligands)
+    })
+    const paint = (id, band=false) => {
+      const a = model.atoms[id], r = model.residues[a.ri], e = element(a)
+      if (highlight.has(a.ri)) return 0xc74288
+      if (o.color === 'element' || (!band && (e !== 'C' || water(r)))) return elementColors[e] || 0xa267bc
+      if (r.hetero) return 0xbb55a2
+      if (o.color === 'residue') return residueColor(r)
+      if (o.color === 'secondary') return secColors[r.ss] ?? secColors.coil
+      return chains.get(r.chain)
+    }
+    const ids = []
+    model.atoms.forEach((atom,i) => {
+      if (!this.visible[atom.ri]) return
+      ids.push(i)
+      this.box.expandByPoint(atom)
+    })
+    this.box.getCenter(this.center)
+    this.radius = Math.max(4,this.box.getBoundingSphere(new THREE.Sphere()).radius)
+    if (o.style === 'sticks' || o.style === 'spheres') {
+      const spheres = o.style === 'spheres'
+      drawAtoms(this.base,model,ids,paint,id => (radii[element(model.atoms[id])] || 1.6) * (spheres ? 1 : .151), spheres ? 0 : .148)
+    } else {
+      const {paths,loose} = traces(model,this.visible)
+      for (const path of paths) {
+        this.base.add(ribbon(path,paint,o.style === 'backbone',false,ids.length < 90000))
+      }
+      drawAtoms(this.base,model,loose.flatMap(ri => model.residues[ri].atoms),paint,
+        id => (radii[element(model.atoms[id])] || 1.6)*.215,.17)
+    }
+    this.drawSelection()
+    this.drawReference()
+    this.request()
+  }
+
+  drawReference() {
+    dispose(this.reference)
+    const model = this.options.ghost
+    if (!model || !this.model) return
+    const hidden = new Set(this.options.hidden)
+    const {paths} = traces(model,model.residues.map(r => !r.hetero && !hidden.has(r.chain)))
+    for (const path of paths) this.reference.add(ribbon(path, () => 0x657b96, false, true, false))
+    const changed = model.residues.flatMap((r,i) => {
+      if (hidden.has(r.chain) || r.hetero) return []
+      const next=this.model.residues[i]
+      if (r.name!==next?.name || r.rotamer!==next.rotamer) return r.atoms
+      return []
+    })
+    if (changed.length) {
+      const original = new THREE.Group()
+      drawAtoms(original,model,changed,() => 0x586e88,() => .32,.14)
+      for (const obj of original.children) {
+        obj.material.transparent = true
+        obj.material.opacity = .42
+        obj.material.depthWrite = false
+      }
+      this.reference.add(original)
+    }
+  }
+
+  drawSelection() {
+    dispose(this.selection)
+    dispose(this.marks)
+    const {model,options:o} = this
+    if (!model) return
+    const marked = o.distance.filter(id => this.visible[model.atoms[id]?.ri])
+    const residue = this.visible[o.selected] ? model.residues[o.selected] : null
+    const active = new Set(marked)
+    if (this.visible[model.atoms[o.atom]?.ri]) active.add(o.atom)
+    const ids = [...new Set([...(residue?.atoms || []), ...active])]
+    const paint = id => active.has(id) ? 0xff5e09 : accent
+    drawAtoms(this.selection,model,ids,paint,id => {
+      const r = radii[element(model.atoms[id])] || 1.6
+      if (o.style === 'spheres') return r + (active.has(id) ? .17 : .05)
+      return active.has(id) ? .61 : r*.255
+    },o.style === 'spheres' ? 0 : .2)
+    if (marked.length >= 2 && marked.length === o.distance.length) distanceMark(this.marks,marked.map(i => point(model.atoms[i])),measure(model,marked))
+  }
+
+  getCamera() {
+    return {target:this.target.toArray(), yaw:this.yaw, pitch:this.pitch, distance:this.distance}
+  }
+
+  setCamera(saved) {
+    if (!saved || !vectorOK(saved.target) || ![saved.yaw,saved.pitch,saved.distance].every(Number.isFinite)) return this.fit()
+    this.autoFit = false
+    this.target.fromArray(saved.target)
+    this.yaw = saved.yaw
+    this.pitch = clamp(saved.pitch,-1.565,1.565)
+    this.distance = clamp(saved.distance,.5,100000)
+    this.reposition()
+    this.request()
+  }
+
+  fit() {
+    this.autoFit = true
+    this.yaw = this.pitch = 0
+    this.target.copy(this.center)
+    const half = (this.box || new THREE.Box3()).getSize(new V()).multiplyScalar(.5)
+    // Fit near and far atoms individually to keep sparse or elongated molecules legible.
+    const slope = Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2))
+    const d = this.options.style === 'spheres' ? 2 : 1.2
+    let dist = 0
+    if (this.model) for (const a of this.model.atoms) {
+      if (!this.visible[a.ri]) continue
+      const height = Math.max((Math.abs(a.x-this.center.x)+d)/this.camera.aspect, Math.abs(a.y-this.center.y)+d)
+      dist = Math.max(dist, a.z-this.center.z + height*1.115/slope)
+    }
+    this.distance = Math.max(14,half.z+6,dist)
+    this.reposition()
+    this.request()
+  }
+
+  focus(ri = this.options.selected) {
+    const r = this.model?.residues[ri]
+    if (!r || !this.visible[ri] || !r.atoms.length) return this.fit()
+    this.autoFit = false
+    this.target.set(0,0,0)
+    for (const id of r.atoms) this.target.add(this.model.atoms[id])
+    this.target.divideScalar(r.atoms.length)
+    let size = 0
+    for (const id of r.atoms) size = Math.max(size,this.target.distanceTo(this.model.atoms[id]))
+    this.distance = Math.max(29, (size+2)*4.5)/Math.min(1,this.camera.aspect)
+    this.reposition()
+    this.request()
+  }
+
+  reposition() {
+    this.camera.rotation.set(this.pitch,this.yaw,0,'YXZ')
+    this.camera.position.set(0,0,this.distance).applyQuaternion(this.camera.quaternion).add(this.target)
+  }
+
+  render() {
+    const {camera,radius} = this
+    const dist = this.center.distanceTo(camera.position)
+    camera.far = Math.max(100,dist + radius*1.4+10)
+    camera.near = Math.max(.04, (dist-radius-5)*.4)
+    camera.updateProjectionMatrix()
+    this.scene.fog.near = Math.max(6,dist - radius*.35)
+    this.scene.fog.far = this.scene.fog.near + Math.max(26,radius*2.35)
+    for (const mark of this.marks.children) if (mark.isSprite) {
+      const h = 13.5 / Math.max(100,this.host.clientHeight)
+      mark.scale.set(h*320/88,h,1)
+    }
+    this.renderer.render(this.scene,camera)
+  }
+
+  snapshot() {
+    this.render()
+    return this.canvas.toDataURL('image/png')
+  }
+
+  request() {
+    if (!this.frame) this.frame = requestAnimationFrame(this.tick)
+  }
+
+  tick(now) {
+    this.frame = null
+    const dt = Math.min(.06,(now-(this.lastFrame || now))/1000)
+    this.lastFrame = now
+    if (this.keys.size && this.options.mode === 'fly' && this.hasFocus()) {
+      const pressed = code => +this.keys.has(code)
+      const delta = new V(pressed('KeyD')-pressed('KeyA'),0,pressed('KeyS')-pressed('KeyW')).applyQuaternion(this.camera.quaternion)
+      delta.y += pressed('Space') - +(this.down && now >= this.down)
+      if (delta.lengthSq()) {
+        this.autoFit = false
+        delta.normalize().multiplyScalar(dt * this.speed())
+        this.target.add(delta)
+        this.reposition()
+      }
+      this.request()
+    }
+    this.render()
+    const pointer = this.pointer
+    if (pointer && !this.drag) {
+      this.pointer = null
+      this.onHover?.(this.hit(...pointer),...pointer)
+    }
+  }
+
+  speed() {
+    const boost = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')
+    return (boost ? 70 : 15) * clamp(+this.options.speed || 1,.05,20)
+  }
+
+  hit(x,y) {
+    const rect = this.canvas.getBoundingClientRect()
+    if (!rect.width || !rect.height) return -1
+    const xy = new THREE.Vector2((x-rect.left)/rect.width*2-1,1-(y-rect.top)/rect.height*2)
+    this.camera.updateMatrixWorld()
+    this.ray.setFromCamera(xy,this.camera)
+    const first = this.ray.intersectObjects([this.base,this.selection],true)[0]
+    return first ? first.object.userData.ids[first.instanceId ?? first.face.a] : -1
+  }
+
+  look(dx,dy) {
+    this.autoFit = false
+    if (this.options.mode === 'fly') {
+      // Rotate in place rather than swinging the camera around the model.
+      this.yaw -= dx*.0035
+      this.pitch = clamp(this.pitch-dy*.0035,-1.565,1.565)
+      this.camera.rotation.set(this.pitch,this.yaw,0,'YXZ')
+      this.target.set(0,0,-this.distance).applyQuaternion(this.camera.quaternion).add(this.camera.position)
+    } else {
+      this.yaw -= dx*.007
+      this.pitch = clamp(this.pitch-dy*.007,-1.565,1.565)
+    }
+    this.reposition()
+  }
+
+  pan(dx,dy) {
+    this.autoFit = false
+    const s = 2*this.distance*Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2))/this.host.clientHeight
+    this.target.add(new V(-dx*s,dy*s,0).applyQuaternion(this.camera.quaternion))
+    this.reposition()
+  }
+
+  orientOrbit() {
+    const forward = this.camera.getWorldDirection(new V())
+    const projection = this.center.clone().sub(this.camera.position).dot(forward)
+    this.distance = Math.max(3, projection)
+    this.target.copy(this.camera.position).addScaledVector(forward,this.distance)
+  }
+
+  release() {
+    if (this.drag && this.canvas.hasPointerCapture(this.drag.id)) this.canvas.releasePointerCapture(this.drag.id)
+    this.pointer = this.drag = null
+    this.down = 0
+    this.keys.clear()
+    this.canvas.style.cursor = this.options.mode === 'fly' ? 'crosshair' : 'grab'
+    this.onHover?.(-1,0,0)
+  }
+
+  hasFocus() {
+    return document.hasFocus() && (document.activeElement === this.host || document.activeElement === this.canvas)
+  }
+
+  bind() {
+    const on = (node,name,handler,opts) => node.addEventListener(name,handler,{...opts,signal:this.events.signal})
+    const canvas = this.canvas
+    on(canvas,'contextmenu',e => e.preventDefault())
+    on(canvas,'pointerdown',e => {
+      if (this.drag || e.button > 2) return
+      e.preventDefault()
+      canvas.focus({preventScroll:true})
+      canvas.setPointerCapture(e.pointerId)
+      this.drag = {id:e.pointerId, x:e.clientX, y:e.clientY, pan:e.button !== 0, moved:false}
+      canvas.style.cursor = e.button ? 'move' : 'grabbing'
+      this.pointer = null
+      this.onHover?.(-1,0,0)
+    })
+    on(canvas,'pointermove',e => {
+      const d = this.drag
+      if (d) {
+        if (e.pointerId !== d.id) return
+        const dx = e.clientX-d.x, dy = e.clientY-d.y
+        if (!d.moved && Math.abs(dx)+Math.abs(dy) < 3) return
+        d.moved = true
+        d.x = e.clientX
+        d.y = e.clientY
+        if (d.pan) this.pan(dx,dy)
+        else this.look(dx,dy)
+      } else if (this.onHover) this.pointer = [e.clientX,e.clientY]
+      this.request()
+    })
+    on(canvas,'pointerup',e => {
+      const d = this.drag
+      if (!d || e.pointerId !== d.id) return
+      this.drag = null
+      canvas.style.cursor = this.options.mode === 'fly' ? 'crosshair' : 'grab'
+      if (!d.moved && !d.pan) {
+        const id = this.hit(e.clientX,e.clientY)
+        if (id >= 0) this.onPick?.(id,e)
+      }
+    })
+    on(canvas,'dblclick',e => {
+      const id = this.hit(e.clientX,e.clientY)
+      if (id >= 0) this.focus(this.model.atoms[id].ri)
+    })
+    on(canvas,'pointercancel',() => this.release())
+    on(canvas,'lostpointercapture',() => { if (this.drag) this.release() })
+    on(canvas,'pointerleave',() => {
+      this.pointer = null
+      this.onHover?.(-1,0,0)
+    })
+    on(canvas,'wheel',e => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      e.preventDefault()
+      this.pointer = null
+      this.onHover?.(-1,0,0)
+      this.autoFit = false
+      const amount = clamp(e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 500 : 1), -350,350)
+      if (this.options.mode === 'fly')
+        this.target.add(new V(0,0,amount*.0018*this.speed()).applyQuaternion(this.camera.quaternion))
+      else this.distance = clamp(this.distance*Math.exp(amount*.00145),.55,Math.max(10000,this.radius*20))
+      this.reposition()
+      this.request()
+    },{passive:false})
+    on(this.host,'keydown',e => {
+      if (!this.hasFocus() || e.defaultPrevented || e.metaKey || e.altKey) return
+      if (e.code === 'Escape') {
+        this.release()
+        document.activeElement.blur()
+        return
+      }
+      // In flight, descending and moving forward must never close a project.
+      // A quick Ctrl+S can still save before descent starts.
+      const flying=this.options.mode==='fly' && ['KeyW','KeyA','KeyD','Space','ShiftLeft','ShiftRight'].includes(e.code)
+      const backing=this.options.mode==='fly' && e.code==='KeyS' &&
+        (this.keys.has('KeyS') || (this.down && performance.now()>=this.down))
+      if (e.ctrlKey && !e.code.startsWith('Control') && !flying && !backing) {
+        this.down = 0
+        return
+      }
+      if (e.code === 'KeyF') {
+        if (!e.repeat) this.focus()
+        e.preventDefault()
+        return
+      }
+      if (this.options.mode !== 'fly' || !['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','ControlRight'].includes(e.code)) return
+      if (e.code.startsWith('Control')) {
+        if (!e.repeat) this.down = performance.now()+110
+      } else if (!e.code.startsWith('Shift')) e.preventDefault()
+      this.keys.add(e.code)
+      this.request()
+    })
+    on(window,'keyup',e => {
+      this.keys.delete(e.code)
+      if (!this.keys.has('ControlLeft') && !this.keys.has('ControlRight')) this.down = 0
+    })
+    on(this.host,'focusout',() => this.release())
+    on(window,'blur',() => this.release())
+    on(document,'visibilitychange',() => this.release())
+    on(window,'resize',() => this.resize())
+    on(canvas,'webglcontextrestored',() => this.request())
+  }
+
+  dispose() {
+    this.release()
+    this.events.abort()
+    this.observe.disconnect()
+    if (this.frame) cancelAnimationFrame(this.frame)
+    for (const group of [this.selection,this.base,this.reference,this.marks]) dispose(group)
+    this.renderer.dispose()
+    this.canvas.remove()
+  }
+}

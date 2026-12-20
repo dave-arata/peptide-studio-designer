@@ -1,0 +1,21 @@
+{
+  "name": "peptide-studio-designer",
+  "productName": "Peptide Studio - Designer",
+  "version": "0.1.0",
+  "description": "Offline peptide, protein and antibody structure editor",
+  "type": "module",
+  "main": "main.cjs",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "proof": "electron . --proof",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "electron": "^42.0.0"
+  }
+}

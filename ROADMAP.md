@@ -1,0 +1,91 @@
+# Peptide Studio – Designer
+## Product roadmap and prioritized feature checklist
+
+Designer is a free, open-source desktop CAD application for **peptides, proteins and antibodies**. All three use the same project, coordinate model, editing tools and comparison workspace. The separate Compute Scheduler owns long jobs and remote devices. Opening, editing and saving a local structure must work offline without a Scheduler, paid service or user account.
+
+**First milestone.** Open a peptide, a multichain protein and an antibody in separate project tabs. Move between the sequence and a 3D site, change one residue on a copy, inspect local geometry, compare against the original, undo and recover the work after restarting. An antibody scientist should be able to identify the two variable domains, inspect a loop and select an interface in this first workflow.
+
+The boxes below are acceptance criteria. Check a box only when the complete item passes a repeatable test. Partial implementations belong in release notes. Within each priority, work from top to bottom. Protein and antibody work begins in the first vertical slice.
+
+## Verified in the Windows 0.1.0 preview
+
+- [x] Launch Designer alongside Compute Scheduler from its own desktop executable and shortcuts. Neither process owns the other.
+- [x] Open the Fab complex, ubiquitin and Trp-cage in three independent tabs. Branch, reorder and restore projects with their cameras, edit histories and selections.
+- [x] Read PDB, a PDB-compatible subset of mmCIF, and single-record FASTA. Fetch legacy PDB files by accession. Save a versioned project and reload its geometry.
+- [x] Render cartoon, backbone, stick and sphere views. Orbit, pan, zoom, fly with WASD, drag to look, boost, rise, descend, pick atoms and focus on a selection.
+- [x] Measure distances, angles and torsions. Link sequence search, structure, chain visibility and the residue inspector. Export coordinates, PNG images and interface contact tables.
+- [x] Build idealized linear peptides, preview a residue substitution and check very close atom pairs. Apply, overlay, undo and redo substitutions and change backbone angles.
+- [x] Assign chain roles and CDR ranges. Show the six reference-mapped loops in the Fab example. Verify its 110 cross-chain residue pairs within 4 Å against exhaustive distances.
+
+**Test record.** 35 automated tests passed. The desktop test exercised file writes, reload, 3D rendering, preview and commit, a live 1UBQ fetch and example exports. The installed window was checked alongside Scheduler. A 52,855-atom file passed the model import and export check. Frame rate and concurrent simulation throughput are still unmeasured. See the [user guide](README.md) for data limits, assumptions and how to reproduce the checks.
+
+**Next engineering priorities.** First add stable atom identifiers across edits, a visible change list and structure-preserving round-trip tests for more diverse complexes. Then validate side-chain geometry and packing, add restrained local relaxation, extend antibody numbering beyond the example, and benchmark the complex-preserving Scheduler handoff. The numbered milestones below retain their full release criteria.
+
+## What we will compare
+
+[BioLuminate](https://www.schrodinger.com/platform/products/bioluminate/) combines sequence analysis, mutation libraries, protein interactions, surface and aggregation analysis, fusion design and specialized antibody workflows. [Maestro](https://www.schrodinger.com/platform/products/maestro/) provides the underlying molecular workspace. [Schrödinger’s peptide offering](https://www.schrodinger.com/life-science/solutions/peptide-discovery/) also covers modified backbones, cyclization, conformations and property prediction. Record which [Prime](https://www.schrodinger.com/platform/products/prime/), [Glide](https://www.schrodinger.com/platform/products/glide/) and [PIPER](https://www.schrodinger.com/platform/products/piper/) capabilities were available in each comparison. Pricing alone cannot establish a scientific advantage.
+
+| Workflow | Same starting input and end point for each application |
+| --- | --- |
+| Peptide | Build a 12-mer from sequence, change a residue, inspect a clash, cap the termini and make a cyclic copy. |
+| Protein | Open a complex, locate a residue by chain and number, compare rotamers, preserve the ligand and export an annotated mutant. |
+| Antibody | Open a Fab complex, assign heavy and light domains, map CDRs, inspect antigen contacts and compare a framework variant. |
+| Compute | Prepare an immutable revision, launch a short local calculation, keep editing and overlay the result on the correct revision. |
+| Reproducibility | Give a second researcher a project and reproduce the structure, measurements and settings on a clean machine. |
+
+Collect completion rate, median active time, mistakes, recovery time, required expertise and cost for matched tasks. Use counterbalanced testing with new and experienced users. **Proposed targets** are at least 90% unassisted completion, 25% lower median active time than the measured baseline and zero silent structural changes. Report sample size, versions, machine and uncertainty. Validate structure quality and property predictions independently on held-out experimental systems. Publish failures and coverage. Claim an advantage only for workflows that pass.
+
+## P0 · Architecture and first usable workspace
+
+- [ ] **01. Independent desktop app.** Separate executable, shortcut, preferences and error logs. Run beside the Scheduler. Closing Designer must leave simulations and queues alone. First target Windows, then Linux and macOS.
+- [ ] **02. Preserve molecular identity.** Model assemblies, chains, sequence positions, author residue numbers, insertion codes, alternate locations, atoms, bonds, stereochemistry, modifications and coordinate sets. Give items persistent IDs. Keep original data intact and expose any ambiguity or loss.
+- [ ] **03. Tabs and files.** New, open, duplicate, reorder and close multiple projects. Preserve camera, selections, representation, unsaved status and undo history per tab. Add versioned native projects, autosave, crash recovery and atomic writes. Support PDB and [PDBx/mmCIF](https://mmcif.wwpdb.org/), FASTA, database retrieval and loss-aware export.
+- [ ] **04. Interactive 3D viewport.** Cartoon, backbone, sticks, spheres and surface. Pick atoms, residues, chains and regions. Frame the selection or whole assembly. Isolate a radius, clip a section, hide water, label sites and color by chain, chemistry, confidence or secondary structure.
+- [ ] **05. Two control schemes.** Default CAD orbit with pan, zoom and pivot. FPS fly mode uses WASD, click-drag to look, Space up, Ctrl down and Shift for speed. A click selects. Esc cancels or releases capture. F frames selection. Support remapping, sensitivity and trackpads. Stop moving on focus loss. Typing and shortcuts never steer the camera.
+- [ ] **06. One selection across views.** Synchronize the chain tree, sequence strip, 3D view and inspector. Search by residue or motif. Add multi-select, named selections and visible keyboard hints. Make every major action available without memorizing shortcuts.
+- [ ] **07. Inspection.** Measure distance, angle and torsion. Show neighboring residues, interchain contacts, hydrogen bonds, disulfides, clashes and missing atoms with definitions and units. Save annotations and export tables or a clean figure.
+- [ ] **08. Reversible edits.** Preview, apply, cancel, undo and redo mutations and geometry edits. Branch a design, overlay parent and variant and list exactly what changed. Reject invalid geometry and label approximate coordinates.
+
+**Exit test.** Switch among three unrelated structures with duplicate residue numbers. Fly into a site and return to orbit without a camera jump. Mutate one copy and undo. Reopen every project and verify unchanged chains, atom IDs and coordinates. Test the local 5,040-protein-atom benchmark and a solvated 52,855-atom stress case. Target 30 fps on the laptop during interaction, suspend inactive rendering and measure the impact on Scheduler throughput.
+
+## P1 · First engineering release for all three modalities
+
+- [ ] **09. Sequence builder.** Paste one-letter sequences or FASTA, edit segments, insert, delete, extend, split or join chains, choose initial secondary structure and set termini. Label generated geometry as an initial model.
+- [ ] **10. Protein engineering.** Native residue substitutions, side-chain rotamers, backbone and side-chain torsion handles, local packing and constrained relaxation. Lock selected atoms and preserve other chains, ligands, cofactors and metals. Display sequence and structural differences side by side.
+- [ ] **11. Antibody engineering.** Assign heavy, light, antigen and single-domain chains. Validate antibody numbering against independent references. Map IMGT, Kabat and Chothia with insertion codes. Annotate framework and CDRs including CDR-H3. Keep numbering and CDR definitions independently selectable. Provide paratope/epitope contact maps and manual correction when assignment is uncertain.
+- [ ] **12. Chemical quality review.** Show chain breaks, bad contacts, Ramachandran and rotamer outliers, incorrect chirality, termini and protonation choices. Preview proposed repairs and all removed or replaced components before calculation. Block unsupported chemistry.
+- [ ] **13. Design comparison.** Align on a chosen domain, core or pocket. Compare RMSD, per-residue displacement, solvent exposure and contact gains/losses. Store the alignment mask and reference revision. Export figures and annotated CSV.
+- [ ] **14. Scheduler round trip.** Preview a versioned task, initially held for review. Submit a frozen structure, atom map, units, settings and revision ID. Resolve duplicate clicks to the same job. Show status, checkpoints and results. Verify results attach to revision A while edits continue on B.
+- [ ] **15. First public release.** Clean repository, choose an open-source license, document dependency and data rights, publish source, reproducible builds, sample projects, tests and beginner tutorials. Exclude local credentials, device addresses, private datasets and simulation caches. Test install, update, removal and recovery offline.
+
+**Exit test.** Complete a linear peptide design, a ligand-preserving protein mutation and a reference-checked antibody interface analysis. Compare the three with their parents, then complete one supported calculation without changing any original project.
+
+## P2 · Advanced design tools
+
+- [ ] **16. Peptide chemistry.** D-residues, N-methylation, noncanonical monomer library, caps, disulfides, head-to-tail and side-chain cyclization, staples and linkers. Validate valence, closure strain, chirality, parameters and cyclic sequence alignment.
+- [ ] **17. Antibody design.** Sequence-to-Fab models with uncertainty, CDR loop ensembles, humanization and framework comparison, grafting with back-mutation review, heavy/light pairing, Fc, glycan and disulfide handling. Include Fab, full IgG, scFv and VHH examples.
+- [ ] **18. Protein design.** Sequence alignment, conservation and homologs, loop and missing-domain modeling, interface redesign, enzyme pocket and cofactor geometry, disulfide and flexible/rigid linker design, domain fusions and multimer assembly.
+- [ ] **19. Variant campaigns.** Residue scans, allowed substitutions, protected sites, library size estimates, deduplication, per-variant provenance and budgeted batches. Link sequence, 3D structure, assay values and calculated properties in a sortable table.
+- [ ] **20. Ensembles and dynamics.** Sample conformers and loop states, cluster trajectories, compare replicas and show contact occupancy, RMSF and uncertainty. Represent simulation samples, proposed models and experimental coordinates distinctly.
+- [ ] **21. Complex modeling.** Separate workflows for peptide–protein, antibody–antigen, protein–protein and small-molecule docking. Support restraints, flexible regions, ensemble targets and pose comparison. Validate redocking and cross-docking against held-out structures before ranking.
+
+## P3 · Scientific performance and scale
+
+- [ ] **22. Developability.** Report pI, charge versus pH, hydrophobic and charged patches, aggregation and solubility indicators, chemical liabilities and modification motifs. Add sequence and structure-based antibody assessments and peptide permeability models only with scoped validation.
+- [ ] **23. Energetics.** Compare stability and binding changes with explicit reference states, controls, replicate agreement, convergence and uncertainty. Benchmark mutation scans and any free-energy method against held-out experimental values. Keep docking scores separate from affinity.
+- [ ] **24. Experimental feedback.** Import assay units, replicates, qualifiers and detection limits. Compare predictions and observations by family and assay. Track decision history. Use sequence-family splits to prevent leakage and report calibration and out-of-domain warnings.
+- [ ] **25. Extensibility.** Document file schemas, Python API, headless replay and plug-in interfaces. Add portable project bundles, comments, reviewable change sets and optional collaboration. Keep core editing available offline.
+
+**Scientific release gate.** Publish task-specific comparisons with uncertainty. Check antibody numbering and insertions, loop RMSD after framework alignment, interface contacts, stereochemical quality, pose recovery, rank correlation and errors in reported units as appropriate. Compare against simple baselines as well as licensed alternatives where available. Do not infer experimental performance from a polished rendering.
+
+## Implementation map
+
+| Boundary | First implementation |
+| --- | --- |
+| Desktop and viewport | Build under `designer/` with a local desktop shell and a GPU-accelerated 3D viewport. Keep model edits independent of the renderer. Test picking, drag-to-look and smooth movement before optimizing visual effects. |
+| Chemistry | A shared document model owns coordinates in Å, topology, edits and identity. Encapsulate builders, structure parsers and validation behind tested functions. Catch Å/nm conversion errors with known distances. |
+| Task integration | Extend the existing `studio_queue.py` request interface and `studio_protocols.py` catalog through a versioned adapter. Keep `studio_dispatch.py`, device settings, authentication and database writes inside Scheduler. |
+| Preparation | Review `studio_dynamics.py` before any handoff. Its imported-structure path can remove other chains and heterogens and replace nonstandard residues. A complex needs a preservation-aware path. |
+| Analysis and exchange | Reuse compatible parts of `studio_pdb.py`, `studio_measurements.py` and `studio_trajectory.py`. Retain native mmCIF data during import. `studio_screening.py` provides rigid-receptor Vina searches. Evaluate macromolecular docking separately. |
+
+**First implementation order.** Start with items 01–06 and a minimal version of 07–11. Use a real peptide, protein and antibody fixture as development tests from the first build. Add production chemistry validation and the Scheduler bridge after the editor can preserve a complex through a save/reopen cycle.

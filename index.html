@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peptide Studio – Designer</title>
+<link rel="stylesheet" href="ui.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="tabbar">
+    <span class="brand"><svg width="25" height="25" viewBox="0 0 28 28" aria-hidden="true"><g stroke="#78dec6" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V8l10-6 10 6v11l-10 6-5-3v-11l5-3 5 3v5l-5 3"/><circle cx="4" cy="19" r="2" fill="#78dec6"/></g></svg>Designer</span>
+    <div id="tabs" role="tablist" aria-label="Open projects"></div>
+    <button data-menu="newMenu" data-icon="plus" title="New project" aria-label="New project"></button>
+  </div>
+  <nav aria-label="Project tools">
+    <button data-menu="fileMenu" data-arrow>File</button>
+    <button class="primary" data-action="new" data-icon="plus">New peptide</button>
+    <button data-action="open" data-icon="open">Open</button>
+    <button data-action="fetch" data-icon="database" title="Fetch a structure from the Protein Data Bank">PDB</button>
+    <button data-action="save" data-icon="save">Save</button>
+    <button data-menu="exportMenu" data-icon="export" data-arrow>Export</button>
+    <i class="split"></i>
+    <button data-action="undo" data-icon="undo" title="Undo" aria-label="Undo" disabled></button>
+    <button data-action="redo" data-icon="redo" title="Redo" aria-label="Redo" disabled></button>
+    <i class="split"></i>
+    <button data-action="compare" data-icon="compare" title="Overlay geometry from before the last edit" aria-pressed="false" disabled>Compare</button>
+    <button data-action="interfaceView" data-icon="pair" title="Highlight interchain contacts" aria-pressed="false">Interface</button>
+    <span class="flex"></span>
+    <button data-action="left" data-icon="left" title="Show or hide structure panel" aria-label="Structure panel" aria-pressed="true"></button>
+    <button data-action="right" data-icon="right" title="Show or hide inspector" aria-label="Inspector" aria-pressed="true"></button>
+  </nav>
+</header>
+<main>
+  <aside id="structure" aria-label="Structure">
+    <h2>Structure</h2>
+    <div id="details">
+      <h3 id="modelName"></h3>
+      <p id="description"></p>
+      <small id="source"></small>
+      <details id="warnings" hidden><summary></summary><ul></ul></details>
+    </div>
+    <div class="sectionHead"><h4>Chains</h4><span id="chainCount"></span></div>
+    <div id="chains"></div>
+    <div id="roles"></div>
+    <div id="extras">
+      <label><input type="checkbox" id="ligands">Ligands</label>
+      <label><input type="checkbox" id="water">Water</label>
+    </div>
+  </aside>
+  <section id="scene" aria-label="Molecular model">
+    <div id="viewport" tabindex="0" aria-label="3D structure viewer"></div>
+    <div class="overlay" id="representation">
+      <span class="selectBox" data-icon="ribbon"><select id="style" aria-label="Representation" title="Representation"><option value="cartoon">Cartoon</option><option value="sticks">Sticks</option><option value="spheres">Spheres</option><option value="backbone">Backbone</option></select></span>
+      <span class="selectBox" data-icon="palette"><select id="color" aria-label="Color by" title="Color by"><option value="chain">Chain</option><option value="residue">Residue</option><option value="element">Element</option><option value="secondary">Structure</option></select></span>
+    </div>
+    <div class="overlay" id="mode">
+      <button data-action="orbit" data-icon="orbit" title="Drag to rotate, right-drag to pan, scroll to zoom">Orbit</button>
+      <button data-action="fly" data-icon="fly" title="Drag to look around and fly with WASD">Fly</button>
+    </div>
+    <div id="camera" class="overlay">
+      <button data-action="fit" data-icon="fit" title="Fit whole structure">Fit</button>
+      <button data-action="focus" data-icon="focus" title="Center on selection">Focus</button>
+      <button data-action="measure" data-icon="ruler" title="Pick 2, 3 or 4 atoms to measure distance, angle or torsion" aria-pressed="false">Measure</button>
+    </div>
+    <div id="flight" hidden>
+      <span>WASD move · Drag look · Space up · Ctrl down · Shift boost</span>
+      <label>Speed <input type="range" min="0.25" max="4" step="0.25" id="speed"><output id="rate" for="speed"></output></label>
+    </div>
+    <output id="measurement" hidden></output>
+    <div id="hover" hidden></div>
+    <div id="notice" hidden role="status"></div>
+    <div id="loading" role="status">Opening workspace…</div>
+  </section>
+  <aside id="inspector" aria-label="Residue inspector">
+    <div class="switch">
+      <button data-action="inspect" aria-pressed="true" data-icon="inspect">Inspect</button>
+      <button data-action="edit" aria-pressed="false" data-icon="edit">Design</button>
+    </div>
+    <div class="scroller">
+      <div id="identity"></div>
+      <div id="analysis">
+        <div id="geometry"></div>
+        <div id="neighbors"></div>
+      </div>
+      <div id="editor" hidden>
+        <form id="mutation">
+          <h4>Substitution</h4>
+          <label>Amino acid<select id="letter"></select></label>
+          <label>Rotamer · manual χ₁<select id="rotamer"><option value="0">1 · −60°</option><option value="1">2 · +60°</option><option value="2">3 · 180°</option></select></label>
+          <div class="row">
+            <button class="outline" type="button" data-action="preview" aria-pressed="false" aria-controls="previewInfo">Preview</button>
+            <button class="primary" type="submit">Apply mutation</button>
+          </div>
+          <output id="previewInfo" hidden>
+            <strong id="closePairs"></strong>
+            <span>Heavy atom pairs with other residues less than 2 Å apart, excluding directly bonded atoms.</span>
+          </output>
+        </form>
+        <form id="torsion">
+          <h4>Backbone rotation</h4>
+          <div class="row">
+            <select id="kind" aria-label="Dihedral angle"><option value="phi">φ Phi</option><option value="psi">ψ Psi</option></select>
+            <input type="number" id="degrees" step="any" min="-180" max="180" required aria-label="Target angle in degrees">°
+          </div>
+          <button class="outline" type="submit" data-icon="orbit">Set angle</button>
+        </form>
+        <p class="note">Rotamers use fixed templates without automatic packing. Edits are unrelaxed. Check geometry before calculations.</p>
+      </div>
+    </div>
+  </aside>
+</main>
+<section id="sequence" aria-label="Sequence">
+  <div class="sequenceHead">
+    <button data-action="sequence" aria-expanded="true" data-icon="down">Sequence</button>
+    <select id="scope" aria-label="Filter sequence by chain"></select>
+    <small id="length"></small>
+    <div class="flex"></div>
+    <div class="search">
+      <span data-icon="search"></span>
+      <input type="search" placeholder="Find motif or residue no." id="query" spellcheck="false" aria-label="Find motif or residue number" title="Find a sequence motif, residue number or chain:number">
+      <output id="results" for="query"></output>
+      <button data-action="previous" aria-label="Previous match" data-icon="up" title="Previous match" disabled></button>
+      <button data-action="next" aria-label="Next match" data-icon="down" title="Next match" disabled></button>
+    </div>
+  </div>
+  <div id="strip" tabindex="0" aria-label="Residue sequence"></div>
+</section>
+<footer><span id="status" role="status">Ready</span><span class="flex"></span><span id="selected"></span><span id="counts"></span></footer>
+<div id="menu" hidden></div>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+  <form id="entry">
+    <header><h2 id="dialogTitle"></h2><button type="button" data-action="cancel" data-icon="x" aria-label="Close"></button></header>
+    <div id="fields"></div>
+    <div id="error" role="alert" hidden></div>
+    <div class="dialogButtons">
+      <button type="button" class="outline" data-action="cancel">Cancel</button>
+      <button class="primary" id="confirm" type="submit"></button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

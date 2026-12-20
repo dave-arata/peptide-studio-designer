@@ -1,0 +1,275 @@
+import {createUI} from './ui.js'
+import {Viewport,chainColors,measure} from './viewport.js'
+import {toPDB,backboneAngles,nearestContacts,mutate} from './model.js'
+import {samples,makeProject,fromFASTA,pairs,change,goTo,serialize,restore,highlights,closePairs} from './project.js'
+import {interfaceCSV} from './interface.js'
+
+const io=window.studio, host=document.getElementById('viewport')
+const ui=createUI(send), docs=[]
+let active=-1,view,rendered=null,timer,starting=true,closingTab=false
+const current=()=>docs[active]
+function report(error) {
+  console.error(error.stack||error)
+  ui.toast(error.message||String(error),true)
+}
+const describe=r=>r?((r.chain||'–')+' · '+r.name+' '+r.number+r.icode):''
+function hover(index,x,y) {
+  const model=rendered,a=model?.atoms[index],rect=host.getBoundingClientRect()
+  ui.hover(a?describe(model.residues[a.ri])+' · '+a.name+(a.altloc?' ('+a.altloc+')':''):'',x-rect.x,y-rect.y)
+}
+function camera() {
+  if(current()&&view) current().camera=view.getCamera()
+}
+function snapshot() {
+  camera()
+  return JSON.stringify({version:1,active,docs:docs.map(doc=>serialize(doc,true))})
+}
+async function flush() {
+  clearTimeout(timer)
+  if(!starting) await io.recover(snapshot())
+}
+function schedule() {
+  clearTimeout(timer)
+  if(!starting) timer=setTimeout(()=>flush().catch(report),800)
+}
+function state(status='') {
+  const doc=current(),{model,options:o}=doc, r=model.residues[o.selected]
+  const ids=o.distance
+  const kind=['','','Distance','Angle','Dihedral'][ids.length]
+  const measurement=ids.length>=2?kind+'  '+measure(model,ids):ids.length?'Pick another atom':'Pick 2 to 4 atoms'
+  const contacts=r?nearestContacts(model,o.selected).filter(({ri})=>{
+    const n=model.residues[ri]
+    if(o.hidden.includes(n.chain)) return false
+    if(n.hetero) return ['HOH','WAT','DOD'].includes(n.name)?o.water:o.ligands
+    return true
+  }):[]
+  return {tabs:docs.map(({name,dirty})=>({name,dirty})),active,doc,chainColors:chainColors(model),
+    undo:doc.cursor>0,redo:doc.cursor<doc.history.length,canCompare:!!doc.reference&&!doc.preview,
+    clashCount:doc.preview?.clashes??0,
+    angles:r?backboneAngles(model,o.selected):{phi:null,psi:null,omega:null},contacts,
+    interfaceCount:pairs(model).length,measurement:doc.measuring?measurement:'',
+    sequenceLength:model.residues.filter(r=>!r.hetero).length,
+    selectionText:describe(r)+(model.atoms[o.atom]?' · '+model.atoms[o.atom].name:''),
+    status:doc.preview?'Preview · apply mutation to keep it':status||(doc.interfaceView?pairs(model).length+' interchain pairs within 4 Å':
+       doc.compare?'Overlay · previous geometry':doc.cursor?'Revision '+doc.cursor+' · edited model':'Ready')}
+}
+function render(status='',switching=false) {
+  const d=current()
+  d.options.highlight=highlights(d)
+  const model=d.preview?.model??d.model
+  const options=d.preview?{...d.options,ghost:d.model,atom:-1,distance:[]}:{...d.options,ghost:d.compare?d.reference:null}
+  ui.render(state(status))
+  if(switching||rendered!==model) {
+    const prior=switching?d.camera:view.getCamera()
+    view.setModel(model,options)
+    rendered=model
+    if(prior) view.setCamera(prior)
+  } else view.update(options)
+  schedule()
+}
+function show(index) {
+  if(!docs[index]||active===index) return
+  camera()
+  if(current()) current().preview=null
+  active=index
+  ui.hover('',0,0)
+  render('',true)
+}
+function add(doc) {
+  docs.push(doc)
+  show(docs.length-1)
+}
+async function example(kind) {
+  const text=await io.example(kind)
+  return makeProject({kind:'pdb',text},{example:kind})
+}
+async function opened(file) {
+  if(!file) return
+  const {name,ext,text,token}=file
+  if(ext==='.psdesign') {
+    const doc=restore(JSON.parse(text))
+    doc.token=token
+    add(doc)
+  } else if(['.fa','.faa','.fasta'].includes(ext)) {
+    add(makeProject({kind:'sequence',sequence:fromFASTA(text),shape:'extended'},{name}))
+  } else add(makeProject({kind:['.cif','.mmcif'].includes(ext)?'cif':'pdb',text},{name}))
+}
+async function save(doc,as=false) {
+  camera()
+  const data=serialize(doc)
+  const result=await io.write('psdesign',doc.name,JSON.stringify(data),as?null:doc.token)
+  if(!result) return false
+  doc.saved=data.cursor
+  doc.dirty=doc.cursor!==doc.saved
+  doc.token=result.token
+  render('Saved '+result.name)
+  return !doc.dirty
+}
+async function closeTab(i) {
+  const doc=docs[i]
+  if(!doc||closingTab) return
+  closingTab=true
+  try {
+    if(doc.dirty) {
+      const response=await io.confirmClose(doc.name)
+      if(response==='cancel'||(response==='save'&&!await save(doc))) return
+    }
+    camera()
+    const old=current()
+    docs.splice(i,1)
+    if(!docs.length) docs.push(await example('peptide'))
+    const index=old===doc?Math.min(i,docs.length-1):docs.indexOf(old)
+    active=-1
+    show(index)
+  } finally {closingTab=false}
+}
+function select(ri,atom=-1) {
+  const d=current(),opts=d.options
+  d.preview=null
+  const r=d.model.residues[ri]
+  if(r) opts.hidden=opts.hidden.filter(chain=>chain!==r.chain)
+  opts.selected=r?ri:-1
+  opts.atom=atom
+}
+function pick(index) {
+  const d=current(),o=d.options,a=rendered?.atoms[index]
+  if(!a) return
+  if(d.preview) {
+    if(o.selected!==a.ri) {select(a.ri); render()}
+    return
+  }
+  select(a.ri,index)
+  if(d.measuring) {
+    if(o.distance.length>=4) o.distance=[]
+    if(o.distance.at(-1)!==index) o.distance=[...o.distance,index]
+  }
+  render()
+}
+
+async function act(action,payload) {
+  const d=current(),o=d?.options
+  if(!d) return
+  if(d.preview&&['save','saveAs','export','image','interface','duplicate'].includes(action))
+    throw Error('Apply or cancel the mutation preview first.')
+  if(['undo','redo','hide','measure','interfaceView','compare'].includes(action)) d.preview=null
+  switch(action) {
+    case 'new': {
+      const {name,sequence,shape}=payload
+      add(makeProject({kind:'sequence',sequence:fromFASTA(sequence),shape},{name}))
+      return
+    }
+    case 'open':return opened(await io.open())
+    case 'fetch': {
+      const id=payload.trim().toUpperCase()
+      ui.toast('Loading '+id+' from RCSB PDB…')
+      const text=await io.fetchID(id)
+      add(makeProject({kind:'pdb',text},{name:id,source:'RCSB PDB '+id}))
+      return
+    }
+    case 'example':return add(await example(payload))
+    case 'save':case 'saveAs':return save(d,action==='saveAs')
+    case 'export':case 'image':case 'interface': {
+      const type={export:'pdb',image:'png',interface:'csv'}[action]
+      const data=action==='export'?toPDB(d.model):action==='image'?view.snapshot():interfaceCSV(d.model,d.roles,pairs(d.model))
+      const result=await io.write(type,d.name+(type==='csv'?' contacts':''),data,null)
+      if(result) ui.toast('Exported '+result.name)
+      return
+    }
+    case 'tab':return show(payload)
+    case 'close':return closeTab(payload??active)
+    case 'move': {
+      const {from,to}=payload
+      if(!docs[from]||!docs[to]) return
+      docs.splice(to,0,docs.splice(from,1)[0])
+      active=docs.indexOf(d)
+      break
+    }
+    case 'duplicate': {
+      camera()
+      const copy=restore(serialize(d))
+      copy.name=copy.name+' copy'
+      copy.saved=-1
+      copy.dirty=true
+      add(copy)
+      return
+    }
+    case 'undo':case 'redo':goTo(d,d.cursor+(action==='undo'?-1:1));break
+    case 'fit':view.fit();schedule();return
+    case 'focus':view.focus(o.selected);schedule();return
+    case 'select':select(payload);break
+    case 'chain':select(d.model.residues.findIndex(r=>r.chain===payload&&!r.hetero));break
+    case 'hide': {
+      const hidden=o.hidden.includes(payload)
+      if(!hidden&&d.model.residues[o.selected]?.chain===payload) select(-1)
+      o.hidden=hidden?o.hidden.filter(c=>c!==payload):[...o.hidden,payload]
+      o.distance=[]
+      break
+    }
+    case 'options':Object.assign(o,payload);break
+    case 'measure':d.measuring=payload;o.distance=[];break
+    case 'interfaceView':d.interfaceView=payload;break
+    case 'compare':d.compare=!!d.reference&&payload;break
+    case 'preview': {
+      d.preview=null
+      if(payload) {
+        d.measuring=false
+        d.compare=false
+        o.distance=[]
+        try {
+          const model=mutate(d.model,o.selected,payload.letter,payload.rotamer)
+          d.preview={...payload,model,clashes:closePairs(model,o.selected)}
+        } catch(err) {render();throw err}
+      }
+      break
+    }
+    case 'mutate':case 'torsion':case 'annotate': {
+      change(d,{...payload,ri:o.selected,action})
+      d.preview=null
+      if(action==='annotate') d.interfaceView=false
+      render(action==='annotate'?'Chain annotation saved':'Geometry edited · unrelaxed')
+      return
+    }
+    default:throw Error('Unsupported action '+action)
+  }
+  render()
+  if(action==='options'&&payload.mode) host.focus({preventScroll:true})
+}
+function send(action,payload) {
+  return act(action,payload).catch(report)
+}
+document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||document.querySelector('dialog[open]')||!current()) return
+  if(e.key==='Escape'&&current().measuring) return send('measure',false)
+  if(!(e.ctrlKey||e.metaKey)||e.altKey) return
+  const key=e.key.toLowerCase()
+  if(e.target.closest('input,textarea,select,[contenteditable="true"]')&&['z','y','a'].includes(key)) return
+  const action={o:'open',s:e.shiftKey?'saveAs':'save',z:e.shiftKey?'redo':'undo',y:'redo',w:'close',tab:'tab'}[key]
+  if(!action) return
+  e.preventDefault()
+  send(action,key==='tab'?(active+(e.shiftKey?-1:1)+docs.length)%docs.length:undefined)
+})
+for(const event of ['pointerup','wheel','keyup']) host.addEventListener(event,schedule)
+io.onExit(flush)
+async function start() {
+  view=new Viewport(host,{pick,hover})
+  let recovered=null
+  try {
+    const text=await io.restore()
+    const session=text&&JSON.parse(text)
+    if(session?.version===1&&session.docs?.length) {
+      const prior=session.docs.map(data=>restore(data,true))
+      docs.push(...prior)
+      recovered=docs[session.active]?session.active:0
+    }
+  } catch(err) {report(err)}
+  if(!docs.length) docs.push(...await Promise.all(Object.keys(samples).map(example)))
+  show(recovered??0)
+  starting=false
+  if(location.search==='?proof=1') window.proof={docs,current,view,state,send:act,flush,pick,restore,serialize,opened}
+}
+start().catch(err=>{
+  const loading=document.getElementById('loading')
+  loading.hidden=false
+  loading.textContent='Could not open Designer. '+err.message
+  report(err)
+})
