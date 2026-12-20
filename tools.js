@@ -1,6 +1,8 @@
 // Dialogs render observed data only. Computation, persistence, and edits belong
 // to the controller passed to openTool. Closing a dialog drops pending results.
 import {preflight,inspectionTargets,dynamicsPreview} from './preflight.js'
+import {destinations,deviceLabel,engineNames,fastLabel,fastOption,sourceNote} from './pane-state.js'
+import {AA} from './model.js'
 
 const tools = {
   numbering:['Compute Scheduler', scheduler],
@@ -421,7 +423,7 @@ function chemistry({body,actions,doc,api,apply,clearError}) {
 function relaxation({actions,doc,api,apply}) {
   const {r,caption}=selectedSite(doc)
   let result
-  const requirements=note('Use one complete standard chain of up to 250 residues with heavy atoms only and no crosslinks.')
+  const requirements=note('Use one complete standard chain of up to 250 residues with heavy atoms only. Remove waters, ligands and alternate locations. Crosslinks are unsupported.')
   const description=el('p','OpenMM uses the CPU and Amber ff14SB without solvent. Hydrogens are added at pH 7 for the calculation only.')
   const movement=el('p','Only heavy atoms of the selected side chain are updated in Designer. Other heavy atoms stay fixed.')
   const summary=setHidden(identified('div','relaxResults'))
@@ -430,8 +432,15 @@ function relaxation({actions,doc,api,apply}) {
     if (result) apply('Applying minimized coordinates…',()=>api.applyRelax(result))
   },true)
   const form=group('section','jobForm',caption,description,movement,requirements)
-  const valid=!!r && !r.hetero && r.atoms.some(i=>!['N','CA','C','O','OXT'].includes(doc.model.atoms[i].name))
-  if (!valid) form.append(el('p','Close this window and select a protein residue with a side chain.','preflightCaution'))
+  const {atoms,residues,conect,header}=doc.model
+  const protein=!!r && !r.hetero && r.atoms.some(i=>!['N','CA','C','O','OXT'].includes(atoms[i].name))
+  const valid=protein && residues.length<=250 &&
+    residues.every(site=>!site.hetero && site.chain===r.chain && site.segment===r.segment && AA[site.letter]===site.name) &&
+    !atoms.some(a=>a.altloc || ['H','D','T'].includes(a.element)) &&
+    !conect.length && !header.some(line=>/^(LINK  |SSBOND)/.test(line))
+  if (!valid) form.append(el('p',protein?
+    'The current structure does not meet the single-chain requirements for side-chain minimization.':
+    'Close this window and select a protein residue with a side chain.','preflightCaution'))
   actions.append(setHidden(applyButton))
   return {
     form,results:summary,valid,
@@ -576,17 +585,18 @@ function jobFields(doc,api,run) {
   positions.placeholder='e.g. 12, 36, 81'
   const inspect=group('section','jobForm',
     group('div','jobSettings',label('Residue numbers · all chains',positions),label('Radius (Å)',radius)),
-    note('Inspect up to 32 comma-separated PDB numbers on the local CPU. Leave blank for chain coverage.'))
+    note('Inspect up to 32 comma-separated PDB numbers. Leave blank for chain coverage.'))
   const chain=identified('select','jobChain')
   chain.add(new Option('First eligible chain',''))
+  chain.add(new Option('All protein chains · intact complex','*'))
   const ph=textField('jobPh','number')
   Object.assign(ph,{min:'2',max:'12',step:'any',required:true})
   const pre=preflightPanel(doc.model,positions,chain,api,run)
   const platform=identified('select','jobPlatform')
   platform.add(new Option('CPU · 1 thread','CPU'))
   platform.add(new Option('GPU · CUDA','CUDA'))
-  const device=label('Local device',platform)
-  const warning=el('p','Preparation uses one chain on the local CPU. Other chains, ligands and original solvent can be removed.','jobWarning')
+  const device=label('Dynamics platform',platform)
+  const warning=el('p','','jobWarning')
   const prep=group('section','jobForm',group('div','prepFields',label('Protein chain',chain),label('pH',ph),device),warning)
   const grid=group('div','runFields')
   const interval=identified('select','jobInterval')
@@ -642,10 +652,85 @@ function jobFields(doc,api,run) {
     md.hidden=device.hidden=kind!=='dynamics'
     prep.hidden=!preparing
     inspect.hidden=kind!=='inspect'
-    pre.panel.hidden=inspect.hidden && !preparing
+    const complex=preparing && chain.value==='*'
+    warning.textContent=complex?
+      'Keep all standard protein chains together and verify disulfides. New water and hydrogens are added. Ligands, metals, alternate locations, nonstandard residues or missing heavy atoms block preparation.':
+      'Preparation uses one chain. Other chains, ligands and original solvent can be removed.'
+    pre.panel.hidden=complex || (inspect.hidden && !preparing)
     if (!pre.panel.hidden) pre.update(kind)
   }
-  return {inspect,prep,md,pre,chain,ph,fill,display,read}
+  return {inspect,prep,md,pre,chain,ph,fields,fill,display,read}
+}
+
+// Preparation is a separate CPU request, even when a GPU has been selected for
+// the subsequent dynamics run. Device choice does not change the snapshot key.
+function jobRoute(api,fields) {
+  const target=identified('select','jobTarget')
+  const fast=textField('jobFastest','checkbox')
+  const source=label('Compute source',target)
+  const caption=el('span')
+  const follow=group('label','',fast,caption)
+  const hint=note('')
+  const panel=group('section','jobRoute',source,follow,hint)
+  let devices=[], item, key='', task=''
+  function explain() {
+    const allowed=fastOption(item,target.value)
+    caption.textContent=fastLabel(target.value)
+    follow.hidden=fast.disabled=!allowed
+    if (!allowed) fast.checked=false
+    hint.textContent=sourceNote(item,target.value,fast.checked)
+    if (item.device==='gpu' && devices.some(d=>d.id==='colab') && !Array.from(target.options).some(d=>d.value==='colab'))
+      hint.textContent+=(hint.textContent?' ':'')+'Colab requires one replica, 20 ps checkpoints and at most 25 ns.'
+    hint.hidden=!hint.textContent
+  }
+  target.onchange=()=>{
+    fast.checked=target.value==='auto' && fastOption(item,target.value)
+    explain()
+  }
+  fast.onchange=explain
+  return {
+    panel,
+    load(list) {devices=list || [];key=''},
+    choose(kind,visible) {
+      panel.hidden=!visible
+      if (!visible) return
+      const params={
+        platform:fields.platform.value,replicas:Number(fields.replicas.value),
+        interval:Number(fields.interval.value),production_ns:Number(fields.production_ns.value)
+      }
+      const cuda=kind==='dynamics' && params.platform==='CUDA'
+      item={kind:engineNames[kind],device:cuda?'gpu':'cpu'}
+      source.firstChild.textContent=kind==='prepare'?'Preparation source · CPU':cuda?'Compute source · CUDA':'Compute source · CPU'
+      const choices=destinations(devices,kind,params)
+      // Legacy Scheduler connections only expose the local computer.
+      if (!devices.length) choices.push({name:'This computer',id:'local'})
+      const context=kind+':'+item.device
+      const signature=JSON.stringify([context,choices.map(d=>d.id)])
+      if (key===signature) return
+      const prior=key&&target.value
+      const sameTask=task===context
+      const retain=sameTask && prior && choices.some(d=>d.id===prior)
+      task=context
+      key=signature
+      target.replaceChildren(...choices.map(d=>new Option(deviceLabel(d,item.device),d.id)))
+      if (retain) target.value=prior
+      else if (sameTask && prior && choices.length) {
+        target.prepend(new Option('Choose another source…',''))
+        target.value=''
+        fast.checked=false
+      } else {
+        const preferred=cuda?'auto':'local'
+        if (choices.some(d=>d.id===preferred)) target.value=preferred
+        fast.checked=target.value==='auto' && cuda
+      }
+      if (!choices.length) target.add(new Option('No compatible device',''))
+      explain()
+    },
+    apply() {
+      if (!target.value) throw Error('Select a compatible compute source.')
+      api.route?.(target.value,fast.checked)
+    }
+  }
 }
 
 function topologyReview(use) {
@@ -658,7 +743,7 @@ function topologyReview(use) {
   const more=group('details','jobMap',el('summary','Preparation report and atom map location'),
     note('Open the JSON file listed under Atom mapping to inspect each atom. Its indices start at zero.'),report)
   const review=textField('jobReview','checkbox')
-  const accept=group('label','jobAccept',review,el('span','I reviewed the atom map and accept the changes for this single chain.'))
+  const accept=group('label','jobAccept',review,el('span','I reviewed the atom map and accept the changes to the selected chains.'))
   const next=button('jobUsePreparation','Set up dynamics',use,true)
   const panel=setHidden(identified('section','jobTopology'))
   panel.append(title,summary,stats,issues,more,accept)
@@ -729,8 +814,9 @@ function historyTitle(job,doc) {
   let description=jobNames[job.kind]
   if (job.kind==='relax') description='Minimize · '+residueName(doc.model.residues[p.ri])
   if (job.kind==='inspect') description='Inspect · '+(p.positions || 'Coverage')+' · '+p.radius+' Å'
-  if (job.kind==='prepare') description='Prepare · '+(p.chain || 'Auto')+' · pH '+p.ph
-  if (job.kind==='dynamics') description='Dynamics · '+(p.chain || 'Auto')+' · '+p.replicas+' × '+p.production_ns+' ns · '+p.platform+' · Seed '+p.seed
+  const chain=p.chain==='*'?'All protein chains':p.chain || 'Auto'
+  if (job.kind==='prepare') description='Prepare · '+chain+' · pH '+p.ph
+  if (job.kind==='dynamics') description='Dynamics · '+chain+' · '+p.replicas+' × '+p.production_ns+' ns · '+p.platform+' · Seed '+p.seed
   return description+' · '+job.state+' · '+job.id
 }
 
@@ -748,6 +834,17 @@ function scheduler(ctx) {
   const connect=button('jobConnect','Connect…',()=>load(true))
   const destination=group('div','toolRow jobDestination',el('b','Revision '+doc.cursor),path,connect)
   const fields=jobFields(doc,api,run)
+  const route=jobRoute(api,fields.fields)
+  const inQueue=button('jobInQueue','Show in Scheduler',()=>{
+    const id=displayed.id
+    dialog.close()
+    window.studio.pane('show',{id})
+  })
+  const play=button('jobPlay','Play trajectory',()=>{
+    const id=displayed.id
+    dialog.close()
+    window.dispatchEvent(new CustomEvent('studio-playback',{detail:{id}}))
+  },true)
   const status=button('jobStatus','Check status',()=>request('status'))
   actions.append(status)
   const forms={numbering:numbering(ctx),relax:relaxation(ctx)}
@@ -762,8 +859,8 @@ function scheduler(ctx) {
   const number=button('numberRun','Queue numbering',()=>request('submit'),true)
   const relax=button('relaxRun','Queue minimization',()=>request('submit'),true)
   body.append(destination,header,fields.inspect,fields.prep,fields.md,forms.numbering.form,forms.relax.form,
-    hint,output.panel,topology.panel,forms.numbering.results,forms.relax.results,fields.pre.panel)
-  actions.append(topology.next,submit,number,relax)
+    route.panel,hint,output.panel,topology.panel,forms.numbering.results,forms.relax.results,fields.pre.panel)
+  actions.append(inQueue,play,topology.next,submit,number,relax)
 
   let connected=false, jobs=[], displayed=null, preparation=null
   // Invalidate background refreshes whenever the user edits the request,
@@ -814,6 +911,9 @@ function scheduler(ctx) {
     const retry=retryable(displayed)
     const blocked=md && preparation && !reviewed
     const ready=md && reviewed
+    inQueue.hidden=!linked
+    play.hidden=!(linked && displayed.kind==='dynamics' && displayed.state==='Complete')
+    route.choose(md && !ready?'prepare':task,connected && (!linked || retry) && !blocked)
     const primary=task==='numbering'?number:task==='relax'?relax:submit
     for (const b of [submit,number,relax]) {
       b.hidden=b!==primary || (linked && !retry) || !!blocked
@@ -825,14 +925,16 @@ function scheduler(ctx) {
     submit.textContent=verb+(task==='inspect'?'inspection':ready?'dynamics':'preparation')
     number.textContent=verb+'numbering'
     relax.textContent=verb+'minimization'
-    if (!connected) hint.textContent='Connect to Peptide Studio Compute Scheduler to queue tasks on this computer.'
+    if (!connected) hint.textContent='Connect to Peptide Studio Compute Scheduler to queue tasks.'
     else if (!valid) hint.textContent='Check the structure and the selected site before submitting.'
     else if (displayed?.state==='Held') hint.textContent='Release this task in Compute Scheduler to start it. You can close this window and keep editing.'
     else if (displayed?.state==='Paused') hint.textContent='Resume this task in Compute Scheduler.'
-    else if (retry) hint.textContent=(ready?'Review the atom map again. ':'')+'Retry creates a new held task with these settings. Previous attempts stay in Scheduler history.'
+    else if (retry) hint.textContent=(ready?'Review the atom map again and check the acceptance box below. ':'')+'Retry creates a new held task with these settings. Previous attempts stay in Scheduler history.'
     else if (displayed?.state==='Complete') hint.textContent=forms[task]?'Review the result before applying changes to revision '+doc.cursor+'.':''
     else if (linked) hint.textContent='This task runs in Compute Scheduler. You can close this window and return to this revision later.'
-    else if (ready) hint.textContent='Review the atom map below. Dynamics will be held for release in Compute Scheduler.'
+    else if (ready) hint.textContent=topology.review.checked?
+      'Queue dynamics to create a held task, then release it in Scheduler.':
+      'Review the atom map below and check the acceptance box to queue dynamics.'
     else if (md) hint.textContent='Queue preparation first. Dynamics requires your review of the finished atom map.'
     else hint.textContent='A copy of this revision will be held in Compute Scheduler until you release it.'
     hint.hidden=!hint.textContent
@@ -879,6 +981,7 @@ function scheduler(ctx) {
   // comes from the history menu or a user-editable field.
   async function lookup(action) {
     const task=kind.value
+    if (action==='submit') route.apply()
     if (task==='inspect') {
       const {positions,radius}=fields.read(task)
       return {job:await api.ticket(action,positions,radius)}
@@ -903,6 +1006,7 @@ function scheduler(ctx) {
     if (!quiet && forms[kind.value]) forms[kind.value].clear()
     const seq=generation
     const accept=result=>{
+      if (action==='submit') window.studio.pane('refresh')
       if (dialog.open && generation===seq) present(result,quiet)
     }
     if (quiet) {
@@ -942,11 +1046,13 @@ function scheduler(ctx) {
     run(pick?'Choose the local Scheduler installation…':'Checking connection…',async()=>{
       const folder=await query()
       if (!folder) return null
-      try {return {folder,entries:await api.history()}}
+      try {return {folder,entries:await api.history(),devices:await api.devices?.()}}
       catch(err) {return {folder,entries:[],error:err.message}}
     },data=>{
       if (pick && !data) return scheduleRefresh()
       connected=!!data
+      route.load(data?.devices)
+      if (pick && connected) window.studio.pane('refresh')
       path.textContent=data?.folder || 'No local Scheduler connected'
       path.title=data?.folder || ''
       connect.textContent=connected?'Change…':'Connect…'

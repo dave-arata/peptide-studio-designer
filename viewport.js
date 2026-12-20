@@ -316,10 +316,10 @@ export class Viewport {
     this.request()
   }
 
-  rebuild() {
+  rebuild(keepReference=false) {
     dispose(this.base)
     dispose(this.selection)
-    dispose(this.reference)
+    if (!keepReference) dispose(this.reference)
     dispose(this.marks)
     this.box = new THREE.Box3()
     const {model,options:o} = this
@@ -361,7 +361,7 @@ export class Viewport {
         id => (radii[element(model.atoms[id])] || 1.6)*.215,.17)
     }
     this.drawSelection()
-    this.drawReference()
+    if (!keepReference) this.drawReference()
     this.request()
   }
 
@@ -369,6 +369,24 @@ export class Viewport {
     dispose(this.reference)
     const model = this.options.ghost
     if (!model || !this.model) return
+    if (this.options.trajectory) {
+      const {style}=this.options, paint=()=>0xd47a28
+      if (style==='spheres' || style==='sticks') {
+        const spheres=style==='spheres'
+        drawAtoms(this.reference,model,model.atoms.map((_,i)=>i),paint,
+          id=>(radii[element(model.atoms[id])]||1.6)*(spheres?1:.15),spheres?0:.12)
+      } else {
+        const {paths,loose}=traces(model,this.visible)
+        for (const path of paths) this.reference.add(ribbon(path,paint,style==='backbone',true,false))
+        drawAtoms(this.reference,model,loose.flatMap(i=>model.residues[i].atoms),paint,()=>.31,.13)
+      }
+      for (const obj of this.reference.children) {
+        obj.material.transparent=true
+        obj.material.opacity=.42
+        obj.material.depthWrite=false
+      }
+      return
+    }
     const hidden = new Set(this.options.hidden)
     const {paths} = traces(model,model.residues.map((r,i) => this.visible[i] && !r.hetero && !hidden.has(r.chain)))
     for (const path of paths) this.reference.add(ribbon(path, () => 0x657b96, false, true, false))

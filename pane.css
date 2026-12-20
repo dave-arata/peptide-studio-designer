@@ -1,0 +1,121 @@
+/* The Scheduler keeps the same controls and reading order in both windows. */
+.queueWindow { display:block }
+#queuePane {
+  --panel-pad:13px;
+  height:100%; min-height:0; overflow:hidden;
+  flex:0 0 clamp(315px,26.4vw,400px);
+  background:var(--paper); border-left:1px solid var(--line)
+}
+.queueWindow #queuePane { border-left:none; width:100%; --panel-pad:16px }
+#queuePane svg {
+  fill:none; stroke:currentColor; stroke-width:1.7;
+  stroke-linecap:round; stroke-linejoin:round
+}
+.queueTitle,.queueBar,#queueTabs,#queueIdentity,.queueMetric,#queueActions,#queueConfirm div {
+  display:flex; align-items:center
+}
+.queueTitle { padding:6px 7px 6px var(--panel-pad); border-bottom:1px solid var(--line) }
+.queueTitle h2 { flex:1 }
+.queueTitle button { color:var(--muted) }
+#queueDock { color:var(--teal); font-weight:600 }
+#queueRefresh[aria-busy] { color:var(--teal); background:var(--light) }
+.queueBar { padding:10px var(--panel-pad) 7px; justify-content:space-between; gap:6px }
+#queuePane :is(#queueNew,#queueGlobal,#queuePlay,#queueDock) { padding-inline:10px }
+#queueTabs { border-bottom:1px solid var(--line); padding:0 var(--panel-pad); gap:18px }
+#queueTabs button {
+  font-variant-numeric:tabular-nums;
+  font-weight:600; color:var(--muted); border-radius:0;
+  padding:0 2px; border-bottom:2px solid transparent
+}
+#queueTabs button[aria-pressed=true] { background:none; color:var(--green); border-color:var(--teal) }
+#queueStatus,.queueEmpty {
+  padding:10px var(--panel-pad); color:var(--muted);
+  line-height:1.5; overflow-wrap:anywhere; user-select:text
+}
+#queueStatus { overflow:auto; max-height:16%; background:var(--light); color:var(--green); font-size:12px }
+#queueStatus.queueError { color:#842c19; background:#fff1eb }
+#queueList { flex:1 0 65px; overflow:auto; overscroll-behavior:contain }
+#queueList .queueJob {
+  display:grid; grid-template-columns:minmax(0,1fr) auto;
+  gap:3px 8px; width:100%; text-align:left; padding:9px var(--panel-pad);
+  border-radius:0; border-bottom:1px solid var(--rule); font-size:12px
+}
+#queueList .queueJob[aria-pressed=true] { background:var(--light); box-shadow:inset 3px 0 var(--teal) }
+.queueJob span,#queueIdentity strong { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.queueName { color:var(--ink); font-weight:600; font-size:13px }
+.queueState,.queuePct { text-align:right; justify-self:end }
+.queueState,#queueIdentity span { font-size:12px; font-weight:600; color:var(--muted) }
+:is([data-state="Running"],[data-state="Complete"]) :is(.queueState,#queueIdentity span) { color:var(--teal) }
+:is([data-state="Failed"],[data-state="Interrupted"]) :is(.queueState,#queueIdentity span) { color:#a03520 }
+:is([data-state="Paused"],[data-state="Held"]) :is(.queueState,#queueIdentity span) { color:#815705 }
+.queueMachine { font-weight:400; color:var(--muted) }
+.queuePct { font:12px var(--mono); color:var(--muted); max-width:15ch }
+#queuePane progress {
+  display:block; width:100%; min-width:0; appearance:none;
+  grid-column:1 / -1; height:4px; margin-top:3px;
+  overflow:hidden; border-radius:2px
+}
+#queuePane progress::-webkit-progress-bar { background:#d8e6e8 }
+#queuePane progress::-webkit-progress-value { background:var(--teal) }
+#queueDetail {
+  flex-shrink:1; overflow:auto; overscroll-behavior:contain;
+  border-top:1px solid #c2d4d9;
+  padding:11px var(--panel-pad) 12px; max-height:56%; background:var(--shade);
+  overflow-wrap:anywhere; user-select:text
+}
+#queueIdentity { justify-content:space-between; gap:9px }
+#queueIdentity span { flex-shrink:0 }
+#queueIdentity strong { font-size:14px; font-weight:600 }
+#queueMetadata,#queueCheckpoint { margin-top:3px; color:var(--muted); font-size:12px }
+#queueMetadata { font-family:var(--mono) }
+.queueMetric { gap:12px; margin:6px 0 4px }
+#queuePane #queueProgress { height:13px; margin-top:0 }
+.queueMetric b { color:var(--green); font:600 18px/1.2 var(--mono); white-space:nowrap; flex-shrink:0 }
+#queueInfo { margin:5px 0 1px; font-size:12px; white-space:pre-line }
+#queueActions { margin-top:10px; gap:5px; flex-wrap:wrap }
+#queueActions button:not(.primary) { border:1px solid #bfd1d6 }
+#queueActions .queueCancel { margin-left:auto; color:#8c301b }
+#queueRoute { border-top:1px solid var(--line); margin-top:10px; padding-top:7px }
+#queueRoute summary { font-weight:600; color:var(--green); line-height:22px }
+#queueRoute label { margin-top:8px; font-size:12px }
+#queueSource { width:100%; margin-top:4px }
+#queueNotice { margin:8px 0 0; font-size:12px; color:var(--muted) }
+#queueApply { margin-top:9px }
+#queueConfirm { padding:18px; margin:auto }
+#queueConfirm p { white-space:pre-line; overflow-wrap:anywhere; padding:10px 0 18px }
+#queueConfirm div { justify-content:flex-end; gap:8px }
+.jobRoute {
+  display:grid; gap:7px 14px;
+  grid-template-columns:minmax(0,1fr) auto; align-items:end
+}
+.jobRoute .toolNote { grid-column:1 / -1 }
+.jobRoute label:has(#jobFastest) { padding-bottom:6px }
+#jobTarget { width:100%; min-width:0 }
+@media (max-width:1280px) {
+  main:has(#queuePane:not([hidden])) #inspector { display:none }
+}
+@media (max-width:1160px) {
+  #queueToggle span { display:none }
+  #queueToggle { padding-inline:6px }
+}
+@media (max-height:680px) {
+  .queueTitle { padding-block:3px }
+  .queueBar { padding-block:6px 2px }
+  #queueDetail { padding-block:8px }
+  #queueList .queueJob { padding-block:6px }
+}
+@media (max-height:610px) {
+  #queuePane { --panel-pad:11px }
+  .queueTitle { padding-block:2px }
+  #queueList { flex-basis:59px }
+  #queueList .queueJob { padding-block:5px }
+  #queueDetail { padding-block:6px; scroll-padding-bottom:36px }
+  #queueMetadata,#queueCheckpoint,#queueInfo { margin-top:2px }
+  #queueActions,#queueRoute { margin-top:5px }
+  #queueRoute { padding-top:3px }
+  #queueRoute:not([open]) {
+    position:sticky; bottom:-6px; padding-bottom:4px; background:var(--shade)
+  }
+  .queueMetric { margin-block:2px }
+  .queueMetric b { font-size:16px }
+}

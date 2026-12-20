@@ -15,6 +15,8 @@ if (proof) app.commandLine.appendSwitch('enable-unsafe-swiftshader')
 const recovery = path.join(app.getPath('userData'),'workspace.json')
 const grants = new Map()
 let win, closing = false, saved = false, writing = Promise.resolve()
+let floating=null, paneMode=proof?'hidden':'docked', paneWrite=Promise.resolve()
+const panePreferences=path.join(app.getPath('userData'),'scheduler-pane.json')
 function grant(file) {
   const key = crypto.randomUUID()
   grants.set(key,file)
@@ -34,11 +36,82 @@ function log(message) {
 }
 function handle(channel,fn) {
   ipcMain.handle(channel,(event,...args)=>{
-    if (event.sender!==win.webContents || event.senderFrame!==win.webContents.mainFrame)
+    const detached=floating&&!floating.isDestroyed()&&event.sender===floating.webContents
+    const shared=detached&&['compute','pane'].includes(channel)
+    if ((!shared && (!win||win.isDestroyed()||event.sender!==win.webContents)) ||
+        event.senderFrame!==event.sender.mainFrame)
       throw Error('This request is outside the Designer window.')
     return fn(...args)
   })
 }
+function notifyPane(message){
+  for (const target of [win,floating]) if(target&&!target.isDestroyed())
+    target.webContents.send('pane-change',message)
+}
+function paneState(mode) {
+  paneMode=mode
+  notifyPane({mode})
+  paneWrite=paneWrite.then(()=>writeSafe(panePreferences,JSON.stringify({mode}))).catch(e=>log(e.message))
+}
+function focusDesigner(){
+  if(win.isMinimized())win.restore()
+  if(!proof){win.show();win.focus()}
+}
+async function detach(){
+  if(floating&&!floating.isDestroyed()){
+    if(floating.isMinimized())floating.restore()
+    if(!proof){floating.show();floating.focus()}
+    return
+  }
+  const child=new BrowserWindow({
+    title:'Peptide Studio – Compute Scheduler',width:488,height:738,minWidth:358,minHeight:431,
+    show:false,backgroundColor:'#ffffff',icon:path.join(__dirname,'peptide.ico'),
+    webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,
+      sandbox:true,webSecurity:true}
+  })
+  floating=child
+  child.webContents.setWindowOpenHandler(()=>({action:'deny'}))
+  child.webContents.on('will-navigate',e=>e.preventDefault())
+  child.webContents.on('render-process-gone',()=>{if(!child.isDestroyed())child.destroy()})
+  child.on('closed',()=>{
+    if(floating!==child)return
+    floating=null
+    if(!closing && win&&!win.isDestroyed() && paneMode==='detached') {
+      paneState('docked')
+      focusDesigner()
+    }
+  })
+  try {
+    await child.loadFile('pane.html')
+    if(child.isDestroyed()||child!==floating)return
+    paneState('detached')
+    if(!proof)child.show()
+  }catch(error){
+    if(!child.isDestroyed())child.destroy()
+    throw error
+  }
+}
+handle('pane',async(action,detail={})=>{
+  if(action==='status')return paneMode
+  if(action==='detach') await detach()
+  else if(action==='dock'||action==='hide'){
+    paneState(action==='dock'?'docked':'hidden')
+    const child=floating
+    floating=null
+    if(child&&!child.isDestroyed())child.close()
+    focusDesigner()
+  }else if(action==='new'||action==='play'){
+    if(action==='play'&&!/^[a-f0-9]{32}$/.test(detail?.id))throw Error('Unknown trajectory.')
+    focusDesigner()
+    win.webContents.send('pane-change',{action,id:action==='play'?detail.id:null})
+  }else if(action==='show'){
+    if(paneMode==='hidden')paneState('docked')
+    if(paneMode==='detached') await detach()
+    notifyPane({action:'select',id:typeof detail?.id==='string'?detail.id.slice(0,96):null})
+  }else if(action==='refresh')notifyPane({action:'refresh'})
+  else throw Error('Unknown queue command.')
+  return paneMode
+})
 require('./runtime.cjs')({handle,dialog,window:()=>win,userData:app.getPath('userData'),writeSafe})
 handle('example',async kind=>{
   if (!Object.hasOwn(examples,kind)) throw Error('Unknown example.')
@@ -114,6 +187,10 @@ handle('done',async ok=>{
 async function start() {
   Menu.setApplicationMenu(null)
   session.defaultSession.setPermissionRequestHandler((_,__,reply)=>reply(false))
+  try{
+    const {mode}=JSON.parse(await fs.readFile(panePreferences,'utf8'))
+    if(['hidden','docked','detached'].includes(mode))paneMode=mode
+  }catch(err){if(err.code!=='ENOENT')log('Scheduler layout reset.')}
   win=new BrowserWindow({
     title:'Peptide Studio – Designer',width:1366,height:850,minWidth:930,minHeight:580,
     show:false,backgroundColor:'#f6f9fb',icon:path.join(__dirname,'peptide.ico'),
@@ -131,8 +208,14 @@ async function start() {
     event.preventDefault()
     if(!closing) {closing=true;win.webContents.send('leaving')}
   })
+  win.on('closed',()=>{
+    const child=floating
+    floating=null
+    if(child&&!child.isDestroyed())child.destroy()
+  })
   if(!proof) win.once('ready-to-show',()=>{win.maximize();win.show()})
   await win.loadFile('index.html',{query:proof?{proof:'1'}:{}})
+  if(paneMode==='detached')await detach().catch(error=>{log(error.message);paneState('docked')})
   if(proof) {
     await require('./proof.cjs')(win, {writeSafe, recovery})
     app.exit(0)

@@ -91,7 +91,13 @@ if __name__=='__main__':
         sys.path.insert(0,str(Path(sys.argv[1]).resolve()))
         import studio_queue
         req=json.load(sys.stdin)
-        if req.get('version')==2:
+        if req.get('version')==3:
+            try:
+                import studio_panel
+            except ImportError:
+                raise ValueError('Update Compute Scheduler for Designer 0.5 support.') from None
+            result=studio_panel.request(studio_queue,req['action'],req['data'])
+        elif req.get('version')==2:
             try:
                 import studio_link
             except ImportError:

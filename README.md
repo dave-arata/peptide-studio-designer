@@ -1,4 +1,4 @@
-# Peptide Studio – Designer 0.4.0
+# Peptide Studio – Designer 0.5.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
 
@@ -43,20 +43,33 @@ Open **Tools → Compute Scheduler** and connect to the trusted local Scheduler 
 | Number antibody chains | Antibody numbering | CPU ANARCII assignments to review, export or apply |
 | Minimize in OpenMM | Side-chain minimization | CPU energy change and a side-chain coordinate preview |
 | Protein preparation | Protein preparation | Solvated system, atom correspondence and preparation report |
-| Molecular dynamics | Dynamics | Local CPU or CUDA trajectory blocks, checkpoints and run protocol |
+| Molecular dynamics | Dynamics | CPU or CUDA trajectory blocks, checkpoints and run protocol |
 
-Each submission appears as **Held**. Open **Compute Scheduler → Queue**, select the task and click **Release**. You can close Designer while a job runs. The Scheduler controls waiting, execution, cancellation and checkpoints. For Dynamics it also supports pause and resume. Jobs sent from Designer stay on this computer. A GPU job waits for an available local GPU.
+Open **Scheduler** in the toolbar. **New task** uses the active revision. Use the arrow in the pane header to detach it, then **Dock** to bring it back. Closing the detached window docks it again. Both views share one queue. Select a task to change priority, release, pause, resume, move or cancel it as its state permits. Pausing dispatch stops new work. It does not freeze a running job. The dispatcher continues when Designer closes.
+
+Each submission starts **Held**. Review the source and press **Release**. **Automatic** considers compatible local and SSH computers enabled in Scheduler settings. Inspection, side-chain minimization, preparation and dynamics can use SSH. Antibody numbering requires the optional local CPU environment. A remote worker receives the necessary molecular files. Use only trusted computers and permitted structures.
+
+For portable CUDA dynamics, choose **Fastest** to rank available GPUs by measured throughput. The dispatcher can switch an active run after two minutes when measurements predict at least a 20% gain and progress is below 95%. Without comparative timings it waits for evidence. Some installations provide relative calibration from a common workload. A manual move waits for a safe checkpoint. Subsequent frames use the saved coordinates, velocities and box with new stochastic streams. This is a continuation of one replica. Do not count the segment as independent evidence or expect bitwise agreement.
+
+The public Scheduler supports local and SSH execution. If a configured Scheduler also offers a free Colab T4, select one CUDA replica, a 20 ps checkpoint interval and up to 25 ns of production. Confirm the launch explicitly. On an interrupted runtime, Scheduler can continue from the last verified local backup on an eligible computer after confirming shutdown. Work since that backup may be repeated. An uncertain shutdown leaves the task held.
 
 Return to the original revision and choose **Tasks for this revision** to retrieve a job. The dialog refreshes while open. For minimization, select the original residue first. Apply coordinates or numbering only after review. A different revision has its own task history. Undoing to the original revision restores access. Identical submissions reuse the existing job. Retrying a failed, cancelled or interrupted task creates a new ID. The complete attempt history is in Scheduler.
 
 A task freezes the PDB, full-precision site map, units, revision identity and settings under Scheduler's local `runs/studio-queue` directory. Keep this directory private. The worker checks the frozen inputs at execution. Designer verifies the returned report against the stored result digest. Changes to the live project cannot redirect results. Standalone duplicates in Scheduler are separate calculations.
 
-### Prepare one protein chain for dynamics
+### Prepare a chain or intact protein complex
 
-1. Choose **Molecular dynamics**, select the protein chain and pH, then inspect **Review PDB components**. This estimate shows what can be lost from the original model. In the Fab example, chain H alone retains 218 residues and drops 343. A single-chain run cannot answer a question about the intact complex.
-2. Queue and release protein preparation. After completion, review the actual matched, missing, added and excluded atoms. The preparation report identifies the saved `topology-review.json` with zero-based indices into the input map and prepared protein. New solvent and ions are outside that protein map.
-3. Confirm the single-chain changes, select CPU or CUDA, and set duration, equilibration, replicas, temperature, checkpoint interval and seed. Queue dynamics and release the second task in Scheduler. The same reviewed system and coordinates are reused. A changed pH, chain, revision or system requires the matching preparation.
-4. Open the finished task's folder for the run protocol, checkpoints and trajectories. Full trajectory playback inside Designer is pending.
+1. Choose **Protein preparation**. For an interface, select **All protein chains · intact complex**. Review the PDB components and pH. A single-chain calculation omits the partners. For example, chain H alone in the Fab project keeps 218 residues and drops 343.
+2. Release preparation and review the resulting map of original, missing, excluded and added atoms. All-chain mode checks chain and residue identities, backbone continuity, disulfides and interchain contacts. It retains the supplied standard protein assembly and replaces water during solvation. Resolve missing internal residues, ambiguous sites, modified residues, ligands and metals before using this mode. The supplied coordinate model determines which partners are present.
+3. Choose **Molecular dynamics** on the same revision, scope and pH. Review the prepared system before checking the acceptance box. Select the compute source and run settings, queue dynamics and release the task. New solvent and ions are outside the protein atom map.
+
+### Replay a simulation
+
+![Trajectory playback at 2 ps with the original structure in orange and the Scheduler docked at right](playback.png)
+
+Open **Scheduler → History** and choose a completed Designer dynamics job. Start playback, select a replica and use the slider, step controls or playback speed to inspect the run. Frame zero represents the minimized system. The reference overlay shows the submitted revision. Alignment removes rigid-body motion from the displayed frame. Disable alignment to see recorded coordinates. Click an atom to follow its displacement, then Shift-click a second atom to track separation. Save a PNG or close playback to return to editing.
+
+The viewer reads bounded pages from the local trajectory, validates the system and timeline, and displays up to 48,000 matched heavy atoms. Solvent, added hydrogens and unmapped sites are excluded. A coordinate difference reports geometry only. Neither the overlay nor the short workflow test establishes convergence, affinity or clinical activity.
 
 The topology gate checks atom identities, residue order, backbone continuity and file integrity. It blocks unsupported changes, explicit links or modifications, ambiguous protein sites and unexpected heavy-atom changes. A terminal oxygen and regenerated hydrogens can be accepted. This check cannot establish correct protonation, stereochemistry or model suitability. Review the prepared coordinates independently. Zero equilibration is for testing the workflow only.
 
@@ -115,11 +128,11 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.4.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.5.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
 
 Run `npm run proof` from source for a hidden Electron desktop test with isolated temporary recovery files and automated file picker responses. It exercises real rendering, edit controls, measurements, image, coordinate and contact exports, project save/open, reload and the builder. Desktop captures go in `preview/`. Append `-- --network-test` to also check the RCSB fetch with 1UBQ. Ordinary tests run offline. The isolated session contains only public examples and generated test models.
 
-For an isolated desktop integration test, set `$env:DESIGNER_TEST_SCHEDULER` to a trusted Scheduler source directory with the full OpenMM installation. Install the optional CPU numbering environment. Run `npm run proof -- --engines --topology` to test actual CPU workers, review and held dynamics submission in a disposable Scheduler copy. No live job is released. To check the Scheduler integration, run the following from the Designer source folder with the path to your configured Scheduler. The contract test uses a temporary queue and cache, exercises a held inspection, and checks that the same request cannot enqueue twice or read back a mismatched report.
+For an isolated desktop integration test, set `$env:DESIGNER_TEST_SCHEDULER` to a trusted Scheduler source directory with the full OpenMM installation. Install the optional CPU numbering environment. Run `npm run proof -- --engines --topology` to test actual CPU workers, review, 2 ps of CPU dynamics, pane detachment and trajectory playback in a disposable Scheduler copy. No live job is released. To check the Scheduler integration, run the following from the Designer source folder with the path to your configured Scheduler. The contract test uses a temporary queue and cache, exercises a held inspection, and checks that the same request cannot enqueue twice or read back a mismatched report.
 
 ```powershell
 $scheduler = 'C:\path\to\peptide-studio-compute-scheduler'

@@ -1,5 +1,6 @@
 import {createUI} from './ui.js'
 import {Viewport,chainColors,measure} from './viewport.js'
+import {mountPlayback} from './playback.js'
 import {toPDB,backboneAngles,nearestContacts,mutate} from './model.js'
 import {samples,makeProject,fromFASTA,pairs,change,goTo,serialize,restore,highlights,closePairs} from './project.js'
 import {interfaceCSV} from './interface.js'
@@ -12,6 +13,7 @@ import {extendSelection,saveBookmark,removeBookmark,recallBookmark} from './book
 
 const io=window.studio, host=document.getElementById('viewport')
 const ui=createUI(send), docs=[]
+const playback=mountPlayback(io)
 let active=-1,view,rendered=null,timer,starting=true,closingTab=false
 const current=()=>docs[active]
 function report(error) {
@@ -179,6 +181,8 @@ function pick(index,event={}) {
 }
 
 async function act(action,payload) {
+  if(action==='playback') return playback.open(payload.id)
+  playback.close()
   const d=current(),o=d?.options
   if(!d) return
   if(d.preview&&['save','saveAs','export','image','interface','duplicate','pack','chi1','numbering','peptideTools','scheduler','relax','differences','qualityCSV','changesCSV','saveSelection','saveView','recallSelection','recallView'].includes(action))
@@ -397,7 +401,7 @@ async function start() {
   if(!docs.length) docs.push(...await Promise.all(Object.keys(samples).map(example)))
   show(recovered??0)
   starting=false
-  if(location.search==='?proof=1') window.proof={docs,current,view,state,send:act,flush,pick,restore,serialize,opened}
+  if(location.search==='?proof=1') window.proof={docs,current,view,state,send:act,flush,pick,restore,serialize,opened,playback}
 }
 start().catch(err=>{
   const loading=document.getElementById('loading')

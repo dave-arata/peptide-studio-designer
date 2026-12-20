@@ -44,7 +44,15 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Check the prepared protein against the original atom map. Require review before a local CPU or CUDA Dynamics submission. Verify that the worker uses the reviewed files.
 - [x] Exercise the workflow with a small CPU preparation and a two-picosecond technical run. This verifies file and job handling only.
 
-**Next engineering priorities.** Load a finished trajectory against its frozen source, overlay a selected frame without changing the edited project and compare a saved selection across revisions. Extend preparation to preserved complexes only after validating chain, ligand and bond identity. Use Compute Scheduler for expensive new design methods. The checked items above cover tested subsets of the release criteria below.
+## Designer 0.5.0
+
+- [x] Use the same Scheduler queue in a docked pane and a separate window, with controls for waiting, running and finished tasks.
+- [x] Select compatible local or SSH sources and transfer portable dynamics from a verified checkpoint. Keep source selection outside molecular identity.
+- [x] Replay a completed Designer simulation against the frozen source revision. Step through saved frames, toggle alignment, overlay coordinates and follow a distance without changing the project.
+- [x] Prepare supported multichain standard protein assemblies. Review atom changes, disulfides and interchain contacts. Reject unresolved chemistry.
+- [x] Exercise the portable restart on a small two-chain system and preserve the original frames across a change of worker.
+
+**Next engineering priorities.** Compare saved selections across projects and replicas. Add contact occupancy and per-residue fluctuation analysis through Scheduler, with sampling and uncertainty checks. Extend complex preparation to explicitly supported ligand, cofactor and metal chemistries after validating their identities, charges and bonded parameters.
 
 ## What we will compare
 

@@ -1,0 +1,38 @@
+.playingTrajectory main > :is(#scene,#structure,#inspector),
+.playingTrajectory > :is(#sequence,footer),
+.playingTrajectory > header nav > :not(#queueToggle,#playContext) {display:none!important}
+#playContext {display:flex;gap:16px;align-items:center;flex:1;min-width:0;margin-right:12px}
+#playContext h2 {padding-left:15px;border-left:1px solid var(--line)}
+#trajTitle {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+#trajId {font:12px var(--mono);flex-shrink:0}
+#trajectory {flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;container-type:inline-size}
+#trajTools {display:flex;align-items:center;gap:13px;padding:7px var(--pad);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#trajSource {display:inline-flex;align-items:center;gap:5px}
+#trajSource:before {content:"";height:9px;width:9px;border-radius:50%;background:#d47a28}
+#trajOverlay:not(:checked)+#trajSource:before {background:#cedadd}
+#trajFit,#trajImage {color:var(--teal);padding:0 4px}
+#trajStage {position:relative;flex:1;min-height:0;overflow:hidden;background:#f3f7fa}
+#trajCanvas {position:absolute;inset:0;outline:none}
+#trajCanvas canvas {display:block}
+#trajStats,#trajPick {position:absolute;left:var(--pad);right:var(--pad);display:flex;align-items:center;pointer-events:none;color:var(--muted)}
+#trajStats {top:11px;justify-content:space-between}
+#trajRmsd {font:600 14px var(--mono);color:var(--ink)}
+#trajPick {bottom:8px;gap:10px;justify-content:center;font-size:12px}
+#trajPick span,#trajStats>* {background:#f3f7fae6;padding:2px 5px}
+#trajPick button {pointer-events:auto;background:white;color:var(--teal);min-height:24px}
+#trajMessage {display:flex;align-items:center;gap:12px;position:absolute;left:50%;top:50%;max-width:85%;width:max-content;transform:translate(-50%,-50%);padding:9px 14px;background:var(--paper);border:1px solid var(--line);border-radius:6px;overflow-wrap:anywhere}
+#trajTransport {padding:11px var(--pad) 13px;border-top:1px solid var(--line)}
+#trajPlay {width:87px}
+#trajScrub {width:100%;display:block;margin-top:8px}
+#trajPhase {color:var(--muted);margin-right:8px}
+#trajTime,#trajFrame {font:14px var(--mono);white-space:nowrap}
+#trajTime {color:var(--green);font-weight:600}
+#trajFrame {padding-left:15px;border-left:1px solid var(--line);margin-left:9px}
+@container (width < 790px) {
+  #trajTools {gap:6px;font-size:12px}
+  #trajTools label {gap:4px}
+  #trajPhase {margin-right:2px}
+  #trajFrame {margin-left:4px;padding-left:9px}
+  #trajTime,#trajFrame {font-size:13px}
+  #trajTransport .row {flex-wrap:wrap;row-gap:5px}
+}

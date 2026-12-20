@@ -1,6 +1,11 @@
 const {contextBridge,ipcRenderer} = require('electron')
 const call=channel=>(...args)=>ipcRenderer.invoke(channel,...args)
-contextBridge.exposeInMainWorld('studio',{
+const shared={
+  compute:call('compute'),pane:call('pane'),
+  onPane:fn=>ipcRenderer.on('pane-change',(_,data)=>fn(data))
+}
+contextBridge.exposeInMainWorld('studio',location.pathname.endsWith('/pane.html')?shared:{
+  ...shared,
   scheduler:call('scheduler'),connect:call('connect-scheduler'),
   example:call('example'),fetchID:call('fetch-id'),open:call('open'),write:call('write'),
   confirmClose:call('confirm-close'),restore:call('restore'),recover:call('recover'),

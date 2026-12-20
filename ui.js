@@ -2,6 +2,7 @@
 // filters and form drafts only. Model edits always pass through send().
 import {analyzeStructure} from './quality.js'
 import {selectedSites,resolveBookmark} from './bookmarks.js'
+import {setupPane} from './pane.js'
 
 const reviews=new WeakMap()
 const $ = id => document.getElementById(id)
@@ -13,6 +14,7 @@ const AA = {
   T:'Thr', W:'Trp', Y:'Tyr', V:'Val'
 }
 const icons = {
+  queue:'M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h8',
   bookmark:'M6 3h12v18l-6-4-6 4V3Z',
   remove:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
   review:'M8 5H5v16h14V5h-3M9 3h6v4H9zM8 14l3 3 5-6',
@@ -128,7 +130,7 @@ const exportsList = [
 const menus = {
   toolsMenu:[['numbering','Number antibody chains','antibody'],
     ['peptideTools','Peptide chemistry','peptide'],['relax','Minimize in OpenMM','ribbon'],
-    ['differences','Compare structures','compare'],['scheduler','Compute Scheduler','review']],
+    ['differences','Compare structures','compare'],null,['queue','Compute Scheduler','queue'],['scheduler','New compute task…','plus']],
   newMenu:[...createItems, ...examples],
   exportMenu:exportsList,
   fileMenu:[...createItems, null, ['save','Save project','save'], ['saveAs','Save as…','save'],
@@ -141,6 +143,7 @@ export function createUI(send) {
   let menuOwner, noticeTimeout, submitEntry, roleKey, tabKey
   const menu = $('menu'), dialog=$('dialog'), viewport=$('viewport')
   document.querySelectorAll('[data-icon]').forEach(el=>el.prepend(icon(el.dataset.icon)))
+  const queue=setupPane({send,toast})
   document.querySelectorAll('[data-arrow]').forEach(el=>el.append(icon('down',12)))
   document.querySelectorAll('[data-menu]').forEach(el=>{
     el.setAttribute('aria-haspopup','true')
@@ -920,6 +923,7 @@ export function createUI(send) {
     closeMenu()
     const {action:name,value}=b.dataset
     switch (name) {
+      case 'queue':return queue.show()
       case 'new': return newPeptide()
       case 'fetch': return fetchPdb()
       case 'annotate': return annotation(value)
@@ -967,6 +971,12 @@ export function createUI(send) {
         return viewport.focus()
       case 'left': case 'right': {
         const panel=$(name==='left'?'structure':'inspector')
+        if (name==='right' && queue.replacedInspector()){
+          queue.hide()
+          panel.hidden=false
+          pressed('right',true)
+          return
+        }
         panel.hidden=!panel.hidden
         pressed(name,!panel.hidden)
         return

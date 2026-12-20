@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Peptide Studio – Designer</title>
 <link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="pane.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -31,6 +32,7 @@
     <button data-action="review" data-icon="review" aria-haspopup="dialog" title="Check geometry and review revisions">Review</button>
     <button data-menu="toolsMenu" data-arrow>Tools</button>
     <span class="flex"></span>
+    <button id="queueToggle" data-icon="queue" title="Compute Scheduler" aria-label="Compute Scheduler" aria-controls="queuePane" aria-expanded="false"><span>Scheduler</span></button>
     <button data-action="left" data-icon="left" title="Show or hide structure panel" aria-label="Structure panel" aria-pressed="true"></button>
     <button data-action="right" data-icon="right" title="Show or hide inspector" aria-label="Inspector" aria-pressed="true"></button>
   </nav>
@@ -127,6 +129,7 @@
       </div>
     </div>
   </aside>
+  <aside id="queuePane" aria-label="Compute Scheduler" hidden></aside>
 </main>
 <section id="sequence" aria-label="Sequence">
   <div class="sequenceHead">

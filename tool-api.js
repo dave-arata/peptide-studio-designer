@@ -20,7 +20,7 @@ export function toolAPI(doc,io,current,render,docs=[],focus) {
   }
   // Keep the structure immutable while a dialog is open. The lineage also
   // distinguishes metadata-only edits and same-number revisions on other branches.
-  let frozen
+  let frozen,target='local',fastest=false
   async function job(kind,action,settings={}) {
     checked()
     if(!frozen){
@@ -39,6 +39,8 @@ export function toolAPI(doc,io,current,render,docs=[],focus) {
     const params={...frozen,kind,settings}
     if(action==='submit'){
       params.atoms=siteMap(model)
+      params.target=target
+      params.fastest=fastest
       if(kind==='numbering')params.chains=sequences(model)
     }
     const result=await io.scheduler(action,params)
@@ -51,6 +53,8 @@ export function toolAPI(doc,io,current,render,docs=[],focus) {
   return {
     job,
     history:()=>job(null,'history'),
+    async devices(){return (await io.compute('queue',{})).devices},
+    route(device,auto=false){target=device||'local';fastest=!!auto},
     references(){
       const options=[{model:doc.original.model,label:doc.name+' · original (r0)'}]
       if(doc.reference&&doc.reference!==doc.original.model) {

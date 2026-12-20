@@ -29,9 +29,17 @@ else:
         raise RuntimeError('Refusing to run in a live queue.')
     with q.db() as c:
         held=c.execute(links.JOIN+"WHERE j.state='Held' AND j.device='cpu'").fetchall()
-    if len(held)!=1 or held[0]['tool']!=sys.argv[2] or sys.argv[2] not in ('inspect','relax','numbering','prepare'):
+    if len(held)!=1 or held[0]['tool']!=sys.argv[2] or sys.argv[2] not in ('inspect','relax','numbering','prepare','dynamics'):
         raise ValueError('Unexpected held job in the isolated queue.')
     task=held[0]['id']
+    if sys.argv[2]=='dynamics':
+        import json
+        with q.db() as c:
+            row=c.execute(q.ROWS+' WHERE j.id=?',(task,)).fetchone()
+        p=json.loads(row['params'])
+        if (row['target']!='local' or p['platform']!='CPU' or p['replicas']!=1 or p['production_ns']!=0.002
+                or p['eq_ps']!=0 or p['interval']!=2):
+            raise ValueError('Only the 2 ps local CPU fixture may run.')
     q.wake=lambda:None
     q.change('release',task)
     dispatch.dispatch()

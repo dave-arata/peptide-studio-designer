@@ -7,7 +7,7 @@ const sha=text=>crypto.createHash('sha256').update(text).digest('hex')
 function run(python,file,data,extra=[]) {
   return new Promise((resolve,reject)=>{
     const child=execFile(python,['-I','-B','-X','utf8',path.join(__dirname,file),...extra],
-      {windowsHide:true,timeout:180000,maxBuffer:8*1024*1024,env:{...process.env,
+      {windowsHide:true,timeout:180000,maxBuffer:32*1024*1024,env:{...process.env,
         CUDA_VISIBLE_DEVICES:'',OPENMM_CPU_THREADS:'1',OMP_NUM_THREADS:'1',MKL_NUM_THREADS:'1'}},
       (error,stdout,stderr)=>{
         try{
@@ -40,6 +40,15 @@ module.exports=function register({handle,dialog,window,userData,writeSafe}) {
     const folder=await checkRoot(choice.filePaths[0])
     await writeSafe(settings,JSON.stringify({root:folder}))
     return folder
+  })
+  handle('compute',async (action,data={})=>{
+    if(!['queue','move','change','playback'].includes(action)||!data||typeof data!=='object'||Array.isArray(data))
+      throw Error('Unknown compute operation.')
+    const folder=await root()
+    if(!folder&&action==='queue')return {connected:false,paused:false,items:[],devices:[],campaign:[]}
+    if(!folder)throw Error('Connect to Compute Scheduler first.')
+    return run(path.join(folder,'.venv','Scripts','python.exe'),'handoff.py',
+      {version:3,action,data},[folder])
   })
   handle('scheduler',async (action,data)=>{
     const folder=await root()
