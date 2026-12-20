@@ -1,5 +1,7 @@
 // Dialogs render observed data only. Computation, persistence, and edits belong
 // to the controller passed to openTool. Closing a dialog drops pending results.
+import {preflight,inspectionTargets,dynamicsPreview} from './preflight.js'
+
 const tools = {
   numbering:['Number antibody chains', numbering],
   peptideTools:['Peptide chemistry', chemistry],
@@ -110,18 +112,67 @@ export function openTool(action,doc,api) {
   if (start) start()
 }
 
-function differences({body,actions,api,run,apply,doc}) {
+function differences({body,actions,api,run,apply,clearError,doc}) {
   const refs=api.references()
   const ref=identified('select','compareSource')
   refs.forEach((r,i)=>ref.add(new Option(r.label,String(i))))
   const chains=[null,...new Set(doc.model.residues.filter(r=>!r.hetero).map(r=>r.chain))]
   const chain=identified('select','compareFit')
   chains.forEach((c,i)=>chain.add(new Option(i?chainName(c):'All chains',String(i))))
-  const fields=group('div','compareFields',label('Reference',ref),label('Fit Cα atoms in',chain))
+  const domain=identified('select','compareDomain')
+  const fields=group('div','compareFields',label('Reference',ref),label('Fit Cα atoms in',chain),label('Fit range',domain))
+  const first=textField('compareStart'),last=textField('compareEnd')
+  const authorIDs=identified('datalist','compareAuthorIDs')
+  for (const input of [first,last]) input.setAttribute('list',authorIDs.id)
+  const fitButton=button('compareApply','Apply range',refresh)
+  const custom=setHidden(group('div','compareCustom',label('Start',first),label('End',last),
+    note('Use author positions in sequence order, including insertion codes. Both ends are included.'),fitButton,authorIDs))
+  const presets=new Map()
+  function loadDomains(){
+    const id=chains[chain.selectedIndex]
+    custom.hidden=true
+    domain.disabled=id==null
+    domain.replaceChildren(new Option(id==null?'All residues':'Whole chain','all'))
+    presets.clear()
+    authorIDs.replaceChildren()
+    first.value=last.value=''
+    if (id==null) return
+    domain.add(new Option('Custom range…','custom'))
+    const role=doc.roles?.[id]
+    const add=(key,name,start,end)=>{
+      if (start==null || end==null) return
+      presets.set(key,{start,end})
+      domain.add(new Option(name+' · '+start+'–'+end,key))
+    }
+    const numbered=role?.positions
+    if (numbered?.length && !role.numberingStale) {
+      add('variable','Variable domain',numbered[0].author,numbered.at(-1).author)
+      for (const region of ['FR1','FR2','FR3','FR4']) {
+        const positions=numbered.filter(p=>p.region===region)
+        if (positions.length) add(region,region,positions[0].author,positions.at(-1).author)
+      }
+    }
+    for (const c of role?.cdrs || []) add(c.name,c.name,c.start,c.end)
+  }
+  function prepareCustom(){
+    if (!authorIDs.options.length) {
+      const options=document.createDocumentFragment()
+      for (const r of doc.model.residues) if (!r.hetero && r.chain===chains[chain.selectedIndex]) {
+        const site=String(r.number)+(r.icode||'')
+        options.append(new Option(r.name,site))
+      }
+      authorIDs.append(options)
+    }
+    if (!first.value) first.value=authorIDs.options[0]?.value || ''
+    if (!last.value) last.value=authorIDs.options[authorIDs.options.length-1]?.value || ''
+    custom.hidden=false
+    first.focus()
+    first.select()
+  }
   const summary=identified('div','compareSummary')
   summary.setAttribute('aria-live','polite')
   const order=identified('select','compareOrder')
-  for(const title of ['Largest changes','Sequence order','Changed contacts','Substitutions']) order.add(new Option(title))
+  for(const title of ['Largest changes','Sequence order','Changed contacts','Substitutions','Fitted sites','Outside fit']) order.add(new Option(title))
   const range=identified('small','compareRange')
   let start=0,rows=[],result,reference
   const pageSize=80
@@ -136,11 +187,11 @@ function differences({body,actions,api,run,apply,doc}) {
   table.append(group('thead','',header),tbody)
   const area=group('div','numberScroll',table)
   area.tabIndex=0
-  const info=note('Matches use chain, residue number and insertion code. Check that the sites correspond. Distances are in Å. Side-chain RMSD uses shared heavy atoms of the same residue type. Gained and lost partners are interchain contacts within 4 Å. Select a site to focus the current structure.')
+  const info=note('Match by chain, author number and insertion code. The fit sets the alignment for all sites. Distances are in Å. Side-chain RMSD uses shared heavy atoms of the same residue type. Contacts are interchain pairs within 4 Å. Select a site to focus it.')
   const results=group('section','compareResults',summary,filters,area)
   const save=button('compareExport','Export all sites as CSV',()=>run('Writing comparison…',()=>api.exportComparison(result,reference),()=>{}),true)
   actions.append(save)
-  body.append(fields,results,info)
+  body.append(fields,custom,results,info)
   const distance=v=>v==null?'—':v.toFixed(3)
   function draw(){
     tbody.replaceChildren()
@@ -171,13 +222,20 @@ function differences({body,actions,api,run,apply,doc}) {
     if(order.selectedIndex===0) rows.sort((a,b)=>magnitude(b)-magnitude(a))
     if(order.selectedIndex===2) rows=rows.filter(r=>r.gained.length||r.lost.length)
     if(order.selectedIndex===3) rows=rows.filter(r=>r.from!==r.to)
+    if(order.selectedIndex===4) rows=rows.filter(r=>r.fit)
+    if(order.selectedIndex===5) rows=rows.filter(r=>!r.fit)
     draw()
   }
-  function refresh(){
+  function invalidate(){
+    clearError()
     result=null
     results.hidden=save.hidden=true
+  }
+  function refresh(){
+    invalidate()
+    const interval=domain.value==='custom'?{start:first.value.trim(),end:last.value.trim()}:presets.get(domain.value)
     reference=refs[ref.selectedIndex]
-    run('Fitting matched coordinates…',()=>api.differences(reference,chains[chain.selectedIndex]),data=>{
+    run('Fitting matched coordinates…',()=>api.differences(reference,chains[chain.selectedIndex],interval),data=>{
       result=data
       summary.replaceChildren(el('strong','Cα RMSD '+distance(data.rmsd)+' Å'),
         el('span',data.fitCount+' fitted · '+data.matched+' matched · '+data.skipped+' skipped'),
@@ -186,8 +244,22 @@ function differences({body,actions,api,run,apply,doc}) {
       filter()
     })
   }
-  ref.onchange=chain.onchange=refresh
+  ref.onchange=refresh
+  chain.onchange=()=>{loadDomains();refresh()}
+  domain.onchange=()=>{
+    custom.hidden=true
+    if (domain.value==='custom') {invalidate();prepareCustom();return}
+    const preset=presets.get(domain.value)
+    first.value=preset?.start ?? ''
+    last.value=preset?.end ?? ''
+    refresh()
+  }
+  for (const input of [first,last]) {
+    input.oninput=invalidate
+    input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();refresh()}}
+  }
   order.onchange=filter
+  loadDomains()
   return refresh
 }
 
@@ -375,6 +447,103 @@ function relaxation({body,actions,doc,api,run,apply}) {
   actions.append(start,setHidden(applyButton))
 }
 
+function preflightPanel(model,positions,api,run) {
+  const panel=identified('details','jobPreflight')
+  const title=identified('summary','jobPreflightSummary','Review PDB components')
+  panel.append(title)
+  let report
+  try {
+    report=preflight(model)
+  } catch (err) {
+    title.textContent='PDB export needs attention'
+    panel.append(el('p',err.message,'preflightCaution'))
+    panel.open=true
+    return panel
+  }
+  const inspect=report.inspection
+  const n=(number,noun)=>number.toLocaleString('en-US')+' '+noun+(number===1?'':'s')
+  const atoms=number=>n(number,'atom')
+  title.textContent='Review PDB components · '+n(report.chains.length,'chain')+' · '+n(report.rows.length,'residue')
+  const counts=Object.entries(report.counts).map(([type,total])=>type+' '+total).join(' · ')
+  const alts=[...report.altlocs].map(([alt,num])=>alt+' × '+num).join(', ')
+  const description=identified('div','jobInspection')
+  const coverage=[...inspect.numbers].map(([id,values])=>chainName(id)+' · '+n(values.size,'position')).join('   /   ')
+  description.append(el('h4','CPU inspection · all chains'),
+    el('p',atoms(inspect.atoms)+' eligible out of '+report.atoms.toLocaleString('en-US')+' atom records · '+n(inspect.residues.length,'residue')),
+    note(counts),note('Alternate records '+(alts || '0')+' · Zero occupancy '+report.zero+' ('+inspect.zero+' eligible)'))
+  if (coverage) description.append(note(coverage))
+  if (inspect.invalidNumbers || !inspect.atoms) {
+    description.append(el('p',inspect.invalidNumbers?'Inspection will fail on nondecimal ATOM residue numbers.':'No eligible ATOM records. Inspection requires at least one.','preflightCaution'))
+    panel.open=true
+  }
+  const targets=identified('p','jobTargets')
+  targets.setAttribute('aria-live','polite')
+  function showTargets() {
+    try {
+      const {matches,missing,wanted}=inspectionTargets(report,positions.value)
+      const list=matches.slice(0,8).map(row=>(row.chain || '–')+' '+row.name+' '+row.site)
+      if (matches.length>8) list.push('+'+(matches.length-8)+' more')
+      if (missing.length) list.push('Absent '+missing.join(', '))
+      targets.textContent=wanted.size?'Selected sites · '+list.join(' · '):'No residue numbers selected. Only chain coverage will be reported.'
+    } catch (err) { targets.textContent=err.message }
+  }
+  showTargets()
+  positions.addEventListener('input',showTargets)
+  description.append(targets)
+  const selector=identified('select','jobPreflightChain')
+  selector.add(new Option('Automatic · first eligible',''))
+  for (const id of new Set(report.candidates.map(segment=>segment.chain)))
+    if (id) selector.add(new Option(chainName(id),id))
+  selector.disabled=selector.options.length===1
+  const exportCSV=button('jobPreflightCSV','Export components CSV',()=>{
+    run('Writing component review…',()=>api.exportPreflight(report,selector.value,positions.value),()=>{})
+  })
+  const preview=identified('p','jobDynamics')
+  preview.setAttribute('aria-live','polite')
+  const hints=note('')
+  const table=identified('table','jobComponents')
+  table.setAttribute('aria-label','PDB component counts, inspection eligibility and estimated Dynamics handling')
+  const header=el('tr')
+  for (const text of ['PDB group','Residues','Atoms read','Dynamics']) {
+    const th=el('th',text)
+    th.scope='col'
+    header.append(th)
+  }
+  const tbody=el('tbody')
+  table.append(group('thead','',header),tbody)
+  const scroll=group('div','preflightTable',table)
+  scroll.tabIndex=0
+  function showPreview() {
+    const {segment,groups,totals,rows}=dynamicsPreview(report,selector.value)
+    const text=segment?chainName(segment.chain)+' · segment '+(segment.index+1)+' · '+
+      Object.entries(totals).filter(([,n])=>n).map(([label,n])=>label+' '+n).join(' · '):
+      'No chain contains a carbon atom named CA. The single-chain preparation cannot run.'
+    preview.textContent=text
+    const changes=[...new Set(rows.filter(r=>r.action==='Replace').map(({component:r})=>r.name+' → '+r.parent))]
+    hints.hidden=!changes.length
+    hints.textContent='Possible replacements · '+changes.slice(0,8).join(', ')+(changes.length>8?'…':'')
+    tbody.replaceChildren()
+    for (const g of groups) {
+      const site=el('th',(g.chain || '–')+' · '+g.kind)
+      site.scope='row'
+      site.append(el('small',g.record))
+      tbody.append(group('tr','',site,el('td',g.residues),el('td',g.included+' / '+g.atoms),
+        el('td',g.action,g.action==='Retain'?'':'preflightCaution')))
+    }
+  }
+  selector.addEventListener('change',showPreview)
+  showPreview()
+  const rules=group('details','preflightRules',el('summary','How components are handled'),
+    note('Inspection reads first-model ATOM records with blank or A alternate locations. It skips HETATM and elements H and D. Zero occupancy is included. Each requested number matches every insertion code across chains. Coverage counts distinct numbers per chain. Contacts include adjacent residues.'),
+    note('Dynamics would use the first matching chain segment with a carbon CA. Other segments are dropped. OpenMM normally takes the first alternate position for each atom. PDBFixer can replace nonstandard residues, including D forms, and remove ligands, terminal caps, original water and ions. Component types and replacements are estimates. Verify stereochemistry in the prepared structure.'),
+    note('Missing atoms and up to 12 internal residues can be rebuilt. Hydrogens are regenerated at the selected pH. New TIP3P water and ions are added. This preview performs no preparation.'))
+  const controlRow=group('div','preflightControls',label('Preview chain',selector),exportCSV)
+  const dynamics=group('section','preflightDynamics',el('h4','Single-chain Dynamics · preview only'),
+    note('Changing this chain only updates the estimate below. Inspection still uses all chains.'),controlRow,preview,hints,scroll,rules)
+  panel.append(description,dynamics)
+  return panel
+}
+
 function scheduler({body,actions,doc,api,run,clearError,fail}) {
   let location
   const revision=doc.cursor, r=doc.model.residues[doc.options.selected]
@@ -440,7 +609,8 @@ function scheduler({body,actions,doc,api,run,clearError,fail}) {
   }
   for (const control of [positions,radius]) control.addEventListener('input',reset)
   body.append(el('p','Submit a frozen copy of revision '+revision+' for inspection on the local CPU. The job stays on hold until you release it in Compute Scheduler.'),
-    destination,settings,note('Enter up to 32 comma-separated PDB residue numbers. Check status with the same settings to retrieve a matching report.'),output)
+    destination,settings,note('Enter up to 32 comma-separated PDB residue numbers. Check status with the same settings to retrieve a matching report.'),
+    preflightPanel(doc.model,positions,api,run),output)
   actions.append(status,submit)
   reset()
   return ()=>run('Checking connection…',()=>api.location(),updateConnection)

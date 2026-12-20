@@ -1,6 +1,12 @@
-"""Optional integration tests. Run with the Python created by setup-numbering.ps1."""
+"""Offline integration tests. Run with the Python created by setup-numbering.ps1.
+
+See numbering-fixtures.json for provenance, licenses, and reference limits.
+SAbDab2 also uses ANARCII. Matching it checks residue mapping consistency.
+IMGT domain annotations through RCSB supply a separate boundary comparison.
+"""
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -18,9 +24,11 @@ def observed(pdb, chain):
 
 
 def invoke(chains):
-    return subprocess.run([sys.executable, "-I", str(ROOT / "numbering.py")],
+    env = dict(os.environ, CUDA_VISIBLE_DEVICES="", OPENBLAS_NUM_THREADS="1",
+               MKL_NUM_THREADS="1", OMP_NUM_THREADS="1")
+    return subprocess.run([sys.executable, "-I", "-B", str(ROOT / "numbering.py")],
                           input=json.dumps({"chains": chains}), capture_output=True,
-                          text=True, timeout=150)
+                          text=True, timeout=150, env=env)
 
 
 class NumberingTests(unittest.TestCase):
@@ -44,7 +52,7 @@ class NumberingTests(unittest.TestCase):
 
     @unittest.skipUnless(importlib.util.find_spec("anarcii"), "Run setup-numbering.ps1 first.")
     def test_public_structures(self):
-        # Check against independent variable-region boundaries documented in examples/README.md.
+        # Check against the 1FDL CDRs documented in examples/README.md.
         files = {"H": "1FDL", "L": "1FDL", "Y": "1FDL", "A": "1UBQ"}
         chains = [{"id": key, "sequence": observed(file, key)[0]} for key, file in files.items()]
         result = invoke(chains)
@@ -68,6 +76,48 @@ class NumberingTests(unittest.TestCase):
                 self.assertTrue(all(labels), entry["warnings"])
                 self.assertEqual(len(set(labels)), len(indices))
             print(chain, role, author_ranges, len(indices), "variable residues", entry["warnings"])
+
+    @unittest.skipUnless(importlib.util.find_spec("anarcii"), "Run setup-numbering.ps1 first.")
+    def test_fab_and_single_domain_references(self):
+        fixtures = json.loads((ROOT / "numbering-fixtures.json").read_text(encoding="utf-8"))
+        cases = {f"{pdb}_{chain}": record for pdb, info in fixtures["structures"].items()
+                 for chain, record in info["chains"].items()}
+        self.assertEqual(set(cases), {"3HFM_H", "3HFM_L", "1MLC_A", "1MLC_B", "1MEL_A"})
+        result = invoke([{"id": key, "sequence": ref["sequence"]} for key, ref in cases.items()])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr[-800:])
+        entries = json.loads(result.stdout)["chains"]
+        self.assertCountEqual([r["id"] for r in entries], cases.keys())
+        chain_types = {"V-DOMAIN VH": ("Heavy", "H"), "V-DOMAIN V-KAPPA": ("Light", "K")}
+        # Signed ANARCII minus IMGT end differences. No general tolerance is allowed.
+        expected_end_deltas = {"3HFM_L": 1, "1MEL_A": 2}
+        for entry in entries:
+            key = entry["id"]
+            with self.subTest(chain=key):
+                ref = cases[key]
+                self.assertTrue(entry["ok"], entry.get("error"))
+                self.assertEqual((entry["role"], entry["chainType"]), chain_types[ref["imgt_domain"]])
+                first = ref["first_author"]
+                positions = entry["positions"]
+                labels = ref["labels"].split()
+                self.assertEqual([p["imgt"] for p in positions], labels)
+                self.assertEqual([p["index"] for p in positions], list(range(len(labels))))
+                self.assertLessEqual(len(labels), len(ref["sequence"]))
+                # These examples have contiguous observed author numbers. 1MEL
+                # starts at residue 2, with 13 IMGT insertions in the long CDR3.
+                start, end = map(int, ref["imgt_span"].split("-"))
+                self.assertEqual(first + positions[0]["index"], max(first, start))
+                delta = first + positions[-1]["index"] - end
+                self.assertEqual(delta, expected_end_deltas.get(key, 0))
+                self.assertEqual([c["name"] for c in entry["cdrs"]], ["CDR1", "CDR2", "CDR3"])
+                ranges = [f"{first + c['start']}-{first + c['end']}" for c in entry["cdrs"]]
+                self.assertEqual(ranges, ref["cdr_auth"])
+                for c in entry["cdrs"]:
+                    actual = [p["index"] for p in positions if p["region"] == c["name"]]
+                    self.assertEqual(actual, list(range(c["start"], c["end"] + 1)))
+                if key == "1MEL_A":
+                    self.assertEqual(sum(label[-1].isalpha() for label in labels), 13)
+                print(key, len(labels), "IMGT labels matched, CDR ranges", ranges,
+                      f"domain end vs IMGT {delta:+d}")
 
 
 if __name__ == "__main__":

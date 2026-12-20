@@ -70,7 +70,7 @@ export function makeProject(input,info={}) {
   let selected=sample?model.residues.findIndex(r=>r.chain===sample.site[0]&&r.number===sample.site[1]):-1
   if(selected<0) selected=model.residues.findIndex(r=>!r.hetero)
   const options={style:model.residues.length<6?'sticks':'cartoon',color:'chain',mode:'orbit',selected,atom:-1,
-    hidden:[],water:false,ligands:true,distance:[],speed:1,highlight:[]}
+    hidden:[],water:false,ligands:true,distance:[],speed:1,highlight:[],radius:5}
   return {input,example:sample?info.example:null,name,description,source,model,roles,options,
     original:{model,roles},reference:null,preview:null,compare:false,measuring:false,interfaceView:false,
     token:null,camera:null,history:[],cursor:0,saved:generated?-1:0,dirty:generated,cache:new Map()}
@@ -217,6 +217,11 @@ export function restore(data,forRecovery=false) {
   if(['chain','residue','element','secondary'].includes(o.color)) out.color=o.color
   if(o.mode==='fly') out.mode='fly'
   if(Number.isFinite(o.speed)) out.speed=Math.min(4,Math.max(.25,o.speed))
+  out.radius=Number.isInteger(o.radius)&&o.radius>=2&&o.radius<=15?o.radius:5
+  if(o.pocket && validIndex(doc.model.residues,o.pocket.center) &&
+     ['sticks','spheres','cartoon','backbone'].includes(o.pocket.style)) {
+    out.pocket={center:o.pocket.center,style:o.pocket.style,camera:structuredClone(o.pocket.camera)}
+  }
   if(Array.isArray(o.hidden)) out.hidden=o.hidden.filter(id=>typeof id==='string')
   if(Array.isArray(o.distance)) out.distance=o.distance.slice(0,4).filter(i=>validIndex(doc.model.atoms,i))
   out.selected=validIndex(doc.model.residues,o.selected)?o.selected:-1

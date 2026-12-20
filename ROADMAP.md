@@ -28,7 +28,15 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Submit a held inspection to the local Scheduler. Check duplicate handling, report identity and readback using an isolated CPU job.
 - [x] Compare a revision with its input or another tab by fitting matched Cα atoms. Report site displacements and contact gains and losses. Validate rigid transforms, reflection rejection, missing sites and agreement with an independent fit.
 
-**Next engineering priorities.** Expand round-trip fixtures for ligands, alternate locations and modified residues. Add more independent antibody reference structures, fit masks for selected domains and a review of chain and ligand retention before connecting dynamics jobs. Each checked item above covers a tested subset of the full release criteria below.
+## Windows 0.3.0 engineering preview
+
+- [x] Test PDB and mmCIF linkage across alternate locations and edits. Preserve unrelated MODRES, ligand connectivity and alternate conformers. Warn on ambiguous links.
+- [x] Check observed antibody positions against fixtures for 3HFM, 1MLC and 1MEL alongside 1FDL. Document domain endpoint discrepancies.
+- [x] Fit one author range, framework region, CDR or numbered variable domain. Keep measurements for sites outside the alignment in the table and CSV.
+- [x] Review the exported PDB before a Scheduler inspection and estimate single-chain preparation losses. Distinguish the preview from the submitted job.
+- [x] Isolate a 2–15 Å neighborhood, inspect nearby residues and return to the previous view. Test the atom-distance screen against an exhaustive calculation.
+
+**Next engineering priorities.** Add named selections and reusable camera views, expand mmCIF component handling and compare prepared topologies against the original atom map before enabling dynamics submission. The checked items above cover tested subsets of the release criteria below.
 
 ## What we will compare
 

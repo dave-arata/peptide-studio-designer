@@ -62,6 +62,10 @@
       <button data-action="orbit" data-icon="orbit" title="Drag to rotate, right-drag to pan, scroll to zoom">Orbit</button>
       <button data-action="fly" data-icon="fly" title="Drag to look around and fly with WASD">Fly</button>
     </div>
+    <div id="neighborhood" class="overlay">
+      <button data-action="isolate" aria-pressed="false" title="Show the surroundings of the selected residue or ligand">Isolate</button>
+      <select id="radius" aria-label="Neighborhood radius in angstroms" title="Heavy-atom distance from the center"></select>
+    </div>
     <div id="camera" class="overlay">
       <button data-action="fit" data-icon="fit" title="Fit whole structure">Fit</button>
       <button data-action="focus" data-icon="focus" title="Center on selection">Focus</button>

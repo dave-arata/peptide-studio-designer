@@ -136,6 +136,9 @@ function sidechain(name,n,ca,c,rotamer) {
 function empty(title='') {
   return {title,atoms:[],residues:[],bonds:[],header:[],conect:[],warnings:[]}
 }
+function warn(m,message) {
+  if (!m.warnings.includes(message)) m.warnings.push(message)
+}
 function append(m,ri,name,position,serial=m.atoms.length+1) {
   m.residues[ri].atoms.push(m.atoms.length)
   m.atoms.push({...vec(position),ri,serial,name,element:name[0],occupancy:1,bfactor:0,altloc:''})
@@ -172,6 +175,9 @@ export function mutate(m,ri,oneLetter,rotamer=0) {
   const r = residue(m,ri), letter = String(oneLetter).toUpperCase(), name = AA[letter]
   if (letter.length!==1 || !name || ![0,1,2].includes(rotamer)) throw Error('Choose a standard amino acid and rotamer.')
   if (r.hetero || !letters.has(r.name)) throw Error('Select a standard protein residue.')
+  const identity = residueKey(r.chain,r.number,r.icode)
+  if (m.header.some(line=>line.startsWith('MODRES') && keyAt(line,16,18)===identity && line.slice(12,15).trim()===r.name))
+    throw Error('Resolve the MODRES annotation before mutating this modified residue.')
   if (r.atoms.some(i=>m.atoms[i].altloc)) throw Error('Resolve alternative conformations before mutating this residue.')
   const frame = ['N','CA','C'].map(id=>{
     const a = m.atoms[atomIndex(m,ri,id)]
@@ -182,10 +188,37 @@ export function mutate(m,ri,oneLetter,rotamer=0) {
   if (m.bonds.some(([i,j])=>removed.has(i)&&m.atoms[j].ri!==ri || removed.has(j)&&m.atoms[i].ri!==ri))
     throw Error('This sidechain forms a disulfide or external link. Resolve it before mutation.')
   const gone = new Set([...removed].map(i=>m.atoms[i].serial))
+  // Backbone atoms retain their serials, but a LINK also names the residue.
+  // Never leave a named sidechain link behind, even to a symmetry mate.
+  const header = m.header.map(line=>{
+    for (const end of partners(line)) {
+      if (end.key!==identity || end.residue!==r.name) continue
+      if (!mainChain.has(end.atom) || end.altloc ||
+          m.residues.some((other,j)=>j!==ri && other.name===r.name &&
+            residueKey(other.chain,other.number,other.icode)===identity))
+        throw Error('Resolve the disulfide or external link before mutation.')
+      line=line.slice(0,end.offset)+name+line.slice(end.offset+3)
+    }
+    return line
+  })
   const model = {...m,atoms:[],residues:m.residues.map(res=>({...res,atoms:[]})),
-    conect:m.conect.filter(([i,j])=>!gone.has(i)&&!gone.has(j)),edited:true}
+    header,warnings:[...m.warnings],conect:m.conect.filter(([i,j])=>!gone.has(i)&&!gone.has(j)),edited:true}
+  if (header.some(line=>staleAnnotation.test(line)))
+    warn(model,'Edited PDB export omits source sequence and secondary structure annotations.')
   Object.assign(model.residues[ri],{letter,name,rotamer})
   let serial = m.atoms.reduce((v,a)=>Math.max(v,a.serial),0)
+  const limit = m.openmmIndices ? 99999+6*16**4 : 99999
+  let occupied
+  if (serial+Object.keys(templates[name][0]).length>limit) {
+    // A ligand or solvent may already occupy the highest PDB serial.
+    occupied = new Set(m.atoms.filter(a=>!gone.has(a.serial)).map(a=>a.serial))
+    serial=0
+  }
+  function nextSerial() {
+    do { serial++ } while (occupied?.has(serial))
+    if (serial>limit) throw Error('Mutation exceeds the available PDB atom serials.')
+    return serial
+  }
   m.residues.forEach((res,index)=>{
     for (const i of res.atoms) {
       if (removed.has(i)) continue
@@ -193,7 +226,7 @@ export function mutate(m,ri,oneLetter,rotamer=0) {
       model.atoms.push(index===ri ? {...m.atoms[i],anisou:null} : m.atoms[i])
     }
     if (index===ri)
-      for (const [id,pos] of Object.entries(sidechain(name,...frame,rotamer))) append(model,ri,id,pos,++serial)
+      for (const [id,pos] of Object.entries(sidechain(name,...frame,rotamer))) append(model,ri,id,pos,nextSerial())
   })
   return topology(model)
 }
@@ -203,6 +236,16 @@ function residueKey(chain,number,icode) {
 }
 function keyAt(line,chain,num) {
   return residueKey(line.slice(chain,chain+1).trim(),Number(line.slice(num,num+4)),line.slice(num+4,num+5).trim())
+}
+function partners(line) {
+  if (line.startsWith('LINK  ')) return [17,47].map(offset=>({
+    offset,key:keyAt(line,offset+4,offset+5),residue:line.slice(offset,offset+3).trim(),
+    atom:line.slice(offset-5,offset-1).trim(),altloc:line.slice(offset-1,offset).trim()
+  }))
+  if (line.startsWith('SSBOND')) return [11,25].map(offset=>({
+    offset,key:keyAt(line,offset+4,offset+6),residue:line.slice(offset,offset+3).trim(),atom:'SG'
+  }))
+  return []
 }
 function annotations(m,lookup) {
   for (const line of m.header) {
@@ -273,16 +316,36 @@ function topology(m) {
       if (d>0.35 && d<radii[a.element]+radii[b.element]+0.32) bond(i,j)
     }
   })
-  const lookup = indexed(m)
-  for (const line of m.header) {
-    if (!line.startsWith('SSBOND') && !line.startsWith('LINK  ')) continue
+  // LINK addresses include the residue name and alternate location. Numbering
+  // alone can coincide between a protein and a heterogen or across TER records.
+  const links = m.header.filter(line=>line.startsWith('SSBOND') || line.startsWith('LINK  '))
+  if (!links.length) return m
+  const lookup = new Map()
+  for (const r of m.residues) {
+    const id=residueKey(r.chain,r.number,r.icode)+':'+r.name
+    if (!lookup.has(id)) lookup.set(id,r)
+    else lookup.set(id,null)
+  }
+  for (const line of links) {
     // Symmetry-related contacts reference atoms outside the imported asymmetric unit.
     const sym1 = line.slice(59,65).trim(), sym2 = line.slice(66,72).trim()
-    if ((sym1 && sym1!=='1555') || (sym2 && sym2!=='1555')) continue
-    if (line.startsWith('SSBOND'))
-      connect(lookup.get(keyAt(line,15,17))?.ri,'SG',lookup.get(keyAt(line,29,31))?.ri,'SG')
-    else connect(lookup.get(keyAt(line,21,22))?.ri,line.slice(12,16).trim(),
-                 lookup.get(keyAt(line,51,52))?.ri,line.slice(42,46).trim())
+    if ((sym1 && sym1!=='1555') || (sym2 && sym2!=='1555')) {
+      warn(m,'Symmetry-related PDB links remain in the header only.')
+      continue
+    }
+    const [left,right]=partners(line).map(({key,residue,atom,altloc})=>{
+      const r=lookup.get(key+':'+residue)
+      return r?.atoms.filter(i=>m.atoms[i].name===atom && (altloc===undefined || m.atoms[i].altloc===altloc)) || []
+    })
+    let resolved=false
+    if (line.startsWith('SSBOND') || (left.length===1 && right.length===1)) {
+      for (const i of left) for (const j of right) {
+        if (i===j || !compatible(m.atoms[i],m.atoms[j])) continue
+        bond(i,j)
+        resolved=true
+      }
+    }
+    if (!resolved) warn(m,'Unresolved or ambiguous PDB LINK or SSBOND retained in the header only. Check alternate locations and residue IDs.')
   }
   return m
 }
@@ -307,15 +370,16 @@ export function parsePDB(text) {
   const m = empty(), titles = [], serials = new Map()
   const openmm = /^REMARK\s+1 CREATED WITH OPENMM\b/im.test(text)
   if (openmm) m.openmmIndices=true
-  let segment = 0, models = 0, skip = false, lastKey = '', lineNo = 0
+  let segment = 0, models = 0, skip = false, inModel = false, lastKey = '', lineNo = 0
   for (const line of text.replace(/^\uFEFF/,'').split(/\r\n?|\n/)) {
     lineNo++
     const record = line.slice(0,6).trim()
     if (!record) continue
     if (record==='END') break
-    if (record==='MODEL') { skip = ++models>1; continue }
-    if (record==='ENDMDL') { skip = true; continue }
+    if (record==='MODEL') { inModel=true; skip = ++models>1; continue }
+    if (record==='ENDMDL') { inModel=false; skip = true; continue }
     if (record==='CONECT') {
+      if (inModel && skip) continue
       const from = readId(line.slice(6,11),openmm)
       for (let start=11;start<31 && start<line.length;start+=5) {
         const id = readId(line.slice(start,start+5),openmm)
@@ -364,8 +428,16 @@ export function parsePDB(text) {
     serials.set(serial,a)
   }
   if (!m.atoms.length) throw Error('No ATOM or HETATM records in the first PDB model.')
+  // A dangling serial must never become a bond to an atom added during editing.
+  m.conect=m.conect.filter(([a,b])=>{
+    if (a!==b && serials.has(a) && serials.has(b)) return true
+    warn(m,'Ignored self-links or CONECT references to atoms absent from the first model.')
+    return false
+  })
   if (models>1) m.warnings.push('Imported the first of '+models+' models.')
   if (m.atoms.some(a=>a.altloc)) m.warnings.push('Alternate atom locations retained.')
+  if (m.header.some(line=>line.startsWith('MODRES')))
+    warn(m,'MODRES annotations retained. Modified residues are not converted to their standard parent residues.')
   m.title = titles.join(' ') || m.header.find(line=>line.startsWith('HEADER'))?.slice(10,50).trim() || 'Imported structure'
   annotations(m,indexed(m))
   return topology(m)
@@ -386,6 +458,7 @@ function genSecondary(m) {
   const a = m.residues[0], b = m.residues.at(-1)
   return ['HELIX    1   1 '+a.name+' A    1  '+b.name+' A '+field(b.number,4)+'  1'+field(m.residues.length,36)]
 }
+const staleAnnotation = /^(SEQRES|HELIX |SHEET |TURN  |DBREF |DBREF1|DBREF2|SEQADV)/
 export function toPDB(m) {
   if (!m.atoms?.length) throw Error('No coordinates to export.')
   const lines = [], title = (m.title||'').replace(/[^\x20-\x7e]/g,' ').trim()
@@ -395,7 +468,7 @@ export function toPDB(m) {
   if (m.edited) lines.push('REMARK 999 EDITED COORDINATES. SOURCE ANNOTATIONS MAY BE OUT OF DATE.')
   for (const line of m.header) {
     if (line.startsWith('HEADER')) continue
-    if (m.edited && /^(SEQRES|MODRES|HELIX |SHEET |TURN  |DBREF |SEQADV)/.test(line)) continue
+    if (m.edited && staleAnnotation.test(line)) continue
     lines.push(line)
   }
   lines.push(...genSecondary(m))

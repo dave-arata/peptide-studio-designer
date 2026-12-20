@@ -308,7 +308,7 @@ export class Viewport {
       this.release()
       if (this.options.mode === 'orbit') this.orientOrbit()
     }
-    if (changed(['hidden','style','water','ligands','color','highlight'])) this.rebuild()
+    if (changed(['hidden','style','water','ligands','color','highlight','isolate'])) this.rebuild()
     else {
       if (changed(['ghost'])) this.drawReference()
       if (changed(['selected','atom','distance'])) this.drawSelection()
@@ -326,8 +326,10 @@ export class Viewport {
     if (!model) return
     const chains = new Map(), highlight = new Set(o.highlight)
     const hidden = new Set(o.hidden)
-    this.visible = model.residues.map(r => {
+    const isolate=o.isolate?new Set(o.isolate):null
+    this.visible = model.residues.map((r,i) => {
       if (!chains.has(r.chain)) chains.set(r.chain,colors[chains.size % colors.length])
+      if (isolate && !isolate.has(i)) return false
       return !hidden.has(r.chain) && (water(r) ? o.water : !r.hetero || o.ligands)
     })
     const paint = (id, band=false) => {
@@ -368,10 +370,10 @@ export class Viewport {
     const model = this.options.ghost
     if (!model || !this.model) return
     const hidden = new Set(this.options.hidden)
-    const {paths} = traces(model,model.residues.map(r => !r.hetero && !hidden.has(r.chain)))
+    const {paths} = traces(model,model.residues.map((r,i) => this.visible[i] && !r.hetero && !hidden.has(r.chain)))
     for (const path of paths) this.reference.add(ribbon(path, () => 0x657b96, false, true, false))
     const changed = model.residues.flatMap((r,i) => {
-      if (hidden.has(r.chain) || r.hetero) return []
+      if (!this.visible[i] || hidden.has(r.chain) || r.hetero) return []
       const next=this.model.residues[i]
       if (r.name!==next?.name || r.rotamer!==next.rotamer || r.chi1!==next.chi1) return r.atoms
       return []

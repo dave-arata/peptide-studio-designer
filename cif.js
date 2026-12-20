@@ -110,7 +110,7 @@ function key(...items) { return JSON.stringify(items) }
 
 function coordinateReader(warnings) {
   const m={atoms:[],residues:[],header:[],conect:[]}
-  const models=new Set(), seen=new Set(), atomNames=new Set()
+  const models=new Set(), seen=new Set(), atomNames=new Set(), labels=new Set()
   const atomLookup=new Map(), residueLookup=new Map()
   let last='', segment=0, lastChain, lastLabel, firstModel, lastSequence
   function add(a) {
@@ -143,6 +143,7 @@ function coordinateReader(warnings) {
       const ri=m.residues.push(residue)-1
       residueLookup.set(identity,ri)
       atomNames.clear()
+      labels.clear()
       last=identity; lastChain=chain; lastLabel=label; lastSequence=a.label_seq_id
     } else if (label!==lastLabel || a.label_seq_id!==lastSequence || (group==='HETATM')!==m.residues.at(-1).hetero) {
       throw Error('Overlapping mmCIF residues share the same author identifiers.')
@@ -159,9 +160,19 @@ function coordinateReader(warnings) {
       occupancy:numeric(a.occupancy??'1','occupancy'),bfactor:numeric(a.b_iso_or_equiv??'0','B factor'),
       charge:charge(a.pdbx_formal_charge)}
     m.atoms.push(atom)
-    const lookupKey=key(identity,a.label_atom_id??name,altloc)
-    if (atomLookup.has(lookupKey)) throw Error('Ambiguous mmCIF atom label.')
-    atomLookup.set(lookupKey,serial)
+    // Connections can mix label atom names with author chain and sequence IDs.
+    // Retain both namespaces until all connection endpoints have been checked.
+    const ref={serial,icode,auth_asym_id:chain,auth_seq_id:String(number),auth_comp_id:resName,
+      auth_atom_id:name,label_asym_id:label,label_seq_id:a.label_seq_id,
+      label_comp_id:a.label_comp_id??resName,label_atom_id:a.label_atom_id??name}
+    const labelKey=key(ref.label_atom_id,altloc)
+    if (labels.has(labelKey)) throw Error('Ambiguous mmCIF atom label.')
+    labels.add(labelKey)
+    for (const atomName of new Set([ref.label_atom_id,name])) {
+      const alias=key(atomName,altloc)
+      if (!atomLookup.has(alias)) atomLookup.set(alias,[])
+      atomLookup.get(alias).push(ref)
+    }
   }
   return {m,atomLookup,residueLookup,models,add}
 }
@@ -173,7 +184,20 @@ function reference(row,prefix) {
   const ins=row['pdbx_'+prefix+'_pdb_ins_code']??''
   return key(chain,Number(num),ins,name)
 }
+const partnerFields=['auth_asym_id','auth_seq_id','auth_comp_id','auth_atom_id',
+  'label_asym_id','label_seq_id','label_comp_id','label_atom_id']
+function partnerSerial(row,prefix,lookup) {
+  const atom=row[prefix+'_label_atom_id']??row[prefix+'_auth_atom_id']
+  const alt=row['pdbx_'+prefix+'_label_alt_id']??''
+  const ins=row['pdbx_'+prefix+'_pdb_ins_code']
+  if (!atom || !(row[prefix+'_auth_asym_id'] || row[prefix+'_label_asym_id'])) return
+  const supplied=partnerFields.filter(f=>row[prefix+'_'+f]!=null)
+  const matches=lookup.get(key(atom,alt))?.filter(ref=>
+    (ins==null || ins===ref.icode) && supplied.every(f=>ref[f]===row[prefix+'_'+f]))
+  if (matches?.length===1) return matches[0].serial
+}
 function connections(m,atomLookup,rows,warnings) {
+  const seen=new Set()
   for (const row of rows) {
     const kind=(row.conn_type_id??'').toLowerCase()
     if (!/^(?:disulf|covale\w*|metalc)$/.test(kind)) {
@@ -184,14 +208,15 @@ function connections(m,atomLookup,rows,warnings) {
       warnings.add('Links to crystallographic symmetry mates were omitted.')
       continue
     }
-    const ids=['ptnr1','ptnr2'].map(prefix=>{
-      const identity=reference(row,prefix)
-      const atom=row[prefix+'_label_atom_id']??row[prefix+'_auth_atom_id']
-      return atomLookup.get(key(identity,atom,row['pdbx_'+prefix+'_label_alt_id']??''))
-    })
+    const ids=['ptnr1','ptnr2'].map(prefix=>partnerSerial(row,prefix,atomLookup))
     if (!ids[0] || !ids[1] || ids[0]===ids[1])
       throw Error('Unresolved mmCIF '+kind+' link. Check chain, residue and alternate-location IDs.')
+    const pair=key(Math.min(...ids),Math.max(...ids))
+    if (seen.has(pair)) continue
+    seen.add(pair)
     m.conect.push(ids,[ids[1],ids[0]])
+    if (row.pdbx_value_order && !/^sing$/i.test(row.pdbx_value_order))
+      warnings.add('mmCIF link endpoints retained. Link bond orders are omitted in PDB export.')
   }
 }
 function secondary(m,lookup,rows,warnings) {
@@ -224,6 +249,8 @@ export function parseCIF(text) {
   // Reuse the same PDB-compatible field validation and topology builder.
   // Restore the original numeric values to keep extra CIF precision in projects.
   const model=parsePDB(toPDB(m))
+  if (m.atoms.some((a,i)=>['x','y','z','occupancy','bfactor'].some(k=>model.atoms[i][k]!==a[k])))
+    warnings.add('PDB export rounds coordinates to 0.001 Å and occupancy and B factors to two decimals. The project keeps the imported precision.')
   for (let i=0;i<m.atoms.length;i++) Object.assign(model.atoms[i],m.atoms[i])
   model.title=title?.replace(/\s+/g,' ').trim() || block.toUpperCase() || 'Imported mmCIF'
   secondary(model,residueLookup,ranges,warnings)

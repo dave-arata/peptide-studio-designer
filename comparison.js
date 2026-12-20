@@ -164,17 +164,41 @@ function contactChanges(rows,a,b,kind) {
   return total
 }
 
+// Resolve inclusive author IDs on the current chain *before* matching. This
+// preserves sequence order for insertions (including reverse insertion runs)
+// and gaps where an endpoint has no observed counterpart in the reference.
+function fitInterval(current,chain,range) {
+  if (range==null) return [0,current.residues.length-1]
+  if (typeof chain!=='string') throw Error('Select a chain before choosing a residue range.')
+  const endpoint=value=>{
+    const id=String(value??'').trim()
+    if (!id) throw Error('Enter both author positions, including any insertion codes.')
+    let index=-1
+    current.residues.forEach((r,i)=>{
+      if (r.hetero || r.chain!==chain || position(r)!==id) return
+      if (index!==-1) throw Error('Author position '+id+' is ambiguous on the selected chain.')
+      index=i
+    })
+    if (index===-1) throw Error('Author position '+id+' was not found on the selected chain.')
+    return index
+  }
+  const start=endpoint(range.start),end=endpoint(range.end)
+  if (end<start) throw Error('Choose the endpoints in sequence order on the selected chain.')
+  return [start,end]
+}
+
 // matched/skipped partition the union of polymer author sites by whether an
 // unambiguous Cα pair exists. Rows also retain common sites lacking a Cα.
-export function compareStructures(reference,current,fitChain=null) {
+export function compareStructures(reference,current,fitChain=null,fitRange=null) {
   const before=sites(reference),after=sites(current)
+  const [start,end]=fitInterval(current,fitChain,fitRange)
   const pairs=[]
   for (const [key,site] of after) {
     const original=before.get(key)
     if (!site || !original) continue
     const usable=!!(original.ca && site.ca)
     pairs.push({reference:original,current:site,usable,
-      fit:usable && (fitChain===null || fitChain===site.r.chain)})
+      fit:usable && site.ri>=start && site.ri<=end && (fitChain===null || fitChain===site.r.chain)})
   }
   const mask=pairs.filter(p=>p.fit)
   const squared=alignment(mask)

@@ -3,6 +3,7 @@ import {toPDB} from './model.js'
 import {siteMap} from './reports.js'
 import {change} from './project.js'
 import {compareStructures,comparisonCSV} from './comparison.js'
+import {preflightCSV} from './preflight.js'
 
 export function toolAPI(doc,io,current,render,docs=[],focus) {
   const {model,cursor}=doc,ri=doc.options.selected
@@ -29,9 +30,9 @@ export function toolAPI(doc,io,current,render,docs=[],focus) {
       })
       return options
     },
-    differences(reference,chain){
+    differences(reference,chain,range=null){
       checked()
-      return compareStructures(reference.model,model,chain)
+      return compareStructures(reference.model,model,chain,range)
     },
     exportComparison(result,reference){
       checked()
@@ -71,6 +72,10 @@ export function toolAPI(doc,io,current,render,docs=[],focus) {
     async applyRelax(result){
       commit({action:'relax',positions:result.positions,before:result.before,after:result.after,version:result.version},
              'OpenMM · local side-chain minimization')
+    },
+    exportPreflight(report,chain,positions){
+      checked()
+      return io.write('csv',doc.name+' r'+cursor+' components',preflightCSV(report,chain,positions),null)
     },
     async location(){return io.scheduler('location')},
     async connect(){return io.connect()},

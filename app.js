@@ -7,6 +7,7 @@ import {chi1Angle,packSideChain} from './packing.js'
 import {qualityCSV,changesCSV} from './reports.js'
 import {openTool} from './tools.js'
 import {toolAPI} from './tool-api.js'
+import {pocketSites} from './neighborhood.js'
 
 const io=window.studio, host=document.getElementById('viewport')
 const ui=createUI(send), docs=[]
@@ -43,6 +44,7 @@ function state(status='') {
   const measurement=ids.length>=2?kind+'  '+measure(model,ids):ids.length?'Pick another atom':'Pick 2 to 4 atoms'
   const contacts=r?nearestContacts(model,o.selected).filter(({ri})=>{
     const n=model.residues[ri]
+    if(o.pocket&&!neighborhood(doc,model).includes(ri))return false
     if(o.hidden.includes(n.chain)) return false
     if(n.hetero) return ['HOH','WAT','DOD'].includes(n.name)?o.water:o.ligands
     return true
@@ -55,14 +57,34 @@ function state(status='') {
     interfaceCount:pairs(model).length,measurement:doc.measuring?measurement:'',
     sequenceLength:model.residues.filter(r=>!r.hetero).length,
     selectionText:describe(r)+(model.atoms[o.atom]?' · '+model.atoms[o.atom].name:''),
-    status:doc.preview?'Preview · apply mutation to keep it':status||(doc.interfaceView?pairs(model).length+' interchain pairs within 4 Å':
+    status:doc.preview?'Preview · apply mutation to keep it':status||(o.pocket?'Within '+o.radius+' Å of '+describe(model.residues[o.pocket.center]):doc.interfaceView?pairs(model).length+' interchain pairs within 4 Å':
        doc.compare?'Overlay · previous geometry':doc.cursor?'Revision '+doc.cursor+' · edited model':'Ready')}
+}
+const around=new WeakMap()
+function neighborhood(doc,model) {
+  const {pocket,radius}=doc.options
+  if(!pocket)return null
+  const cached=around.get(model)
+  if(cached?.center===pocket.center && cached.radius===radius)return cached.sites
+  const sites=pocketSites(model,pocket.center,radius)
+  around.set(model,{center:pocket.center,radius,sites})
+  return sites
+}
+function exitPocket(o) {
+  if(!o.pocket)return
+  const {style,camera:prior}=o.pocket
+  o.style=style
+  delete o.pocket
+  o.distance=[]
+  view.setCamera(prior)
 }
 function render(status='',switching=false) {
   const d=current()
+  if(d.options.pocket&&!d.model.residues[d.options.pocket.center])exitPocket(d.options)
   d.options.highlight=highlights(d)
   const model=d.preview?.model??d.model
   const options=d.preview?{...d.options,ghost:d.model,atom:-1,distance:[]}:{...d.options,ghost:d.compare?d.reference:null}
+  options.isolate=neighborhood(d,model)
   ui.render(state(status))
   if(switching||rendered!==model) {
     const prior=switching?d.camera:view.getCamera()
@@ -132,6 +154,7 @@ function select(ri,atom=-1) {
   const d=current(),opts=d.options
   d.preview=null
   const r=d.model.residues[ri]
+  if(r&&opts.pocket&&!neighborhood(d,d.model).includes(ri))exitPocket(opts)
   if(r) opts.hidden=opts.hidden.filter(chain=>chain!==r.chain)
   opts.selected=r?ri:-1
   opts.atom=atom
@@ -213,18 +236,51 @@ async function act(action,payload) {
     }
     case 'revision':goTo(d,payload);break
     case 'undo':case 'redo':goTo(d,d.cursor+(action==='undo'?-1:1));break
+    case 'isolate': {
+      const entering=!o.pocket
+      if(entering) {
+        if(!d.model.residues[o.selected])throw Error('Select a residue or ligand first.')
+        o.pocket={center:o.selected,style:o.style,camera:view.getCamera()}
+        o.style='sticks'
+        o.radius??=5
+        o.distance=[]
+      } else exitPocket(o)
+      render()
+      if(entering)view.fit()
+      schedule()
+      return
+    }
+    case 'radius': {
+      if(!Number.isInteger(payload)||payload<2||payload>15)throw Error('Select a radius from 2 to 15 Å.')
+      o.radius=payload
+      if(o.pocket){
+        if(!neighborhood(d,d.model).includes(o.selected))select(o.pocket.center)
+        o.distance=[]
+      }
+      render()
+      if(o.pocket)view.fit()
+      schedule()
+      return
+    }
     case 'fit':view.fit();schedule();return
     case 'focus':view.focus(o.selected);schedule();return
     case 'select':select(payload);break
     case 'chain':select(d.model.residues.findIndex(r=>r.chain===payload&&!r.hetero));break
     case 'hide': {
       const hidden=o.hidden.includes(payload)
+      if(!hidden&&o.pocket&&d.model.residues[o.pocket.center]?.chain===payload)exitPocket(o)
       if(!hidden&&d.model.residues[o.selected]?.chain===payload) select(-1)
       o.hidden=hidden?o.hidden.filter(c=>c!==payload):[...o.hidden,payload]
       o.distance=[]
       break
     }
-    case 'options':Object.assign(o,payload);break
+    case 'options': {
+      const center=o.pocket&&d.model.residues[o.pocket.center]
+      if(center?.hetero&&(/^(HOH|DOD|WAT|H2O)$/.test(center.name)?payload.water===false:payload.ligands===false))
+        exitPocket(o)
+      Object.assign(o,payload)
+      break
+    }
     case 'measure':d.measuring=payload;o.distance=[];break
     case 'interfaceView':d.interfaceView=payload;break
     case 'compare':d.compare=!!d.reference&&payload;break

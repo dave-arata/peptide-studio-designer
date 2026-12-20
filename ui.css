@@ -157,6 +157,8 @@ aside>* { flex-shrink:0 }
 .selectBox select:hover { background:#dbe8ec60 }
 #mode { top:var(--edge); right:var(--edge) }
 #camera { bottom:var(--edge); right:var(--edge) }
+#neighborhood { bottom:var(--edge); left:var(--edge) }
+#neighborhood select { height:26px; border:none; border-left:1px solid var(--line); border-radius:0; padding:2px 4px; background:transparent; font-size:12px }
 #flight { top:calc(var(--edge) + 43px); right:var(--edge); align-items:end; flex-direction:column; padding:6px 9px; font-size:11.5px; gap:4px; max-width:95% }
 #flight input { width:94px }
 #rate { min-width:33px; font:12px var(--mono) }
@@ -244,7 +246,11 @@ dialog h2 { font-size:16px }
 #toolDialog[data-tool=numbering] { width:min(742px,94vw) }
 #toolDialog[data-tool=scheduler] { width:min(568px,94vw) }
 #toolDialog[data-tool=differences] { width:min(775px,94vw) }
-.compareFields { display:grid; grid-template-columns:minmax(0,2fr) minmax(125px,1fr); gap:14px }
+.compareFields { display:grid; grid-template-columns:minmax(0,2fr) minmax(125px,1fr) minmax(170px,1.3fr); gap:12px }
+.compareCustom { display:grid; grid-template-columns:95px 95px minmax(0,1fr) auto; align-items:end; gap:12px }
+.compareCustom input { width:100%; font-family:var(--mono) }
+.compareCustom .toolNote { align-self:center; line-height:1.4 }
+#compareDomain:disabled { color:var(--muted); background:var(--shade); cursor:default }
 .compareResults { display:grid; gap:12px; min-width:0 }
 #compareSummary { display:flex; flex-wrap:wrap; gap:6px 17px; align-items:center; color:var(--green); background:var(--light); padding:10px 12px; font-size:12px }
 #compareSummary strong { font-size:14px }
@@ -308,6 +314,23 @@ dialog h2 { font-size:16px }
 #jobState { font-weight:600; color:var(--green); overflow-wrap:anywhere }
 #jobSnapshot { font:12px var(--mono); color:var(--muted) }
 #jobReport { max-height:clamp(110px,24vh,260px); overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; border:1px solid var(--line); background:var(--shade); border-radius:5px; padding:11px; margin:0; font:12px/1.5 var(--mono) }
+#jobPreflight { border:1px solid var(--line); border-radius:5px; font-size:12px; min-width:0 }
+#jobPreflightSummary { padding:9px 11px; background:var(--shade); font-weight:600; color:var(--green); border-radius:5px }
+#jobInspection,.preflightDynamics { padding:11px; display:grid; grid-template-columns:minmax(0,1fr); gap:5px; overflow-wrap:anywhere }
+.preflightDynamics { border-top:1px solid var(--rule); gap:7px }
+#jobTargets,#jobDynamics { color:var(--green); font-weight:550 }
+.preflightControls { display:flex; align-items:end; justify-content:space-between; gap:10px; padding:2px 0 }
+.preflightControls .toolField { flex:1 }
+.preflightCaution { color:#904810 }
+.preflightTable { max-height:155px; overflow:auto; border:1px solid var(--line); border-radius:4px }
+#jobComponents { width:100%; border-spacing:0; text-align:left; font-variant-numeric:tabular-nums }
+#jobComponents th,#jobComponents td { padding:5px 7px; font-weight:450 }
+#jobComponents thead th { background:var(--shade); color:var(--muted); position:sticky; top:0; font-weight:600; white-space:nowrap }
+#jobComponents tbody :is(th,td) { border-top:1px solid var(--rule) }
+#jobComponents th small { margin-left:6px; font:11px var(--mono) }
+#jobComponents tr>:is(:nth-child(2),:nth-child(3)) { text-align:right }
+.preflightRules summary { color:var(--green); font-weight:600 }
+.preflightRules p { margin-top:6px }
 @media (max-height:720px) {
   #toolBody { padding:12px 16px; gap:10px }
   #toolDialog header,#toolDialog .dialogButtons { padding-block:9px }

@@ -186,6 +186,16 @@ test('antibody and peptide meshes are finite, selectable and respect chain visib
   }
 })
 
+test('isolating a site filters original coordinates and overlays and restores the full model',t=>{
+  const {v}=headless(t), original=v.model
+  v.setModel(mutate(original,2,'G'),{ghost:original,style:'sticks',isolate:[0]})
+  assert.deepEqual(v.visible,[true,false,false,false,false,false])
+  assert.equal(v.reference.children.length,0)
+  v.update({isolate:null})
+  assert.ok(v.visible.every(Boolean))
+  assert.ok(v.reference.children.length>0)
+})
+
 test('substitution overlay exposes old side chains and measurements retain units',t=>{
   const {v} = headless(t)
   const original = v.model

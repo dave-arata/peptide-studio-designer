@@ -1,4 +1,4 @@
-# Peptide Studio – Designer 0.2.0
+# Peptide Studio – Designer 0.3.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
 
@@ -14,17 +14,27 @@ Open **Peptide Studio - Designer** from the Windows desktop or Start menu. The e
 
 Click **Annotate** for chain roles and up to three ordered, non-overlapping CDR ranges per chain. Endpoints are inclusive author residue numbers, with insertion codes where present. The bundled Fab comes annotated.
 
+### Inspect a local environment
+
+Pick a residue or ligand, select a radius from 2 to 15 Å and click **Isolate**. The stick view includes whole residues with an occupied heavy atom within that distance of a compatible heavy atom of the center. Hidden chains, water and ligand visibility still apply. Selecting another site within the neighborhood leaves the center fixed. Click **Show all** to restore the previous camera and representation. The filter affects the view only. Coordinate export, Scheduler and analysis still receive the full structure.
+
+![Neighborhood around Asp100 of the D1.3 heavy chain within 7 angstroms](neighborhood.png)
+
 ## Engineering tools
 
 1. **Review** lists issues with links to affected sites and a revision history. Check missing standard heavy atoms, chirality, breaks, disulfides and severe contacts. The contact screen excludes atoms one or two bonds apart, incompatible alternate conformations and zero occupancy. Unusual chemistry, metals and incomplete topology need separate inspection. Export review results or the edit history as CSV. Returning to an earlier revision preserves redo until a new edit branches the history.
 2. **Design** accepts a manual χ1 angle or a local side-chain packing search. Packing compares the input with three starting orientations. Optional bounded torsion refinement considers up to four angles, using an angular restraint and a squared overlap penalty below 85% of the sum of atomic radii. The displayed overlap in Å² is geometric. **Tools → Minimize in OpenMM** runs a different calculation, using [OpenMM](https://docs.openmm.org/latest/api-python/generated/openmm.openmm.LocalEnergyMinimizer.html) and Amber ff14SB in vacuum with the other heavy atoms fixed. Use a complete single chain of up to 250 standard residues without hydrogens, heterogens, alternate locations or crosslinks. Try Lys on a new AKLYAE peptide. The temporary calculation adds hydrogens at pH 7. Only the selected side-chain heavy coordinates are applied, after review. Inspect geometry afterwards. Before and after potential energies in kJ/mol describe this calculation alone.
-3. **Tools → Number antibody chains** uses [ANARCII](https://github.com/oxpig/ANARCII) on the local CPU. Inspect the IMGT, Kabat and Chothia position table, export CSV, then apply the selected assignments. [IMGT regions](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html) define the six loop intervals even when other numbering columns are displayed. Check missing residues, chain breaks and insertions before accepting. This tool operates on observed sequences with 70–1,500 standard residues per chain. Run numbering again after changing a sequence. The example and controls test one Fab plus two non-antibody chains. General validation on diverse antibodies is still needed.
+3. **Tools → Number antibody chains** uses [ANARCII](https://github.com/oxpig/ANARCII) on the local CPU. Inspect the IMGT, Kabat and Chothia position table, export CSV, then apply the selected assignments. [IMGT regions](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html) define the six loop intervals even when other numbering columns are displayed. Check missing residues, chain breaks and insertions before accepting. This tool operates on observed sequences with 70–1,500 standard residues per chain. Run numbering again after changing a sequence. The examples cover three Fabs, a single-domain antibody and two negative controls.
 4. **Tools → Peptide chemistry** supports L-to-D inversion at suitable sites, N-terminal acetylation and C-terminal amidation on generated chains, disulfide formation and head-to-tail closure. The closure tools require compatible prepositioned atoms. They do not generate a loop or pull the termini together. Use a native project for modified residues and review exported PDB connectivity independently.
 5. **Tools → Compute Scheduler** connects to a trusted Windows installation folder containing the Scheduler source and its Python environment. This runs that installation's local Python code. Choose only a trusted folder. Enter author residue numbers and a cutoff, then submit a held CPU inspection. The Scheduler stores a frozen PDB, site map and versioned manifest. Release it manually in Scheduler. Return to the same revision and settings and press **Check status** to view its digest-checked report. Repeated submissions with identical coordinates, revision and settings find the same ticket. The inspection covers protein atoms across all chains, not ligands or waters. This bridge never submits dynamics, SSH or cloud jobs.
+
+In the Scheduler dialog, open **Review PDB components** to see which atom records the inspection reads. The optional single-chain dynamics preview estimates what the current preparation would drop or replace. For example, selecting chain H in 1FDL retains 218 residues and drops 343 from the other chains. This selection only changes the preview. Export the per-residue CSV to keep a record. PDBFixer templates and the final topology still need to be checked before a simulation.
 
 ### Compare an edited structure with its parent
 
 Use **Tools → Compare structures** for a numerical comparison. Select the original input, the geometry before the last structural edit, or another open tab. Choose all chains or one chain for the fit. Matching uses the chain, author residue number and insertion code. Check that these identifiers describe corresponding sites, especially across tabs. There is no sequence alignment.
+
+For a local fit, select one chain and choose a custom inclusive author range, a marked CDR or a numbered variable domain or framework region. In the Fab example, **Chain H → CDR3** fits 10 Cα sites. Choose **Outside fit** to see how the rest of the structure moves after aligning those sites. The CSV keeps all shared rows and marks which ones set the fit.
 
 The fit uses at least three non-collinear, unambiguous Cα pairs. It removes rigid translation and rotation without reflecting or editing either model. Cα RMSD summarizes only the sites used in the fit. The table gives the displacement at each matched Cα and the RMSD of shared, identically named side-chain heavy atoms for unchanged residue types. Exchanging symmetry-equivalent atom labels can raise this value. Skipped sites include positions present in only one model and ambiguous or missing Cα atoms. Contact changes count unique interchain pairs within 4 Å among shared sites. Select a site to focus it in 3D. Export the full table with the fit mask and both reference labels.
 
@@ -75,7 +85,7 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.2.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.3.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
 
 Run `npm run proof` from source for a hidden Electron desktop test with isolated temporary recovery files and automated file picker responses. It exercises real rendering, edit controls, measurements, image, coordinate and contact exports, project save/open, reload and the builder. Desktop captures go in `preview/`. Append `-- --network-test` to also check the RCSB fetch with 1UBQ. Ordinary tests run offline. The isolated session contains only public examples and generated test models.
 
@@ -87,6 +97,8 @@ $scheduler = 'C:\path\to\peptide-studio-compute-scheduler'
 & "$env:LOCALAPPDATA\Peptide Studio Designer\tools\Scripts\python.exe" -I -B .\test_numbering.py
 ```
 
-## Source and credits
+## Reference limits and credits
+
+The [test fixtures](numbering-fixtures.json) identify each source and license. They include public PDB sequences and mapped positions adapted from [SAbDab2](https://doi.org/10.1093/nar/gkag1091) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). SAbDab2 also uses ANARCII, so matching positions checks consistency. Compared with IMGT annotations via RCSB, the ANARCII domain ends extend one residue farther in [3HFM L](https://www.rcsb.org/annotations/3HFM) and two in [1MEL A](https://www.rcsb.org/annotations/1MEL). The other three additional chain ends agree. Check domain boundaries independently before relying on them.
 
 The source is licensed under the [MIT license](LICENSE). The included Windows icon is shared with Peptide Studio Compute Scheduler. [Three.js](https://github.com/mrdoob/three.js/blob/dev/LICENSE) supplies WebGL rendering. [Electron](https://github.com/electron/electron/blob/main/LICENSE) supplies the desktop runtime. Its license and Chromium notices ship beside the executable, with Three.js licensing in the application dependency tree. Archive data and annotation provenance are covered in [examples](examples/README.md). No proprietary modeling engines or private research data are bundled.

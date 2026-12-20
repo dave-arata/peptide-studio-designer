@@ -761,6 +761,11 @@ export function createUI(send) {
     action('interfaceView').disabled=state.interfaceCount===0 && !doc.interfaceView
     action('interfaceView').title=action('interfaceView').disabled?'No interchain contacts within 4 Å':'Highlight interchain contacts within 4 Å'+(state.interfaceCount!=null?' · '+state.interfaceCount+' residue pairs':'')
     action('focus').disabled=!model.residues[options.selected]
+    action('isolate').disabled=!options.pocket && !model.residues[options.selected]
+    action('isolate').textContent=options.pocket?'Show all':'Isolate'
+    action('isolate').title=options.pocket?'Restore the previous view':'Show nearby residues and ligands as sticks'
+    pressed('isolate',!!options.pocket)
+    $('radius').value=String(options.radius??5)
     const selected=model.residues[options.selected]
     $('modelName').textContent=doc.name
     $('description').textContent=doc.description || ''
@@ -848,6 +853,8 @@ export function createUI(send) {
       default: return send(name,value)
     }
   })
+  for(let i=2;i<=15;i++) $('radius').add(new Option(i+' Å',String(i)))
+  $('radius').onchange=()=>send('radius',Number($('radius').value))
   for (const id of ['style','color','ligands','water']) {
     const control=$(id)
     control.addEventListener('change',()=>{

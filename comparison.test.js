@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {parsePDB,mutate} from './model.js'
 import {compareStructures,comparisonCSV} from './comparison.js'
+import {makeProject} from './project.js'
+import {toolAPI} from './tool-api.js'
 
 const fixture=id=>parsePDB(readFileSync(new URL('./examples/'+id+'.pdb',import.meta.url),'utf8'))
 const near=(a,b,tol=1e-10)=>assert.ok(Number.isFinite(a) && Math.abs(a-b)<tol,a+' ≠ '+b)
@@ -193,4 +195,70 @@ test('moving lysozyme away from the 1FDL Fab leaves the heavy chain fit unchange
   for (const row of result.rows) near(row.ca,row.chain==='Y'?200:0)
   assert.equal(result.lost,30)
   assert.equal(result.gained,0)
+})
+
+test('inclusive fit range keeps insertion codes and reports shifts and contacts outside the fit',()=>{
+  const reference=points([
+    [10,1,0,'A',10],[0,0,0,'A',10,'A'],[0,0,3,'B',10,'A'],
+    [5,0,0,'A',10,'B'],[2,4,0,'A',11],[18,4,0,'A',12]
+  ])
+  const before=structuredClone(reference)
+  before.atoms[0].x+=11
+  before.atoms[2].z+=10
+  before.atoms[5].z+=8
+  const result=compareStructures(reference,rotate(before),'A',{start:'10A',end:'11'})
+  assert.equal(result.fitCount,3)
+  assert.equal(result.matched,6)
+  assert.equal(result.skipped,0)
+  assert.deepEqual(result.rows.filter(r=>r.fit).map(r=>r.chain+r.site),['A10A','A10B','A11'])
+  near(result.rmsd,0)
+  near(result.rows[0].ca,11)
+  near(result.rows[2].ca,10)
+  near(result.rows[5].ca,8)
+  assert.equal(result.lost,1)
+  assert.deepEqual(result.rows[2].lost,['A LEU 10A'])
+  const report=comparisonCSV(result,'initial','edited').trim().split('\r\n')
+  assert.equal(report.length,7)
+  assert.match(report[1],/"A","10","LEU","LEU","no","11.000000"/)
+  assert.match(report[2],/"A","10A","LEU","LEU","yes","0.000000"/)
+})
+
+test('fit follows current author sequence order, including reverse insertion runs and reference gaps',()=>{
+  const base=[[0,0,0,'',100,'A'],[4,0,0,'',100],[2,3,0,'',101],[0,3,4,'',119]]
+  const current=points([[0,1,2,'',100,'B'],...base])
+  const result=compareStructures(points(base),current,'',{start:'100B',end:101})
+  assert.equal(result.fitCount,3)
+  assert.equal(result.matched,4)
+  assert.equal(result.skipped,1)
+  assert.deepEqual(result.rows.filter(r=>r.fit).map(r=>r.site),['100A','100','101'])
+  near(result.rmsd,0)
+  const negative=points(triangle.map((p,i)=>[...p,'A',i-2]))
+  assert.equal(compareStructures(negative,negative,'A',{start:-2,end:0}).fitCount,3)
+})
+
+test('range errors never silently broaden the fit',()=>{
+  const m=points([...triangle,[7,8,9,'A',4],[9,4,2,'A',4]])
+  const range=(start,end,chain='A')=>compareStructures(m,m,chain,{start,end})
+  assert.throws(()=>range('1','3',null),/select a chain/i)
+  assert.throws(()=>range('1',''),/both author positions/)
+  assert.throws(()=>range('3','1'),/sequence order/)
+  assert.throws(()=>range('1','3B'),/not found/)
+  assert.throws(()=>range('1','4'),/ambiguous/)
+  assert.throws(()=>range('1','2'),/non-collinear/)
+  assert.equal(range('1','3').fitCount,3)
+  assert.equal(compareStructures(m,m,'A').fitCount,3)
+})
+
+test('comparison controller uses the assigned 1FDL CDRs without narrowing the displacement report',()=>{
+  const text=readFileSync(new URL('./examples/1FDL.pdb',import.meta.url),'utf8')
+  const doc=makeProject({kind:'pdb',text},{example:'antibody'})
+  const api=toolAPI(doc,{},()=>doc,()=>{})
+  const reference=api.references()[0]
+  const loop=api.differences(reference,'H',doc.roles.H.cdrs[2])
+  assert.equal(loop.fitCount,10)
+  assert.equal(loop.matched,561)
+  assert.equal(loop.rows.length,561)
+  assert.deepEqual(loop.rows.filter(r=>r.fit).map(r=>r.site),Array.from({length:10},(_,i)=>String(96+i)))
+  assert.equal(api.differences(reference,'H').fitCount,218)
+  assert.equal(api.differences(reference,null).fitCount,561)
 })
