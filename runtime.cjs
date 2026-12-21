@@ -5,10 +5,15 @@ const crypto=require('node:crypto')
 const sha=text=>crypto.createHash('sha256').update(text).digest('hex')
 
 function run(python,file,data,extra=[]) {
+  // A Scheduler command can start a long-lived dispatcher. Pass on the user's
+  // GPU visibility so its CUDA workers can see the same devices as the desktop app.
+  const method=data.version===3&&data.action==='request'?data.data.action:null
+  const timeout=method==='deviceAdd'?1260000:method==='colabConnect'?480000:
+    data.action==='campaign'?300000:180000
   return new Promise((resolve,reject)=>{
     const child=execFile(python,['-I','-B','-X','utf8',path.join(__dirname,file),...extra],
-      {windowsHide:true,timeout:180000,maxBuffer:32*1024*1024,env:{...process.env,
-        CUDA_VISIBLE_DEVICES:'',OPENMM_CPU_THREADS:'1',OMP_NUM_THREADS:'1',MKL_NUM_THREADS:'1'}},
+      {windowsHide:true,timeout,maxBuffer:32*1024*1024,env:{...process.env,
+        OPENMM_CPU_THREADS:'1',OMP_NUM_THREADS:'1',MKL_NUM_THREADS:'1',OPENBLAS_NUM_THREADS:'1'}},
       (error,stdout,stderr)=>{
         try{
           const result=JSON.parse(stdout.trim().split('\n').at(-1))
@@ -30,6 +35,22 @@ async function checkRoot(root) {
 }
 module.exports=function register({handle,dialog,window,userData,writeSafe}) {
   const settings=path.join(userData,'scheduler-location.json')
+  // One probe per configured SSH host, shared across both windows. Device
+  // results go into the same Scheduler cache that the dispatcher reads.
+  const probes=new Map()
+  function refreshSSH(folder,rows,force){
+    for(const device of rows||[]){
+      if(device.source!=='SSH'||device.active)continue
+      const key=folder+'|'+device.id
+      const previous=probes.get(key)
+      if(previous?.running||Date.now()-(previous?.time||0)<(force?10000:150000))continue
+      const check={running:true,time:Date.now()}
+      probes.set(key,check)
+      run(path.join(folder,'.venv','Scripts','python.exe'),'handoff.py',
+        {version:3,action:'request',data:{action:'deviceProbe',id:device.id}},[folder])
+        .catch(()=>{}).finally(()=>{check.running=false})
+    }
+  }
   async function root(){
     try{return await checkRoot(JSON.parse(await fs.readFile(settings,'utf8')).root)}
     catch{return null}
@@ -42,13 +63,27 @@ module.exports=function register({handle,dialog,window,userData,writeSafe}) {
     return folder
   })
   handle('compute',async (action,data={})=>{
-    if(!['queue','move','change','playback'].includes(action)||!data||typeof data!=='object'||Array.isArray(data))
+    if(!['queue','move','change','playback','pick','request','campaign','open'].includes(action)||!data||typeof data!=='object'||Array.isArray(data))
       throw Error('Unknown compute operation.')
     const folder=await root()
     if(!folder&&action==='queue')return {connected:false,paused:false,items:[],devices:[],campaign:[]}
     if(!folder)throw Error('Connect to Compute Scheduler first.')
-    return run(path.join(folder,'.venv','Scripts','python.exe'),'handoff.py',
+    if(action==='pick'){
+      if(!['folder','file','key','pdb'].includes(data.kind))throw Error('Choose a file or directory.')
+      const dir=data.kind==='folder',key=data.kind==='key'
+      const ext=data.kind==='pdb'?['pdb','ent']:Array.isArray(data.extensions)?
+        data.extensions.filter(s=>typeof s==='string'&&/^[a-zA-Z0-9]{1,12}$/.test(s)).slice(0,16):[]
+      const options={properties:[dir?'openDirectory':'openFile'],
+        title:key?'Select a local SSH key file':String(data.title||(dir?'Select folder':'Select input file')).slice(0,96)}
+      if(key)options.defaultPath=path.join(require('node:os').homedir(),'.ssh')
+      if(!dir&&ext.length)options.filters=[{name:'Supported files',extensions:ext},{name:'All files',extensions:['*']}]
+      const result=await dialog.showOpenDialog(window(),options)
+      return result.canceled?null:result.filePaths[0]||null
+    }
+    const reply=await run(path.join(folder,'.venv','Scripts','python.exe'),'handoff.py',
       {version:3,action,data},[folder])
+    if(action==='queue')refreshSSH(folder,reply.fleet,data.refreshDevices===true)
+    return reply
   })
   handle('scheduler',async (action,data)=>{
     const folder=await root()

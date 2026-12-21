@@ -1,4 +1,4 @@
-import {deviceLabel,fastLabel,fastOption,finished,jobActions,percentage,queueGroups,sourceNote} from './pane-state.js'
+import {deviceLabel,fastLabel,fastOption,finished,jobActions,percentage,queueRows,recordRows,sourceNote,taskDevices} from './pane-state.js'
 
 const icons={
   detach:'M11 5H4v15h15v-7M14 3h7v7M21 3 10 14',
@@ -7,33 +7,76 @@ const icons={
   refresh:'M19 13a7 7 0 1 1-2-6l2 2m0-6v6h-6',
   up:'M6 14l6-6 6 6',down:'M6 10l6 6 6-6',
   plus:'M5 12h14M12 5v14',pause:'M8 5v14M16 5v14',play:'M6 4l13 8-13 8Z',
-  queue:'M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h9'
+  settings:'M9.7 2h4.6l.5 2.7 1.9 1.1 2.6-.9 2.3 4-2.1 1.8v2.6l2.1 1.8-2.3 4-2.6-.9-1.9 1.1-.5 2.7H9.7l-.5-2.7-1.9-1.1-2.6.9-2.3-4 2.1-1.8v-2.6L2.4 8.9l2.3-4 2.6.9 1.9-1.1z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0Z',
+  Local:'M4 5h16v12H4z M2 20h20',
+  SSH:'M3 4h18v6H3z M3 14h18v6H3z M6 7h1M6 17h1',
+  Cloud:'M6 18a4.5 4.5 0 0 1-.5-9 6.5 6.5 0 0 1 12.6 1A4 4 0 1 1 18 18Z'
 }
 
-const shell = '<div class="queueTitle">'+
- '<h2>Compute Scheduler</h2>'+
- '<button id="queueRefresh" aria-label="Refresh tasks" title="Refresh tasks" data-symbol="refresh"></button>'+
- '<button id="queueDetach" aria-label="Detach Scheduler" title="Open Scheduler in a separate window" data-symbol="detach"></button>'+
- '<button id="queueDock" data-symbol="dock" title="Return Scheduler to Designer">Dock</button>'+
- '<button id="queueHide" data-symbol="close" title="Hide Scheduler" aria-label="Hide Scheduler"></button></div>'+
- '<div class="queueBar"><button class="primary" id="queueNew" data-symbol="plus">New task</button>'+
- '<button class="outline" id="queueGlobal" hidden></button></div>'+
- '<div id="queueTabs"><button id="queueTab" aria-pressed="true">Queue</button>'+
- '<button id="historyTab" aria-pressed="false">History</button></div>'+
- '<div id="queueStatus" role="status" hidden></div>'+
- '<div id="queueList" role="group" aria-label="Tasks"></div>'+
- '<section id="queueDetail" hidden aria-label="Selected task">'+
- '<div id="queueIdentity"><strong></strong><span></span></div>'+
- '<div id="queueMetadata"></div><div class="queueMetric"><progress id="queueProgress" max="100" aria-label="Task progress"></progress><b></b></div>'+
- '<div id="queueCheckpoint"></div><p id="queueInfo"></p>'+
- '<div id="queueActions"></div>'+
- '<details id="queueRoute"><summary>Change compute source</summary>'+
- '<label for="queueSource">Use device</label><select id="queueSource"></select>'+
- '<label id="queueSwitch"><input id="queueFastest" type="checkbox"><span></span></label>'+
- '<p id="queueNotice"></p><button class="outline" id="queueApply">Apply source</button></details></section>'+
- '<dialog id="queueConfirm" aria-labelledby="queueQuestion"><h2 id="queueQuestion"></h2><p></p>'+
- '<div><button class="outline">Back</button><button class="primary"></button></div></dialog>'
+const tabs={tasks:'Tasks',queue:'Queue',history:'History',backups:'Backups'}
+const shell=`
+  <div class="queueTitle">
+    <h2>Compute Scheduler</h2>
+    <button id="queueSettings" aria-label="Settings" title="Scheduler settings" data-symbol="settings"><span>Settings</span></button>
+    <button id="queueRefresh" aria-label="Refresh tasks" title="Refresh tasks (F5)" data-symbol="refresh"></button>
+    <button id="queueDetach" aria-label="Detach Scheduler" title="Open Scheduler in a separate window" data-symbol="detach"></button>
+    <button id="queueDock" data-symbol="dock" title="Return Scheduler to Designer">Dock</button>
+    <button id="queueHide" data-symbol="close" title="Hide Scheduler" aria-label="Hide Scheduler"></button>
+  </div>
+  <div id="queueTabs" role="group" aria-label="Scheduler views">
+    <button id="tasksTab" title="Tasks (Ctrl+1)" aria-pressed="true">Tasks</button>
+    <button id="queueTab" title="Queue (Ctrl+4)" aria-pressed="false">Queue</button>
+    <button id="historyTab" title="Task history (Ctrl+2)" aria-pressed="false">History</button>
+    <button id="backupsTab" title="Backups (Ctrl+3)" aria-pressed="false">Backups</button>
+  </div>
+  <div class="queueBar">
+    <button class="primary" id="queueNew" title="Complete task catalog (Ctrl+N)" data-symbol="plus">Add task</button>
+    <button id="queueDesign" title="Use the current Designer project">From design</button>
+    <button class="outline" id="queueGlobal" hidden></button>
+  </div>
+  <div id="queueSettingsBar" hidden>
+    <span id="queueCounts"></span>
+    <label><input id="queueShowDone" type="checkbox">Show finished</label>
+  </div>
+  <div id="queueSearchBar" hidden>
+    <input type="search" id="queueSearch" aria-label="Search task history" placeholder="Search tasks, proteins or sites">
+    <label><input id="queueEvents" type="checkbox">Show events</label>
+  </div>
+  <div id="queueStatus" role="status" hidden></div>
+  <div id="queueList" role="group" aria-label="Tasks"></div>
+  <section id="queueDetail" hidden aria-label="Selected task">
+    <div id="queueIdentity"><strong></strong><span></span></div>
+    <div id="queueMetadata"></div>
+    <div class="queueMetric"><progress id="queueProgress" max="100" aria-label="Task progress"></progress><b></b></div>
+    <div id="queueCheckpoint"></div><p id="queueInfo"></p>
+    <div id="queueActions"></div>
+    <details id="queueRoute"><summary>Change compute source</summary>
+      <label for="queueSource">Use device</label><select id="queueSource"></select>
+      <label id="queueSwitch"><input id="queueFastest" type="checkbox"><span></span></label>
+      <p id="queueNotice"></p><button class="outline" id="queueApply">Apply source</button>
+    </details>
+  </section>
+  <div id="queueFooter"><span></span><span></span></div>
+  <dialog id="queueConfirm" aria-labelledby="queueQuestion"><h2 id="queueQuestion"></h2><p></p>
+    <div><button class="outline">Back</button><button class="primary"></button></div>
+  </dialog>`
 
+const overview=`
+  <div class="queueOverview">
+    <div class="queueSection"><strong id="queueStudy"></strong><span id="queueTotal"></span></div>
+    <div class="queueMetric"><progress max="100" aria-label="Overall progress"></progress><b></b></div>
+    <div class="queueSection"><span id="queueRemaining"></span><span id="queueActive"></span></div>
+  </div>
+  <div id="queueFleet" role="group" aria-label="Compute sources">
+    <div class="queueDevice queueColumns"><span>Compute source</span><span>Activity</span><span>ns/day</span></div>
+    <div id="queueMachines"></div>
+  </div>
+  <div id="machineFacts">
+    <div class="queueSection"><strong></strong><button id="machineSettings" data-symbol="settings" title="Settings for this compute source">Settings</button></div>
+    <p></p>
+    <select id="machineJob" aria-label="Tasks on this source"></select>
+  </div>
+  <p id="queueStudyNote"></p>`
 function svg(key){
   const node=document.createElementNS('http://www.w3.org/2000/svg','svg')
   node.setAttribute('viewBox','0 0 24 24')
@@ -59,7 +102,23 @@ function labelFor(action,item){
     if(item.target==='colab')return 'Launch T4'
     return item.state==='Paused'?'Resume':'Release'
   }
-  return {pause:'Pause',hold:'Hold',cancel:'Cancel',play:'Play trajectory',up:'Move up',down:'Move down'}[action]
+  if(action==='resume')return item.state.endsWith('pending')?'Keep running':item.state==='Cancelled'?'Restore':'Resume'
+  return {pause:'Pause',hold:'Hold',cancel:'Cancel',play:'Play trajectory',up:'Move up',down:'Move down',
+    output:'Open output',log:'View log',results:'Open results',backup:'Open checkpoint',edit:'Edit',
+    copy:'Duplicate',repeat:'Repeat task',template:'Use as template'}[action]
+}
+function text(node,value=''){
+  if(node.textContent!==String(value))node.textContent=value
+}
+function campaignPrompt(job,action){
+  const cloud=job.host==='colab',label=labelFor(action,job)
+  const info=cloud?'The T4 will be released after the next verified backup. Work after that checkpoint may be lost.':
+    'The worker will stop at the next safe checkpoint.'
+  return [label+' '+job.name+' on '+job.device+'?',action==='resume'?
+    (job.state.endsWith('pending')?'Withdraw the pending stop request.':cloud?
+      'Request one free T4 and load the last verified checkpoint. Availability and free limits apply.':
+      'Continue this task from its saved checkpoint on the original computer.'):
+    (['Paused','Interrupted'].includes(job.state)?'':info+' ')+(action==='cancel'?'Saved data will be retained.':'Other jobs will continue.'),label]
 }
 
 // Both views use the same queue API, no background process belongs to this pane.
@@ -68,11 +127,11 @@ export function setupPane(host={}) {
   const io=window.studio
   const panel=document.getElementById('queuePane'),toggle=document.getElementById('queueToggle')
   panel.innerHTML=shell
-  const $=selector=>panel.querySelector(selector)
+  const $=(selector,parent=panel)=>parent.querySelector(selector)
   const at=id=>$('#'+id)
   const list=at('queueList'),detail=at('queueDetail'),status=at('queueStatus'),global=at('queueGlobal')
   const source=at('queueSource'),fast=at('queueFastest'),route=at('queueRoute'),confirm=at('queueConfirm')
-  let mode,tab='queue',selected=null,desired=null,current=null,data=null,pollTimer,request=0,busy=false
+  let machineId=null,recovered=0,mode,tab='tasks',selected=null,desired=null,current=null,data=null,pollTimer,request=0,busy=false
   let lastRoute='',lastActions='',lastRows='',lastGlobal='',dismiss
   const visible=()=>!panel.hidden
   at('queueDetach').hidden=floating
@@ -115,12 +174,14 @@ export function setupPane(host={}) {
     })
   }
   function remember(){
-    try{localStorage.setItem('scheduler-selection-v1',JSON.stringify({tab,selected}))}catch{}
+    try{localStorage.setItem('scheduler-selection-v2',JSON.stringify({tab,selected,machineId,showDone:at('queueShowDone').checked}))}catch{}
   }
   function recall(){
     try{
-      const prior=JSON.parse(localStorage.getItem('scheduler-selection-v1'))
-      if(prior?.tab==='queue'||prior?.tab==='history')tab=prior.tab
+      const prior=JSON.parse(localStorage.getItem('scheduler-selection-v2'))
+      if(prior&&Object.hasOwn(tabs,prior.tab))tab=prior.tab
+      if(typeof prior?.machineId==='string')machineId=prior.machineId
+      at('queueShowDone').checked=prior?.showDone!==false
       if(typeof prior?.selected==='string')selected=prior.selected
     }catch{}
   }
@@ -128,17 +189,21 @@ export function setupPane(host={}) {
     clearTimeout(pollTimer)
     if(visible())pollTimer=setTimeout(()=>refresh(),data?.connected?5000:15000)
   }
-  async function refresh() {
+  async function refresh(refreshDevices=false) {
     if(!visible()||busy)return
     if(confirm.open)return arm()
     const gen=++request
     clearTimeout(pollTimer)
     at('queueRefresh').setAttribute('aria-busy','true')
     try{
-      const reply=await io.compute('queue',{})
+      const reply=await io.compute('queue',refreshDevices?{refreshDevices:true}:{})
       if(gen!==request||!visible())return
       data=reply
       render()
+      if(reply.stale&&Date.now()-recovered>45000){
+        recovered=Date.now()
+        io.compute('request',{action:'recover'}).catch(fail)
+      }
       if(status.classList.contains('offline')){message();status.classList.remove('offline')}
     }catch(error){
       if(gen===request){
@@ -175,6 +240,17 @@ export function setupPane(host={}) {
     p.textContent=text
     list.replaceChildren(p)
   }
+  function connectHint(){
+    if(!at('queueConnect')){
+      empty('Choose a trusted Compute Scheduler installation to view its tasks and devices.')
+      const button=document.createElement('button')
+      button.className='primary'
+      button.id='queueConnect'
+      button.textContent='Connect Scheduler'
+      button.onclick=()=>dialog('connect')
+      list.append(button)
+    }
+  }
   function makeRow(item){
     const b=document.createElement('button')
     b.className='queueJob'
@@ -183,20 +259,34 @@ export function setupPane(host={}) {
       '<span class="queueMachine"></span><span class="queuePct"></span>'+
       '<progress max="100" aria-hidden="true"></progress>'
     b.onclick=()=>{
-      selected=item.id
+      if(busy)return
+      selected=b.dataset.id
       remember()
       render()
     }
+    if(item.record){
+      b.ondblclick=()=>openRecord()
+      b.onkeydown=e=>{
+        if(e.key==='Enter'){
+          e.preventDefault()
+          b.click()
+          openRecord()
+        }
+      }
+    }
     return b
+  }
+  function openRecord(){
+    if(current?.record&&current.record.canOpen)command(tab==='backups'?'backup':'results')
   }
   function renderList(items) {
     if(!items.length){
-      empty(!data?.connected?'Connect to a local Scheduler through New task to view its queue.':
-        tab==='history'?'Completed, cancelled and failed tasks will appear here.':
-        'No active tasks. Choose New task to work on the current structure.')
+      empty(tab==='backups'?'No saved outputs yet.':tab==='history'?
+        (at('queueSearch').value?'No tasks match your search.':'Completed tasks and saved studies will appear here.'):
+        'No pending jobs. Choose Add task or start from your current design.')
       return
     }
-    const signature=JSON.stringify(items.map(i=>i.id))
+    const signature=tab+JSON.stringify(items.map(i=>i.id))
     if(signature!==lastRows){
       const focused=list.contains(document.activeElement)?document.activeElement.dataset.id:null
       const top=list.scrollTop
@@ -207,18 +297,102 @@ export function setupPane(host={}) {
     }
     for(const [i,item] of items.entries()){
       const b=list.children[i]
-      const active=selected===item.id
-      b.setAttribute('aria-pressed',String(active))
+      b.setAttribute('aria-pressed',String(selected===item.id))
       b.dataset.state=item.state
-      const name=titleOf(item)
-      b.title=name+(item.message?'\n'+item.message:'')
-      const machine=item.campaign?'Campaign · '+deviceOf(item,data.devices):deviceOf(item,data.devices)
-      const fields=[name,item.state,machine,finished(item)?item.stamp||'':metric(item)]
-      fields.forEach((value,n)=>{if(b.children[n].textContent!==value)b.children[n].textContent=value||''})
+      const rec=item.record
+      const name=rec?.title||titleOf(item)
+      b.title=[name,rec?.detail||item.message].filter(Boolean).join('\n')
+      const machine=rec?first(rec.taskType,rec.detail):deviceOf(item,data.devices)
+      const fields=[name,item.idle?'Waiting for idle':item.state,machine,rec||finished(item)?item.stamp||'':metric(item)]
+      fields.forEach((v,n)=>text(b.children[n],v))
       const bar=b.lastElementChild
-      bar.hidden=finished(item)||item.pct<=0
+      bar.hidden=!!rec||finished(item)||!(item.pct>0)
       bar.value=percentage(item.pct)
     }
+  }
+  function machineRow(d){
+    const b=document.createElement('button')
+    b.className='queueDevice'
+    b.dataset.id=d.id
+    b.innerHTML='<span class="machineName"><strong></strong><small></small></span>'+
+      '<span class="machineState"></span><span class="machineSpeed"><b></b><small></small></span>'
+    $('.machineName',b).prepend(svg(icons[d.source]?d.source:'SSH'))
+    b.onclick=()=>{
+      if(busy)return
+      machineId=d.id
+      selected=null
+      render()
+      const bottom=detail.hidden?at('machineFacts'):detail
+      if(bottom.getBoundingClientRect().bottom>list.getBoundingClientRect().bottom)
+        bottom.scrollIntoView({block:'nearest'})
+    }
+    return b
+  }
+  function beginOverview(){
+    list.innerHTML=overview
+    at('machineFacts').after(detail)
+    at('machineSettings').prepend(svg('settings'))
+    at('machineSettings').onclick=()=>dialog('settings',{deviceId:machineId})
+    at('machineJob').onchange=e=>{
+      selected=e.target.value
+      render()
+    }
+    lastRows=''
+  }
+  function renderOverview(){
+    if(!at('queueFleet'))beginOverview()
+    const fleet=taskDevices(data)
+    const machine=fleet.find(d=>d.id===machineId)||fleet.find(d=>d.active)||fleet[0]
+    machineId=machine?.id
+    const tasks=machine?.tasks||[]
+    const item=tasks.find(j=>j.id===selected)||tasks[0]
+    selected=item?.id
+    const meta=data.summary||{}
+    text(at('queueStudy'),meta.name||'Task progress')
+    text(at('queueTotal'),meta.total||'')
+    text(at('queueRemaining'),meta.remaining||'')
+    text(at('queueActive'),fleet.filter(d=>d.active).length+' / '+fleet.length+' active')
+    text(at('queueStudyNote'),meta.note||'')
+    at('queueStudyNote').hidden=!meta.note
+    $('.queueOverview progress').value=percentage(meta.percent)
+    text($('.queueOverview b'),metric({pct:meta.percent}))
+    const machines=at('queueMachines')
+    const signature=JSON.stringify(fleet.map(d=>[d.id,d.source]))
+    if(signature!==lastRows){
+      lastRows=signature
+      machines.replaceChildren(...fleet.map(machineRow))
+    }
+    fleet.forEach((d,i)=>{
+      const b=machines.children[i]
+      const rate=d.rate??d.lastRate
+      const availability=d.available===false?'Offline':d.available?'Ready':d.source==='Cloud'?'On request':'Unchecked'
+      const sub=[d.source,d.gpu&&!(d.name||'').includes(d.gpu)?d.gpu:'',d.active?'':availability].filter(Boolean).join(' · ')
+      b.dataset.active=String(d.active)
+      b.dataset.offline=String(d.available===false&&!d.active)
+      b.setAttribute('aria-pressed',String(d.id===machineId))
+      text($('strong',b),d.name||d.gpu||d.id)
+      text($('.machineName small',b),sub)
+      text($('.machineState',b),d.active?'Active':d.state==='Reserved'?'Reserved':'Inactive')
+      text($('.machineSpeed b',b),rate==null?'—':rate.toFixed(1))
+      text($('.machineSpeed small',b),d.rate?'Live':d.lastRate?'Last':'No data')
+      b.title=[d.name,sub,d.status,d.rate?'Current speed':d.lastRate?'Last measured speed':'',rate==null?'':rate.toFixed(1)+' ns/day'].filter(Boolean).join('\n')
+    })
+    at('machineFacts').hidden=!machine
+    if(machine){
+      const choice=at('machineJob')
+      const opts=JSON.stringify(tasks.map(j=>[j.id,j.name,j.state]))
+      if(opts!==choice.dataset.items){
+        choice.replaceChildren(...tasks.map(j=>new Option(titleOf(j)+' · '+j.state,j.id)))
+        choice.dataset.items=opts
+      }
+      choice.value=selected||''
+      choice.hidden=tasks.length<2
+      text($('#machineFacts strong'),machine.name||machine.gpu)
+      const status=[machine.status,machine.idleOnly?'Only run while idle':''].filter(Boolean).join(' · ')
+      text($('#machineFacts p'),status)
+      $('#machineFacts p').hidden=!status
+    }
+    renderDetail(item)
   }
   function routeNotice(){
     if(!current||route.hidden)return
@@ -264,8 +438,19 @@ export function setupPane(host={}) {
     if(route.open)at('queueApply').scrollIntoView({block:'nearest'})
   }
   function renderActions(item){
-    const actions=jobActions(item,tab==='history')
-    const key=JSON.stringify([item.id,actions,item.state,item.target])
+    const record=item.record
+    const actions=record?[]:jobActions(item)
+    if(record){
+      if(item.playable)actions.push('play')
+      if(record.canOpen)actions.push(tab==='backups'?'backup':'results')
+      if(tab==='history'&&record.sourceId)actions.push('repeat','template')
+    }else if(!item.campaign&&tab==='queue'){
+      if(item.canEdit)actions.push('edit')
+      actions.push('copy')
+    }
+    if(item.canLog)actions.push('log')
+    if(!record&&item.canOpen)actions.push('output')
+    const key=JSON.stringify([tab,item.id,actions,item.state,item.target,item.up,item.down])
     if(key===lastActions)return
     lastActions=key
     const buttons=actions.map(action=>{
@@ -276,10 +461,12 @@ export function setupPane(host={}) {
         b.title=name
         b.setAttribute('aria-label',name)
         b.append(svg(action))
+        b.disabled=!item[action]
       }else{
         b.textContent=name
         if(action==='play')b.prepend(svg('play'))
-        b.className=action==='cancel'?'queueCancel':'primary'
+        if(action==='cancel')b.className='queueCancel'
+        if(['play','pause','hold','release','resume','backup'].includes(action)||action==='results'&&!item.playable)b.className='primary'
       }
       b.onclick=()=>command(action)
       return b
@@ -290,73 +477,164 @@ export function setupPane(host={}) {
   function renderDetail(item){
     detail.hidden=!item
     if(!item){current=null;lastRoute='';return}
-    const changed=item.id!==current?.id
+    const changed=item.id!==current?.id||current?.record?.id!==item.record?.id
     current=item
     if(changed)detail.scrollTop=0
-    const title=first(item.title,item.name,item.kind)
-    $('#queueIdentity strong').textContent=title
-    $('#queueIdentity strong').title=titleOf(item)
-    $('#queueIdentity span').textContent=item.state
-    const id=item.campaign?'Campaign':(item.designer&&item.revision!=null?'r'+item.revision+' · ':'')+item.id.slice(0,8)
+    const rec=item.record
+    const title=rec?.title||titleOf(item)
+    text($('#queueIdentity strong'),title)
+    $('#queueIdentity strong').title=title
+    text($('#queueIdentity span'),item.idle?'Waiting for idle':item.state)
+    const id=item.campaign?(item.role||'Campaign'):(item.designer&&item.revision!=null?'r'+item.revision+' · ':'')+item.id.slice(0,8)
     const next=item.pendingTarget && data.devices.find(d=>d.id===item.pendingTarget)
-    at('queueMetadata').textContent=id+' · '+deviceOf(item,data.devices)+(next?' → '+next.name:'')
+    text(at('queueMetadata'),rec?[rec.taskType,rec.stamp].filter(Boolean).join(' · '):
+      [id,item.campaign?'':item.title,deviceOf(item,data.devices)+(next?' → '+next.name:'')].filter(Boolean).join(' · '))
     at('queueMetadata').title=item.id
     at('queueProgress').value=percentage(item.pct)
-    $('.queueMetric b').textContent=metric(item)
-    $('.queueMetric').hidden=finished(item)&&item.state!=='Complete'
+    text($('#queueDetail .queueMetric b'),metric(item))
+    $('#queueDetail .queueMetric').hidden=!!rec||(finished(item)&&item.state!=='Complete')
     at('queueCheckpoint').hidden=!item.checkpoint || item.checkpoint==='—'
-    at('queueCheckpoint').textContent=item.checkpoint?(item.campaign?'Checkpoint':'Saved locally')+' · '+item.checkpoint:''
-    const rates=[Number(item.rate)>0?item.rate+' ns/day':'',item.eta&&item.eta!=='—'?'ETA '+item.eta:''].filter(Boolean)
-    const text=[rates.join(' · '),item.message].filter(Boolean).join('\n')
-    at('queueInfo').textContent=text
-    at('queueInfo').hidden=!text
+    text(at('queueCheckpoint'),item.checkpoint?(item.campaign?'Checkpoint':'Saved locally')+' · '+item.checkpoint:'')
+    const rates=[Number(item.rate)>0?item.rate+' ns/day':'',item.eta&&item.eta!=='—'?'ETA '+item.eta:'',item.memory,
+      item.campaign&&Number.isFinite(item.completed)?item.completed.toFixed(2)+' ns':''].filter(Boolean)
+    const info=rec?rec.detail:[rates.join(' · '),item.message].filter(Boolean).join('\n')
+    text(at('queueInfo'),info||'')
+    at('queueInfo').hidden=!info
     renderActions(item)
     renderRoute(item)
     detail.dataset.state=item.state
   }
+  function records(){
+    const history=tab==='history'
+    const list=history?recordRows(data.history||[],at('queueSearch').value,at('queueEvents').checked):data.backups||[]
+    const lookup=new Map(data.items.map(j=>['job:'+j.id,j]))
+    return list.map(record=>{
+      const linked=lookup.get(record.sourceId)
+      return {...linked,id:record.id,name:record.title,state:record.state,stamp:record.stamp,
+        canMove:false,record,jobId:linked?.id,playable:history&&!!linked?.playable}
+    })
+  }
+  function switchTab(key){
+    if(!status.classList.contains('queueError'))message()
+    tab=key
+    desired=selected=machineId=null
+    render()
+    list.scrollTop=0
+  }
   function render() {
     const connected=!!data?.connected
-    global.hidden=!connected
+    const jobs=data?.items||[]
+    const pending=jobs.filter(j=>!finished(j))
+    let reveal=false
+    if(desired){
+      const job=jobs.find(i=>i.id===desired)
+      if(job){
+        const record=finished(job)&&data.history?.find(r=>r.sourceId==='job:'+job.id)
+        if(!record&&finished(job))at('queueShowDone').checked=true
+        if(record)at('queueSearch').value=''
+        tab=record?'history':'queue'
+        selected=record?record.id:job.id
+        desired=null
+        reveal=true
+      }
+    }
+    for(const [key,label] of Object.entries(tabs)){
+      const button=at(key+'Tab')
+      button.setAttribute('aria-pressed',String(tab===key))
+      text(button,key==='queue'&&pending.length?label+' ('+pending.length+')':label)
+      button.disabled=!connected
+    }
+    panel.dataset.tab=tab
+    global.hidden=!connected||tab!=='queue'&&!data.paused
     if(lastGlobal!==!!data?.paused){
       global.replaceChildren(svg(data?.paused?'play':'pause'),data?.paused?'Resume queue':'Pause queue')
       lastGlobal=!!data?.paused
     }
     global.title=data?.paused?'Start dispatching queued tasks':'Hold new starts. Running tasks continue.'
-    if(data?.status==='Checking worker' && !status.textContent) message('Checking the Scheduler worker…')
-    const groups=queueGroups(data||{})
-    let scrollTo=null
-    if(desired){
-      for(const key of ['queue','history'])if(groups[key].some(i=>i.id===desired)){
-        tab=key
-        scrollTo=selected=desired
-        desired=null
-      }
+    at('queueSettingsBar').hidden=!connected||tab!=='queue'
+    at('queueSearchBar').hidden=!connected||tab!=='history'
+    at('queueFooter').hidden=!connected
+    if((!connected||tab!=='tasks')&&list.contains(detail))list.after(detail)
+    if(!connected){
+      renderDetail(null)
+      connectHint()
+      return
     }
-    for(const key of ['queue','history']){
-      const button=at(key+'Tab')
-      button.setAttribute('aria-pressed',String(tab===key))
-      const text=(key==='queue'?'Queue':'History')+' · '+groups[key].length
-      if(button.textContent!==text)button.textContent=text
+    const disk=Number.isFinite(data.free)?data.free.toFixed(1)+' GiB free':''
+    const updated=data.updated?'Updated '+data.updated:''
+    let caption=data.status
+    if(tab==='tasks'){
+      renderOverview()
+    }else{
+      const waiting=data.waiting??pending.filter(i=>i.state==='Queued').length
+      const held=pending.filter(i=>['Paused','Held'].includes(i.state)).length
+      const count=pending.length-held-waiting
+      text(at('queueCounts'),count+' active · '+waiting+' waiting · '+held+' held')
+      const rows=tab==='queue'?queueRows(jobs,at('queueShowDone').checked):records()
+      const item=rows.find(i=>i.id===selected)||rows[0]
+      selected=item?.id
+      renderList(rows)
+      renderDetail(item)
+      if(reveal)list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+      if(tab==='history')caption=rows.length+' entries'
+      else if(tab==='backups')caption=(data.backupTitle||'Backups')+' · '+rows.length
+      else caption=(data.status||'')+' · '+(jobs.length-pending.length)+' finished'
     }
-    const items=groups[tab]
-    const item=items.find(i=>i.id===selected)||items.find(i=>i.state==='Running')||items[0]
-    selected=item?.id
+    text($('#queueFooter span'),[caption,disk].filter(Boolean).join(' · '))
+    text($('#queueFooter span:last-child'),updated)
+    at('queueFooter').title=[caption,disk,updated].filter(Boolean).join(' · ')
     remember()
-    renderList(items)
-    renderDetail(item)
-    if(scrollTo)list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+  }
+  async function dialog(kind,opts={}){
+    if(busy||confirm.open)return
+    const gen=++request
+    clearTimeout(pollTimer)
+    busy=true
+    try{
+      if(kind==='connect'||!data?.connected){
+        const path=await io.connect()
+        if(!path)return
+        if(kind==='connect')return message('Scheduler connected.')
+      }
+      if(kind==='settings'){
+        const {openSettings}=await import('./compute-settings.js')
+        await openSettings(io,opts)
+      }else{
+        const {openTask}=await import('./task-editor.js')
+        const result=await openTask(io,{...opts,onHistory:()=>switchTab('history')})
+        if(result?.id&&gen===request){
+          desired=result.id
+          message(result.warning||'Task saved.',!!result.warning)
+        }
+      }
+    }catch(error){fail(error)}
+    finally{
+      busy=false
+      refresh()
+    }
   }
   async function command(action){
     if(busy||confirm.open||!data?.connected)return
     const job=current
     const all=action==='pauseQueue'||action==='startQueue'
     if(!all&&!job)return
-    if(action==='play')return send('play',{id:job.id})
+    if(action==='play')return send('play',{id:job.jobId||job.id})
+    if(['edit','copy','repeat','template'].includes(action))return dialog('editor',{
+      saved:job.record?.sourceId||'job:'+job.id,edit:action==='edit',adapt:action==='template'})
+    if(['results','backup','log','output'].includes(action)){
+      const record=['results','backup'].includes(action)
+      try{
+        await io.compute('open',{id:record?job.record.id:(job.jobId||job.id),what:record?'record':action})
+      }catch(error){fail(error)}
+      return
+    }
+    const campaign=!all&&job.campaign
     const move=action==='move'
     const cloud=action==='release'&&job.target==='colab'
     const target=source.value,fastest=fast.checked
     let question
-    if(action==='cancel')question=['Cancel task?',titleOf(job)+' will stop. Existing files are retained.','Cancel task']
+    if(campaign)question=campaignPrompt(job,action)
+    else if(action==='cancel')question=['Cancel task?',titleOf(job)+' will stop. Existing files are retained.','Cancel task']
     if(cloud)question=['Launch a free Colab T4?',titleOf(job)+' will upload inputs to the configured Google Colab account. Free GPU availability and runtime limits apply.','Launch T4']
     if(move){
       const label=source.selectedOptions[0]?.textContent||target
@@ -372,14 +650,14 @@ export function setupPane(host={}) {
     try{
       if(question&&!(await ask(...question)))return
       if(!visible()||gen!==request)return
-      const cmd=move?{id:job.id,target,fastest}:{id:all?'':job.id,action,confirm:cloud}
+      const cmd=move?{id:job.id,target,fastest}:{id:all?'':job.id,action,confirm:!!(cloud||campaign)}
       message('Updating Scheduler…')
       global.disabled=true
       detail.inert=true
       list.inert=true
-      const result=await io.compute(move?'move':'change',cmd)
+      const result=await io.compute(campaign?'campaign':move?'move':'change',cmd)
       if(move)lastRoute=''
-      if(!all&&action!=='cancel')desired=job.id
+      if(!all&&!campaign&&tab==='queue'&&action!=='cancel')desired=job.id
       message(result?.message||'Queue updated.')
     }catch(error){fail(error)}
     finally{
@@ -394,19 +672,37 @@ export function setupPane(host={}) {
   at('queueDetach').onclick=()=>{remember();send('detach')}
   at('queueDock').onclick=()=>{remember();send('dock')}
   at('queueHide').onclick=()=>send('hide')
-  at('queueRefresh').onclick=()=>refresh()
-  at('queueNew').onclick=()=>send('new')
+  at('queueRefresh').onclick=()=>refresh(true)
+  at('queueSettings').onclick=()=>dialog('settings')
+  at('queueNew').onclick=()=>dialog('editor')
+  at('queueDesign').onclick=()=>send('new')
   global.onclick=()=>command(data?.paused?'startQueue':'pauseQueue')
   at('queueApply').onclick=()=>command('move')
-  for(const key of ['queue','history']){
-    at(key+'Tab').onclick=()=>{
-      if(busy)return
-      tab=key
-      selected=desired=null
-      render()
-      list.scrollTop=0
-    }
+  for(const key of Object.keys(tabs)){
+    at(key+'Tab').onclick=()=>{if(!busy)switchTab(key)}
   }
+  at('queueShowDone').onchange=()=>render()
+  at('queueSearch').oninput=at('queueEvents').onchange=()=>{
+    selected=desired=null
+    render()
+    list.scrollTop=0
+  }
+  const shortcut=e=>{
+    if(!visible()||busy||document.querySelector('dialog[open]'))return
+    const key=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey
+    if(key==='f5')refresh(true)
+    else if(ctrl&&key==='n')dialog('editor')
+    else if(ctrl&&key==='f'&&data?.connected){
+      switchTab('history')
+      at('queueSearch').focus()
+      at('queueSearch').select()
+    }else if(ctrl&&['1','2','3','4'].includes(key)&&data?.connected){
+      switchTab(['tasks','history','backups','queue'][Number(key)-1])
+    }else return
+    e.preventDefault()
+    e.stopPropagation()
+  }
+  ;(floating?window:panel).addEventListener('keydown',shortcut)
   io.onPane(event=>{
     if(event.mode)setMode(event.mode)
     if(event.action==='refresh'&&visible())refresh()

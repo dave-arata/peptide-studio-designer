@@ -1,4 +1,4 @@
-# Peptide Studio – Designer 0.5.0
+# Peptide Studio – Designer 0.5.1
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
 
@@ -45,9 +45,23 @@ Open **Tools → Compute Scheduler** and connect to the trusted local Scheduler 
 | Protein preparation | Protein preparation | Solvated system, atom correspondence and preparation report |
 | Molecular dynamics | Dynamics | CPU or CUDA trajectory blocks, checkpoints and run protocol |
 
-Open **Scheduler** in the toolbar. **New task** uses the active revision. Use the arrow in the pane header to detach it, then **Dock** to bring it back. Closing the detached window docks it again. Both views share one queue. Select a task to change priority, release, pause, resume, move or cancel it as its state permits. Pausing dispatch stops new work. It does not freeze a running job. The dispatcher continues when Designer closes.
+### Scheduler pane
 
-Each submission starts **Held**. Review the source and press **Release**. **Automatic** considers compatible local and SSH computers enabled in Scheduler settings. Inspection, side-chain minimization, preparation and dynamics can use SSH. Antibody numbering requires the optional local CPU environment. A remote worker receives the necessary molecular files. Use only trusted computers and permitted structures.
+Open **Scheduler** in the toolbar. The arrow in the pane header detaches it. Use **Dock** or close the detached window to return it to Designer. The pane and standalone application read the same Scheduler installation. Closing Designer leaves the dispatcher running.
+
+| View | What you can do |
+| --- | --- |
+| **Tasks** | Check the activity, GPU and availability of every configured local, SSH and optional cloud source. Select a computer to inspect a job, check its progress or open a log. |
+| **Queue** | Hold or release tasks, change priority, move eligible calculations, duplicate jobs and edit unstarted standalone submissions. Show completed tasks or pause new dispatches. |
+| **History** | Search by name, type, input or detail. Include events, open results, repeat a saved task, use it as a template or play a completed Designer simulation. |
+| **Outputs** or **Backups** | Open the locally recorded results or checkpoints supplied by the connected Scheduler. |
+| **Settings** | Test a connection, add an SSH computer, change automatic assignment and idle rules per computer, or change the installation. A Scheduler with a Colab integration also offers its account controls. |
+
+The **ns/day** column reports simulation throughput. **Live** comes from an active calculation. **Last** is an earlier observation on that device and may reflect a different system size or simulation protocol. A dash means that no measurement is available. Inactive computers can still be reachable. SSH reachability checks run in the background while the pane is open. No notebook is allocated by opening the pane.
+
+While the pane has focus, use Ctrl+1 for Tasks, Ctrl+4 for Queue, Ctrl+2 for History and Ctrl+3 for Outputs or Backups. Ctrl+N opens the task catalog, Ctrl+F searches History and F5 refreshes the view.
+
+**Add task** opens the full catalog from the connected Scheduler. Select a task type, enter settings, choose a computer and optionally select **Hold until I release it**. A standalone task can start immediately. **From design** instead freezes the active molecular revision for a supported design tool. Every revision-linked submission starts **Held**. Review the source and press **Release**. **Automatic** considers compatible local and SSH computers enabled in Scheduler settings. Inspection, side-chain minimization, preparation and dynamics can use SSH. Antibody numbering requires the optional local CPU environment. A remote worker receives the necessary molecular files. Use only trusted computers and permitted structures.
 
 For portable CUDA dynamics, choose **Fastest** to rank available GPUs by measured throughput. The dispatcher can switch an active run after two minutes when measurements predict at least a 20% gain and progress is below 95%. Without comparative timings it waits for evidence. Some installations provide relative calibration from a common workload. A manual move waits for a safe checkpoint. Subsequent frames use the saved coordinates, velocities and box with new stochastic streams. This is a continuation of one replica. Do not count the segment as independent evidence or expect bitwise agreement.
 
@@ -128,11 +142,11 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.5.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.5.1` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
 
 Run `npm run proof` from source for a hidden Electron desktop test with isolated temporary recovery files and automated file picker responses. It exercises real rendering, edit controls, measurements, image, coordinate and contact exports, project save/open, reload and the builder. Desktop captures go in `preview/`. Append `-- --network-test` to also check the RCSB fetch with 1UBQ. Ordinary tests run offline. The isolated session contains only public examples and generated test models.
 
-For an isolated desktop integration test, set `$env:DESIGNER_TEST_SCHEDULER` to a trusted Scheduler source directory with the full OpenMM installation. Install the optional CPU numbering environment. Run `npm run proof -- --engines --topology` to test actual CPU workers, review, 2 ps of CPU dynamics, pane detachment and trajectory playback in a disposable Scheduler copy. No live job is released. To check the Scheduler integration, run the following from the Designer source folder with the path to your configured Scheduler. The contract test uses a temporary queue and cache, exercises a held inspection, and checks that the same request cannot enqueue twice or read back a mismatched report.
+Run `npm run proof -- --pane` with a configured sibling Scheduler or the environment variables below to exercise the docked and detached panes, local PDB selection, held submission, editing, inspection and task history in a disposable queue. For an isolated desktop integration test, set `$env:DESIGNER_TEST_SCHEDULER` to a trusted Scheduler source directory with the full OpenMM installation. Install the optional CPU numbering environment. Run `npm run proof -- --engines --topology` to test actual CPU workers, review, 2 ps of CPU dynamics, pane detachment and trajectory playback in a disposable Scheduler copy. No live job is released. To check the Scheduler integration, run the following from the Designer source folder with the path to your configured Scheduler. The contract test uses a temporary queue and cache, exercises a held inspection, and checks that the same request cannot enqueue twice or read back a mismatched report.
 
 ```powershell
 $scheduler = 'C:\path\to\peptide-studio-compute-scheduler'

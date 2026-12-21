@@ -1,0 +1,109 @@
+/* One editor for the main viewport and the narrow, detached Scheduler. */
+.teModal {
+  --te-space:20px;
+  width:min(712px,calc(100vw - 24px));
+  max-width:none;
+  max-height:calc(100vh - 28px);
+  background:var(--paper);
+  font-variant-numeric:tabular-nums;
+}
+.teModal[open] {display:flex;flex-direction:column}
+.teModal :is(p,span,strong,label,h2,h3) {overflow-wrap:anywhere}
+.teModal .teHeader {
+  flex:none;
+  display:flex;
+  gap:10px;
+  align-items:center;
+  justify-content:space-between;
+  background:var(--bar);
+  color:white;
+  padding:12px var(--te-space);
+}
+.teModal .teHeader h2 {flex:none}
+.teModal .teDeviceName {font-size:12px;color:#c4ebe5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.teModal .teBody {
+  min-height:0;
+  padding:16px var(--te-space);
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.teModal .teBody>p {color:var(--muted);white-space:pre-line;line-height:1.45}
+.teModal .teRow {
+  display:grid;
+  grid-template-columns:minmax(115px,29%) minmax(0,1fr);
+  align-items:start;
+  gap:5px 15px;
+}
+.teModal .teRow>label,.teModal .teRow h3 {font-size:13px;font-weight:600;line-height:18px;padding-top:6px}
+.teModal .teValue {display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.teModal .teValue>p {font-size:12px;color:var(--muted);line-height:1.4;user-select:text}
+.teModal .teBody input:not([type=checkbox]),.teModal .teBody select {width:100%;text-overflow:ellipsis}
+.teModal .teValue input[type=checkbox] {margin:7px 0;justify-self:start}
+.teModal .teValue input[type=number] {width:min(14em,100%)}
+.teModal .teCheck {font-weight:500;font-size:12.5px;cursor:pointer}
+.teModal .teCheck input {flex:none;margin:0}
+.teModal .teFooter {flex:none;padding:12px var(--te-space);background:var(--shade);border-top:1px solid var(--line)}
+.teModal .teFooter p {max-height:14vh;overflow:auto;user-select:text;font-size:12.5px;color:var(--muted);margin-bottom:9px}
+.teModal .teFooter .teError {color:#97351d;font-weight:550}
+.teModal .teActions,.teModal .teInline,.teModal .tePager {display:flex;align-items:center;gap:7px}
+.teModal .teActions {justify-content:flex-end;flex-wrap:wrap}
+.teModal .teActions :is(.teCheck,.tePager) {margin-right:auto}
+.teModal :is(.teGeneral,.teParameters,.teList) {display:grid;gap:13px;grid-template-columns:minmax(0,1fr);margin-top:15px}
+.teModal .teParameters,.teModal .teList {padding-top:12px;border-top:1px solid var(--line)}
+.teModal .teParameters h3 {font-size:14px}
+.teModal .teRow+*,.teModal .teProcedure+p {margin-top:10px}
+.teModal :is(.teList,.teGeneral,.teParameters) .teRow+* {margin-top:0}
+.teModal .teList .teRow {grid-template-columns:106px minmax(0,1fr)}
+.teModal .teShortcuts {display:flex;flex-wrap:wrap;gap:6px}
+.teModal .teShortcuts button {font-size:12.5px;min-height:29px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.teModal .teShortcuts button:hover {border-color:var(--teal)}
+.teModal .teProcedure,.teModal .teReuse {
+  display:flex;
+  gap:10px;
+  align-items:center;
+  padding:10px 12px;
+  color:var(--green);
+  background:var(--shade);
+  font-size:12.5px;
+}
+.teModal .teProcedure strong {flex:none}
+.teModal .teReuse {margin-top:6px}
+.teModal .teInline>* {min-width:0}
+#taskDatabase {height:min(655px,calc(100vh - 28px))}
+#taskDatabase>.teInline {padding:13px var(--te-space);border-bottom:1px solid var(--line)}
+#taskDatabase #taskQuery {flex:1}
+#taskDatabase .teBody {flex:1;padding:0}
+#taskDatabase .teHit {
+  padding:10px var(--te-space);
+  white-space:normal;
+  text-align:left;
+  display:block;
+  width:100%;
+  font-weight:400;
+  border-bottom:1px solid var(--line);
+  border-radius:0;
+}
+#taskDatabase .teHit[aria-pressed=true] {box-shadow:inset 3px 0 0 var(--teal)}
+#taskDatabase .teHit:focus-visible {outline-offset:-3px}
+#taskDatabase .teHitInfo {display:flex;gap:10px;align-items:baseline;color:var(--muted);font-size:12px;margin-bottom:2px}
+#taskDatabase .teHitInfo b {color:var(--green);font:600 14px var(--mono)}
+#taskRepair {width:min(420px,calc(100vw - 24px))}
+@media(max-width:555px) {
+  .teModal {--te-space:12px;width:calc(100vw - 14px);max-height:calc(100vh - 14px)}
+  .teModal .teHeader {padding-block:9px}
+  .teModal .teBody {padding-block:12px;scrollbar-gutter:auto}
+  .teModal .teRow,.teModal .teList .teRow {grid-template-columns:minmax(0,1fr)}
+  .teModal .teRow>label,.teModal .teRow h3 {padding-top:0}
+  .teModal .teRow.teBoolean {grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:8px}
+  .teModal .teBoolean>.teValue {display:contents}
+  .teModal .teBoolean input[type=checkbox] {grid-column:1;grid-row:1;margin:3px 0}
+  .teModal .teBoolean p {grid-column:1/-1}
+  .teModal .teProcedure {flex-direction:column;align-items:start;gap:4px}
+  .teModal .teFooter {padding-block:9px}
+  .teModal .teActions .teCheck {width:100%}
+  .teModal .tePager {flex-basis:100%}
+  .teModal .tePager button {flex:1}
+  #taskDatabase .teActions>button {flex:1}
+  #taskDatabase>.teInline {padding-block:9px}
+}

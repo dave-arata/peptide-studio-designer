@@ -24,7 +24,8 @@ export function destinations(devices,type,{platform,replicas,interval,production
   })
 }
 export function jobActions(job, history=false) {
-  if(!job||job.campaign)return []
+  if(!job)return []
+  if(job.campaign)return (job.actions||[]).filter(x=>['resume','pause','cancel'].includes(x))
   if(history||finished(job)) return canPlay(job)?['play']:[]
   switch(job.state){
     case 'Queued': return ['hold','up','down','cancel']
@@ -40,10 +41,42 @@ export function queueGroups(data){
   for(const item of data.items||[]) (finished(item)?history:queue).push(item)
   history.reverse()
   const campaign=(data.campaign||[]).map((item,i)=>({
-    ...item,campaign:true,id:'campaign-'+(item.id??(item.device+'-'+item.name+'-'+i))
+    ...item,campaign:true,id:item.id??('campaign-'+item.device+'-'+item.name+'-'+i)
   }))
   for(const item of campaign) (finished(item)?history:queue).push(item)
   return {queue,history}
+}
+export const reorderable=job=>['Held','Paused','Queued'].includes(job.state)
+export function queueRows(items,showFinished) {
+  const unfinished=items.filter(i=>!finished(i))
+  const ready=unfinished.filter(reorderable)
+  const rows=unfinished.filter(i=>!reorderable(i))
+  ready.forEach((job,i)=>rows.push({...job,up:i>0,down:i+1<ready.length}))
+  if(showFinished) rows.push(...items.filter(finished).reverse().sort((a,b)=>(b.updated||0)-(a.updated||0)))
+  return rows
+}
+export function recordRows(records,search='',includeEvents=false) {
+  const tokens=search.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  return records.filter(record=>{
+    if(record.event&&!includeEvents)return false
+    if(!tokens.length)return true
+    const text=[record.title,record.taskType,record.state,record.detail,record.stamp].join(' ').toLowerCase()
+    return tokens.every(t=>text.includes(t))
+  })
+}
+export function taskDevices(data){
+  const machines=data.fleet??(data.devices||[]).filter(d=>d.id!=='auto')
+  const jobs=[...(data.campaign||[]).map(j=>({...j,campaign:true})),...(data.items||[])]
+  return machines.map(machine=>{
+    const linked=new Set(machine.jobIds||[])
+    const tasks=jobs.filter(j=>linked.has(j.id)||(j.campaign?j.host===machine.id:
+      !finished(j)&&!reorderable(j)&&(j.assigned||j.target)===machine.id))
+    const live=tasks.filter(j=>!finished(j)&&!reorderable(j))
+    const active=machine.active??live.length>0
+    const rate=active&&Number(machine.rate)>0?Number(machine.rate):null
+    const lastRate=Number(machine.lastRate)>0?Number(machine.lastRate):null
+    return {...machine,tasks:[...live,...tasks.filter(j=>!live.includes(j))],active,rate,lastRate}
+  })
 }
 export function sourceNote(item,target,fastest){
   if(!target)return ''

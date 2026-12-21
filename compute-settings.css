@@ -1,0 +1,111 @@
+/* Settings use the same dialog in Designer and narrow detached Scheduler windows. */
+#computeSettings {
+  --cs-pad:21px;
+  width:min(582px,calc(100vw - 24px));
+  max-width:none;max-height:calc(100vh - 30px);
+  overflow:hidden; margin:auto; font-variant-numeric:tabular-nums;
+}
+#computeSettings[open] { display:flex;flex-direction:column }
+#computeSettings header {
+  background:var(--bar);color:var(--paper);
+  border:0; padding:13px var(--cs-pad)
+}
+#csTabs {
+  display:flex; gap:18px; padding:0 var(--cs-pad);
+  border-bottom:1px solid var(--line)
+}
+#csTabs button {
+  font-weight:600; border-radius:0; color:var(--muted);
+  border-bottom:2px solid transparent; padding:0 2px; height:40px
+}
+#csTabs [aria-selected=true] { color:var(--green); border-color:var(--teal) }
+#csBody {
+  padding:17px var(--cs-pad) 15px; overflow:auto; overscroll-behavior:contain;
+  min-height:0; overflow-wrap:anywhere; scroll-padding:14px
+}
+#csBody h3 { margin-bottom:4px }
+#csBody p,#csStatus {
+  line-height:1.5; color:var(--muted); font-size:12px; user-select:text
+}
+#csBody h3+p { font-size:13px }
+#csBody p:empty {display:none}
+#csBody label {font-weight:600}
+#csBody label:not(:has(input[type=checkbox]),.csDuration) {
+  display:flex;flex-direction:column;align-items:stretch;gap:4px
+}
+#csBody select,#csBody input:not([type=checkbox]) {
+  height:32px;max-width:100%; min-width:0; text-overflow:ellipsis
+}
+#csBody select,#csBody button { min-width:0 }
+#csBody button { max-width:100% }
+#csBody input[type=checkbox] {width:15px; height:15px}
+#csBody strong {font-weight:600;user-select:text}
+#csBody .csReady {color:var(--teal)}
+#csBody .csDanger {color:#97381f;border:1px solid #d9c3b9}
+#csBody .csDanger:hover {background:#fff3ed}
+#csBody .csPair,#csBody .csButtons {display:flex;gap:8px}
+#csBody .csPair {margin-top:5px}
+#csBody .csPair select,#csKey {flex:1}
+#csBody .csButtons {flex-wrap:wrap;margin-top:13px}
+#csBody .csFacts,#csConfirm {
+  background:var(--shade); margin:12px 0 18px;
+  padding:11px 14px;border-radius:4px;
+  border-left:3px solid var(--line)
+}
+#csBody .csFacts:has(.csReady) {border-color:var(--teal)}
+#csConfirm {border-color:#b44a2c}
+#csBody :is(.csFacts,#csConfirm) p {margin-top:2px}
+#csBody .csChoice+.csChoice {margin-top:13px}
+#csBody .csChoice p {margin:3px 0 0 22px}
+#csBody .csChoice .csDuration {
+  margin:8px 0 0 22px;flex-wrap:wrap;gap:7px;font-size:12px;font-weight:400;
+}
+#csMinutes {width:66px;text-align:right}
+#csMinutes:disabled {color:var(--muted)}
+#csInstallation,.csSummary {
+  border-top:1px solid var(--line);margin-top:15px;padding-top:12px
+}
+#csInstallation summary {color:var(--green);font-weight:600}
+#csBody #csPath {font:12px/1.5 var(--mono);margin:7px 0;overflow-wrap:anywhere}
+#csSetup label,#csBody .csSystem,#csBody .csEndpoint {margin-top:11px}
+#csBody .csSystem,#csBody .csEndpoint {display:grid;gap:10px;grid-template-columns:minmax(0,1fr) 148px}
+#csBody .csEndpoint {grid-template-columns:minmax(0,1fr) 84px}
+#csBody :is(.csSystem,.csEndpoint) label {margin:0;min-width:0}
+#csBody #csFingerprint {font:12px var(--mono)}
+#csBody #csKey {color:var(--muted)}
+#csBody #csSetup :is(.csPair,label)+p {margin-top:3px}
+#csVerify {margin-top:12px}
+#csBody #csColab .csButtons {margin:9px 0 6px}
+#csBody .csSummary p {margin-top:6px}
+#computeSettings .dialogButtons {
+  flex-shrink:0; padding:10px var(--cs-pad); justify-content:space-between
+}
+#csStatus {max-height:20vh; overflow:auto; overflow-wrap:anywhere; color:var(--green)}
+#csStatus.csError {color:#942e21}
+#computeSettings[aria-busy=true] {cursor:progress}
+#computeSettings[aria-busy=true] #csBody button { opacity:.58 }
+@media (max-width:520px),(max-height:550px) {
+  #computeSettings {--cs-pad:13px; width:min(540px,calc(100vw - 14px)); max-height:calc(100vh - 14px)}
+  #computeSettings header {padding-block:9px}
+  #csBody {padding-block:12px}
+  #csTabs {gap:12px}
+  #csTabs button {height:34px}
+  #csBody .csFacts,#csConfirm {padding:9px 11px;margin:10px 0 13px}
+  #computeSettings .dialogButtons {padding-block:7px}
+}
+@media (max-width:430px) {
+  #csTabs {gap:7px;justify-content:space-between}
+  #csTabs button {font-size:12px}
+  #csBody .csSystem {grid-template-columns:minmax(0,1fr)}
+  #csBody .csButtons {gap:7px}
+  #csBody button {font-size:12px;padding-inline:9px}
+  #csBody .csChoice .csDuration {margin-left:0;gap:4px}
+  #csBody .csPair {gap:5px}
+  #csBody .csPair:has(#csDevice) {flex-wrap:wrap}
+  #csBody .csPair #csDevice {flex-basis:100%}
+}
+@media (max-height:500px) {
+  #csBody #csColab {display:flex;flex-direction:column}
+  #csBody #csColab h3+p {order:1;font-size:12px;margin-top:5px}
+  #csBody #csColab .csSummary {order:2}
+}

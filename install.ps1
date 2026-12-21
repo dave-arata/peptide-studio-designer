@@ -33,6 +33,7 @@ foreach ($item in @('package.json','index.html','app.js','project.js','model.js'
     'quality.js','packing.js','peptide.js','reports.js','engineering.js','tools.js','tool-api.js','comparison.js',
     'neighborhood.js','bookmarks.js','bookmarks.png','preflight.js','neighborhood.png','numbering-fixtures.json',
     'runtime.cjs','numbering.py','relax.py','handoff.py','setup-relax.ps1','setup-numbering.ps1',
+    'task-editor.js','task-editor.css','task-fields.js','compute-settings.js','compute-settings.css',
     'pane.js','pane.html','pane.css','pane-state.js','playback.js','playback.css','playback.png','trajectory.js',
     'main.cjs','preload.cjs','ui.css','ui.js','peptide.ico','examples','LICENSE','README.md','ROADMAP.md','workspace.png')) {
   Copy-Item -LiteralPath (Join-Path $source $item) -Destination $code -Recurse -Force

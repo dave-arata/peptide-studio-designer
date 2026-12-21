@@ -52,6 +52,13 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Prepare supported multichain standard protein assemblies. Review atom changes, disulfides and interchain contacts. Reject unresolved chemistry.
 - [x] Exercise the portable restart on a small two-chain system and preserve the original frames across a change of worker.
 
+## Designer 0.5.1
+
+- [x] Use the full connected Scheduler catalog in either window, including presets, conditional fields, PDB selection, held submission, edit, duplicate, repeat and template workflows.
+- [x] Show all compute sources, distinguish availability from activity and label live and last measured throughput.
+- [x] Manage connection settings and per-device scheduling policies. Browse task history, events, logs and backups through the connected Scheduler.
+- [x] Test a real inspection from the integrated queue and verify access to its results from the detached window.
+
 **Next engineering priorities.** Compare saved selections across projects and replicas. Add contact occupancy and per-residue fluctuation analysis through Scheduler, with sampling and uncertainty checks. Extend complex preparation to explicitly supported ligand, cofactor and metal chemistries after validating their identities, charges and bonded parameters.
 
 ## What we will compare

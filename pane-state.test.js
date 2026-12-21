@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {destinations,deviceLabel,fastOption,jobActions,percentage,queueGroups,sourceNote} from './pane-state.js'
+import {destinations,deviceLabel,fastOption,jobActions,percentage,queueGroups,queueRows,recordRows,sourceNote,taskDevices} from './pane-state.js'
 
 const kinds=['design_numbering','design_relax','md_prepare','md_dynamics','inspect']
 const devices=[
@@ -61,4 +61,44 @@ test('task controls follow state, pause capability and playback eligibility',()=
   assert.deepEqual(jobActions({state:'Cancelling'}),[])
   assert.deepEqual(jobActions({state:'Queued'}),['hold','up','down','cancel'])
   for(const state of ['Held','Paused'])assert.deepEqual(jobActions({state}),['release','up','down','cancel'])
+})
+
+test('Tasks separates available machines, actual active work, and previous rates',()=>{
+  const fleet=[
+    {id:'local',available:true,active:false,rate:37,lastRate:39,jobIds:['campaign-7','done']},
+    {id:'ssh',available:true,active:true,rate:26.6,lastRate:30,jobIds:['late']},
+    {id:'colab',active:false,available:null,lastRate:70}
+  ]
+  const campaign=[{name:'Past work',id:'campaign-7',host:'local',state:'Complete',actions:[]}]
+  const items=[{id:'done',state:'Complete'},{id:'late',state:'Held'},{id:'running',state:'Running',assigned:'ssh'}]
+  const [laptop,worker,cloud]=taskDevices({fleet,campaign,items})
+  assert.equal(laptop.rate,null)
+  assert.equal(laptop.lastRate,39)
+  assert.deepEqual(laptop.tasks.map(t=>t.id),['campaign-7','done'])
+  assert.equal(worker.rate,26.6)
+  assert.deepEqual(worker.tasks.map(t=>t.id),['running','late'])
+  assert.equal(cloud.rate,null)
+  assert.equal(cloud.lastRate,70)
+  assert.equal(cloud.available,null)
+  assert.deepEqual(jobActions({campaign:true,actions:['pause','cancel','unrecognized']}),['pause','cancel'])
+})
+
+test('only movable jobs expose reorder actions and latest results are first',()=>{
+  const items=['Held','Complete','Running','Failed','Queued'].map((state,i)=>({id:i,state,updated:10-i}))
+  assert.deepEqual(queueRows(items,true).map(r=>r.id),[2,0,4,1,3])
+  const rows=queueRows(items,false)
+  assert.deepEqual(rows.map(r=>r.id),[2,0,4])
+  assert.ok(!rows[1].up&&rows[1].down)
+  assert.ok(rows[2].up&&!rows[2].down)
+  const only=queueRows(items.slice(0,1),false)[0]
+  assert.ok(!only.up&&!only.down)
+})
+
+test('history searches across metadata and shows status events only by request',()=>{
+  const entries=[{title:'Inspection',taskType:'Contacts',detail:'Example 21',state:'Complete'},
+    {title:'Device',event:true,state:'Online'}]
+  assert.deepEqual(recordRows(entries),[entries[0]])
+  assert.deepEqual(recordRows(entries,'contact  21 COMPLETE'),[entries[0]])
+  assert.deepEqual(recordRows(entries,'Online'),[])
+  assert.deepEqual(recordRows(entries,'device',true),[entries[1]])
 })

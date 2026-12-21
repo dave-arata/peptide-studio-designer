@@ -37,7 +37,7 @@ function log(message) {
 function handle(channel,fn) {
   ipcMain.handle(channel,(event,...args)=>{
     const detached=floating&&!floating.isDestroyed()&&event.sender===floating.webContents
-    const shared=detached&&['compute','pane'].includes(channel)
+    const shared=detached&&['compute','pane','connect-scheduler'].includes(channel)
     if ((!shared && (!win||win.isDestroyed()||event.sender!==win.webContents)) ||
         event.senderFrame!==event.sender.mainFrame)
       throw Error('This request is outside the Designer window.')
@@ -112,7 +112,7 @@ handle('pane',async(action,detail={})=>{
   else throw Error('Unknown queue command.')
   return paneMode
 })
-require('./runtime.cjs')({handle,dialog,window:()=>win,userData:app.getPath('userData'),writeSafe})
+require('./runtime.cjs')({handle,dialog,window:()=>floating&&!floating.isDestroyed()&&floating.isFocused()?floating:win,userData:app.getPath('userData'),writeSafe})
 handle('example',async kind=>{
   if (!Object.hasOwn(examples,kind)) throw Error('Unknown example.')
   return fs.readFile(path.join(__dirname,'examples',examples[kind]+'.pdb'),'utf8')
