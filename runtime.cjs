@@ -63,7 +63,7 @@ module.exports=function register({handle,dialog,window,userData,writeSafe}) {
     return folder
   })
   handle('compute',async (action,data={})=>{
-    if(!['queue','move','change','playback','pick','request','campaign','open'].includes(action)||!data||typeof data!=='object'||Array.isArray(data))
+    if(!['queue','move','change','playback','ensemble','docking','partner','pick','request','campaign','open'].includes(action)||!data||typeof data!=='object'||Array.isArray(data))
       throw Error('Unknown compute operation.')
     const folder=await root()
     if(!folder&&action==='queue')return {connected:false,paused:false,items:[],devices:[],campaign:[]}

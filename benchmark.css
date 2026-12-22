@@ -1,0 +1,38 @@
+#toolDialog[data-tool=benchmark] {width:min(1180px,96vw);max-height:96vh}
+#toolDialog[data-tool=benchmark] #toolBody {
+  display:grid;grid-template-columns:minmax(290px,1.42fr) minmax(410px,1fr);
+  gap:0;height:clamp(415px,calc(95vh - 125px),790px);padding:0}
+#toolDialog[data-tool=benchmark] .toolName {display:none}
+#bmStage {display:grid;grid-template-rows:auto minmax(210px,1fr) auto auto;
+  min-width:0;background:#f3f7fa;border-right:1px solid var(--line)}
+#bmStage .dkViewBar {justify-content:flex-start}
+#bmStage label {font-size:12.5px}
+#bmStage .bmCrystal::before,#bmStage .bmPrediction::before {
+  content:'';height:3px;width:15px;display:inline-block;background:#8794a6}
+#bmStage .bmPrediction::before {background:#da8819}
+#bmHeading {display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:12px 15px;border-bottom:1px solid var(--line);background:#fff}
+#bmHeading span {color:var(--muted);font-size:12px}
+#bmReadout {padding:9px 14px;font:12px/1.55 var(--mono);user-select:text}
+#bmSide {display:flex;flex-direction:column;overflow-y:auto;min-width:0;
+  padding:14px 17px;gap:12px;scrollbar-gutter:stable}
+#bmSide>* {flex-shrink:0;min-width:0}
+#bmSide p {margin:0;font-size:12.5px;line-height:1.5}
+#bmSide table {font-variant-numeric:tabular-nums}
+#bmSide .dkRow {flex-wrap:nowrap}
+#bmSide .dkRow label:first-child {flex:1 1 auto}
+#bmSide .dkRow label:last-child {flex:0 0 77px}
+#bmSide .bmMetric {font-size:12px;color:var(--muted)}
+#bmSide .bmObservation {padding:9px 11px;background:var(--shade);border-left:3px solid #4a8591}
+#bmSide .bmHit {font-weight:600;color:var(--green)}
+#bmSide summary {font-weight:600;cursor:pointer;color:var(--green);font-size:12.5px}
+#bmSide details p {margin-top:6px}
+#bmSide #bmRanks {overflow:auto;max-height:225px}
+#bmSide #bmTable td {padding-block:3px}
+#bmSide #bmTable td button {min-width:28px}
+#bmSide #bmTable tr.chosen td:first-child {box-shadow:inset 3px 0 0 var(--teal)}
+@media (max-width:780px) {
+  #toolDialog[data-tool=benchmark] #toolBody {height:auto;grid-template-columns:minmax(0,1fr)}
+  #bmStage {height:400px;border-right:0}
+  #bmSide {overflow:visible}
+}

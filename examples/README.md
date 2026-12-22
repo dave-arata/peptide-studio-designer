@@ -1,6 +1,8 @@
 # Example structures
 
-The supplied data files come from the [wwPDB archive](https://www.wwpdb.org/about/usage-policies) under CC0. Original atom records, depositor credits and literature references are in each file.
+The supplied protein structures come from the [wwPDB archive](https://www.wwpdb.org/about/usage-policies) under CC0. Original atom records, depositor credits and literature references are in each file.
+
+`ethanol-test.sdf` is a synthetic 3D software fixture. Its position is arbitrary. Use it for the docking walkthrough with Trp-cage. It provides no experimental reference pose or evidence of binding.
 
 - [1FDL](https://www.rcsb.org/structure/1FDL) is the Fab D1.3–lysozyme complex reported by Fischmann and colleagues. L is the light chain, H the heavy chain and Y the lysozyme antigen.
 - [1UBQ](https://www.rcsb.org/structure/1UBQ) is ubiquitin reported by Vijay-Kumar and colleagues.

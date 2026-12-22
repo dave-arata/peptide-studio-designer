@@ -1,5 +1,6 @@
 import {interfaceContacts} from './interface.js'
 import {csv} from './reports.js'
+import {resolveBookmark} from './bookmarks.js'
 
 const backbone=new Set(['N','CA','C','O','OXT','OT1','OT2','OC1','OC2'])
 const position=r=>String(r.number)+(r.icode||'')
@@ -191,16 +192,29 @@ function fitInterval(current,chain,range) {
 // unambiguous Cα pair exists. Rows also retain common sites lacking a Cα.
 export function compareStructures(reference,current,fitChain=null,fitRange=null) {
   const before=sites(reference),after=sites(current)
-  const [start,end]=fitInterval(current,fitChain,fitRange)
+  const selection=fitRange?.selection
+  const onReference=fitRange?.onReference===true
+  const [start,end]=fitInterval(current,fitChain,selection?null:fitRange)
+  let selected
+  if(selection){
+    if(fitChain!==null)throw Error('Choose all chains for a saved selection.')
+    const owner=onReference?reference:current
+    const {sites:indices,missing}=resolveBookmark(owner,selection)
+    if(missing)throw Error('This selection contains unavailable sites. Check the source revision.')
+    selected=new Set(indices)
+  }
   const pairs=[]
   for (const [key,site] of after) {
     const original=before.get(key)
     if (!site || !original) continue
     const usable=!!(original.ca && site.ca)
     pairs.push({reference:original,current:site,usable,
-      fit:usable && site.ri>=start && site.ri<=end && (fitChain===null || fitChain===site.r.chain)})
+      fit:usable && (selected?selected.has(onReference?original.ri:site.ri):
+        site.ri>=start && site.ri<=end && (fitChain===null || fitChain===site.r.chain))})
   }
   const mask=pairs.filter(p=>p.fit)
+  if(selected && mask.length!==selected.size)
+    throw Error(mask.length+' of '+selected.size+' selected sites have a unique shared protein Cα. Check chain IDs, insertion codes and missing atoms before fitting.')
   const squared=alignment(mask)
   let sum=0,matched=0
   const rows=pairs.map(pair=>{
@@ -219,7 +233,9 @@ export function compareStructures(reference,current,fitChain=null,fitRange=null)
     lost=contactChanges(rows,old,now,'lost')
   }
   const total=new Set([...before.keys(),...after.keys()]).size
-  return {rmsd:Math.sqrt(sum/mask.length),fitCount:mask.length,matched,skipped:total-matched,gained,lost,rows}
+  const result={rmsd:Math.sqrt(sum/mask.length),fitCount:mask.length,matched,skipped:total-matched,gained,lost,rows}
+  if(selection)result.selection={name:selection.name,source:onReference?'reference':'current'}
+  return result
 }
 
 export function comparisonCSV(result,referenceLabel,currentLabel) {
@@ -231,8 +247,8 @@ export function comparisonCSV(result,referenceLabel,currentLabel) {
     ['reference','current','fit_ca_count','matched_ca_count','skipped_sites','ca_coverage_percent',
       'fit_rmsd_A','interchain_cutoff_A','gained_pairs','lost_pairs','chain','author_position',
       'reference_residue','current_residue','in_fit','ca_shift_A','shared_side_chain_rmsd_A',
-      'gained_partners','lost_partners'],
+      'gained_partners','lost_partners','fit_selection','selection_source'],
     ...rows.map(r=>[...shared,r.chain,r.site,r.from,r.to,r.fit?'yes':'no',value(r.ca),
-      value(r.side),r.gained.join('; '),r.lost.join('; ')])
+      value(r.side),r.gained.join('; '),r.lost.join('; '),result.selection?.name,result.selection?.source])
   ])
 }

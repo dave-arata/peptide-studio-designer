@@ -241,10 +241,30 @@ dialog h2 { font-size:16px }
 
 /* Engineering tools share the editor's dialog chrome. The footer remains
    visible when the result table or the local inspection report is long. */
-#toolDialog { width:min(504px,94vw); max-height:93vh }
+#toolDialog { width:min(504px,94vw); max-height:93vh; overflow:hidden }
 #toolDialog[open] { display:flex; flex-direction:column }
 #toolDialog[data-tool=numbering] { width:min(742px,94vw) }
 #toolDialog[data-tool=scheduler] { width:min(568px,94vw) }
+#toolDialog:is([data-tool=workbench],[data-tool=repair]) {width:min(930px,95vw)}
+#toolDialog:is([data-tool=workbench],[data-tool=repair]) #toolBody {grid-template-columns:minmax(275px, .83fr) minmax(320px,1.17fr);gap:22px}
+.editForm,.editReview,#editChecks {display:flex;flex-direction:column;gap:11px;min-width:0}
+.editRow {display:flex;gap:10px;align-items:center;justify-content:space-between;min-width:0}
+.editRow label {flex:1;min-width:0}
+.editRow label:has(#editGhost) {flex:unset}
+.editRow input[type=number] {width:100%}
+#editSeq,#editLetters {font:13px/1.5 var(--mono);overflow-wrap:anywhere;user-select:text}
+#editSeq {max-height:78px;overflow:auto;padding:8px;background:var(--shade);border:1px solid var(--line)}
+#editCanvas {height:clamp(225px,36vh,376px);min-width:0;border:1px solid var(--line);overflow:hidden}
+#editScore {background:var(--light);color:var(--green);padding:8px 12px;font-weight:600}
+#editDelta {max-height:88px;overflow:auto;font:13px/1.65 var(--mono);user-select:text}
+#editDelta div {display:block;overflow-wrap:anywhere}
+#editDelta b {display:inline-block;min-width:145px;font:600 12px "Segoe UI",sans-serif}
+#editDelta mark {background:#ffe5a9;color:#482c00;border-radius:2px}
+#editNotes {max-height:155px;overflow:auto;font-size:12px;user-select:text;overflow-wrap:anywhere}
+#editNotes p {padding:4px 0;border-bottom:1px solid var(--rule)}
+@media(max-width:760px) {
+  #toolDialog:is([data-tool=workbench],[data-tool=repair]) #toolBody {grid-template-columns:minmax(0,1fr)}
+}
 #toolDialog[data-tool=differences] { width:min(775px,94vw) }
 .compareFields { display:grid; grid-template-columns:minmax(0,2fr) minmax(125px,1fr) minmax(170px,1.3fr); gap:12px }
 .compareCustom { display:grid; grid-template-columns:95px 95px minmax(0,1fr) auto; align-items:end; gap:12px }
@@ -429,6 +449,9 @@ dialog h2 { font-size:16px }
 #toolDialog .prepFields:has([hidden]) { grid-template-columns:minmax(0,1fr) 110px }
 #toolDialog .runFields { grid-template-columns:1.12fr 1.23fr .75fr .81fr 1.17fr 1fr }
 #toolDialog .jobWarning { color:#8a480e; font-size:12px; line-height:1.45 }
+#jobAssembly,#jobATP {max-height:155px;overflow:auto;background:var(--shade);padding:8px 11px;font-size:12px;user-select:text}
+#jobAssembly summary,#jobATP summary {font-weight:600}
+#jobAssembly p,#jobATP p {margin-top:5px;overflow-wrap:anywhere}
 #jobHint { color:var(--green); font-size:12px; background:var(--light); border-left:3px solid var(--teal); padding:8px 10px }
 #jobResults .toolNote { overflow-wrap:anywhere }
 #jobResults .jobCaption { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap }

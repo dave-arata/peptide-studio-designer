@@ -43,6 +43,20 @@ export function chi1Angle(model,ri) {
   try {return sidechain(model,ri).angle} catch {return null}
 }
 
+export function chiAngles(model,ri) {
+  const {ids}=sidechain(model,ri)
+  return ids.slice(3).map((_,k)=>measure(model,ids.slice(k,k+4)))
+}
+
+export function setChi(model,ri,k,degrees) {
+  const angles=chiAngles(model,ri)
+  if(!Number.isInteger(k)||k<1||k>angles.length||!Number.isFinite(degrees)||Math.abs(degrees)>180)
+    throw Error('Choose a valid χ torsion and an angle from −180° to 180°.')
+  const context=prepare(model,ri,false)
+  const deltas=angles.map((angle,i)=>i===k-1?wrap(degrees-angle):0)
+  return apply(context,rotated(context,deltas),null)
+}
+
 function prepare(model,ri,single) {
   const {atoms,bonds}=model, {r,ids,angle}=sidechain(model,ri)
   const adjacent=new Map(r.atoms.map(i=>[i,[]]))

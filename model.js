@@ -93,7 +93,7 @@ export function backboneAngles(m,ri) {
 }
 export function setTorsion(m,ri,kind,degrees) {
   const r = residue(m,ri)
-  if (!['phi','psi'].includes(kind) || !Number.isFinite(degrees)) throw Error('Select φ or ψ and enter a finite angle.')
+  if (!['phi','psi','omega'].includes(kind) || !Number.isFinite(degrees)) throw Error('Select φ, ψ or ω and enter a finite angle.')
   const ids = torsionIds(m,ri)[kind]
   if (!ids.every(Number.isInteger)) throw Error('Missing atoms or chain break at this torsion.')
   const delta = degrees-measure(m,ids)
@@ -247,6 +247,20 @@ function partners(line) {
   }))
   return []
 }
+// Look up annotations by author position. A LINK to one residue should not
+// prevent repair of every residue with the same three-letter name.
+export function annotatedSites(m) {
+  const keys=new Set()
+  for(const line of m.header) {
+    if(line.startsWith('MODRES'))keys.add(keyAt(line,16,18))
+    else for(const p of partners(line))keys.add(p.key)
+  }
+  const sites=new Set()
+  m.residues.forEach(({chain,number,icode},i)=>{
+    if(keys.has(residueKey(chain,number,icode)))sites.add(i)
+  })
+  return sites
+}
 function annotations(m,lookup) {
   for (const line of m.header) {
     const helix = line.startsWith('HELIX ')
@@ -271,7 +285,7 @@ function indexed(m) {
 // Only use local distance inference for hydrogens and residues without a
 // protein template or internal CONECT records. These are display edges.
 const radii = {C:0.76,N:0.71,O:0.66,H:0.31,D:0.31,F:0.57,P:1.07,S:1.05,CL:1.02,BR:1.2,I:1.39,SE:1.2}
-function topology(m) {
+export function topology(m) {
   const seen = new Set(), explicit = new Set()
   const serials = new Map(m.atoms.map((a,i)=>[a.serial,i]))
   m.bonds = []

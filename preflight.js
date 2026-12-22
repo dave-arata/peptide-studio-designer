@@ -62,11 +62,15 @@ export function preflight(model) {
     if (!groups.has(componentKey)) groups.set(componentKey,{
       chain,num,icode,site:num+icode,name,record,segment:segment.index,hasCA:false,
       atoms:0,included:0,zero:0,zeroIncluded:0,altlocs:new Map(),excludedAlt:0,excludedHD:0,
-      firstAtom:atom,firstElement:element,singleAtom:true,invalid:false
+      firstAtom:atom,firstElement:element,singleAtom:true,invalid:false,
+      firstCharge:line.slice(78,80).trim(),fullOccupancy:true,waterElements:true,linked:false,serials:[]
     })
     const row=groups.get(componentKey)
     atoms++
     row.atoms++
+    if(occ!==1)row.fullOccupancy=false
+    if(!['H','D','O'].includes(element))row.waterElements=false
+    if(record==='HETATM')row.serials.push(line.slice(6,11).trim())
     if (row.firstAtom!==atom || row.firstElement!==element) row.singleAtom=false
     if (atom==='CA' && element==='C') row.hasCA=segment.hasCA=true
     if (alt) {
@@ -93,12 +97,46 @@ export function preflight(model) {
     row.kind=component(row)
     counts[row.kind]=(counts[row.kind]||0)+1
   }
+  const connected=new Set()
+  let links=false
+  for(const line of pdb.split('\n')) {
+    if(line.startsWith('LINK  ')||line.startsWith('MODRES'))links=true
+    if(line.startsWith('CONECT'))for(let i=6;i<line.length;i+=5)connected.add(line.slice(i,i+5).trim())
+  }
+  for(const row of rows)row.linked=row.serials.some(id=>connected.has(id))
   const candidates=segments.filter(s=>s.hasCA)
   return {
-    rows,counts,candidates,chains:[...authorChains],segments,atoms,altlocs,zero,
+    rows,counts,candidates,chains:[...authorChains],segments,atoms,altlocs,zero,links,
     inspection:{atoms:kept,residues:[...inspected.values()],numbers,zero:zeroKept,
       invalidNumbers,excludedAlt,excludedHD,hetero}
   }
+}
+
+// Check the exported identity and charge before scheduling. OpenMM verifies
+// the actual particle parameters after solvent has been added.
+export function complexPreview(report) {
+  const issues=[],ions=[],chains=new Set(),positions=new Map()
+  let waters=0
+  const key=r=>JSON.stringify([r.chain,Number(r.num),r.icode])
+  for(const r of report.rows)positions.set(key(r),(positions.get(key(r))||0)+1)
+  for(const r of report.rows) {
+    const label=(r.chain||'–')+':'+r.site+' '+r.name
+    if(r.record==='ATOM') {
+      chains.add(r.chain)
+      if(!standard.has(r.name))issues.push(label+' · no standard amino acid template')
+      else if(r.altlocs.size||r.zero)issues.push(label+' · resolve alternate locations or zero occupancy')
+    } else if(['HOH','WAT'].includes(r.name)&&r.waterElements)waters++
+    else if(['NA','CL'].includes(r.name)) {
+      const charge=r.name==='NA'?'1+':'1-'
+      if(r.atoms!==1||r.firstAtom!==r.name||r.firstElement!==r.name||positions.get(key(r))!==1||
+         r.altlocs.size||!r.fullOccupancy||r.linked||r.firstCharge!==charge)
+        issues.push(label+' · requires one unlinked atom at a unique site, matching name and element, full occupancy and explicit '+charge+' charge')
+      else ions.push(label+' ('+charge+')')
+    } else issues.push(label+' · '+r.kind+' has no validated template in intact mode')
+  }
+  if(chains.size<2||chains.has('')||chains.has('*'))issues.unshift('Select a complex with at least two distinct, named protein chains.')
+  if(report.links)issues.push('LINK or MODRES records require separate preparation.')
+  return {issues,ions,waters,chains:chains.size}
 }
 
 // Position requests are integer filters on all chains. Retain the full

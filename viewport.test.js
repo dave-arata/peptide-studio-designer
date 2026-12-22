@@ -53,6 +53,25 @@ function headless(t) {
   return {v,canvas,key,up,move,pointer,picks}
 }
 
+test('trajectory color maps persist through frame rebuilds and clear without changing coordinates',t=>{
+  const {v}=headless(t)
+  const original=structuredClone(v.model)
+  v.update({style:'sticks',trajectory:true})
+  const color=()=>{
+    const c=new THREE.Color()
+    v.base.children[0].getColorAt(0,c)
+    return c.getHex()
+  }
+  const initial=color()
+  v.update({residueColors:v.model.residues.map(()=>0x682a7e)})
+  assert.equal(color(),0x682a7e)
+  v.rebuild(true)
+  assert.equal(color(),0x682a7e)
+  v.update({residueColors:null})
+  assert.equal(color(),initial)
+  assert.deepEqual(v.model,original)
+})
+
 test('flight uses local WASD, vertical Space/Ctrl and normalized, scalable Shift boost',t=>{
   const {v,key,up,move} = headless(t)
   for (const [code,axis] of [

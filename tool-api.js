@@ -1,11 +1,12 @@
 import {mapNumbering,numberingCSV,sequences} from './engineering.js'
 import {toPDB} from './model.js'
 import {siteMap} from './reports.js'
-import {change} from './project.js'
+import {change,serialize,restore,makeProject} from './project.js'
+import {readDocking,importRecords} from './dock-model.js'
 import {compareStructures,comparisonCSV} from './comparison.js'
 import {preflightCSV} from './preflight.js'
 
-export function toolAPI(doc,io,current,render,docs=[],focus) {
+export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
   const {model,cursor}=doc,ri=doc.options.selected
   const checked=()=>{
     if(doc!==current()||model!==doc.model||cursor!==doc.cursor||ri!==doc.options.selected)
@@ -21,16 +22,23 @@ export function toolAPI(doc,io,current,render,docs=[],focus) {
   // Keep the structure immutable while a dialog is open. The lineage also
   // distinguishes metadata-only edits and same-number revisions on other branches.
   let frozen,target='local',fastest=false
+  async function freeze(target) {
+    const {input,history,cursor,roles,model,name}=target
+    const pdb=toPDB(model)
+    const bytes=new TextEncoder().encode(JSON.stringify([input,history.slice(0,cursor),roles]))
+    const hash=await crypto.subtle.digest('SHA-256',bytes)
+    const lineage=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
+    if(cursor!==target.cursor||model!==target.model)throw Error('The submitted receptor changed. Review it again.')
+    return {pdb,revision:cursor,lineage,title:name}
+  }
+  async function snapshot() {
+    checked()
+    if(!frozen)frozen=await freeze(doc)
+    checked()
+    return frozen
+  }
   async function job(kind,action,settings={}) {
-    checked()
-    if(!frozen){
-      const pdb=toPDB(model)
-      const bytes=new TextEncoder().encode(JSON.stringify([doc.input,doc.history.slice(0,cursor),doc.roles]))
-      const hash=await crypto.subtle.digest('SHA-256',bytes)
-      const lineage=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
-      frozen={pdb,revision:cursor,lineage,title:doc.name}
-    }
-    checked()
+    await snapshot()
     if(kind==='relax'){
       if(!model.residues[ri]||model.residues[ri].hetero)throw Error('Select a protein residue first.')
       if(settings.ri!=null&&settings.ri!==ri)throw Error('Select the original residue before retrieving this result.')
@@ -52,6 +60,97 @@ export function toolAPI(doc,io,current,render,docs=[],focus) {
   }
   return {
     job,
+    receptors() {
+      checked()
+      return docs.flatMap((other,i)=>{
+        if(other===doc||other.preview)return []
+        const {model,cursor}=other
+        let source
+        return [{label:'Tab '+(i+1)+' · '+other.name+' · r'+cursor,model,async submit(settings,target){
+          checked()
+          if(!docs.includes(other)||other.model!==model||other.cursor!==cursor||other.preview)
+            throw Error('A selected receptor changed. Reopen Docking.')
+          source??=await freeze(other)
+          return io.compute('docking',{...source,action:'submit',settings,target})
+        }}]
+      })
+    },
+    replaySearch(pdb,mol,name,settings) {
+      checked()
+      const target=makeProject({kind:'pdb',text:pdb},{name,source:'Experimental benchmark · protein coordinates'})
+      target.docking=importRecords(target.docking,mol).data
+      target.docking.boxes=[{name:'Benchmark site',center:settings.center,size:settings.size,chains:settings.chains}]
+      target.searchPreset=settings
+      target.saved=-1
+      target.dirty=true
+      workspace.add(target)
+      setTimeout(()=>{if(current()===target)workspace.send('docking')},0)
+    },
+    async dock(action,params={}) {
+      const source=await snapshot()
+      const response=await io.compute('docking',{...source,action,...params})
+      checked()
+      return response
+    },
+    async partner(action,params={}) {
+      const source=await snapshot()
+      const response=await io.compute('partner',{...source,action,...params})
+      checked()
+      return response
+    },
+    openComplex(text,name,source,groups=null) {
+      checked()
+      const target=makeProject({kind:'pdb',text},{name,source})
+      target.dirty=true
+      target.saved=-1
+      if(groups)target.partnerGroups=groups
+      workspace.add(target)
+    },
+    reviseDocking(next) {
+      checked()
+      doc.docking=readDocking(next)
+      doc.saved=-1
+      doc.dirty=true
+      render('Project library and binding sites updated')
+    },
+    showTool:action=>workspace.send(action),
+    async place(edit,fork=false,clean=null) {
+      checked()
+      const target=clean?makeProject({kind:'pdb',text:clean},{name:doc.name,source:'Docking · receptor heavy atoms'}):fork?restore(serialize(doc)):doc
+      change(target,{...edit,action:'ligand',ri:edit.remove??edit.replace})
+      target.compare=target.interfaceView=target.measuring=false
+      delete target.options.pocket
+      const index=edit.remove!=null?target.model.residues.findIndex(r=>!r.hetero):edit.replace??(target.model.residues.length-1)
+      Object.assign(target.options,{ligands:true,selected:index,marked:[],atom:-1,distance:[],hidden:[]})
+      if(fork) {
+        target.name=(doc.name+' · '+(edit.name||'Ligand')+' · '+edit.pose).slice(0,96)
+        target.saved=-1
+        target.dirty=true
+        workspace.add(target)
+        if(index>=0)workspace.send('isolate')
+      } else {
+        render('Ligand revision applied')
+        if(index>=0)focus(index)
+      }
+    },
+    highlightSites(sites) {
+      checked()
+      const indices=[...new Set(sites)].filter(i=>model.residues[i])
+      if(!indices.length)throw Error('No protein sites selected.')
+      delete doc.options.pocket
+      Object.assign(doc.options,{selected:indices.at(-1),marked:indices,atom:-1,hidden:[],distance:[]})
+      render('Selected '+indices.length+' pocket residues')
+      workspace.send('focus')
+    },
+    editStructure(edit,focusIndex) {
+      checked()
+      change(doc,{...edit,action:'workbench'})
+      doc.options.selected=focusIndex
+      doc.options.marked=[]
+      delete doc.options.pocket
+      doc.compare=doc.interfaceView=false
+      render('Structure updated · unrelaxed · review geometry')
+    },
     history:()=>job(null,'history'),
     async devices(){return (await io.compute('queue',{})).devices},
     route(device,auto=false){target=device||'local';fastest=!!auto},
@@ -62,7 +161,8 @@ export function toolAPI(doc,io,current,render,docs=[],focus) {
         options.push({model:doc.reference,label:doc.name+' · previous geometry (r'+i+')'})
       }
       docs.forEach((other,i)=>{
-        if(other!==doc)options.push({model:other.model,label:'Tab '+(i+1)+' · '+other.name+' (r'+other.cursor+')'})
+        if(other!==doc)options.push({model:other.model,label:'Tab '+(i+1)+' · '+other.name+' (r'+other.cursor+')',
+          selections:other.bookmarks?.selections})
       })
       return options
     },

@@ -47,6 +47,19 @@ export function queueGroups(data){
   return {queue,history}
 }
 export const reorderable=job=>['Held','Paused','Queued'].includes(job.state)
+// A suspended local worker retains its Running state until the dispatcher
+// resumes it. Count it as waiting and prefer genuinely live work in Tasks.
+const waiting=job=>job.idle||['Queued','Resuming','Waiting for GPU'].includes(job.state)
+export function queueCounts(items) {
+  const counts={active:0,waiting:0,held:0}
+  for(const job of items) {
+    if(finished(job))continue
+    if(job.state==='Held'||job.state==='Paused')counts.held++
+    else if(waiting(job))counts.waiting++
+    else counts.active++
+  }
+  return counts
+}
 export function queueRows(items,showFinished) {
   const unfinished=items.filter(i=>!finished(i))
   const ready=unfinished.filter(reorderable)
@@ -71,7 +84,7 @@ export function taskDevices(data){
     const linked=new Set(machine.jobIds||[])
     const tasks=jobs.filter(j=>linked.has(j.id)||(j.campaign?j.host===machine.id:
       !finished(j)&&!reorderable(j)&&(j.assigned||j.target)===machine.id))
-    const live=tasks.filter(j=>!finished(j)&&!reorderable(j))
+    const live=tasks.filter(j=>!finished(j)&&!reorderable(j)&&!waiting(j))
     const active=machine.active??live.length>0
     const rate=active&&Number(machine.rate)>0?Number(machine.rate):null
     const lastRate=Number(machine.lastRate)>0?Number(machine.lastRate):null

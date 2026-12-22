@@ -44,12 +44,14 @@ test('repeated chains, alternates and insertion codes have distinct site identit
 test('published example structures have intact backbones and the Fab records nine disulfides',()=>{
   const fab=example('1FDL'), snapshot=toPDB(fab)
   const report=analyzeStructure(fab)
-  assert.deepEqual(report.counts,{error:0,warning:0,info:9})
+  assert.deepEqual(report.counts,{error:0,warning:20,info:9})
+  assert.deepEqual(report.byCode,{disulfide:9,peptidePlane:6,ramachandran:5,rotamer:9})
   assert.equal(report.byCode.disulfide,9)
-  assert.ok(report.issues.some(x=>fab.residues[x.ri].chain!==fab.residues[x.rj].chain))
+  assert.ok(report.issues.some(x=>x.code==='disulfide'&&fab.residues[x.ri].chain!==fab.residues[x.rj].chain))
   assert.equal(toPDB(fab),snapshot)
   assert.equal(new Set(keys(fab)).size,fab.atoms.length)
-  for (const id of ['1L2Y','1UBQ']) assert.equal(analyzeStructure(example(id)).total,0)
+  assert.deepEqual(analyzeStructure(example('1UBQ')).byCode,{rotamer:5})
+  assert.equal(analyzeStructure(example('1L2Y')).total,0)
 })
 
 test('declared disulfide length and unlinked sulfur contacts are distinguished',()=>{

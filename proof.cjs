@@ -26,6 +26,140 @@ module.exports=async (win,{writeSafe,recovery})=>{
     if(!await run('!!window.proof')) throw Error(await run("document.body.innerText.slice(-300)"))
   }
   await ready()
+  const idClick=async id=>{
+    if(!await run('!!document.getElementById('+JSON.stringify(id)+')'))throw Error('Missing button '+id+' '+await run('document.body.innerText.slice(-500)'))
+    return run('document.getElementById('+JSON.stringify(id)+').click()')
+  }
+  const waitFor=async expression=>{
+    for(let i=0;i<800;i++) {
+      if(await run(expression))return
+      const err=await run("document.querySelector('#ensStatus.ensError')?.textContent || document.getElementById('toolError')?.textContent || ''")
+      if(err)throw Error(err)
+      await wait(150)
+    }
+    throw Error('Timed out waiting for '+expression+' '+await run('document.body.innerText.slice(-560)'))
+  }
+  const choose=async(id,value)=>run(`(()=>{const x=document.getElementById(${JSON.stringify(id)});x.value=${JSON.stringify(value)}; x.dispatchEvent(new Event('change'));return x.value})()`)
+  if(process.argv.includes('--benchmark')){
+    win.setContentSize(1300,820)
+    await action('benchmark')
+    await waitFor("document.querySelectorAll('#bmTable tbody button').length>0")
+    await choose('bmCase','4BJX-4LRG')
+    await choose('bmSeed','811')
+    await idClick('bmCrystal')
+    await idClick('bmCrystal')
+    await choose('bmCase','4LRG-4LRG-flex')
+    await capture('experimental')
+    await idClick('bmReplay')
+    await waitFor("document.getElementById('dkFlexTitle')?.textContent.includes('A:146')")
+    assert.equal(await run("document.getElementById('dkReview').checked"),false)
+    assert.equal(await run("document.getElementById('dkSeeds').value"),'127, 811')
+    await idClick('toolClose')
+    console.log('Experimental results, side chains and replay passed')
+    return
+  }
+  if(process.argv.includes('--partners')||process.argv.includes('--docking')||process.argv.includes('--continue-variants')||process.argv.includes('--atp'))return engineProof()
+  if(process.argv.includes('--edits')) {
+    win.setContentSize(1320,820)
+    const hit=id=>run("document.getElementById('"+id+"').click()")
+    const set=(id,value)=>run(`(()=>{const n=document.getElementById('${id}');n.value=${JSON.stringify(value)};n.dispatchEvent(new Event('input',{bubbles:true}))})()`)
+    const preview=async()=>{
+      await hit('editPreview')
+      await wait(350)
+      assert.equal(await run("document.getElementById('toolError').textContent"),'')
+      assert.equal(await run("document.getElementById('editApply').disabled"),false)
+    }
+    const seq=()=>run("proof.current().model.residues.map(r=>r.letter).join('')")
+    await click('new')
+    await run("document.getElementById('peptideSequence').value='AEKLGS';document.getElementById('entry').requestSubmit()")
+    await action('workbench')
+    await set('editStart','2')
+    await set('editCount',0)
+    await set('editLetters','VY')
+    await preview()
+    assert.equal(await seq(),'AEKLGS')
+    assert.equal(await run("document.querySelector('#editDelta div:last-child mark').textContent"),'VY')
+    await capture('edit-sequence')
+    await hit('editApply')
+    await wait(300)
+    assert.equal(await seq(),'AEVYKLGS')
+    await action('undo')
+    assert.equal(await seq(),'AEKLGS')
+    await action('redo')
+    assert.equal(await seq(),'AEVYKLGS')
+    await action('workbench')
+    await set('editMode','angle')
+    await set('editStart','4')
+    await set('editAxis','chi3')
+    await set('editDegrees',54)
+    await preview()
+    await capture('edit-torsion')
+    await hit('toolCancel')
+    await wait(200)
+    const incomplete=await run("proof.current().model.residues.length")
+    assert.equal(incomplete,8)
+    const {buildPeptide,toPDB}=await import('./model.js')
+    const full=buildPeptide('AEKLGS')
+    saved=path.join(path.dirname(recovery),'incomplete.pdb')
+    await fs.writeFile(saved,toPDB(full).split('\n').filter(l=>l.slice(12,16).trim()!=='NZ').join('\n'))
+    await action('open')
+    await wait(300)
+    const atomCount=()=>run('proof.current().model.atoms.length')
+    assert.equal(await atomCount(),full.atoms.length-1)
+    await action('repair')
+    await preview()
+    await capture('edit-repair')
+    await hit('editApply')
+    await wait(200)
+    assert.equal(await atomCount(),full.atoms.length)
+    await action('undo')
+    assert.equal(await atomCount(),full.atoms.length-1)
+    console.log('Editing preview, insertion, undo, redo, torsion and missing atom repair passed')
+    return
+  }
+  async function exerciseMaps() {
+    const waitForUI=async expr=>{
+      for(let i=0;i<100;i++) {
+        if(await run(expr))return
+        await wait(200)
+      }
+      throw Error('Map check failed '+expr+' '+await run("document.body.innerText.slice(-400)"))
+    }
+    const hit=id=>run("document.getElementById('"+id+"').click()")
+    const job=await run("studio.compute('queue').then(q=>q.items.find(row=>row.kind==='analysis_replicas'&&row.state==='Complete'))")
+    assert.ok(job)
+    await run("studio.pane('show',{id:"+JSON.stringify(job.id)+"})")
+    await waitForUI("document.getElementById('queuePlay')?.textContent.includes('View comparison')")
+    await hit('queuePlay')
+    await waitForUI("document.querySelectorAll('#ensTable tbody tr').length===3")
+    await waitForUI("!document.getElementById('ensMapRmsf').hidden && !document.getElementById('ensQueue').disabled")
+    await hit('ensMapRmsf')
+    await waitForUI("!document.getElementById('trajLegend').hidden && !document.querySelector('#ensemble')")
+    await hit('trajNext')
+    await waitForUI("document.getElementById('trajTime').textContent==='2 ps'")
+    assert.equal(await run("document.getElementById('trajMetric').textContent"),'Cα RMSF')
+    await capture('fluctuation-map')
+    await hit('trajResetMap')
+    assert.ok(await run("document.getElementById('trajLegend').hidden"))
+    await hit('trajAnalyze')
+    await waitForUI("document.getElementById('ensHistory')?.options.length===2")
+    await run("(()=>{const sel=document.getElementById('ensHistory');sel.selectedIndex=1;sel.dispatchEvent(new Event('change'))})()")
+    await waitForUI("document.querySelectorAll('#ensTable tbody tr').length===3")
+    await capture('replica-table')
+    await hit('ensMapContact')
+    assert.equal(await run("document.getElementById('trajMax').textContent"),'100 %')
+    await hit('trajClose')
+    console.log('Reopened comparison, applied both maps, advanced a frame and cleared the overlay')
+  }
+  if(process.argv.includes('--maps')) {
+    const copy=path.resolve(process.env.DESIGNER_PROOF_QUEUE||'.')
+    if(!/^designer-test-\d+$/.test(path.basename(path.dirname(copy)))||path.basename(copy)!=='proof-scheduler'||
+       !(await fs.stat(path.join(copy,'test-copy'))).isFile())throw Error('Choose an isolated --topology proof queue.')
+    await writeSafe(path.join(path.dirname(recovery),'scheduler-location.json'),JSON.stringify({root:copy}))
+    win.setContentSize(1320,820)
+    await exerciseMaps()
+    return
+  }
   if(process.argv.includes('--pane')){
     const source=path.resolve(process.env.DESIGNER_TEST_SCHEDULER||path.join(__dirname,'..','scheduler-public'))
     const copy=path.join(path.dirname(recovery),'proof-scheduler')
@@ -213,20 +347,12 @@ module.exports=async (win,{writeSafe,recovery})=>{
   assert.deepEqual(await run('proof.current().options.marked'),[2,3,4])
   assert.equal(await run('JSON.stringify(proof.view.getCamera())'),remembered)
   assert.equal(await run('proof.restore(proof.serialize(proof.current())).bookmarks.views.length'),1)
-  const idClick=id=>run('document.getElementById('+JSON.stringify(id)+').click()')
-  const waitFor=async expression=>{
-    for(let i=0;i<800;i++) {
-      if(await run(expression))return
-      const err=await run("document.getElementById('toolError')?.textContent || ''")
-      if(err)throw Error(err)
-      await wait(150)
-    }
-    throw Error('Timed out waiting for '+expression)
-  }
   win.setContentSize(1320,820)
   await action('differences')
   await waitFor("document.querySelectorAll('#compareTable tbody tr').length===12")
   assert.match(await run("document.getElementById('compareSummary').textContent"),/12 fitted/)
+  await run("(()=>{const fit=document.getElementById('compareDomain');fit.value='selection0';fit.dispatchEvent(new Event('change'))})()")
+  await waitFor("document.getElementById('compareSummary').textContent.includes('3 fitted')")
   await capture('comparison')
   const prior=saved
   await idClick('compareExport')
@@ -256,7 +382,6 @@ module.exports=async (win,{writeSafe,recovery})=>{
   await action('focus')
   await capture('packing')
   await action('tab',0)
-  const choose=async(id,value)=>run(`(()=>{const x=document.getElementById(${JSON.stringify(id)});x.value=${JSON.stringify(value)}; x.dispatchEvent(new Event('change'));return x.value})()`)
   await action('scheduler')
   await waitFor("document.getElementById('jobPath')?.textContent==='No local Scheduler connected'")
   await run("document.getElementById('jobPreflight').open=true")
@@ -279,18 +404,167 @@ module.exports=async (win,{writeSafe,recovery})=>{
   await idClick('compareApply')
   await waitFor("document.getElementById('compareSummary').textContent.includes('4 fitted')")
   await idClick('toolClose')
-  if(process.argv.includes('--engines')){
+  if(process.argv.includes('--engines'))await engineProof()
+  async function engineProof(){
     const source=path.resolve(process.env.DESIGNER_TEST_SCHEDULER || path.join(__dirname,'..','scheduler-public'))
-    const copy=path.join(path.dirname(recovery),'proof-scheduler')
+    const resumeVariants=process.argv.includes('--continue-variants')
+    const reviewATP=process.argv.includes('--atp')&&process.argv.includes('--review-only')
+    const copy=resumeVariants||reviewATP?path.resolve(process.env.DESIGNER_PROOF_QUEUE||'.'):path.join(path.dirname(recovery),'proof-scheduler')
+    if((resumeVariants||reviewATP)&&(!/^designer-test-\d+$/.test(path.basename(path.dirname(copy)))||path.basename(copy)!=='proof-scheduler'||
+       !(await fs.stat(path.join(copy,'test-copy'))).isFile()))throw Error('Choose an isolated --topology proof queue.')
     const exec=require('node:util').promisify(require('node:child_process').execFile)
     async function queueHelper(command) {
       const python=command==='create'&&process.env.DESIGNER_TEST_PYTHON || path.join(command==='create'?source:copy,'.venv','Scripts','python.exe')
-      const result=await exec(python,['-I','-B','-X','utf8',path.join(__dirname,'proof_queue.py'),copy,command,source],
-        {windowsHide:true,timeout:480000,cwd:command==='create'?source:copy})
+      const extra=process.argv.includes('--docking')&&command==='create'?[process.env.DESIGNER_TEST_DOCK||path.join(source,'.dockenv')]:[]
+      const result=await exec(python,['-I','-B','-X','utf8',path.join(__dirname,'proof_queue.py'),copy,command,source,...extra],
+        {windowsHide:true,timeout:process.argv.includes('--atp')?1800000:480000,cwd:command==='create'?source:copy})
       console.log('Isolated Scheduler',command,result.stdout.trim())
     }
-    await queueHelper('create')
+    if(!resumeVariants&&!reviewATP)await queueHelper('create')
     await writeSafe(path.join(path.dirname(recovery),'scheduler-location.json'),JSON.stringify({root:copy}))
+    if(process.argv.includes('--partners')){
+      win.setContentSize(1300,820)
+      const check=async expr=>{
+        for(let n=0;n<100;n++){
+          if(await run(expr))return
+          const problem=await run("document.getElementById('toolError')?.textContent")
+          if(problem)throw Error(problem)
+          await wait(170)
+        }
+        throw Error(expr+' '+await run("document.body.innerText.slice(-600)"))
+      }
+      await action('tab',0)
+      await click('docking')
+      await idClick('dkPartners')
+      await check("document.getElementById('ptDevice')?.value==='local'")
+      assert.equal(await run("document.getElementById('ptKind').value"),'antibody')
+      await choose('ptMode','recovery')
+      await capture('partners')
+      await idClick('ptSubmit')
+      await check("document.getElementById('ptState')?.textContent.includes('Release')")
+      await idClick('toolClose')
+      await queueHelper('partner')
+      await action('partner')
+      await idClick('ptHistory')
+      await check("document.querySelectorAll('#ptTable button').length>1")
+      await capture('partner-results')
+      await run("document.querySelectorAll('#ptTable button')[1].click()")
+      await idClick('ptGhost')
+      await idClick('ptScores')
+      await wait(400)
+      assert.ok((await fs.readFile(saved,'utf8')).includes('mobile_CA_rmsd_A'))
+      await idClick('ptOpen')
+      await check("proof.docs.length===4&&proof.current().name.includes('pose')")
+      assert.equal(await run("proof.docs[0].cursor"),0)
+      await run("proof.restore(proof.serialize(proof.current())).model.atoms.length")
+      console.log('Partner docking, pose overlay, CSV and new tab passed')
+      return
+    }
+    if(process.argv.includes('--docking')){
+      win.setContentSize(1300,820)
+      const check=async expr=>{
+        for(let n=0;n<120;n++){
+          if(await run(expr))return
+          const problem=await run("document.getElementById('toolError')?.textContent||document.querySelector('#dkQueueNote .dkWarn,#dkState .dkWarn')?.textContent")
+          if(problem)throw Error(problem)
+          await wait(150)
+        }
+        throw Error(expr+' '+await run("document.body.innerText.slice(-600)"))
+      }
+      await action('tab',1)
+      await action('pockets')
+      await check("!!document.querySelector('#dkFound button')")
+      await capture('pockets')
+      await idClick('dkMeasure')
+      await check("document.getElementById('dkVolume').innerText.includes('free space')")
+      await idClick('dkSaveSite')
+      assert.equal(await run("proof.current().docking.boxes.length"),1)
+      await idClick('toolClose')
+      await action('tab',2)
+      await click('docking')
+      await idClick('dkDemo')
+      await check("document.getElementById('dkLigand')?.value==='f0'")
+      await capture('ligand')
+      await idClick('dkTab1')
+      await run("for(const axis of 'XYZ'){document.getElementById('dkCenter'+axis).value=0;document.getElementById('dkSize'+axis).value=16}document.getElementById('dkSizeZ').dispatchEvent(new Event('input'))")
+      await run("document.getElementById('dkMeasure').click()")
+      await check("document.getElementById('dkVolume').innerText.includes('free space')")
+      await idClick('dkSaveSite')
+      await idClick('dkTab2')
+      await capture('receptor')
+      await idClick('dkTab3')
+      await check("document.getElementById('dkDevice')?.value==='local'")
+      await choose('dkEffort',1)
+      await choose('dkModes',3)
+      await choose('dkSeeds','123,234')
+      if(process.argv.includes('--flex')){
+        await run("document.getElementById('dkFlex').open=true;document.querySelector('#dkFlexList input[value=\"A:6\"]').click()")
+        await check("document.getElementById('dkFlexTitle').innerText.includes('A:6')")
+        await capture('flex-search')
+        await run("document.getElementById('dkFlex').open=false")
+      }
+      await idClick('dkReference')
+      await idClick('dkReview')
+      await capture('search')
+      await idClick('dkSubmit')
+      await check("document.getElementById('dkHistory')?.innerText.includes('Held')")
+      await capture('held-dock')
+      await idClick('toolClose')
+      await queueHelper('docking')
+      await click('docking')
+      await idClick('dkTab4')
+      await check("!!document.querySelector('#dkPoses button')")
+      await idClick('dkReuse')
+      await check("document.getElementById('dkSummary').innerText.includes('Center 0, 0, 0')")
+      assert.equal(await run("document.getElementById('dkSizeX').value"),'16')
+      assert.equal(await run("document.getElementById('dkReview').checked"),false)
+      await idClick('dkTab4')
+      await check("document.querySelectorAll('#dkPoses button').length>1")
+      if(process.argv.includes('--flex')){
+        await check("document.getElementById('dkPoseNote').textContent.includes('A:6')&&document.getElementById('dkPoseTarget').disabled")
+        await capture('flex-results')
+      }
+      await choose('dkOverlay','1')
+      assert.match(await run("document.getElementById('dkDeviation').textContent"),/RMSD/)
+      await choose('dkOverlay','')
+      await capture('dock-results')
+      await idClick('dkCompare')
+      for(const [id,needle] of [['dkScores','vina_score_kcal_mol'],['dkSavePoses','M  END'],['dkSavePose','VINA_SCORE_KCAL_MOL']]){
+        saved=null
+        await idClick(id)
+        for(let n=0;n<60;n++) {
+          if(saved&&(await fs.readFile(saved,'utf8').catch(()=>'')).includes(needle))break
+          await wait(100)
+        }
+        assert.ok(saved&&(await fs.readFile(saved,'utf8')).includes(needle),id+' '+await run("document.getElementById('toolError').textContent"))
+      }
+      await idClick('dkApplyPose')
+      await check("proof.docs.length===4&&proof.current().model.residues.at(-1).name==='LIG'")
+      assert.equal(await run("proof.docs[2].cursor"),0)
+      if(process.argv.includes('--flex'))await check("proof.current().model.atoms.filter(a=>a.ri===5&&a.name==='CG').some(a=>Math.abs(a.x-proof.docs[2].model.atoms.find(b=>b.ri===5&&b.name==='CG').x)>.002)")
+      assert.equal(await run("proof.restore(proof.serialize(proof.current())).model.residues.at(-1).name"),'LIG')
+      await capture('dock-complex')
+      await action('undo')
+      assert.equal(await run("proof.current().model.residues.at(-1).name==='LIG'"),false)
+      await action('tab',2)
+      await click('docking')
+      const demo=await fs.readFile(path.join(__dirname,'examples','ethanol-test.sdf'),'utf8')
+      saved=path.join(path.dirname(recovery),'library.sdf')
+      await fs.writeFile(saved,demo.trimEnd()+'\n'+demo.replace(/^[^\r\n]*/,'Second entry'))
+      await idClick('dkImport')
+      await check("proof.current().docking.library.length===2")
+      await idClick('dkTab3')
+      await check("document.getElementById('dkDevice')?.value==='local'")
+      await run("document.querySelectorAll('#dkBatchList input').forEach(n=>n.click())")
+      assert.match(await run("document.getElementById('dkSubmit').innerText"),/Queue 2 held/)
+      await idClick('dkReview')
+      await idClick('dkSubmit')
+      await check("document.querySelectorAll('#dkHistory option').length===3")
+      assert.equal(await run("proof.restore(proof.serialize(proof.current())).docking.library.length"),2)
+      await idClick('toolClose')
+      console.log('Pockets, volume, project ligands, Vina, pose exports and reversible complex passed')
+      return
+    }
     const idle=()=>waitFor("document.getElementById('jobPath')?.textContent.includes('proof-scheduler')&&!document.querySelector('#toolDialog .toolButtons').disabled")
     async function submit(task,id) {
       await idle()
@@ -300,6 +574,116 @@ module.exports=async (win,{writeSafe,recovery})=>{
       await capture('held-'+task)
       await idClick('toolClose')
       await queueHelper(task)
+    }
+    async function variants(comparison) {
+      const playable=await run("studio.compute('queue').then(q=>q.items.filter(row=>row.playable&&!row.analysisSource&&row.state==='Complete').length)")
+      if(playable<2){
+        await click('new')
+        await run("document.getElementById('peptideSequence').value='AEAL';document.getElementById('entry').requestSubmit()")
+        await action('scheduler')
+        await idle()
+        await choose('jobKind','prepare')
+        await submit('prepare','jobSubmit')
+        await action('scheduler')
+        await idle()
+        await choose('jobKind','dynamics')
+        await waitFor("document.getElementById('jobSubmit').textContent==='Queue dynamics'")
+        await idle()
+        await run("for(const [id,value] of [['jobEq',0],['jobNs',0.008],['jobInterval',2],['jobReplicas',2]]) {const el=document.getElementById(id);el.value=value;for(const e of ['input','change'])el.dispatchEvent(new Event(e,{bubbles:true}))}")
+        await idle()
+        await idClick('jobReview')
+        await submit('dynamics','jobSubmit')
+      }
+      async function compare() {
+        await run("studio.pane('show',{id:"+JSON.stringify(comparison.id)+"})")
+        await waitFor("document.getElementById('queuePlay')?.textContent.includes('View comparison')")
+        await idClick('queuePlay')
+        await waitFor("!!document.getElementById('insCompare')")
+        await idClick('insCompare')
+        await idClick('insFind')
+      }
+      await compare()
+      await waitFor("!!document.getElementById('insPair')||document.getElementById('ensInsights').innerText.includes('1 substituted site')||!!document.querySelector('.insPanel .ensError')")
+      const err=await run("document.querySelector('.insPanel .ensError')?.textContent")
+      if(err)throw Error(err)
+      if(await run("!!document.getElementById('insPair')")){
+        await waitFor("!!document.getElementById('insPair')")
+        await idClick('insPair')
+        await waitFor("document.getElementById('ensInsights').innerText.includes('Held')")
+        await idClick('ensClose')
+        await idClick('trajClose')
+        await queueHelper('ensemble')
+        await compare()
+      }
+      await waitFor("document.getElementById('ensInsights').innerText.includes('1 substituted site')")
+      await capture('variants')
+      const exportFrom=async (selector,expected)=>{
+        saved=null
+        await run("document.querySelector("+JSON.stringify(selector)+").click()")
+        for(let i=0;i<100;i++) {
+          if(saved) {
+            const csv=await fs.readFile(saved,'utf8').catch(()=>'')
+            if(csv.includes(expected))return
+          }
+          await wait(100)
+        }
+        throw Error('Export did not contain '+expected)
+      }
+      await exportFrom('.insPanel > div:not(.insControls) > button','values_A_by_replica')
+      await idClick('insGroups')
+      await exportFrom('.insPanel > button','trajectory_sha256')
+      await run("document.querySelector('.insGrid button').click()")
+      await waitFor("!document.querySelector('#ensemble')&&document.getElementById('trajPhase').textContent==='Production'")
+      await idClick('trajClose')
+      console.log('Variant comparison and representative-frame navigation passed')
+    }
+    if(resumeVariants) {
+      win.setContentSize(1320,820)
+      const analysis=await run("studio.compute('queue').then(q=>q.items.filter(row=>row.analysisSource&&row.state==='Complete').at(-1))")
+      assert.ok(analysis)
+      await variants(analysis)
+      return
+    }
+    if(process.argv.includes('--atp')) {
+      win.setContentSize(1320,820)
+      const nt=process.argv.includes('--adp')?'ADP':'ATP'
+      saved=path.join(source,nt.toLowerCase()+'-fragment.pdb')
+      await action('open')
+      await waitFor("proof.current().model.residues.some(r=>r.name==='"+nt+"')")
+      await action('scheduler')
+      await idle()
+      await choose('jobKind','prepare')
+      await choose('jobChain','@'+nt)
+      assert.equal(await run("document.getElementById('jobATP').hidden"),false)
+      await capture(nt.toLowerCase()+'-preset')
+      if(reviewATP)await idClick('toolClose')
+      else await submit('prepare','jobSubmit')
+      await action('scheduler')
+      await idle()
+      await choose('jobKind','dynamics')
+      await choose('jobChain','@'+nt)
+      await waitFor("document.getElementById('jobTopologySummary').innerText.includes('"+(nt==='ATP'?'ATP4':'ADP3')+"')")
+      if(await run("document.getElementById('jobTopologyTitle').textContent.includes('Dynamics blocked')")){
+        assert.match(await run("document.getElementById('jobIssues').innerText"),/Mg|oxygen|donor/i)
+        assert.equal(await run("document.getElementById('jobSubmit').disabled&&document.getElementById('jobReview').disabled"),true)
+        await run("document.getElementById('jobTopology').scrollIntoView()")
+        await capture(nt.toLowerCase()+'-blocked')
+        await idClick('toolClose')
+        console.log(nt+' preparation flagged altered Mg shell and correctly blocked dynamics')
+        return
+      }
+      assert.match(await run("document.getElementById('jobTopologyTitle').textContent"),/Ready for review/i)
+      assert.match(await run("document.getElementById('jobTopologySummary').textContent"),nt==='ATP'?/0 of 6 input oxygen neighbors/:/0 of 5 input oxygen neighbors/)
+      assert.equal(await run("document.getElementById('jobSubmit').disabled"),true)
+      await run("document.getElementById('jobTopology').scrollIntoView()")
+      await capture(nt.toLowerCase()+'-review')
+      assert.ok(await run("document.getElementById('jobReview').getBoundingClientRect().bottom<document.querySelector('#toolDialog .dialogButtons').getBoundingClientRect().top"))
+      assert.ok(await run("document.querySelector('#toolDialog header').getBoundingClientRect().top>=document.getElementById('toolDialog').getBoundingClientRect().top"))
+      await idClick('jobReview')
+      assert.equal(await run("document.getElementById('jobSubmit').disabled"),false)
+      await idClick('toolClose')
+      console.log('ATP and magnesium desktop preparation and topology review passed')
+      return
     }
     await action('tab',0)
     await action('numbering')
@@ -344,7 +728,7 @@ module.exports=async (win,{writeSafe,recovery})=>{
       await idle()
       assert.ok(await run("document.getElementById('jobSubmit').disabled"))
       await capture('review-topology')
-      await run("for(const [id,value] of [['jobEq',0],['jobNs',0.002],['jobInterval',2]]) {const el=document.getElementById(id); el.value=value; for(const e of ['input','change'])el.dispatchEvent(new Event(e,{bubbles:true}))}")
+      await run("for(const [id,value] of [['jobEq',0],['jobNs',0.008],['jobInterval',2],['jobReplicas',2]]) {const el=document.getElementById(id); el.value=value; for(const e of ['input','change'])el.dispatchEvent(new Event(e,{bubbles:true}))}")
       await idle()
       await idClick('jobReview')
       await idClick('jobSubmit')
@@ -369,8 +753,50 @@ module.exports=async (win,{writeSafe,recovery})=>{
       await idClick('trajNext')
       await waitFor("document.getElementById('trajTime')?.textContent.includes('2')")
       await capture('playback')
+      await idClick('trajAnalyze')
+      await waitFor("document.getElementById('ensDevice')?.value==='local'")
+      await choose('ensPartnerSelect','manual')
+      await run("document.getElementById('ensClusters').value=2")
+      await run("document.getElementById('ensPartner').value='A:1';document.getElementById('ensPartner').dispatchEvent(new Event('input',{bubbles:true}))")
+      await capture('ensemble-setup')
+      await idClick('ensQueue')
+      await waitFor("document.getElementById('ensStatus')?.textContent.includes('Release')")
+      await idClick('ensClose')
+      await queueHelper('ensemble')
+      await idClick('trajAnalyze')
+      await waitFor("document.getElementById('ensHistory')?.options.length===2")
+      await choose('ensHistory',await run("document.getElementById('ensHistory').options[1].value"))
+      await waitFor("document.querySelectorAll('#ensTable tbody tr').length===3")
+      assert.match(await run("document.getElementById('ensSummary').textContent"),/2 replicas .* 4 frames/)
+      await capture('ensemble-results')
+      await idClick('insSampling')
+      await capture('diagnostics')
+      await idClick('insGroups')
+      await capture('clusters')
+      assert.equal(await run("document.querySelectorAll('.insGrid tbody tr').length"),2)
+      await choose('ensScope','2.1')
+      assert.match(await run("document.querySelector('#ensTable tbody tr').innerText"),/\/ 2/)
+      await run("document.querySelector('#ensTable button').click()")
+      await waitFor("document.getElementById('trajSelected').textContent.includes('GLU 2')")
       await idClick('trajClose')
-      console.log('Prepared topology, 2 ps local dynamics, docking the pane and trajectory playback passed')
+      const comparison=await run("studio.compute('queue').then(q=>q.items.find(row=>row.analysisSource))")
+      assert.equal(comparison.analysisSource,job.id)
+      await run("studio.pane('show',{id:"+JSON.stringify(comparison.id)+"})")
+      await waitFor("document.getElementById('queuePlay')?.textContent.includes('View comparison')")
+      await idClick('queuePlay')
+      await waitFor("document.querySelectorAll('#ensTable tbody tr').length===3")
+      await capture('replicas')
+      await idClick('ensReuse')
+      assert.equal(await run("document.getElementById('ensPartner').value"),'A:1')
+      await idClick('ensQueue')
+      await waitFor("document.querySelectorAll('#ensTable tbody tr').length===3&&!document.getElementById('ensResults').hidden&&!document.getElementById('ensQueue').disabled")
+      assert.equal(await run("studio.compute('queue').then(q=>q.items.filter(row=>row.analysisSource).length)"),1)
+      await idClick('ensClose')
+      await idClick('trajClose')
+      console.log('Topology, two 8 ps CPU simulations, pane controls, playback and replica comparison passed')
+      await waitFor("!document.querySelector('#ensemble')&&!document.body.classList.contains('playingTrajectory')")
+      await exerciseMaps()
+      if(process.argv.includes('--variants'))await variants(comparison)
     }
   }
   if (process.argv.includes('--network-test')) {

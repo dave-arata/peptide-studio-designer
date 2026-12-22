@@ -22,6 +22,11 @@ export function selectedSites(options) {
   return options.marked?.length?options.marked:options.selected>=0?[options.selected]:[]
 }
 
+export function remapSelection(before,after,options) {
+  const {keys}=indexOfSites(before),{byKey}=indexOfSites(after)
+  return selectedSites(options).map(i=>byKey.get(keys[i])).filter(i=>i!==undefined)
+}
+
 // The active residue stays last. Editing always targets that one residue.
 export function extendSelection(doc,ri,range=false) {
   const residues=doc.model.residues, start=doc.options.selected

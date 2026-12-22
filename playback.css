@@ -14,6 +14,11 @@
 #trajStage {position:relative;flex:1;min-height:0;overflow:hidden;background:#f3f7fa}
 #trajCanvas {position:absolute;inset:0;outline:none}
 #trajCanvas canvas {display:block}
+#trajLegend {position:absolute;top:48px;left:var(--pad);display:grid;gap:4px;padding:10px 12px;background:#fffffff2;border:1px solid var(--line);border-radius:5px;font-size:12px}
+#trajLegend div {display:flex;align-items:center;gap:5px;font-family:var(--mono)}
+#trajLegend i {width:88px;height:8px;background:linear-gradient(90deg,#ffe792,#682a7e)}
+#trajLegend small {color:var(--muted);font-size:11px}
+#trajResetMap {min-height:24px;color:var(--teal);border-top:1px solid var(--line);border-radius:0}
 #trajStats,#trajPick {position:absolute;left:var(--pad);right:var(--pad);display:flex;align-items:center;pointer-events:none;color:var(--muted)}
 #trajStats {top:11px;justify-content:space-between}
 #trajRmsd {font:600 14px var(--mono);color:var(--ink)}
@@ -35,4 +40,63 @@
   #trajFrame {margin-left:4px;padding-left:9px}
   #trajTime,#trajFrame {font-size:13px}
   #trajTransport .row {flex-wrap:wrap;row-gap:5px}
+}
+
+#ensemble {width:min(800px,95vw);max-height:93vh}
+#ensemble[open] {display:flex;flex-direction:column}
+#ensemble header {gap:14px}
+#ensemble h2 {flex-shrink:0}
+#ensSource {flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+#ensemble section {overflow:auto;padding:16px 20px}
+#ensemble p {margin:0 0 10px}
+#ensemble .hint,#ensWarnings {font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.ensNav,.ensSwitch,.ensSampling,#ensMasks>div {display:flex;align-items:center;gap:10px}
+.ensNav {padding:9px 18px;border-bottom:1px solid var(--rule)}
+#ensHistory,.ensSwitch>select {flex:1;min-width:0}
+#ensMasks {margin:14px 0 9px}
+#ensMasks>div {margin-bottom:6px}
+#ensMasks label {width:94px;font-weight:600}
+#ensMasks select {width:40%}
+#ensMasks input {flex:1;font-family:var(--mono)}
+#ensMasks input[readonly] {background:var(--shade);color:var(--muted)}
+.ensSampling {margin:16px 0 12px;align-items:stretch}
+.ensSampling label {align-items:stretch;flex-direction:column;gap:4px;flex:1;min-width:0}
+#ensSample,#ensSummary {color:var(--teal);font-weight:600}
+.ensTarget {border-top:1px solid var(--rule);padding-top:12px}
+.ensTarget select {min-width:200px;max-width:75%}
+#ensStatus {margin-right:auto;overflow-wrap:anywhere;max-height:64px;overflow:auto;user-select:text}
+#ensemble .dialogButtons {flex-wrap:wrap}
+#ensMapRmsf,#ensMapContact {color:var(--teal)}
+#ensemble .ensError {color:#a62b20}
+#ensTable {overflow:auto;max-height:40vh;margin:12px 0;border-block:1px solid var(--line)}
+#ensTable table {border-collapse:collapse;width:100%;font:13px var(--mono);user-select:text}
+#ensTable td,#ensTable th {text-align:right;padding:3px 12px;border-bottom:1px solid var(--rule);white-space:nowrap}
+#ensTable th {position:sticky;top:0;background:var(--shade);font:600 12px "Segoe UI",sans-serif;padding-block:8px}
+#ensTable tr>*:first-child {text-align:left}
+#ensTable button {color:var(--teal);font-weight:600;min-height:26px;padding-inline:0}
+#ensTable tr:hover {background:#f2faf9}
+#ensTable meter {width:clamp(44px,8vw,110px);margin-right:10px;vertical-align:middle}
+#ensTable meter::-webkit-meter-bar {border:none;background:#eaf0f3;border-radius:2px}
+#ensTable meter::-webkit-meter-optimum-value {background:var(--teal)}
+#ensTable td:nth-child(n+3) meter::-webkit-meter-optimum-value {background:#487baf}
+#ensemble summary {color:var(--teal);font-weight:600}
+#ensInsights {margin-bottom:10px}
+.insMenu,.insControls {display:flex;align-items:center;gap:8px}
+#ensemble .insMenu button[aria-pressed=true] {background:var(--teal);border-color:var(--teal);color:white}
+.insMenu {flex-wrap:wrap}
+.insControls select {flex:1;min-width:0}
+.insPanel:not(:empty) {background:var(--shade);padding:10px 12px;margin-top:8px;border:1px solid var(--line)}
+.insPanel p {margin:6px 0!important}
+.insPanel select {margin-right:8px;max-width:98%}
+.insGrid {max-height:185px;overflow:auto;border-bottom:1px solid var(--rule);margin:8px 0}
+.insGrid table {border-collapse:collapse;width:100%;background:white;user-select:text}
+.insGrid th,.insGrid td {padding:4px 9px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums}
+.insGrid th {position:sticky;top:0;background:var(--light);font-size:12px}
+.insGrid tr>*:first-child {text-align:left}
+#ensReport:has(.insPanel:not(:empty)) #ensTable {max-height:18vh}
+#ensWarnings {margin-top:9px;user-select:text}
+#ensWarnings p {margin:4px 0}
+@media(max-width:750px) {
+  .ensSampling,.ensSwitch {flex-wrap:wrap}
+  .ensSampling label {min-width:25%}
 }

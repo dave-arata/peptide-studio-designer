@@ -1,0 +1,110 @@
+#toolDialog:is([data-tool=docking],[data-tool=pockets],[data-tool=partner]) {width:min(1170px,96vw);max-height:96vh}
+#toolDialog:is([data-tool=docking],[data-tool=pockets],[data-tool=partner]) #toolBody {
+ display:grid;grid-template-columns:minmax(305px,1.42fr) minmax(390px,1fr);gap:0;
+ height:clamp(405px,calc(95vh - 125px),770px);padding:0}
+.dkStage {display:grid;grid-template-rows:minmax(235px,1fr) auto auto;border-right:1px solid var(--line);min-width:0;background:var(--shade)}
+.dkViewport {position:relative;min-height:0;min-width:0;contain:size layout paint;overflow:hidden;outline-offset:-3px}
+.dkViewport canvas {display:block;width:100%;height:100%}
+.dkViewBar,.dkRow,#dkTabs,.dkCheck {display:flex;align-items:center;gap:8px}
+.dkViewBar,.dkRow {flex-wrap:wrap}
+.dkViewBar {border-block:1px solid var(--line);background:white;padding:8px 12px;gap:5px}
+.dkViewBar label,.dkCheck {display:flex;align-items:center;gap:6px}
+#dkPNG {margin-left:auto}
+#dkFlexList {display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:130px;overflow:auto;padding:5px}
+#dkFlexList p {grid-column:1/-1}
+#dkFlexList label {cursor:pointer;margin:0}
+#dkFlex[open] {padding-bottom:8px}
+#dkPoseNote {font-size:12px;color:var(--ink)}
+#ptInfo {min-height:37px;font:12px/1.5 var(--mono);padding:9px 15px;overflow-wrap:anywhere}
+#ptPNG {margin-left:auto}
+#toolDialog[data-tool=partner] .dkForms {grid-template-rows:auto minmax(0,1fr)}
+#ptTabs {display:flex;border-bottom:1px solid var(--line)}
+#ptTabs button {flex:1;height:40px;font-weight:600;border-radius:0}
+#ptTabs button[aria-pressed=true] {border-bottom:3px solid var(--teal);color:var(--green)}
+#ptScroll {min-width:0;overflow:auto;scrollbar-gutter:stable;padding:14px 16px}
+#ptForm,#ptResults,#ptReview {display:flex;flex-direction:column;gap:10px}
+#ptForm p,#ptResults p,#ptReview p {margin:0}
+#ptGroups {padding-block:6px;max-height:155px;overflow:auto;border-block:1px solid var(--rule)}
+#ptGroups label:not(.dkCheck) {grid-template-columns:1fr 126px;align-items:center;padding-block:2px}
+#ptTable {max-height:230px;overflow:auto}
+#ptPairs {max-height:210px;overflow:auto}
+#ptScroll summary {cursor:pointer;color:var(--green);font-weight:600;padding-block:4px}
+#ptScroll details[open] summary {padding-bottom:10px}
+#ptScroll input {width:100%}
+#ptScroll .dkRow>label {flex-basis:20%}
+#dkInfo {min-height:37px;font:12px/1.5 var(--mono);padding:9px 15px;overflow-wrap:anywhere;user-select:text}
+.dkForms {display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0}
+#dkTabs {gap:1px;border-bottom:1px solid var(--line);padding:0 9px}
+#dkTabs button {min-width:0;font-weight:600;font-size:12.5px;padding:0 5px;flex:1 0 auto;border-radius:0;height:40px;border-bottom:3px solid transparent}
+#dkTabs button[aria-pressed=true] {background:#fff;color:var(--green);border-color:var(--teal)}
+#dkPages {overflow-y:auto;padding:15px 17px;scrollbar-gutter:stable}
+.dkForms:has(#dkTab3[aria-pressed=true]) #dkNearby {display:none}
+.dkForms:has(#dkTab3[aria-pressed=true]) #dkPages>section {gap:9px}
+#dkPages>section,#dkPlace,#dkState,#dkResults,#dkAudit {display:flex;flex-direction:column;gap:12px;align-items:stretch}
+#dkPages>section>button,#dkPlace>button {align-self:start}
+#dkPages p,#dkPages h4 {margin:0;overflow-wrap:anywhere}
+.dkForms h4 {text-transform:none;letter-spacing:normal;color:var(--ink);font-size:13px}
+.dkForms label:not(.dkCheck) {display:grid;gap:4px;font-size:12px;font-weight:600;min-width:0}
+.dkForms select,.dkForms input {max-width:100%;min-width:0;font-size:13px}
+.dkForms .dkRow>select,.dkForms .dkRow>input,.dkForms .dkRow>label:not(.dkCheck) {flex:1}
+.dkRow:has(input[type=number]) {align-items:end}
+.dkForms .dkCheck {font-size:12.5px}
+#dkNearby {border-top:1px solid var(--line);padding:8px 15px 12px;min-width:0}
+#dkNearby .dkRow {gap:4px;margin-bottom:6px}
+#dkNearby select {max-width:67px}
+#dkContactTitle {margin-right:auto}
+#dkContacts {max-height:clamp(80px,18vh,172px);overflow:auto}
+.dkForms .dkHint {margin:4px 0;font-size:12px;color:var(--muted);line-height:1.55}
+#dkContacts:has(p) {max-height:60px}
+.dkForms table {border-collapse:separate;border-spacing:0;width:100%;font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.dkForms th,.dkForms td {padding:4px 6px;border-bottom:1px solid var(--rule)}
+.dkForms th {position:sticky;top:0;color:#20474d;background:#ecf4f5;z-index:1;white-space:nowrap}
+.dkForms tr>:first-child {text-align:left}
+.dkForms tr:has(button) {cursor:pointer}
+.dkForms tr:has(button):hover {background:var(--shade)}
+.dkForms tr.chosen {background:var(--light)}
+.dkForms td button {font-weight:600;color:var(--teal);padding:1px;min-height:21px}
+#dkFound,#dkPoses {overflow:auto;max-height:175px}
+#dkFound:empty,#dkDetail:empty {display:none}
+#dkSummary,#dkAudit,#dkState,#dkQueueNote {user-select:text;overflow-wrap:anywhere}
+#dkSummary,#dkAudit {padding:10px 12px;background:var(--shade);border-left:3px solid #4a8591}
+#dkAudit {gap:5px}
+.dkWarn {color:#8d4013;font-size:12px}
+.dkReady {color:var(--teal);font-weight:600}
+.dkFacts {display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:8px 11px;background:var(--shade);border-block:1px solid var(--rule)}
+.dkFacts small,.dkFacts b {display:block}
+.dkFacts small {color:var(--muted);font-size:12px}
+.dkFacts b {font-size:15px}
+.dkGrid {display:grid;align-items:center;gap:5px 7px;grid-template-columns:68px repeat(3,minmax(0,1fr));font-size:12px}
+.dkGrid b {text-align:center}
+.dkGrid input {font-variant-numeric:tabular-nums}
+.dkTriple input {width:100%}
+.dkTriple label {white-space:nowrap}
+#dkChains {max-height:100px;overflow:auto}
+#dkChains label {padding:4px 5px}
+#dkBatch summary {color:var(--teal);font-weight:600}
+#dkBatchList {overflow:auto;max-height:125px;margin-top:6px}
+#dkBatchList label {margin:4px 0;overflow-wrap:anywhere}
+#dkDeviation:empty {display:none}
+@media (max-height:710px) {
+ #dkContacts {max-height:76px}
+ #dkNearby {padding-block:5px}
+ #dkPages {padding:12px}
+}
+@media (max-width:1160px) {
+ nav {gap:2px;padding-inline:6px}
+ nav button {padding-inline:6px}
+ nav .split {margin-inline:3px}
+}
+@media (max-width:1070px) {
+ nav [data-action=interfaceView] svg,nav [data-action=compare] svg,nav [data-action=review] svg,nav [data-action=docking] svg {display:none}
+}
+@media (max-width:938px) {
+ nav [data-action=fetch],nav [data-action=open],nav #queueToggle span {display:none}
+}
+@media (max-width:765px) {
+ #toolDialog:is([data-tool=docking],[data-tool=pockets],[data-tool=partner]) #toolBody {grid-template-columns:minmax(0,1fr);height:auto}
+ .dkStage {height:390px;border-right:0}
+ .dkForms {height:540px}
+ nav [data-action=save],nav [data-menu=exportMenu] {display:none}
+}

@@ -10,8 +10,8 @@ export function csv(rows) {
 export function qualityCSV(model){
   const report=analyzeStructure(model,{maxIssues:10000})
   const position=i=>{const r=model.residues[i];return r?[r.chain,r.number+r.icode,r.name].join(' '):''}
-  return csv([['severity','category','site','other_site','distance_A','message'],
-    ...report.issues.map(i=>[i.level,i.code,position(i.ri),position(i.rj),i.distance,i.message]),
+  return csv([['severity','category','site','other_site','distance_A','message','angle_deg','phi_deg','psi_deg'],
+    ...report.issues.map(i=>[i.level,i.code,position(i.ri),position(i.rj),i.distance,i.message,i.angle,i.phi,i.psi]),
     ...report.notes.map(t=>['note','','','','',t]),
     ...(report.truncated?[['note','','','','','Truncated report. '+report.total+' total issues.']]:[])])
 }

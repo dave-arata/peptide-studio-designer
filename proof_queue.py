@@ -18,6 +18,12 @@ if sys.argv[2]=='create':
     venv.EnvBuilder(with_pip=False).create(root/'.venv')
     (root/'.venv/Lib/site-packages/engines.pth').write_text(str(Path(sys.prefix)/'Lib/site-packages')+'\n')
     (root/'test-copy').touch()
+    if len(sys.argv)==5:
+        engines=Path(sys.argv[4]).resolve()
+        venv.EnvBuilder(with_pip=False).create(root/'.dockenv')
+        packages=[engines/'Lib/site-packages',source/'.venv/Lib/site-packages']
+        (root/'.dockenv/Lib/site-packages/proof.pth').write_text(''.join(str(p)+'\n' for p in packages))
+        shutil.copyfile(engines/'Scripts/vina.exe',root/'.dockenv/Scripts/vina.exe')
 else:
     if not (root/'test-copy').exists():
         raise ValueError('Test Scheduler missing.')
@@ -29,7 +35,7 @@ else:
         raise RuntimeError('Refusing to run in a live queue.')
     with q.db() as c:
         held=c.execute(links.JOIN+"WHERE j.state='Held' AND j.device='cpu'").fetchall()
-    if len(held)!=1 or held[0]['tool']!=sys.argv[2] or sys.argv[2] not in ('inspect','relax','numbering','prepare','dynamics'):
+    if len(held)!=1 or held[0]['tool']!=sys.argv[2] or sys.argv[2] not in ('inspect','relax','numbering','prepare','dynamics','ensemble','docking','partner'):
         raise ValueError('Unexpected held job in the isolated queue.')
     task=held[0]['id']
     if sys.argv[2]=='dynamics':
@@ -37,9 +43,14 @@ else:
         with q.db() as c:
             row=c.execute(q.ROWS+' WHERE j.id=?',(task,)).fetchone()
         p=json.loads(row['params'])
-        if (row['target']!='local' or p['platform']!='CPU' or p['replicas']!=1 or p['production_ns']!=0.002
+        if (row['target']!='local' or p['platform']!='CPU' or p['replicas']!=2 or p['production_ns']!=0.008
                 or p['eq_ps']!=0 or p['interval']!=2):
-            raise ValueError('Only the 2 ps local CPU fixture may run.')
+            raise ValueError('Only two 8 ps local CPU replicas may run.')
+    if sys.argv[2] in ('ensemble','docking','partner'):
+        with q.db() as c:
+            row=c.execute(q.ROWS+' WHERE j.id=?',(task,)).fetchone()
+        if row['target']!='local':
+            raise ValueError('Only a local CPU comparison may run.')
     q.wake=lambda:None
     q.change('release',task)
     dispatch.dispatch()

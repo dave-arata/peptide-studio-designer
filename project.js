@@ -4,7 +4,10 @@ import {packSideChain,setChi1} from './packing.js'
 import {applyRelaxation} from './engineering.js'
 import {modifyPeptide} from './peptide.js'
 import {interfaceContacts} from './interface.js'
-import {readBookmarks} from './bookmarks.js'
+import {readBookmarks,remapSelection} from './bookmarks.js'
+import {editState} from './editing.js'
+import {readDocking} from './dock-model.js'
+import {applyLigand} from './ligand.js'
 
 export const samples={
   antibody:{id:'1FDL',name:'D1.3 Fab',description:'Fab D1.3 bound to lysozyme',roles:{L:'Light',H:'Heavy',Y:'Antigen'},site:['H',100]},
@@ -74,7 +77,7 @@ export function makeProject(input,info={}) {
     hidden:[],water:false,ligands:true,distance:[],speed:1,highlight:[],radius:5,marked:[]}
   return {input,example:sample?info.example:null,name,description,source,model,roles,options,bookmarks:readBookmarks(),
     original:{model,roles},reference:null,preview:null,compare:false,measuring:false,interfaceView:false,
-    token:null,camera:null,history:[],cursor:0,saved:generated?-1:0,dirty:generated,cache:new Map()}
+    docking:readDocking(),token:null,camera:null,history:[],cursor:0,saved:generated?-1:0,dirty:generated,cache:new Map()}
 }
 export function annotate(model,{chain,role,cdrs=[]}) {
   if(!['Heavy','Light','Antigen','Protein','Peptide','Other'].includes(role)) throw Error('Invalid chain role.')
@@ -96,6 +99,8 @@ export function annotate(model,{chain,role,cdrs=[]}) {
   return attrib(role,ranges)
 }
 function advance({model,roles,reference},edit) {
+  if(edit.action==='ligand')return {model:applyLigand(model,edit).model,roles,reference:model}
+  if(edit.action==='workbench')return editState(model,roles,edit)
   if(edit.action==='number') {
     const next={...roles}
     if(!Array.isArray(edit.rows)||!edit.rows.length||edit.rows.length>32) throw Error('Invalid chain assignment.')
@@ -143,6 +148,17 @@ function remember(doc,index,state) {
   while(doc.cache.size>max) doc.cache.delete(doc.cache.keys().next().value)
 }
 function install(doc,index,state) {
+  const prior=doc.model
+  const reindexed=prior.residues.length!==state.model.residues.length||prior.residues.some((r,i)=>{
+    const next=state.model.residues[i]
+    return r.chain!==next.chain||r.number!==next.number||r.icode!==next.icode||r.segment!==next.segment
+  })
+  if(reindexed) {
+    const marked=remapSelection(prior,state.model,doc.options)
+    doc.options={...doc.options,marked,selected:marked.at(-1)??-1}
+    delete doc.options.pocket
+    doc.interfaceView=false
+  }
   Object.assign(doc,state,{cursor:index,dirty:doc.saved!==index})
   if(!doc.reference) doc.compare=false
   const marked=doc.options.marked.filter(i=>state.model.residues[i])
@@ -156,6 +172,8 @@ export function change(doc,edit) {
   const old=doc.model.residues[edit.ri], next=state.model.residues[edit.ri]
   const site=old?((old.chain||'–')+' '+old.name+' '+old.number+old.icode):''
   const summary={
+    ligand:edit.remove!=null?'Remove ligand · '+site:((edit.replace!=null?'Replace':'Add')+' ligand · '+(edit.name||'LIG')+(edit.pose?' · '+edit.pose:'')),
+    workbench:'Edit · '+edit.mode+' · '+(edit.description||'').slice(0,150),
     number:'IMGT annotation · '+(edit.rows??[]).map(r=>r.id+' '+r.role).join(', '),
     chemistry:site+' · '+edit.kind,
     relax:site+' · OpenMM · '+Number(edit.before).toFixed(2)+' → '+Number(edit.after).toFixed(2)+' kJ/mol',
@@ -204,7 +222,7 @@ export function highlights(doc) {
 export function serialize(doc,forRecovery=false) {
   const {name,example,input,description,source,options,history,cursor,camera,interfaceView,compare,measuring}=doc
   return {format:'peptide-studio-designer',version:1,name,description,source,example,input,options,
-    bookmarks:doc.bookmarks,history,cursor,camera,interfaceView,compare,measuring,saved:forRecovery?doc.saved:cursor}
+    bookmarks:doc.bookmarks,docking:doc.docking,partnerGroups:doc.partnerGroups,history,cursor,camera,interfaceView,compare,measuring,saved:forRecovery?doc.saved:cursor}
 }
 export function restore(data,forRecovery=false) {
   if(data?.format!=='peptide-studio-designer'||data.version!==1||!Array.isArray(data.history)||
@@ -212,6 +230,14 @@ export function restore(data,forRecovery=false) {
     throw Error('Unsupported or damaged Designer project.')
   const doc=makeProject(data.input,data)
   doc.bookmarks=readBookmarks(data.bookmarks)
+  doc.docking=readDocking(data.docking)
+  if(data.partnerGroups!=null) {
+    const g=data.partnerGroups
+    const present=new Set(doc.model.residues.filter(r=>!r.hetero).map(r=>r.chain))
+    if(!Array.isArray(g)||g.length!==2||!g.every(a=>Array.isArray(a)&&a.length&&a.length<=62&&a.every(c=>present.has(c)))||
+      new Set(g.flat()).size!==g.flat().length)throw Error('Invalid saved partner groups.')
+    doc.partnerGroups=g.map(a=>a.slice())
+  }
   if((data.history.length>5000)||(data.history.length*doc.model.atoms.length>4e7)) throw Error('Too many edits to replay safely.')
   doc.history=structuredClone(data.history)
   doc.saved=forRecovery&&Number.isInteger(data.saved)?data.saved:data.cursor

@@ -1,0 +1,830 @@
+import {Viewport} from './viewport.js'
+import {parseSDF,ligandAt,toSDF} from './ligand.js'
+import {selectedSites,resolveBookmark} from './bookmarks.js'
+import {contactsFor,boxFor} from './pockets.js'
+import {labelOf,fmt,water,proteinChains,importRecords,siteName,placed,recordBox,checkGrid,
+        recipe,receptorReport,receptorPDB,scoreCSV,poseDistance,flexSites,flexReceptor} from './dock-model.js'
+import {receptorMatch} from './receptor-set.js'
+import {csv} from './reports.js'
+
+const pos=a=>[a.x,a.y,a.z]
+const label=c=>c||'Blank'
+const idText=job=>job.id.slice(0,8)
+const labels=['Ligands','Binding site','Receptor','Dock','Poses']
+const el=(tag,text,cls='')=>{
+  const e=document.createElement(tag)
+  if(text!=null)e.textContent=text
+  if(cls)e.className=cls
+  return e
+}
+
+export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clearError,cancel}) {
+  const model=doc.model,io=window.studio
+  const chains=proteinChains(model),initial=selectedSites(doc.options)
+  const bound=model.residues.flatMap((r,i)=>r.hetero&&!water(r)?[i]:[])
+  const picked=initial.at(-1)
+  const library=()=>doc.docking.library
+  body.innerHTML=`
+  <section class="dkStage">
+    <div class="dkViewport" id="dkCanvas" tabindex="0" aria-label="Binding site in 3D"></div>
+    <div class="dkViewBar">
+      <select id="dkStyle" aria-label="View"><option value="cartoon">Whole receptor</option><option value="site">Pocket sticks</option><option value="spheres">Pocket spheres</option></select>
+      <button id="dkFit">Fit box</button><button id="dkAll">Fit all</button>
+      <label><input type="checkbox" id="dkWire" checked> Box</label>
+      <button id="dkPNG">Save PNG</button>
+    </div>
+    <div id="dkInfo" role="status"></div>
+  </section>
+  <section class="dkForms">
+    <div id="dkTabs" role="group" aria-label="Docking steps"></div>
+    <div id="dkPages">
+    <section>
+      <div class="dkRow"><button class="primary" id="dkImport">Import SDF / MOL…</button><button id="dkDemo" class="outline">Try example</button></div>
+      <button id="dkPartners" class="outline">Dock a protein, peptide or antibody…</button>
+      <button id="dkBenchmark" class="outline">Explore experimental pose recovery…</button>
+      <label>Project ligands<select id="dkLigand"></select></label>
+      <div id="dkDetail"></div>
+      <div id="dkLibraryTools" class="dkRow">
+        <button id="dkSaveOne">Export SDF</button><button id="dkSaveAll">Export library</button><button id="dkRemove">Remove</button>
+      </div>
+      <div id="dkPlace">
+        <h4>Preview position</h4>
+        <label class="dkCheck"><input type="checkbox" id="dkCenter"> Center on the search box</label>
+        <label>Place in complex<select id="dkReplace"></select></label>
+        <button class="outline" id="dkPlaceLigand">Apply as a revision</button>
+      </div>
+      <div id="dkExtract">
+        <button id="dkBoundBox" class="outline">Use as binding site</button>
+        <button id="dkDelete">Remove from model</button>
+      </div>
+      <p class="dkHint">Orange carbons show the candidate position. Check stereochemistry, formal charges and protonation before a search. Ligand files are stored with the project.</p>
+    </section>
+    <section>
+      <div class="dkRow"><button class="primary" id="dkFind">Find pockets</button><button id="dkSelection" class="outline">Use selection</button></div>
+      <div id="dkFound"></div>
+      <label>Center on<select id="dkSource"></select></label>
+      <div class="dkGrid" id="dkBox"><span>Box in Å</span><b>X</b><b>Y</b><b>Z</b></div>
+      <div class="dkRow"><label>Padding (Å)<input id="dkPad" type="number" min="0" max="20" step=".5" value="5"></label>
+      <button class="outline" id="dkFrom">Fit to source</button><button id="dkMeasure" class="outline">Measure space</button></div>
+      <div id="dkVolume" class="dkHint"></div>
+      <div class="dkRow"><input type="text" id="dkBoxName" maxlength="60" placeholder="Site name" aria-label="Name for saved box"><button id="dkSaveSite" class="outline">Save site</button></div>
+      <div class="dkRow"><select id="dkSites" aria-label="Saved sites"></select><button id="dkForget">Delete site</button></div>
+      <p class="dkHint">Click an atom to center the box. Pocket suggestions use protein geometry only. Free volume measures space for a 1.4 Å probe center. It can include bulk solvent.</p>
+    </section>
+    <section>
+      <h4>Rigid receptor</h4>
+      <div id="dkChains" class="dkRow"></div>
+      <div id="dkAudit"></div>
+      <div class="dkRow"><button id="dkClean" class="outline">Export receptor PDB</button><button id="dkRepair">Repair geometry…</button></div>
+      <p class="dkHint">The worker prepares protein heavy atoms with Meeko. Hydrogens are reassigned. Other components, including metals, ordered waters and cofactors, are omitted. Check whether this approximation fits the site.</p>
+      <h4>Prepare an intact system for dynamics</h4>
+      <p>Use the Scheduler to solvate and minimize the current project. The chain choices above apply to docking only.</p>
+      <button id="dkMD" class="outline">Protein preparation…</button>
+    </section>
+    <section>
+      <div id="dkSummary"></div>
+      <details id="dkBatch"><summary>Queue selected library records</summary>
+        <p class="dkHint">Choose up to 32 records for separate held tasks with the same box. Leave all unchecked for the active ligand.</p>
+        <div id="dkBatchList"></div>
+      </details>
+      <details id="dkEnsemble"><summary>Include other receptor tabs</summary>
+        <p class="dkHint">Use the same box on pre-aligned structures. Each checked tab adds a separate held job per ligand. Results stay with the submitted tab. Heterogens are omitted on every receptor.</p>
+        <div id="dkReceptors"></div></details>
+      <details id="dkFlex"><summary id="dkFlexTitle">Flexible side chains · rigid receptor</summary>
+        <p class="dkHint">Choose up to four side chains. The backbone stays fixed. Only supported residues with Cα and all side-chain atoms inside the box appear here.</p>
+        <div id="dkFlexList"></div></details>
+      <label>Starting conformation<select id="dkGeometry"><option value="keep">Keep supplied 3D coordinates</option><option value="generate">Generate 3D from the ligand record</option></select></label>
+      <label class="dkCheck"><input type="checkbox" id="dkReference"> Compare with supplied 3D pose</label>
+      <label>Search seeds<input id="dkSeeds" type="text" value="123" placeholder="Comma-separated"></label>
+      <div class="dkRow dkTriple">
+        <label>Exhaustiveness<input type="number" id="dkEffort" min="1" max="64" value="8"></label>
+        <label>Poses / seed<input type="number" id="dkModes" min="1" max="15" value="9"></label>
+        <label>Range (kcal/mol)<input type="number" id="dkRange" min="0.1" max="50" step="0.1" value="3"></label>
+      </div>
+      <label>Compute source<select id="dkDevice"></select></label>
+      <div id="dkQueueNote" class="dkHint"></div>
+      <label class="dkCheck"><input type="checkbox" id="dkReview"> I reviewed the ligand, receptor exclusions and box.</label>
+      <button class="primary" id="dkSubmit">Queue held search</button>
+      <p class="dkHint">Release the job in Scheduler. One search runs per seed. The Vina score is a search heuristic, not a measured affinity.</p>
+    </section>
+    <section>
+      <div class="dkRow"><select id="dkHistory" aria-label="Jobs on this revision"></select><button id="dkRefresh">Refresh</button></div>
+      <div id="dkState"></div>
+      <div id="dkResults" hidden>
+        <p id="dkPoseNote" class="dkHint"></p>
+        <label>Open with<select id="dkPoseTarget"><option value="clean">Docked receptor chains only</option><option value="all">Full project, keep existing components</option></select></label>
+        <div class="dkRow"><button class="outline" id="dkApplyPose">Open pose in new tab</button><button id="dkCompare">Overlay input</button></div>
+        <div id="dkPoses"></div>
+        <label id="dkOverlayRow">Compare with another pose<select id="dkOverlay"></select></label>
+        <p id="dkDeviation" class="dkHint"></p>
+        <div class="dkRow"><button id="dkScores">Scores CSV</button><button id="dkSavePose">Pose SDF</button><button id="dkSavePoses">All poses</button></div>
+        <p class="dkHint">Orange marks the docked pose. Scores are in kcal/mol. RMSD uses the supplied pose in the receptor frame. Ordered RMSD follows atom order. Symmetry RMSD also considers equivalent atom mappings. Neither fits the ligand.</p>
+      </div>
+    </section>
+    </div>
+    <section id="dkNearby">
+      <div class="dkRow"><b id="dkContactTitle">Contacts</b><select aria-label="Contact radius" id="dkRadius"><option value="3">3 Å</option><option selected value="4">4 Å</option><option value="5">5 Å</option><option value="6">6 Å</option></select>
+      <button id="dkMark">Select sites</button><button id="dkCSV">CSV</button></div>
+      <div id="dkContacts"></div>
+    </section>
+  </section>`
+  actions.innerHTML='<button id="dkPrevious">Back</button><button class="primary" id="dkNext">Binding site →</button>'
+  cancel.textContent='Close'
+  const get=k=>dialog.querySelector('#dk'+k)
+  const note=txt=>el('p',txt,'dkHint')
+  const line=txt=>get('Info').textContent=txt
+  const trigger=(fn)=>()=>{clearError();try{Promise.resolve(fn()).catch(e=>fail(e.message))}catch(e){fail(e.message)}}
+  const on=(k,fn,event='onclick')=>get(k)[event]=trigger(fn)
+  function button(title,fn) {
+    const b=el('button',title)
+    b.onclick=trigger(fn)
+    return b
+  }
+  const protein=()=>Array.from(get('Chains').querySelectorAll('input:checked'),a=>a.value)
+  const pages=Array.from(get('Pages').children)
+  const available=(id,visible)=>get(id).hidden=!visible
+  const roundGrid=g=>({center:g.center.map(fmt),size:g.size.map(fmt)})
+  const box=indices=>boxFor(model,indices,get('Pad').valueAsNumber)
+  let view,tab=-1,source=null,record=null,pose=null,job=null,jobs=[],cloud=[],worker,contacts=[],shown=null,grid
+  let analysis=[],showOriginal=false,controller=0,clock,debounce,revision=0
+  const isFile=()=>source?.startsWith('f')
+  const isModel=()=>source?.startsWith('r')
+  const files=()=>library().map(e=>({...parseSDF(e.mol)[0],fields:e.fields}))
+  function table(host,heads,rows,click,active=-1) {
+    const table=el('table'),header=el('tr')
+    for(const title of heads)header.append(el('th',title))
+    table.append(header)
+    rows.forEach((cells,i)=>{
+      const row=el('tr')
+      if(i===active)row.className='chosen'
+      for(const [j,value] of cells.entries()) {
+        const td=el('td')
+        if(j===0&&click)td.append(button(value,()=>click(i)))
+        else td.textContent=value
+        row.append(td)
+      }
+      if(click)row.onclick=e=>{if(!e.target.closest('button'))row.querySelector('button').click()}
+      table.append(row)
+    })
+    host.replaceChildren(table)
+  }
+  for(const c of chains) {
+    const check=el('input'),item=el('label',null,'dkCheck')
+    check.type='checkbox';check.checked=true;check.value=c
+    check.onchange=trigger(()=>{get('Found').replaceChildren();setGrid(grid);audit()})
+    item.append(check,'Chain '+label(c))
+    get('Chains').append(item)
+  }
+  function setChains(ids) {
+    for(const input of get('Chains').querySelectorAll('input'))input.checked=ids.includes(input.value)
+  }
+  for(const type of ['Center','Size']) {
+    get('Box').append(el('span',type))
+    for(const axis of 'XYZ') {
+      const n=el('input')
+      n.id='dk'+type+axis
+      n.setAttribute('aria-label',type+' '+axis+' in Å')
+      n.type='number'
+      n.step='any'
+      if(type==='Size'){n.min=4;n.max=60}
+      get('Box').append(n)
+      n.oninput=()=>{
+        if(worker)get('Found').replaceChildren()
+        stopMeasurement()
+        get('Volume').textContent=''
+        if(analysis.length||cloud.length){analysis=[];cloud=[];draw()}
+        get('Review').checked=false
+        debounce=setTimeout(trigger(()=>setGrid(readGrid(),[],false)),160)
+      }
+    }
+  }
+  function readGrid(){
+    const [center,size]=['Center','Size'].map(k=>Array.from('XYZ',a=>get(k+a).valueAsNumber))
+    checkGrid({center,size})
+    const clean=roundGrid({center,size})
+    checkGrid(clean)
+    return clean
+  }
+  function syncGrid() {
+    clearTimeout(debounce)
+    const next=readGrid()
+    if(JSON.stringify(next)!==JSON.stringify(grid))setGrid(next,[],false)
+    return next
+  }
+  function stopMeasurement() {
+    clearTimeout(debounce)
+    revision++
+    worker?.terminate();worker=null
+    get('Measure').disabled=get('Find').disabled=false
+  }
+  function setGrid(next,dots=[],fit=true,lining=[]) {
+    stopMeasurement()
+    const clean=roundGrid(next)
+    const size=checkGrid(clean)
+    analysis=lining
+    get('Review').checked=false
+    get('Volume').textContent=''
+    grid=clean
+    cloud=dots
+    if(fit)for(const key of ['Center','Size'])Array.from('XYZ',(axis,i)=>get(key+axis).value=grid[key.toLowerCase()][i])
+    get('Sites').value=''
+    get('Forget').disabled=true
+    if(view)draw(fit)
+    get('Volume').textContent='Box volume '+Math.round(size).toLocaleString()+' Å³'
+  }
+
+  function workingLigand(){
+    if(tab===4)return pose?.record
+    if(!record||!record.is3D)return null
+    return placed(record,isFile()&&get('Center').checked&&!get('Reference').checked?grid.center:null)
+  }
+  function draw(fit=false) {
+    const model=tab===4&&pose?.receptor||doc.model
+    if(!view)return
+    const names=protein(),use=new Set(names),lig=workingLigand(),site=get('Style').value==='site'||get('Style').value==='spheres'
+    const proteinIds=[],padding=site?4:0
+    model.residues.forEach((r,i)=>{
+      if(!r.hetero&&use.has(r.chain)&&(!site||r.atoms.some(a=>pos(model.atoms[a]).every((v,k)=>
+          Math.abs(v-grid.center[k])<=grid.size[k]/2+padding))))proteinIds.push(i)
+    })
+    const offset=model.atoms.length,extra=lig?{hetero:true,name:'LIG',chain:'L',atoms:lig.atoms.map((_,i)=>offset+i)}:null
+    const target=lig?{atoms:model.atoms.concat(lig.atoms),residues:[...model.residues,extra]}:model
+    contacts=lig&&names.length?contactsFor(target,[model.residues.length],+get('Radius').value,{chains:names}):[]
+    const options={style:site?(get('Style').value==='site'?'sticks':'spheres'):'cartoon',color:site?'element':'chain',
+      selected:-1,marked:[],isolate:proteinIds,ligands:false,highlight:site?[]:analysis}
+    if(view.model!==model){
+      const camera=view.model&&!fit?view.getCamera():null
+      view.setModel(model,options)
+      if(camera)view.setCamera(camera)
+    }
+    else view.update(options)
+    const lines=contacts.slice(0,48).map(c=>({a:target.atoms[c.a],b:model.atoms[c.b],polar:c.polar}))
+    const other=tab===4&&job&&get('Overlay').value?job.poses[+get('Overlay').value]:null
+    const reference=other?parseSDF(other.mol)[0]:tab===4&&showOriginal&&job?parseSDF(job.settings.ligand)[0]:null
+    get('Deviation').textContent=other&&lig?'Gray overlay · corresponding heavy-atom RMSD '+poseDistance(lig,reference).toFixed(2)+' Å':''
+    view.dockOverlay({grid:get('Wire').checked?grid:null,record:lig,cloud,lines,reference})
+    if(fit)view.fitGrid(grid)
+    get('ContactTitle').textContent=lig?'Contacts · '+contacts.length:'Binding site'
+    available('Radius',!!lig)
+    available('CSV',!!contacts.length)
+    const rows=lig?contacts.map(c=>c.ri):analysis
+    get('Mark').disabled=!rows.length
+    const contactLabel=c=>c.distance<2?'Overlap':c.polar?'Polar candidate':'Neighbor'
+    const display=contacts.slice(0,100)
+    if(contacts.length)table(get('Contacts'),['Residue','Nearest atoms','Å','Geometry'],
+      display.map(c=>[siteName(model.residues[c.ri]),target.atoms[c.a].element+(c.a-offset+1)+' · '+model.atoms[c.b].name,
+        c.distance.toFixed(2),contactLabel(c)]),i=>focusSite(display[i].ri))
+    else if(!lig&&analysis.length)table(get('Contacts'),['Lining residue'],analysis.slice(0,100).map(i=>[siteName(model.residues[i])]),i=>focusSite(analysis[i]))
+    else get('Contacts').replaceChildren(note(lig?'No protein contacts within this radius.':'Measure the box or choose a pocket to inspect lining residues.'))
+    get('CSV').onclick=trigger(()=>save('csv','contacts',csv([['chain','author_position','residue','protein_atom','ligand_atom_index','ligand_element','distance_A','proximity'],
+      ...contacts.map(c=>{
+        const r=model.residues[c.ri]
+        return [r.chain,r.number+r.icode,r.name,model.atoms[c.b].name,c.a-offset+1,target.atoms[c.a].element,c.distance,contactLabel(c)]
+      })])))
+    get('Mark').onclick=trigger(()=>{api.highlightSites(rows);dialog.close()})
+    const collision=contacts.filter(c=>c.distance<2).length
+    line((pose&&tab===4?'Seed '+pose.seed+' · pose '+pose.rank+' · '+pose.score.toFixed(2)+' kcal/mol':
+      (lig?labelOf(lig)+(get('Center').checked&&isFile()&&!get('Reference').checked?' · centered preview':' · input position'):'Protein only'))+
+      '   /   '+grid.size.map(v=>fmt(v)).join(' × ')+' Å'+(collision?'   /   '+collision+' possible overlaps':''))
+  }
+  function focusSite(i) {
+    view.update({selected:i})
+    const r=model.residues[i]
+    line(siteName(r)+' · highlighted in the viewer')
+  }
+  function refreshSources() {
+    const s=get('Source')
+    s.replaceChildren()
+    if(record)s.add(new Option('Ligand · '+labelOf(record),'ligand'))
+    if(initial.length)s.add(new Option('Current selection · '+initial.length,'selection'))
+    doc.bookmarks.selections.forEach((b,i)=>{
+      const entry=resolveBookmark(model,b)
+      if(!entry.missing)s.add(new Option('Selection · '+b.name,'s'+i))
+    })
+    for(const i of bound)s.add(new Option(siteName(model.residues[i]),'r'+i))
+  }
+  function showLigand(id){
+    record=null
+    source=id
+    pose=null
+    const file=isFile(),inModel=isModel()
+    const detail=get('Detail')
+    detail.replaceChildren()
+    available('LibraryTools',!!id);available('Extract',inModel);available('Place',file)
+    available('Remove',file);available('SaveAll',!!library().length)
+    get('SaveOne').disabled=false
+    get('Review').checked=false
+    get('Reference').checked=false
+    get('Replace').value=''
+    get('Center').checked=false
+    if(!id)detail.append(note('Choose a molecule from the project or open a V2000 ligand file. A multi-record SDF adds a library to this project.'))
+    else {
+      const i=Number(id.slice(1))
+      try {
+        record=inModel?ligandAt(model,i):{...parseSDF(library()[i].mol)[0],fields:library()[i].fields}
+      } catch(e){detail.append(note(e.message));get('SaveOne').disabled=true}
+      if(record){
+        get('Geometry').value=record.is3D?'keep':'generate'
+        get('Geometry').options[0].disabled=!record.is3D
+        get('Reference').disabled=!record.is3D
+        const summary=el('div',null,'dkFacts')
+        for(const [name,value] of [['Heavy atoms',record.heavyAtoms],['Bonds',record.bonds.length],
+          ['Charge',record.charge+' e'],['Input',record.is3D?'3D':'2D']]){
+          const item=el('div')
+          item.append(el('small',name),el('b',value))
+          summary.append(item)
+        }
+        detail.append(summary)
+        for(const w of record.warnings)detail.append(note(w))
+        if(record.approximate)detail.append(note('Use this component to locate the site. A reviewed SDF or MOL is required for docking.'))
+        get('PlaceLigand').disabled=!record.is3D||record.approximate
+        if(file)get('Center').checked=record.atoms.every(a=>pos(a).some((v,k)=>Math.abs(v-grid.center[k])>grid.size[k]/2))
+      }
+      if(file)doc.ligandIndex=i
+    }
+    refreshSources()
+    draw()
+  }
+  function reloadLigands(want){
+    const select=get('Ligand')
+    select.replaceChildren(new Option('No ligand · explore the receptor',''))
+    get('BatchList').replaceChildren()
+    available('Batch',library().length>1)
+    files().forEach((r,i)=>{
+      const title=(i+1)+' · '+labelOf(r)
+      select.add(new Option(title,'f'+i))
+      const option=el('label',null,'dkCheck'),check=el('input')
+      check.type='checkbox'
+      check.value=i
+      check.onchange=trigger(()=>{safety();summary()})
+      option.append(check,title)
+      get('BatchList').append(option)
+    })
+    for(const i of bound)select.add(new Option('Model · '+siteName(model.residues[i])+(model.residues[i].ligand?' · '+model.residues[i].ligand.name:''),'r'+i))
+    select.value=want||''
+    showLigand(select.value)
+  }
+  function addFile(text) {
+    const {data,added,first}=importRecords(doc.docking,text)
+    if(added)api.reviseDocking(data)
+    reloadLigands('f'+first)
+    line(added?'Added '+added+' to this project. Save the project to keep the library.':'Already in this library.')
+  }
+  async function save(type,description,contents){
+    const result=await io.write(type,doc.name+' '+description,contents,null)
+    if(result)line('Saved '+result.name)
+  }
+  on('Benchmark',()=>{dialog.close();api.showTool('benchmark')})
+  on('Partners',()=>{dialog.close();api.showTool('partner')})
+  on('Import',async()=>{const file=await io.open('ligand');if(file&&dialog.open)addFile(file.text)})
+  on('Demo',async()=>addFile(await io.example('ligand')))
+  on('Ligand',()=>showLigand(get('Ligand').value),'onchange')
+  on('Remove',()=>{
+    const next=library().filter((_,i)=>i!==+source.slice(1))
+    api.reviseDocking({...doc.docking,library:next})
+    delete doc.ligandIndex
+    reloadLigands(next.length?'f0':'')
+  })
+  on('SaveOne',()=>save('sdf',record.name,toSDF(record)))
+  on('SaveAll',()=>save('sdf','library',toSDF(files())))
+  on('Center',()=>{get('Reference').checked=false;draw(true)},'onchange')
+  on('PlaceLigand',()=>apply('Placing ligand…',()=>api.place({mol:record.mol,fields:record.fields,name:record.name,
+    center:get('Center').checked?readGrid().center:undefined,replace:get('Replace').value?+get('Replace').value.slice(1):undefined})))
+  on('Delete',()=>apply('Removing ligand…',()=>api.place({remove:+source.slice(1)})))
+  on('BoundBox',()=>{go(1);fromSource(source)})
+  on('Style',()=>draw(true),'onchange')
+  on('Wire',()=>draw(),'onchange')
+  on('Radius',()=>draw(),'onchange')
+  on('Fit',()=>view.fitGrid(grid))
+  on('All',()=>{get('Style').value='cartoon';draw();view.fit()})
+  on('PNG',()=>save('png','binding site',view.snapshot()))
+  function fromSource(key) {
+    const pad=get('Pad').valueAsNumber
+    if(!Number.isFinite(pad)||pad<0||pad>20)throw Error('Choose padding of 0–20 Å.')
+    if(!key)throw Error('Select a residue, ligand or saved selection first.')
+    const site=key==='ligand'?recordBox(record,pad):box(key==='selection'?initial:key.startsWith('r')?
+      [+key.slice(1)]:resolveBookmark(model,doc.bookmarks.selections[+key.slice(1)]).sites)
+    if(key==='ligand')get('Center').checked=false
+    analysis=[]
+    setGrid(site)
+  }
+  on('From',()=>fromSource(get('Source').value))
+  on('Selection',()=>fromSource('selection'))
+  function refreshBoxes() {
+    const boxes=doc.docking.boxes
+    get('Sites').replaceChildren(new Option('Saved sites ('+boxes.length+')',''))
+    boxes.forEach((b,i)=>get('Sites').add(new Option(b.name,String(i))))
+    get('Forget').disabled=true
+  }
+  on('SaveSite',()=>{
+    const name=get('BoxName').value.trim()||'Site '+(doc.docking.boxes.length+1)
+    if(doc.docking.boxes.some(b=>b.name===name))throw Error('Choose a new site name.')
+    if(!protein().length)throw Error('Choose a receptor first.')
+    const boxes=[...doc.docking.boxes,{...syncGrid(),name,chains:protein()}]
+    api.reviseDocking({...doc.docking,boxes})
+    refreshBoxes()
+    get('BoxName').value=''
+    get('Sites').value=String(boxes.length-1)
+    get('Forget').disabled=false
+    line('Saved '+name+' in this project.')
+  })
+  on('Sites',()=>{
+    const key=get('Sites').value
+    get('Forget').disabled=!key
+    if(!key)return
+    const b=doc.docking.boxes[+key]
+    if(b.chains.some(c=>!chains.includes(c)))throw Error('This site includes a chain missing from the structure.')
+    setChains(b.chains)
+    get('Found').replaceChildren()
+    analysis=[]
+    setGrid(b)
+    get('Sites').value=key
+  },'onchange')
+  on('Forget',()=>{
+    if(!get('Sites').value)return
+    api.reviseDocking({...doc.docking,boxes:doc.docking.boxes.filter((_,i)=>i!==+get('Sites').value)})
+    refreshBoxes()
+  })
+  function measure(search) {
+    if(!protein().length)throw Error('Choose a receptor chain first.')
+    const current=syncGrid()
+    const request={model:{atoms:model.atoms,residues:model.residues},chains:protein(),...(search?{}:current)}
+    const seq=++revision
+    worker?.terminate()
+    worker=new Worker(new URL('./pocket-worker.js',import.meta.url),{type:'module'})
+    const stop=()=>{
+      worker.terminate();worker=null
+      get('Measure').disabled=get('Find').disabled=false
+    }
+    get('Measure').disabled=get('Find').disabled=true
+    if(search)get('Found').replaceChildren(note('Searching for enclosed regions…'))
+    else get('Volume').textContent='Measuring probe space…'
+    worker.onerror=()=>{if(seq===revision){stop();fail('Pocket worker failed. Try a smaller structure.')}}
+    worker.onmessage=({data})=>{
+      if(seq!==revision||!dialog.open)return
+      stop()
+      if(data.error){get('Found').replaceChildren();get('Volume').textContent='';fail(data.error);return}
+      const result=data.result
+      if(!search) {
+        analysis=result.lining
+        get('Volume').textContent=Math.round(result.volume).toLocaleString()+' Å³ free space · '+(100*result.fraction).toFixed(1)+'% · '+analysis.length+' lining residues · '+result.spacing.toFixed(2)+' Å spacing'
+        draw()
+        return
+      }
+      if(!result.length){get('Found').replaceChildren(note('No pocket passed the geometric filters. Try centering on residues or a ligand.'));return}
+      const choose=i=>{
+        const item=result[i]
+        setGrid(item,item.points,true,item.lining)
+        get('BoxName').value='Pocket '+(i+1)
+        get('Volume').textContent='Candidate volume '+Math.round(item.volume)+' Å³ · '+analysis.length+' lining residues'
+        for(const [j,row] of [...get('Found').querySelectorAll('tr')].slice(1).entries())row.classList.toggle('chosen',i===j)
+      }
+      table(get('Found'),['Pocket','Volume Å³','Occlusion','Sites'],result.map((r,i)=>[String(i+1),Math.round(r.volume),(r.occlusion*100).toFixed(0)+'%',r.lining.length]),choose)
+      trigger(()=>choose(0))()
+    }
+    worker.postMessage(request)
+  }
+  on('Measure',()=>measure(false))
+  on('Find',()=>measure(true))
+
+  function audit() {
+    const r=receptorReport(model,protein(),grid)
+    get('Audit').replaceChildren(el('b',r.residues+' residues · '+r.count+' heavy atoms'),
+      note(r.inside+' receptor atoms in the box. '+r.protons+' input hydrogens omitted.'),
+      note('Excluded components · '+(r.omitted.map(([type,count])=>type+' × '+count).join(', ')||'None')))
+    for(const issue of r.issues.slice(0,8))get('Audit').append(el('div',issue,'dkWarn'))
+    if(r.issues.length>8)get('Audit').append(note((r.issues.length-8)+' more issues. Use Structure review.'))
+    if(!r.issues.length)get('Audit').append(el('div','Ready for worker preparation.','dkReady'))
+    return r
+  }
+  on('Clean',()=>save('pdb','rigid receptor',receptorPDB(model,protein())))
+  for(const [id,name] of [['Repair','repair'],['MD','prepare']])on(id,()=>{dialog.close();api.showTool(name)})
+  const batch=()=>Array.from(get('BatchList').querySelectorAll('input:checked'),v=>+v.value)
+  function safety() {
+    const multiple=batch().length>0
+    get('Geometry').options[0].disabled=!multiple&&!record?.is3D
+    const keep=get('Geometry').value==='keep'
+    if(!keep||multiple)get('Reference').checked=false
+    if(get('Reference').checked)get('Center').checked=false
+    get('Reference').disabled=!record?.is3D||!keep||multiple
+    get('Review').checked=false
+    get('Submit').disabled=true
+    draw()
+  }
+  const receptor=()=>protein().map(label).join(', ')||'None'
+  let flexible=[]
+  const targets=api.receptors()
+  const extras=()=>Array.from(get('Receptors').querySelectorAll('input:checked'),item=>targets[+item.value])
+  function receptorMenu(){
+    const root=get('Receptors')
+    const selected=new Set(extras())
+    root.replaceChildren()
+    if(!targets.length)root.append(note('Open additional aligned structures in separate tabs first.'))
+    targets.forEach((target,i)=>{
+      const row=el('label',null,'dkCheck')
+      const check=el('input')
+      check.type='checkbox';check.value=i
+      try{
+        const test=receptorMatch(model,target.model,protein(),grid,flexible)
+        check.checked=selected.has(target)
+        check.onchange=trigger(summary)
+        row.append(check,target.label+' · '+test.count+' Cα · '+test.rmsd.toFixed(2)+' Å')
+      }catch(e){
+        check.disabled=true
+        row.append(check,target.label+' · '+e.message)
+      }
+      root.append(row)
+    })
+  }
+  function movingMenu() {
+    const list=get('FlexList'),sites=flexSites(model,protein(),grid)
+    const stale=flexible.filter(key=>!sites.some(s=>s.key===key))
+    flexible=flexible.filter(key=>!stale.includes(key))
+    list.replaceChildren()
+    if(stale.length)list.append(el('p','Outside the new receptor or box, removed '+stale.join(', '),'dkWarn'))
+    if(!sites.length)list.append(note('No eligible side chains. Enlarge the binding site or keep the receptor rigid.'))
+    for(const site of sites) {
+      const item=el('label',null,'dkCheck'),check=el('input')
+      check.type='checkbox';check.value=site.key
+      check.checked=flexible.includes(site.key)
+      check.onchange=trigger(()=>{
+        if(check.checked&&flexible.length>=4){check.checked=false;throw Error('Choose up to four mobile side chains.')}
+        flexible=check.checked?[...flexible,site.key]:flexible.filter(k=>k!==site.key)
+        receptorMenu()
+        summary()
+        if(check.checked)focusSite(site.ri)
+      })
+      item.append(check,site.key+' '+site.name)
+      list.append(item)
+    }
+  }
+  function summary() {
+    get('FlexTitle').textContent='Flexible side chains · '+(flexible.join(', ')||'rigid receptor')
+    get('Review').checked=false
+    const report=audit()
+    const host=get('Summary')
+    host.replaceChildren(el('b',record?record.name:'Choose a ligand first'),note('Chain '+receptor()+' · '+report.count+' heavy atoms · '+report.inside+' inside box'),
+      note('Center '+grid.center.join(', ')+' Å · Size '+grid.size.join(' × ')+' Å'))
+    const n=batch().length,total=Math.max(1,n)*(1+extras().length)
+    const issue=report.issues[0]||(total>32?'Use at most 32 receptor and ligand combinations.':n>32?'Choose at most 32 library records per submission.':
+      !n&&(!record||record.approximate)?'Import a reviewed SDF or MOL in Ligands.':'')
+    if(n)host.prepend(el('p',n+' library records selected. Viewer shows the active ligand only.','dkReady'))
+    get('Submit').textContent=total>1?'Queue '+total+' held searches':'Queue held search'
+    if(issue)host.append(el('p',issue,'dkWarn'))
+    if(get('Center').checked)host.append(note('The centered display is a preview. The submitted record uses the original coordinates.'))
+    get('Review').disabled=!!issue
+    get('Submit').disabled=true
+  }
+  function settings(){
+    const report=audit()
+    if(report.issues.length)throw Error(report.issues[0])
+    const indices=batch()
+    const items=indices.length?files().filter((_,i)=>indices.includes(i)):[record]
+    return items.map(record=>({...recipe({record,chains:protein(),grid:readGrid(),seeds:get('Seeds').value,
+      modes:get('Modes').valueAsNumber,exhaustiveness:get('Effort').valueAsNumber,
+      energy_range:get('Range').valueAsNumber,geometry:get('Geometry').value,reference:get('Reference').checked}),...(flexible.length?{flex:flexible.slice()}:{} )}))
+  }
+  function setResults(selected) {
+    if(!job)return
+    const {poses,settings:p}=job
+    const item=poses[selected]
+    const receptor=flexReceptor(model,p,item)
+    pose={...item,record:parseSDF(item.mol)[0],receptor}
+    get('PoseNote').textContent=[p.flex?.length?'Moving side chains · '+p.flex.join(', ')+' · heavy-atom receptor only':'',item.symmetryWarning||''].filter(Boolean).join(' · ')
+    get('PoseNote').hidden=!get('PoseNote').textContent
+    get('PoseTarget').disabled=!!p.flex?.length
+    if(p.flex?.length)get('PoseTarget').value='clean'
+    get('Compare').setAttribute('aria-pressed',showOriginal)
+    available('Compare',p.geometry==='keep')
+    const metric=v=>Number.isFinite(v)?v.toFixed(2):'—'
+    table(get('Poses'),['Pose','Seed','Score','Ordered Å','Sym. Å'],poses.map(v=>[String(v.rank),v.seed,v.score.toFixed(2),metric(v.rmsd),metric(v.symmetryRmsd)]),setResults,selected)
+    draw()
+  }
+  function searchSummary(p){
+    return note(p.name+' · chains '+p.chains.map(label).join(', ')+' · '+p.seeds.length+' seed'+(p.seeds.length===1?'':'s')+' · effort '+p.exhaustiveness)
+  }
+  async function readResult(active,seq) {
+    available('Results',false)
+    pose=job=null
+    draw()
+    const host=get('State')
+    host.replaceChildren()
+    if(!active) {
+      host.append(note('Completed searches for this project revision appear here.'))
+      return
+    }
+    const p=active.settings
+    const queueButton=button('Show in Scheduler',async()=>{await io.pane('show',{id:active.id});dialog.close()})
+    const buttons=el('div',null,'dkRow')
+    const reuse=button('Reuse settings',()=>{
+      const {data,first,added}=importRecords(doc.docking,p.ligand)
+      if(added)api.reviseDocking(data)
+      reloadLigands('f'+first)
+      shown={...shown,chains:p.chains,grid:roundGrid(p),analysis:[],cloud:[]}
+      setChains(p.chains)
+      get('Found').replaceChildren()
+      setGrid(p)
+      get('Seeds').value=p.seeds.join(', ')
+      get('Geometry').value=p.geometry
+      get('Effort').value=p.exhaustiveness
+      get('Modes').value=p.modes
+      get('Range').value=p.energy_range
+      get('Reference').checked=p.reference
+      flexible=[...(p.flex||[])]
+      go(3)
+    })
+    reuse.id='dkReuse'
+    buttons.append(queueButton,reuse)
+    host.append(searchSummary(p),buttons)
+    if(active.state!=='Complete') {
+      host.append(note(active.state==='Held'?'Release this held job in Compute Scheduler to start.':active.message||active.state))
+      if(['Running','Queued','Starting','Held','Pausing'].includes(active.state))
+        clock=setTimeout(()=>{if(seq===controller&&dialog.open)load(active.id)},10000)
+      return
+    }
+    const result=await api.dock('result',{job:active.id})
+    if(!dialog.open||seq!==controller)return
+    if(!result.poses?.length)throw Error('No poses returned.')
+    job=result
+    grid={center:p.center,size:p.size}
+    analysis=[];cloud=[]
+    setChains(p.chains)
+    showOriginal=false
+    get('Overlay').replaceChildren(new Option('No pose overlay',''),
+      ...job.poses.map((p,i)=>new Option('Seed '+p.seed+' · pose '+p.rank+' · '+p.score.toFixed(2)+' kcal/mol',String(i))))
+    available('OverlayRow',job.poses.length>1)
+    get('Style').value='site'
+    available('Results',true)
+    setResults(0)
+    view.fitGrid(p)
+  }
+  async function load(id){
+    const seq=++controller
+    clearTimeout(clock)
+    const panel=get('State'),device=get('Device'),message=get('QueueNote')
+    const pending=tab===4?panel:message
+    pending.replaceChildren(note('Checking Scheduler…'))
+    if(tab===4){
+      available('Results',false)
+      get('Poses').replaceChildren()
+      pose=job=null
+      draw()
+    }
+    get('Submit').disabled=true
+    try {
+      const data=await api.dock('list')
+      if(!dialog.open||seq!==controller)return
+      jobs=data.jobs
+      const prev=device.value
+      device.replaceChildren()
+      for(const d of data.devices)device.add(new Option(d.name+(d.available===false?' · offline':''),d.id))
+      if(data.devices.some(d=>d.id===(prev||'local')))device.value=prev||'local'
+      message.textContent=device.value?'Local and compatible SSH CPUs · Vina jobs start held.':'No compatible Vina device. Check Scheduler settings.'
+      get('Submit').disabled=!device.value||!get('Review').checked
+      if(tab===4){
+        const menu=get('History')
+        menu.replaceChildren(...jobs.map(j=>new Option(j.state+' · '+j.settings.name+' · '+idText(j),j.id)))
+        if(jobs.some(j=>j.id===id))menu.value=id
+        await readResult(jobs.find(j=>j.id===menu.value),seq)
+      }
+    } catch(error) {
+      if(seq!==controller||!dialog.open)return
+      pending.replaceChildren(el('p',error.message,'dkWarn'),button('Connect Scheduler…',async()=>{if(await api.connect())load(id)}))
+    }
+  }
+  on('Refresh',()=>load(get('History').value))
+  on('History',()=>load(get('History').value),'onchange')
+  on('Compare',()=>{get('Overlay').value='';showOriginal=!showOriginal;get('Compare').setAttribute('aria-pressed',showOriginal);draw()})
+  on('Overlay',()=>{showOriginal=false;get('Compare').setAttribute('aria-pressed',false);draw()},'onchange')
+  on('Scores',()=>save('csv','Vina scores',scoreCSV(job)))
+  const poseRecord=p=>({...parseSDF(p.mol)[0],name:job.settings.name+' seed '+p.seed+' pose '+p.rank,
+    fields:['TASK_ID','SEED','POSE','VINA_SCORE_KCAL_MOL',...(p.rmsd!=null?['REFERENCE_RMSD_A']:[]),...(p.symmetryRmsd!=null?['SYMMETRY_RMSD_A']:[])].map((name,i)=>
+      '>  <'+name+'>\n'+[job.id,p.seed,p.rank,p.score,p.rmsd,p.symmetryRmsd][i]+'\n\n').join('')})
+  on('SavePose',()=>save('sdf','Vina pose',toSDF(poseRecord(pose))))
+  on('SavePoses',()=>save('sdf','Vina poses',toSDF(job.poses.map(poseRecord))))
+  on('ApplyPose',()=>apply('Opening pose…',()=>{
+    const item=poseRecord(pose)
+    const p=job.settings,destination=get('PoseTarget').value
+    return api.place({name:p.name,mol:item.mol,fields:item.fields,pose:'Seed '+pose.seed+' · pose '+pose.rank+' · '+pose.score.toFixed(2)+' kcal/mol',
+      replace:destination.startsWith('r')?+destination.slice(1):undefined,
+      search:{id:job.id,seed:pose.seed,rank:pose.rank,score:pose.score,rmsd:pose.rmsd,center:p.center,size:p.size,chains:p.chains}},
+      true,destination==='clean'||p.flex?.length?receptorPDB(pose.receptor,p.chains):null)
+  }))
+  for(const k of ['Geometry','Reference'])on(k,()=>{safety();summary()},'onchange')
+  for(const k of ['Seeds','Modes','Range','Effort'])on(k,()=>{get('Review').checked=false;get('Submit').disabled=true},'oninput')
+  on('Review',()=>{get('Submit').disabled=!get('Review').checked||!get('Device').value},'onchange')
+  on('Submit',()=>{
+    if(!get('Review').checked||get('Review').disabled)throw Error('Check the inputs first.')
+    const configs=settings(),target=get('Device').value,additions=extras()
+    const total=configs.length*(additions.length+1)
+    if(total>32)throw Error('Use at most 32 searches.')
+    for(const tab of additions)receptorMatch(model,tab.model,protein(),grid,flexible)
+    run('Freezing the receptor, ligand and search settings…',async()=>{
+      const tasks=[]
+      try{
+        for(const tab of [null,...additions])for(const config of configs){
+          get('QueueNote').textContent='Submitting '+(tasks.length+1)+' of '+total+' · '+config.name
+          tasks.push(await (tab?tab.submit(config,target):api.dock('submit',{settings:config,target})))
+        }
+        return tasks
+      } catch(e){
+        throw Error('Submitted or matched '+tasks.length+' of '+total+'. '+e.message)
+      } finally {io.pane('refresh')}
+    },tasks=>{
+      go(4,tasks[0].id)
+      line(tasks.length+' matching tasks in Scheduler. Release held searches to begin.')
+    },true)
+  })
+  function go(index,jobId) {
+    if(index===tab||index<0||index>=pages.length)return
+    clearError()
+    if(tab===1) {
+      if(worker){
+        get('Found').replaceChildren()
+        get('Volume').textContent=''
+      }
+      stopMeasurement()
+      try{
+        const next=readGrid()
+        if(JSON.stringify(next)!==JSON.stringify(grid))setGrid(next)
+      }catch(error){
+        if(index!==0&&index!==4)throw error
+        setGrid(grid)
+      }
+    }
+    if(tab===4&&shown) {
+      grid=shown.grid
+      cloud=shown.cloud
+      analysis=shown.analysis
+      setChains(shown.chains)
+      get('Style').value=shown.style
+      pose=job=shown=null
+    }
+    if(index===4)shown={grid,cloud,analysis,chains:protein(),style:get('Style').value}
+    if(index!==3)for(const c of dialog.querySelectorAll('#dkBatchList input,#dkReceptors input'))c.checked=false
+    controller++
+    clearTimeout(clock)
+    tab=index
+    pages.forEach((page,i)=>{
+      page.hidden=i!==tab
+      get('Tabs').children[i].setAttribute('aria-pressed',i===tab)
+    })
+    get('Pages').scrollTop=0
+    get('Previous').disabled=tab===0
+    get('Next').hidden=tab===4
+    get('Next').textContent=tab===3?'View history':labels[tab+1]+' →'
+    if(tab===2)audit()
+    if(tab===3){movingMenu();receptorMenu();safety();summary()}
+    draw()
+    if(tab>=3)load(jobId)
+  }
+  on('Previous',()=>go(tab-1))
+  on('Next',()=>go(tab+1))
+  labels.forEach((title,i)=>{const b=button(title,()=>go(i));b.id='dkTab'+i;get('Tabs').append(b)})
+  get('Replace').add(new Option('Add as new ligand',''))
+  for(const i of bound)for(const key of ['Replace','PoseTarget'])get(key).add(new Option('Replace '+siteName(model.residues[i]),'r'+i))
+  dialog.addEventListener('close',()=>{
+    controller++
+    worker?.terminate()
+    clearTimeout(clock)
+    clearTimeout(debounce)
+    view?.dispose()
+  },{once:true})
+  return ()=>{
+    let first=initial.length?initial:[model.residues.findIndex(r=>!r.hetero)]
+    if(first[0]<0)first=[0]
+    const site=box(first)
+    grid=roundGrid({center:site.center,size:site.size.map(v=>Math.min(36,Math.max(16,v)))})
+    setGrid(grid)
+    refreshBoxes()
+    const key=doc.ligandIndex!=null&&library()[doc.ligandIndex]?'f'+doc.ligandIndex:
+      bound.includes(picked)?'r'+picked:library().length?'f0':bound.length?'r'+bound[0]:''
+    reloadLigands(key)
+    view=new Viewport(get('Canvas'),{pick:i=>trigger(()=>{
+      const a=view.model.atoms[i]
+      if(tab===1){
+        analysis=[]
+        setGrid({...grid,center:pos(a)},[],true)
+      }
+      focusSite(a.ri)
+    })()})
+    const preset=doc.searchPreset
+    if(preset&&action==='docking'){
+      delete doc.searchPreset
+      setChains(preset.chains)
+      setGrid(preset)
+      get('Seeds').value=preset.seeds.join(', ')
+      get('Geometry').value=preset.geometry
+      get('Effort').value=preset.exhaustiveness
+      get('Modes').value=preset.modes
+      get('Range').value=preset.energy_range
+      get('Reference').checked=false
+      flexible=[...(preset.flex||[])]
+      go(3)
+      view.fitGrid(grid)
+      return
+    }
+    go(action==='pockets'?1:0)
+    if(action==='pockets')measure(true)
+  }
+}

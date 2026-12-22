@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {buildPeptide,parsePDB,toPDB} from './model.js'
 import {modifyPeptide} from './peptide.js'
 import {toolAPI} from './tool-api.js'
-import {preflight,inspectionTargets,dynamicsPreview,preflightCSV} from './preflight.js'
+import {preflight,inspectionTargets,dynamicsPreview,preflightCSV,complexPreview} from './preflight.js'
 
 const fixture=id=>parsePDB(readFileSync(new URL('./examples/'+id+'.pdb',import.meta.url),'utf8'))
 function empty() {
@@ -21,6 +21,26 @@ function add(m,chain,number,name,records,{icode='',segment=0,hetero=false}={}) {
   }
 }
 const ca=[['CA','C']]
+
+test('complex review flags missing charges, covalent links, unknown ions and cofactors',()=>{
+  const m=empty()
+  add(m,'A',1,'ALA',ca)
+  add(m,'B',1,'SER',ca)
+  add(m,'I',2,'NA',[['NA','NA']],{hetero:true})
+  add(m,'I',3,'CL',[['CL','CL']],{hetero:true})
+  add(m,'I',4,'HOH',[['O','O']],{hetero:true})
+  const review=()=>complexPreview(preflight(m))
+  assert.equal(review().issues.length,2)
+  m.atoms[2].charge='1+'
+  m.atoms[3].charge='1-'
+  assert.deepEqual(review(),{issues:[],ions:['I:2 NA (1+)','I:3 CL (1-)'],waters:1,chains:2})
+  m.conect=[[2,3]]
+  assert.equal(review().issues.length,1)
+  m.conect=[]
+  add(m,'I',5,'ZN',[['ZN','ZN']],{hetero:true})
+  add(m,'I',6,'HEM',[['FE','FE'],['O1','O']],{hetero:true})
+  assert.equal(review().issues.length,2)
+})
 
 test('exact Scheduler ATOM filter includes zero occupancies and all insertion codes across chains',()=>{
   const m=empty()

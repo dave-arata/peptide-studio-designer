@@ -30,12 +30,14 @@ foreach ($item in @('LICENSE','package.json','build\three.module.js','build\thre
   Copy-Item -LiteralPath (Join-Path $threeSrc $item) -Destination (Join-Path $three $item) -Force
 }
 foreach ($item in @('package.json','index.html','app.js','project.js','model.js','viewport.js','cif.js','interface.js',
-    'quality.js','packing.js','peptide.js','reports.js','engineering.js','tools.js','tool-api.js','comparison.js',
+    'quality.js','packing.js','peptide.js','reports.js','engineering.js','tools.js','tool-api.js','comparison.js','workbench.js','editing.js','insights.js',
     'neighborhood.js','bookmarks.js','bookmarks.png','preflight.js','neighborhood.png','numbering-fixtures.json',
     'runtime.cjs','numbering.py','relax.py','handoff.py','setup-relax.ps1','setup-numbering.ps1',
     'task-editor.js','task-editor.css','task-fields.js','compute-settings.js','compute-settings.css',
-    'pane.js','pane.html','pane.css','pane-state.js','playback.js','playback.css','playback.png','trajectory.js',
-    'main.cjs','preload.cjs','ui.css','ui.js','peptide.ico','examples','LICENSE','README.md','ROADMAP.md','workspace.png')) {
+    'ligand.js','pockets.js','dock-model.js','docking.js','docking.css','pocket-worker.js','partner.js','partner-model.js','loop.js','benchmark.js','benchmark.css','receptor-set.js',
+    'pane.js','pane.html','pane.css','pane-state.js','playback.js','playback.css','playback.png','trajectory.js','ensemble.js',
+    'main.cjs','preload.cjs','ui.css','ui.js','peptide.ico','examples','LICENSE','README.md','ROADMAP.md',
+    'workspace.png','replica-table.png','fluctuation-map.png','edit-sequence.png','variants.png','pockets.png','dock-results.png')) {
   Copy-Item -LiteralPath (Join-Path $source $item) -Destination $code -Recurse -Force
 }
 $shell = New-Object -ComObject WScript.Shell

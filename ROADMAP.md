@@ -59,7 +59,43 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Manage connection settings and per-device scheduling policies. Browse task history, events, logs and backups through the connected Scheduler.
 - [x] Test a real inspection from the integrated queue and verify access to its results from the detached window.
 
-**Next engineering priorities.** Compare saved selections across projects and replicas. Add contact occupancy and per-residue fluctuation analysis through Scheduler, with sampling and uncertainty checks. Extend complex preparation to explicitly supported ligand, cofactor and metal chemistries after validating their identities, charges and bonded parameters.
+## Designer 0.6.0
+
+- [x] Fit structures using saved selections from either tab. Test substitutions, insertion codes, reordered chains and incomplete matches. Export the exact fit mask.
+- [x] Reuse selections in trajectory analysis. Compare contact occupancy and Cα RMSF per replica and time block through Scheduler. Show sample counts, between-run SD and sampling cautions. Verify known synthetic motions and contacts.
+- [x] Open results from history, export CSV, locate residues in the 3D view and apply maps with a shared scale. Exercise the workflow with two short OpenMM CPU replicas in a disposable queue.
+- [x] Check explicit nonbonded Na⁺ and Cl⁻ in intact protein complexes. Verify identity, occupancy, charge, particle parameters and absence of bonds. Map these sites separately from the trajectory protein. Test actual solvation and minimization.
+- [x] Start with one explicit ligand/cofactor and metal combination. The ATP⁴⁻ ± Mg²⁺ preset is described under 0.7.0.
+
+## Designer 0.7.0
+
+- [x] Compare matched jobs by chain, author number and insertion code across substitutions. Check the fit, measured region, partner mask, production times and protocol. Show B minus A, individual replica values and between-run spread.
+- [x] Add autocorrelation-based effective sample size, classical split R̂, drift, periodic image cautions and explicit flags for insufficient data. Test against synthetic correlated traces and disagreeing runs.
+- [x] Add a separate CHARMM36 preparation path for ATP⁴⁻ with optional nonbonded Mg²⁺. Check the graph, charges, stereochemistry, parameter coverage, atom mapping and retained oxygen neighbors on a modified 1HCK fragment.
+- [x] Cluster aligned trajectory samples, report replica membership and open a recorded representative for each group. Export assignments with sample times.
+- [x] Preview FASTA edits, substitutions, insertions, deletions, terminal extensions, chain splitting and joining. Preserve the fold on simple terminal changes. Show the revised sequence and model before application.
+- [x] Move and rotate connected selections, edit φ, ψ, ω and available χ1–χ4 angles, protect saved regions, overlay the input and restore revisions through undo, redo and project reload.
+- [x] Screen backbone angles, peptide planes, φ/ψ and χ1 in the geometry report. Propose alternate selection, missing oxygen and side-chain reconstruction, terminal OXT and clash repacking. Require preview before application.
+
+## Designer 0.8.0
+
+- [x] Import and export V2000 SDF and MOL, retain a project ligand library, inspect chemical records and add, replace or remove a ligand with undo and replay.
+- [x] Find candidate pockets in a background worker, measure free space in a box, show lining residues and nearest contacts, save boxes and export contact data and figures.
+- [x] Review selected receptor chains and exclusions, reject ambiguous or incomplete sites, export receptor heavy atoms and open structure repair or intact protein preparation.
+- [x] Submit rigid-receptor small-molecule searches through Compute Scheduler. Preserve the project revision, ligand, grid, chain selection and seeds. Queue individual ligands or a held batch and reopen saved settings.
+- [x] Compare supplied and predicted poses in the receptor frame, overlay poses, inspect contacts and open a reversible complex in a separate tab. Export SDF and score tables.
+- [x] Exercise the full desktop workflow with a synthetic ethanol fixture, two real CPU Vina searches, a batch submission and recovery checks. Check that changing a box or receptor invalidates the previous measurement.
+
+## Designer 0.9.0
+
+- [x] Vina flexible side chains, aligned receptor tabs, frozen jobs, pose-specific receptor coordinates and symmetry-aware reference RMSD.
+- [x] Protein, peptide and antibody partner docking with chain groups, guided and local rigid searches, optional distance limits, recovery controls, contact and clash review.
+- [x] Experimental BRD4 panel with 18 rigid and two flexible searches. At 2 Å, rank 1 recovered 2/6 redocking and 0/12 cross-docking searches. Top five recovered 2/6 and 4/12. The panel does not support ranking new compounds by score alone.
+- [x] Perturbation recovery on 1FDL. Two of five top placements fell within 2 Å mobile Cα RMSD. Both retained a clash. This is one bound complex, not a blind validation.
+- [x] Anchored loop editing and masked-coordinate checks. Three 1FDL windows gave 0.61, 2.80 and 1.04 Å Cα RMSD. One had a clash.
+- [x] ADP³⁻ preparation, magnesium shell review, and uncertainty intervals on independent replica comparisons.
+
+**Next engineering priorities.** Extend pose recovery and cross-docking on held-out experimental complexes before using scores to prioritize candidates. Add symmetry-aware comparisons and independently checked force-field parameters for more ligands and cofactors. Flexible receptor ensembles, peptide–protein, antibody–antigen and protein–protein docking remain in item 21. Preserve both flanks during internal loop edits, benchmark closure geometry, validate metal coordination models and add uncertainty estimates for replica comparisons.
 
 ## What we will compare
 

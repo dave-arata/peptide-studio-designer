@@ -1,14 +1,25 @@
 // Dialogs render observed data only. Computation, persistence, and edits belong
 // to the controller passed to openTool. Closing a dialog drops pending results.
-import {preflight,inspectionTargets,dynamicsPreview} from './preflight.js'
+import {preflight,inspectionTargets,dynamicsPreview,complexPreview} from './preflight.js'
 import {destinations,deviceLabel,engineNames,fastLabel,fastOption,sourceNote} from './pane-state.js'
 import {AA} from './model.js'
+import {workbench} from './workbench.js'
+import {docking} from './docking.js'
+import {partner} from './partner.js'
+import {benchmark} from './benchmark.js'
 
 const tools = {
+  benchmark:['Experimental pose recovery',benchmark],
+  partner:['Protein partner docking',partner],
+  docking:['Ligands and docking',docking],
+  pockets:['Ligands and docking',docking],
+  workbench:['Edit structure',workbench],
+  repair:['Edit structure',workbench],
   numbering:['Compute Scheduler', scheduler],
   peptideTools:['Peptide chemistry', chemistry],
   relax:['Compute Scheduler', scheduler],
   scheduler:['Compute Scheduler', scheduler],
+  prepare:['Compute Scheduler', scheduler],
   differences:['Compare structures', differences],
 }
 function el(tag, text, className) {
@@ -70,14 +81,15 @@ export function openTool(action,doc,api) {
   const body=identified('div','toolBody')
   const actions=identified('div','toolActions')
   const cancel=button('toolCancel','Cancel',()=>dialog.close())
-  const controls=group('fieldset','toolControls',body)
+  const controls=group('fieldset','toolFields',body)
+  const scroller=group('div','toolControls',controls)
   const buttons=group('fieldset','toolButtons',actions)
   const busy=setHidden(identified('p','toolBusy'))
   busy.setAttribute('role','status')
   const error=setHidden(identified('p','toolError'))
   error.setAttribute('role','alert')
   const footer=group('div','dialogButtons',cancel,buttons)
-  dialog.append(header,controls,busy,error,footer)
+  dialog.append(header,scroller,busy,error,footer)
   dialog.addEventListener('close',()=>dialog.remove(),{once:true})
   dialog.addEventListener('cancel',event=>{ if (cancel.disabled) event.preventDefault() })
   const clearError=()=>{error.hidden=true;error.textContent=''}
@@ -133,12 +145,22 @@ function differences({body,actions,api,run,apply,clearError,doc}) {
   function loadDomains(){
     const id=chains[chain.selectedIndex]
     custom.hidden=true
-    domain.disabled=id==null
+    domain.disabled=false
     domain.replaceChildren(new Option(id==null?'All residues':'Whole chain','all'))
     presets.clear()
     authorIDs.replaceChildren()
     first.value=last.value=''
-    if (id==null) return
+    if (id==null) {
+      for(const [side,list] of [['Current',doc.bookmarks?.selections],['Reference',refs[ref.selectedIndex]?.selections]]) {
+        for(const selection of list||[]) {
+          const key='selection'+presets.size
+          presets.set(key,{selection,onReference:side==='Reference'})
+          domain.add(new Option(side+' · '+selection.name+' ('+selection.keys.length+')',key))
+        }
+      }
+      domain.disabled=!presets.size
+      return
+    }
     domain.add(new Option('Custom range…','custom'))
     const role=doc.roles?.[id]
     const add=(key,name,start,end)=>{
@@ -189,7 +211,7 @@ function differences({body,actions,api,run,apply,clearError,doc}) {
   table.append(group('thead','',header),tbody)
   const area=group('div','numberScroll',table)
   area.tabIndex=0
-  const info=note('Match by chain, author number and insertion code. The fit sets the alignment for all sites. Distances are in Å. Side-chain RMSD uses shared heavy atoms of the same residue type. Contacts are interchain pairs within 4 Å. Select a site to focus it.')
+  const info=note('Choose All chains to fit a saved selection from either tab. Match by chain, author number and insertion code. Distances in Å. Side RMSD uses shared heavy atoms of the same residue type. Contacts are interchain pairs within 4 Å. Select a site to focus it.')
   const results=group('section','compareResults',summary,filters,area)
   const save=button('compareExport','Export all sites as CSV',()=>run('Writing comparison…',()=>api.exportComparison(result,reference),()=>{}),true)
   actions.append(save)
@@ -246,7 +268,15 @@ function differences({body,actions,api,run,apply,clearError,doc}) {
       filter()
     })
   }
-  ref.onchange=refresh
+  ref.onchange=()=>{
+    if(chain.selectedIndex===0){
+      const previous=domain.value
+      const keep=presets.get(previous)?.onReference===false
+      loadDomains()
+      if(keep)domain.value=previous
+    }
+    refresh()
+  }
   chain.onchange=()=>{loadDomains();refresh()}
   domain.onchange=()=>{
     custom.hidden=true
@@ -472,6 +502,7 @@ function preflightPanel(model,positions,chain,api,run) {
     return {panel,allowed:()=>false,update:()=>{}}
   }
   const inspect=report.inspection
+  const assembly=complexPreview(report)
   const n=(number,noun)=>number.toLocaleString('en-US')+' '+noun+(number===1?'':'s')
   const atoms=number=>n(number,'atom')
   title.textContent='Review PDB components · '+n(report.chains.length,'chain')+' · '+n(report.rows.length,'residue')
@@ -560,10 +591,13 @@ function preflightPanel(model,positions,chain,api,run) {
     explanation,controlRow,preview,hints,scroll,rules)
   panel.append(description,dynamics)
   return {
-    panel,
-    allowed:kind=>kind==='inspect'?!!inspect.atoms&&!inspect.invalidNumbers:!!report.candidates.length,
+    panel,assembly,
+    allowed:kind=>kind==='inspect'?!!inspect.atoms&&!inspect.invalidNumbers:
+      !!report.candidates.length&&(chain.value!=='*'||!assembly.issues.length),
     update(kind){
+      const combined=kind!=='inspect'&&['*','@ATP','@ADP'].includes(chain.value)
       description.hidden=chainLabel.hidden=kind!=='inspect'
+      if(combined)return
       explanation.textContent=kind==='inspect'?'Changing the preview chain only updates the estimate below. Inspection uses all chains.':
         'Estimate for the chosen chain. Review the actual changes after preparation finishes.'
       if (kind==='inspect') showTargets()
@@ -589,6 +623,8 @@ function jobFields(doc,api,run) {
   const chain=identified('select','jobChain')
   chain.add(new Option('First eligible chain',''))
   chain.add(new Option('All protein chains · intact complex','*'))
+  chain.add(new Option('All chains + ATP⁴⁻ ± Mg²⁺ · CHARMM36','@ATP'))
+  chain.add(new Option('All chains + ADP³⁻ ± Mg²⁺ · CHARMM36','@ADP'))
   const ph=textField('jobPh','number')
   Object.assign(ph,{min:'2',max:'12',step:'any',required:true})
   const pre=preflightPanel(doc.model,positions,chain,api,run)
@@ -597,7 +633,27 @@ function jobFields(doc,api,run) {
   platform.add(new Option('GPU · CUDA','CUDA'))
   const device=label('Dynamics platform',platform)
   const warning=el('p','','jobWarning')
-  const prep=group('section','jobForm',group('div','prepFields',label('Protein chain',chain),label('pH',ph),device),warning)
+  const review=identified('details','jobAssembly')
+  const cofactor=identified('details','jobATP')
+  const ligand=name=>doc.model.residues.filter(r=>r.hetero&&r.name===name)
+  const nucleotide=()=>chain.value==='@ADP'?'ADP':'ATP'
+  const magnesium=doc.model.residues.filter(r=>r.hetero&&r.name==='MG')
+  cofactor.append(el('summary',''),
+    note('The selected nucleotide and optional nonbonded Mg²⁺ have fixed charge states independent of the protein pH. Enter one heavy-atom nucleotide and up to one Mg, each fully occupied. The force field supplies the hydrogen and charge model.'),
+    note('The worker checks identity, ribose stereochemistry, bond orders, particle charges and bonded terms. It retains first-shell waters and compares oxygen distances before and after minimization. Playback shows the protein only.'))
+  cofactor.open=true
+  if(pre.assembly) {
+    const {chains,ions,waters,issues}=pre.assembly
+    const title=issues.length?'Preparation blocked · '+issues.length+' component issues':
+      chains+' protein chains · '+ions.length+' input ions · '+waters+' waters replaced'
+    review.append(el('summary',title,issues.length?'preflightCaution':''))
+    review.open=!!issues.length
+    for(const item of issues.slice(0,50))review.append(el('p',item,'preflightCaution'))
+    if(issues.length>50)review.append(note('Showing the first 50 issues.'))
+    if(ions.length)review.append(note('Input ions for parameter review · '+ions.join(', ')))
+    review.append(note('Scheduler also checks continuity, missing atoms and disulfide assignments.'))
+  }
+  const prep=group('section','jobForm',group('div','prepFields',label('Protein chain',chain),label('pH',ph),device),warning,review,cofactor)
   const grid=group('div','runFields')
   const interval=identified('select','jobInterval')
   for (const n of [2,4,10,20,40]) interval.add(new Option(String(n),String(n)))
@@ -633,6 +689,7 @@ function jobFields(doc,api,run) {
     }
     if (kind!=='prepare' && kind!=='dynamics') return {}
     if (chain.selectedIndex<0) throw Error('Select an available chain.')
+    if(['@ATP','@ADP'].includes(chain.value)&&(ligand(nucleotide()).length!==1||magnesium.length>1))throw Error('Choose a structure with one '+nucleotide()+' and at most one magnesium.')
     if (!ph.checkValidity()) throw Error('Choose a pH between 2 and 12.')
     const settings={chain:chain.value,ph:ph.valueAsNumber}
     if (kind==='prepare') return settings
@@ -653,10 +710,13 @@ function jobFields(doc,api,run) {
     prep.hidden=!preparing
     inspect.hidden=kind!=='inspect'
     const complex=preparing && chain.value==='*'
-    warning.textContent=complex?
-      'Keep all standard protein chains together and verify disulfides. New water and hydrogens are added. Ligands, metals, alternate locations, nonstandard residues or missing heavy atoms block preparation.':
+    cofactor.hidden=!preparing||!['@ATP','@ADP'].includes(chain.value)
+    cofactor.firstElementChild.textContent=ligand(nucleotide()).length+' '+nucleotide()+' · '+magnesium.length+' magnesium · review assumptions'
+    review.hidden=!complex||!pre.assembly
+    warning.textContent=!cofactor.hidden?'Use the nucleotide preset only when its fixed charge state and nonbonded magnesium model fit your structure.':complex?
+      'Keep standard protein chains together. Add fresh solvent and hydrogens. Only explicitly charged, nonbonded Na⁺ and Cl⁻ can be retained as input ions. Playback shows protein atoms.':
       'Preparation uses one chain. Other chains, ligands and original solvent can be removed.'
-    pre.panel.hidden=complex || (inspect.hidden && !preparing)
+    pre.panel.hidden=complex || !cofactor.hidden || (inspect.hidden && !preparing)
     if (!pre.panel.hidden) pre.update(kind)
   }
   return {inspect,prep,md,pre,chain,ph,fields,fill,display,read}
@@ -765,7 +825,15 @@ function topologyReview(use) {
     stats.replaceChildren()
     for (const [key,value] of [['Matched',t.matched],['Missing',t.missing],['Added',t.added],['Excluded',t.excluded??0]])
       stats.append(group('div','',el('dt',key),el('dd',value.toLocaleString('en-US'))))
-    report.textContent=job.report || ''
+    const ions=t.interface?.ions||[]
+    const cof=t.interface?.cofactor
+    const details=cof?[cof.template+' · '+cof.hydrogens.length+' H · charge '+cof.charge+' e',
+      ...Object.entries(cof.parameters).map(([name,n])=>name+' · '+n+' terms'),
+      ...(cof.coordinationAdded||[]).map(d=>'New neighbor · '+d.label+' · '+d.minimized_A.toFixed(2)+' Å'),
+      ...(cof.coordination||[]).map(d=>'Mg–O · '+d.label+' · '+d.input_A.toFixed(2)+' → '+d.minimized_A.toFixed(2)+' Å')]:[]
+    if(!ok&&cof?.coordinationAdded?.length)issues.append(el('li','New neighbors within 2.55 Å of Mg²⁺ · '+cof.coordinationAdded.map(d=>d.label+' ('+d.minimized_A.toFixed(2)+' Å)').join(', ')))
+    report.textContent=[job.report,...details,...ions.map(a=>
+      a.chain+':'+a.number+a.icode+' '+a.name+' · particle '+a.particle+' · '+a.charge_e+' e · σ '+a.sigma_nm.toFixed(4)+' nm · ε '+a.epsilon_kJ_mol.toFixed(4)+' kJ/mol')].filter(Boolean).join('\n')
     more.hidden=!job.report
     next.hidden=kind!=='prepare' || !ok
     accept.hidden=kind!=='dynamics' || !ok || alreadySubmitted
@@ -814,7 +882,7 @@ function historyTitle(job,doc) {
   let description=jobNames[job.kind]
   if (job.kind==='relax') description='Minimize · '+residueName(doc.model.residues[p.ri])
   if (job.kind==='inspect') description='Inspect · '+(p.positions || 'Coverage')+' · '+p.radius+' Å'
-  const chain=p.chain==='*'?'All protein chains':p.chain || 'Auto'
+  const chain=['@ADP','@ATP'].includes(p.chain)?'CHARMM36 · '+p.chain.slice(1):p.chain==='*'?'All protein chains':p.chain || 'Auto'
   if (job.kind==='prepare') description='Prepare · '+chain+' · pH '+p.ph
   if (job.kind==='dynamics') description='Dynamics · '+chain+' · '+p.replicas+' × '+p.production_ns+' ns · '+p.platform+' · Seed '+p.seed
   return description+' · '+job.state+' · '+job.id
@@ -1081,7 +1149,13 @@ function scheduler(ctx) {
     for (const input of section.querySelectorAll('input,select')) {
       const retain=section===fields.md || input.id==='jobPlatform'
       input.addEventListener('input',()=>edit(retain))
-      if (input!==fields.chain && input!==fields.ph) input.addEventListener('change',()=>edit(retain))
+      if (input!==fields.chain && input!==fields.ph) input.addEventListener('change',()=>{
+        edit(retain)
+        // A field edit can invalidate the first asynchronous topology lookup.
+        if (retain && kind.value==='dynamics' && !preparation && !status.disabled) {
+          timer=setTimeout(()=>request('status',true),200)
+        }
+      })
     }
   }
   for (const input of [fields.chain,fields.ph]) input.addEventListener('change',()=>{

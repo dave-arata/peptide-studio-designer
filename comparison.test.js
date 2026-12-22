@@ -5,6 +5,7 @@ import {parsePDB,mutate} from './model.js'
 import {compareStructures,comparisonCSV} from './comparison.js'
 import {makeProject} from './project.js'
 import {toolAPI} from './tool-api.js'
+import {saveBookmark} from './bookmarks.js'
 
 const fixture=id=>parsePDB(readFileSync(new URL('./examples/'+id+'.pdb',import.meta.url),'utf8'))
 const near=(a,b,tol=1e-10)=>assert.ok(Number.isFinite(a) && Math.abs(a-b)<tol,a+' ≠ '+b)
@@ -29,6 +30,26 @@ function rotate(m) {
   return copy
 }
 const triangle=[[0,0,0],[4,0,0],[2,3,0]]
+
+test('saved selections fit across tabs by author IDs, not indices, residue names or segment numbering',()=>{
+  const ref=points([[1,1,2,'A',9],[0,0,0,'H',2],[4,0,0,'H',2,'A'],[2,3,0,'L',2]])
+  const doc={model:ref,options:{marked:[1,2,3]},bookmarks:{selections:[],views:[]}}
+  saveBookmark(doc,'selections','Pocket')
+  const selection=doc.bookmarks.selections[0]
+  const other=rotate(points([[4,0,0,'H',2,'A'],[1,1,7,'A',9],[0,0,0,'H',2],[2,3,0,'L',2]]))
+  other.residues[2].name='PHE'
+  other.residues[0].segment=2
+  for(const [a,b,onReference] of [[ref,other,true],[other,ref,false]]){
+    const result=compareStructures(a,b,null,{selection,onReference})
+    near(result.rmsd,0)
+    assert.equal(result.fitCount,3)
+    near(result.rows.find(row=>!row.fit).ca,5)
+    assert.match(comparisonCSV(result,'before','after'),/"Pocket","(current|reference)"/)
+  }
+  other.residues[0].icode='B'
+  assert.throws(()=>compareStructures(ref,other,null,{selection,onReference:true}),/2 of 3/)
+  assert.throws(()=>compareStructures(ref,other,null,{selection}),/unavailable/)
+})
 
 test('a proper fit recovers rotations, including 180°, without changing either input',()=>{
   const reference=points(triangle)

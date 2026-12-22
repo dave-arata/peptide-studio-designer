@@ -1,6 +1,8 @@
 // Local, read-only geometric checks. Thresholds are screening heuristics in Å.
 // All references in an issue point to the supplied model, even for alternates.
-const sidechains = new Map(Object.entries({
+import {measure} from './model.js'
+import {chi1Angle} from './packing.js'
+export const sidechains = new Map(Object.entries({
   ALA:'CB', ARG:'CB CG CD NE CZ NH1 NH2', ASN:'CB CG OD1 ND2', ASP:'CB CG OD1 OD2',
   CYS:'CB SG', GLN:'CB CG CD OE1 NE2', GLU:'CB CG CD OE1 OE2', GLY:'',
   HIS:'CB CG ND1 CD2 CE1 NE2', ILE:'CB CG1 CG2 CD1', LEU:'CB CG CD1 CD2',
@@ -57,7 +59,7 @@ function handedness(o,a,b,c) {
 }
 
 // Choose a single conformer for each backbone. Shared atoms are always used.
-function representative(atoms,ids) {
+export function representative(atoms,ids) {
   const occupancy=new Map()
   for (const i of ids) {
     const a=atoms[i]
@@ -126,6 +128,8 @@ export function analyzeStructure(model,{maxIssues=250}={}) {
     for (const k of neighbors.get(i)) if (bonded(k,j)) return true
     return false
   }
+  notes.push('Angle flags use broad screening windows. N–Cα–C outside 95–130°, ω more than 30° from trans and χ1 more than 40° from −60°, 60° or 180° warrant review. Cis peptide bonds can be genuine.',
+    'For standard non-Gly residues the φ/ψ screen flags positive φ outside 30–110° or ψ outside −35–90° with positive φ, plus φ below −100° with ψ between 20° and 80°. These are heuristic windows.')
   let previous=null, unsupported=0
   residues.forEach((r,ri)=>{
     if (r.hetero || !sidechains.has(r.name)) {
@@ -153,10 +157,32 @@ export function analyzeStructure(model,{maxIssues=250}={}) {
     if (r.name!=='GLY') checkHandedness('CA','N','C','CB')
     if (r.name==='ILE' || r.name==='THR') checkHandedness('CB','CA',r.name==='ILE'?'CG1':'OG1','CG2')
     const prev=residues[ri-1], i=previous?.get('C'), j=sites.get('N')
+    function angle(ids) {
+      if(ids.includes(undefined))return null
+      try{return measure(model,ids)}catch{return null}
+    }
+    const ca=sites.get('CA'),carbon=sites.get('C')
+    const tau=angle([j,ca,carbon])
+    if(tau!=null&&(tau<95||tau>130))emit('warning','backboneAngle',ri,nameOf(r)+' · N–Cα–C '+tau.toFixed(1)+'°',{atomA:ca,angle:tau})
+    if(!r.atoms.some(i=>atoms[i].altloc)){
+      const chi=chi1Angle(model,ri)
+      if(chi!=null&&Math.min(...[-180,-60,60,180].map(a=>Math.abs(chi-a)))>40)
+        emit('warning','rotamer',ri,nameOf(r)+' · unusual χ1 '+chi.toFixed(1)+'°',{atomA:ca,angle:chi})
+    }
     if (i!=null && j!=null && prev.chain===r.chain && prev.segment===r.segment && compatible(atoms[i],atoms[j])) {
       const d=distance(atoms[i],atoms[j])
       if (d>=1.85 || !bonded(i,j)) pair('warning','chainBreak',i,j,d,'peptide chain break')
       else if (d<1.1 || d>1.56) pair('warning','peptideBond',i,j,d,'check peptide bond length')
+      if(bonded(i,j)) {
+        const prevCA=previous.get('CA'),omega=angle([prevCA,i,j,ca])
+        if(omega!=null&&Math.abs(omega)<150)emit('warning','peptidePlane',ri-1,
+          nameOf(prev)+' · '+(Math.abs(omega)<30?'cis':'twisted')+' peptide, ω '+omega.toFixed(1)+'°',{rj:ri,atomA:i,angle:omega})
+        const psi=angle([previous.get('N'),prevCA,i,j]),phi=previous.phi
+        if(phi!=null&&psi!=null&&prev.name!=='GLY'&&
+          (phi>0&&(phi<30||phi>110||psi< -35||psi>90)||phi<=0&&psi>20&&psi<80&&phi< -100))
+          emit('warning','ramachandran',ri-1,nameOf(prev)+' · review φ '+phi.toFixed(1)+'°, ψ '+psi.toFixed(1)+'°',{atomA:prevCA,phi,psi})
+        sites.phi=angle([i,j,ca,carbon])
+      }
     }
     previous=sites
   })

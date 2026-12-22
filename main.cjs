@@ -6,7 +6,7 @@ const proof = !app.isPackaged && process.argv.includes('--proof')
 const examples = {antibody:'1FDL',protein:'1UBQ',peptide:'1L2Y'}
 const formats = {
   psdesign:'Designer project', pdb:'Protein Data Bank coordinates',
-  png:'Viewport image', csv:'Data table'
+  png:'Viewport image', csv:'Data table', sdf:'Structure data file', mol:'MDL molecule'
 }
 const userDir = path.join(app.getPath('appData'),'Peptide Studio Designer')
 app.setPath('userData', proof ? path.join(app.getPath('temp'),'designer-test-'+process.pid) : userDir)
@@ -102,8 +102,9 @@ handle('pane',async(action,detail={})=>{
     focusDesigner()
   }else if(action==='new'||action==='play'){
     if(action==='play'&&!/^[a-f0-9]{32}$/.test(detail?.id))throw Error('Unknown trajectory.')
+    if(detail?.analysis&&!/^[a-f0-9]{32}$/.test(detail.analysis))throw Error('Unknown analysis.')
     focusDesigner()
-    win.webContents.send('pane-change',{action,id:action==='play'?detail.id:null})
+    win.webContents.send('pane-change',{action,id:action==='play'?detail.id:null,analysis:detail?.analysis})
   }else if(action==='show'){
     if(paneMode==='hidden')paneState('docked')
     if(paneMode==='detached') await detach()
@@ -114,6 +115,8 @@ handle('pane',async(action,detail={})=>{
 })
 require('./runtime.cjs')({handle,dialog,window:()=>floating&&!floating.isDestroyed()&&floating.isFocused()?floating:win,userData:app.getPath('userData'),writeSafe})
 handle('example',async kind=>{
+  if(kind==='benchmark')return fs.readFile(path.join(__dirname,'examples','pose-recovery.json'),'utf8')
+  if(kind==='ligand')return fs.readFile(path.join(__dirname,'examples','ethanol-test.sdf'),'utf8')
   if (!Object.hasOwn(examples,kind)) throw Error('Unknown example.')
   return fs.readFile(path.join(__dirname,'examples',examples[kind]+'.pdb'),'utf8')
 })
@@ -130,14 +133,16 @@ handle('fetch-id',async id=>{
   }
   return text+decoder.decode()
 })
-handle('open',async()=>{
-  const choice = await dialog.showOpenDialog(win,{properties:['openFile'],filters:[
-    {name:'Structures and projects',extensions:['psdesign','pdb','ent','cif','mmcif','fasta','fa','faa']},
+handle('open',async(kind)=>{
+  const ligands={name:'Ligands (V2000)',extensions:['mol','sdf']}
+  const choice = await dialog.showOpenDialog(win,{properties:['openFile'],filters:kind==='ligand'?[ligands]:[
+    {name:'Structures and projects',extensions:['psdesign','pdb','ent','cif','mmcif','fasta','fa','faa','mol','sdf']},ligands,
     {name:formats.psdesign,extensions:['psdesign']},
     {name:'Coordinates',extensions:['pdb','ent','cif','mmcif']},{name:'FASTA',extensions:['fa','fasta','faa']}
   ]})
   if(choice.canceled) return null
   const file=choice.filePaths[0],ext=path.extname(file).toLowerCase()
+  if(kind==='ligand'&&!['.mol','.sdf'].includes(ext))throw Error('Choose an SDF or MOL file.')
   if ((await fs.stat(file)).size>(ext==='.psdesign'?96000000:12000000)) throw Error('File too large for this release.')
   return {ext,name:path.basename(file,path.extname(file)),text:await fs.readFile(file,'utf8'),
     token:ext==='.psdesign'?grant(file):null}

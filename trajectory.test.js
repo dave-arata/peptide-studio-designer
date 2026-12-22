@@ -40,6 +40,21 @@ test('reject unknown atom maps, units, malformed data, stale pages and wrong rep
     assert.throws(()=>decodePage(meta,request,{...response,...patch}))
 })
 
+test('reject unaligned timeline boundaries and ambiguous replica identities',()=>{
+  // A final timestamp of 12 ps alone cannot tell whether the 4 ps
+  // equilibration boundary is representable using a 3 ps stride.
+  for(const change of [{eqStride:3,stride:3,frames:5},{replicas:[1,1]},{replicas:[0]},
+    {replicas:[-1]},{replicas:Array.from({length:33},(_,i)=>i+1)}])
+    assert.throws(()=>createSession({...meta,...change}),/metadata/)
+  assert.ok(createSession({...meta,eq:0,eqStride:3,frames:5}))
+})
+
+test('reject a stale or unrelated page even if its response echoes request fields',()=>{
+  for(const change of [{replica:2},{align:1},{start:-2},{start:0.5},{start:9}])
+    assert.throws(()=>decodePage(meta,{...request,...change},{...response,...change}),/page request/)
+  assert.throws(()=>decodePage(meta,{...request,token:'a'.repeat(64)},response),/page request/)
+})
+
 test('a final partial page has the exact remaining size',()=>{
   const last={...request,start:8}
   const page=decodePage(meta,last,{...last,rmsd:[0],xyz:meta.source})

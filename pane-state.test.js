@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {destinations,deviceLabel,fastOption,jobActions,percentage,queueGroups,queueRows,recordRows,sourceNote,taskDevices} from './pane-state.js'
+import {destinations,deviceLabel,fastOption,jobActions,percentage,queueCounts,queueGroups,queueRows,recordRows,sourceNote,taskDevices} from './pane-state.js'
 
 const kinds=['design_numbering','design_relax','md_prepare','md_dynamics','inspect']
 const devices=[
@@ -81,6 +81,23 @@ test('Tasks separates available machines, actual active work, and previous rates
   assert.equal(cloud.lastRate,70)
   assert.equal(cloud.available,null)
   assert.deepEqual(jobActions({campaign:true,actions:['pause','cancel','unrecognized']}),['pause','cancel'])
+})
+
+test('suspended workers are waiting and never take precedence over active work',()=>{
+  const data={devices:[{id:'local',rate:21}],items:[
+    {id:'sleep',state:'Running',target:'local',idle:true},
+    {id:'queued',state:'Queued',target:'local',idle:true},
+    {id:'held',state:'Held',target:'local'},
+    {id:'done',state:'Complete',target:'local'}]}
+  const [idle]=taskDevices(data)
+  assert.equal(idle.active,false)
+  assert.equal(idle.rate,null)
+  assert.deepEqual(queueCounts(data.items),{waiting:2,held:1,active:0})
+  data.items.push({id:'active',state:'Running',target:'local'})
+  const [busy]=taskDevices(data)
+  assert.equal(busy.active,true)
+  assert.deepEqual(busy.tasks.map(t=>t.id),['active','sleep'])
+  assert.deepEqual(queueCounts(data.items),{waiting:2,held:1,active:1})
 })
 
 test('only movable jobs expose reorder actions and latest results are first',()=>{

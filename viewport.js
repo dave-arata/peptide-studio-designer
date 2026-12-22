@@ -273,7 +273,14 @@ export class Viewport {
     this.keys = new Set()
     this.ray = new THREE.Raycaster()
     this.tick = this.tick.bind(this)
-    this.observe = new ResizeObserver(() => this.resize())
+    this.scheduleResize = () => {
+      if(this.resizeFrame)return
+      this.resizeFrame=requestAnimationFrame(()=>{
+        this.resizeFrame=0
+        this.resize()
+      })
+    }
+    this.observe = new ResizeObserver(this.scheduleResize)
     this.observe.observe(this.host)
     this.events = new AbortController()
     this.bind()
@@ -284,7 +291,10 @@ export class Viewport {
     const w = this.host.clientWidth, h = this.host.clientHeight
     if (!w || !h) return
     // Keep supersampling affordable on high-DPI and multi-monitor displays.
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(5000000/(w*h))))
+    const ratio=Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(5000000/(w*h)))
+    if(w===this.lastWidth&&h===this.lastHeight&&ratio===this.lastRatio)return
+    this.lastWidth=w;this.lastHeight=h;this.lastRatio=ratio
+    if(this.renderer.getPixelRatio?.()!==ratio)this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(w,h,false)
     this.camera.aspect = w/h
     this.camera.updateProjectionMatrix()
@@ -308,7 +318,7 @@ export class Viewport {
       this.release()
       if (this.options.mode === 'orbit') this.orientOrbit()
     }
-    if (changed(['hidden','style','water','ligands','color','highlight','isolate'])) this.rebuild()
+    if (changed(['hidden','style','water','ligands','color','highlight','isolate','residueColors'])) this.rebuild()
     else {
       if (changed(['ghost'])) this.drawReference()
       if (changed(['selected','atom','distance','marked'])) this.drawSelection()
@@ -335,6 +345,7 @@ export class Viewport {
     const paint = (id, band=false) => {
       const a = model.atoms[id], r = model.residues[a.ri], e = element(a)
       if (highlight.has(a.ri)) return 0xc74288
+      if (o.trajectory && o.residueColors) return o.residueColors[a.ri]
       if (o.color === 'element' || (!band && (e !== 'C' || water(r)))) return elementColors[e] || 0xa267bc
       if (r.hetero) return 0xbb55a2
       if (o.color === 'residue') return residueColor(r)
@@ -343,7 +354,7 @@ export class Viewport {
     }
     const ids = []
     model.atoms.forEach((atom,i) => {
-      if (!this.visible[atom.ri]) return
+      if (!this.visible[atom.ri]||model.hiddenAtoms?.has(i)) return
       ids.push(i)
       this.box.expandByPoint(atom)
     })
@@ -373,7 +384,7 @@ export class Viewport {
       const {style}=this.options, paint=()=>0xd47a28
       if (style==='spheres' || style==='sticks') {
         const spheres=style==='spheres'
-        drawAtoms(this.reference,model,model.atoms.map((_,i)=>i),paint,
+        drawAtoms(this.reference,model,model.atoms.flatMap((a,i)=>this.visible[a.ri]&&!model.hiddenAtoms?.has(i)?[i]:[]),paint,
           id=>(radii[element(model.atoms[id])]||1.6)*(spheres?1:.15),spheres?0:.12)
       } else {
         const {paths,loose}=traces(model,this.visible)
@@ -429,6 +440,49 @@ export class Viewport {
 
   getCamera() {
     return {target:this.target.toArray(), yaw:this.yaw, pitch:this.pitch, distance:this.distance}
+  }
+
+  // Keep the search grid and candidate poses out of picking and project edits.
+  dockOverlay({grid,record,reference,cloud,lines=[]}) {
+    if(!this.guides) {
+      this.guides=new THREE.Group()
+      this.scene.add(this.guides)
+    }
+    dispose(this.guides)
+    if(grid) {
+      const cube=new THREE.BoxGeometry(...grid.size)
+      const border=new THREE.LineSegments(new THREE.EdgesGeometry(cube),
+        new THREE.LineBasicMaterial({color:0x126698,transparent:true,opacity:.78,depthTest:false,fog:false}))
+      border.position.fromArray(grid.center)
+      border.renderOrder=2
+      this.guides.add(border)
+      cube.dispose()
+    }
+    if(cloud?.length) {
+      const points=new THREE.BufferGeometry().setFromPoints(cloud.map(v=>new V(...v)))
+      this.guides.add(new THREE.Points(points,new THREE.PointsMaterial({
+        size:.72,color:0x078683,transparent:true,opacity:.55,depthWrite:false})))
+    }
+    for(const r of [reference,record]) {
+      if(!r)continue
+      const ghost=r===reference
+      const ids=r.atoms.map((_,i)=>i).filter(i=>!['H','D'].includes(r.atoms[i].element))
+      drawAtoms(this.guides,r,ids,i=>ghost?0x8b95a8:r.atoms[i].element==='C'?0xe79117:
+        elementColors[r.atoms[i].element]||0x995bb5,()=>ghost?.19:.38,ghost?.09:.2)
+    }
+    for(const polar of [false,true]){
+      const positions=lines.filter(l=>!!l.polar===polar).flatMap(l=>[point(l.a),point(l.b)])
+      if(!positions.length)continue
+      const material=new THREE.LineDashedMaterial({color:polar?0x117870:0x7e6b57,dashSize:.23,gapSize:.15})
+      const connectors=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(positions),material)
+      this.guides.add(connectors.computeLineDistances())
+    }
+    this.request()
+  }
+  fitGrid(grid) {
+    const span=Math.max(grid.size[0]/Math.max(.3,this.camera.aspect),grid.size[1])
+    this.setCamera({target:grid.center,yaw:0,pitch:0,distance:Math.max(12,grid.size[2]/2+
+      span*.58/Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2)))})
   }
 
   setCamera(saved) {
@@ -682,7 +736,7 @@ export class Viewport {
     on(this.host,'focusout',() => this.release())
     on(window,'blur',() => this.release())
     on(document,'visibilitychange',() => this.release())
-    on(window,'resize',() => this.resize())
+    on(window,'resize',this.scheduleResize)
     on(canvas,'webglcontextrestored',() => this.request())
   }
 
@@ -690,8 +744,10 @@ export class Viewport {
     this.release()
     this.events.abort()
     this.observe.disconnect()
+    if(this.resizeFrame)cancelAnimationFrame(this.resizeFrame)
     if (this.frame) cancelAnimationFrame(this.frame)
     for (const group of [this.selection,this.base,this.reference,this.marks]) dispose(group)
+    if(this.guides)dispose(this.guides)
     this.renderer.dispose()
     this.canvas.remove()
   }

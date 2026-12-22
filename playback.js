@@ -1,5 +1,6 @@
 import {Viewport,measure} from './viewport.js'
 import {createSession,decodePage,timeAt} from './trajectory.js'
+import {openEnsemble} from './ensemble.js'
 
 const $=id=>document.getElementById('traj'+id)
 const path=d=>'<svg width="15" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="'+d+'"/></svg>'
@@ -39,10 +40,17 @@ function build() {
       <select id="trajMode" aria-label="Navigation"><option value="orbit">Orbit</option><option value="fly">Fly</option></select>
       <button id="trajFit" title="Fit the current structure to the window">Fit view</button>
       <button id="trajImage" title="Save this view as a PNG">PNG</button>
+      <button id="trajAnalyze" class="outline">Analyze replicas</button>
     </div>
     <div id="trajStage">
       <div id="trajCanvas" tabindex="0"></div>
       <div id="trajStats"><span id="trajCount"></span><output id="trajRmsd"></output></div>
+      <div id="trajLegend" hidden>
+        <b id="trajMetric"></b><span id="trajScope"></span>
+        <div><span>0</span><i></i><span id="trajMax"></span></div>
+        <small>Gray · outside region</small>
+        <button id="trajResetMap">Clear map</button>
+      </div>
       <div id="trajMessage" role="status" hidden><span id="trajNote"></span><button id="trajRetry" class="outline">Retry</button></div>
       <div id="trajPick"><span id="trajSelected"></span><button id="trajClear" hidden>Clear</button></div>
     </div>
@@ -61,7 +69,7 @@ function build() {
   return {context,panel}
 }
 
-export function mountPlayback(io) {
+export function mountPlayback(io,projects=()=>[]) {
   const {context,panel}=build()
   let session
   function stop() {
@@ -90,12 +98,12 @@ export function mountPlayback(io) {
     $('Scrub').value=session.index
     $('Next').disabled=$('Back').disabled=$('Play').disabled=$('Scrub').disabled=true
   }
-  async function open(id) {
+  async function open(id,analysis) {
     close()
     const s=session={id,index:0,playing:false,seq:0,ids:[]}
     document.body.classList.add('playingTrajectory')
     panel.hidden=context.hidden=false
-    $('Tools').hidden=$('Transport').hidden=$('Clear').hidden=true
+    $('Tools').hidden=$('Transport').hidden=$('Clear').hidden=$('Legend').hidden=true
     for(const key of ['Title','Id','Count','Rmsd','Selected']) $(key).textContent=''
     $('Close').focus({preventScroll:true})
     message('Checking the submitted revision and atom map…')
@@ -122,6 +130,7 @@ export function mountPlayback(io) {
       $('Scrub').value=0
       $('Next').disabled=$('Back').disabled=$('Play').disabled=$('Scrub').disabled=true
       await reload()
+      if(analysis&&session===s)analyze(analysis)
     } catch(error) {
       if(s===session) failed(error)
     }
@@ -216,9 +225,41 @@ export function mountPlayback(io) {
     else {
       const a=model.atoms[ids[0]],b=source.atoms[ids[0]]
       $('Selected').textContent=text[0]+'   '+Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z).toFixed(2)+' Å from input'
+      if(session.map) {
+        const {label,samples,unit}=session.map
+        const value=samples[a.ri]
+        $('Selected').textContent+=value==null?' · outside region':' · '+label+' '+value.toFixed(unit==='%'?1:3)+' '+unit
+      }
     }
   }
   $('Clear').onclick=()=>pick(-1)
+  function analyze(analysis) {
+    stop()
+    const s=session
+    openEnsemble(io,s,projects(),id=>{if(session===s&&s.view)pick(id)},map=>{
+      if(session!==s||!s.view)throw Error('Wait for the trajectory to finish loading.')
+      s.map=map
+      $('Metric').textContent=map.label
+      $('Scope').textContent=map.source
+      $('Max').textContent=map.max+' '+map.unit
+      $('Legend').hidden=false
+      s.view.update({residueColors:map.colors})
+      updateSelection()
+    },analysis,g=>{
+      if(session!==s)return
+      $('Replica').value=String(g.replica)
+      s.index=s.meta.eq/s.meta.eqStride+g.timePs/s.meta.stride
+      if(s.map)$('ResetMap').click()
+      reload()
+    })
+  }
+  $('ResetMap').onclick=()=>{
+    session.map=null
+    $('Legend').hidden=true
+    session.view.update({residueColors:null})
+    updateSelection()
+  }
+  $('Analyze').onclick=()=>analyze()
   $('Close').onclick=close
   $('Retry').onclick=()=>session.meta?reload():open(session.id)
   $('Align').onchange=$('Replica').onchange=reload
@@ -264,6 +305,6 @@ export function mountPlayback(io) {
       if(key) {e.preventDefault();$(key).click()}
     }
   })
-  window.addEventListener('studio-playback',e=>open(e.detail.id))
+  window.addEventListener('studio-playback',e=>open(e.detail.id,e.detail.analysis))
   return {open,close}
 }

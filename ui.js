@@ -128,7 +128,9 @@ const exportsList = [
   ['image','Viewport image (.png)','image']
 ]
 const menus = {
-  toolsMenu:[['numbering','Number antibody chains','antibody'],
+  toolsMenu:[['workbench','Edit structure and sequence…','peptide'],['repair','Repair geometry…','review'],null,
+    ['docking','Ligands and docking…','peptide'],['partner','Protein partner docking…','pair'],['benchmark','Experimental pose recovery…','compare'],['pockets','Find binding pockets…','focus'],null,
+    ['numbering','Number antibody chains','antibody'],
     ['peptideTools','Peptide chemistry','peptide'],['relax','Minimize in OpenMM','ribbon'],
     ['differences','Compare structures','compare'],null,['queue','Compute Scheduler','queue'],['scheduler','New compute task…','plus']],
   newMenu:[...createItems, ...examples],
@@ -930,6 +932,9 @@ export function createUI(send) {
       case 'cancel': return dialog.close()
       case 'review': return review()
       case 'closeReview': return $('reviewDialog').close()
+      case 'repair':
+        $('reviewDialog').close()
+        return send('repair')
       case 'issue':
         $('reviewDialog').close()
         send('select',+value)

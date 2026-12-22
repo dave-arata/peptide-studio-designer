@@ -9,11 +9,12 @@ import {qualityCSV,changesCSV} from './reports.js'
 import {openTool} from './tools.js'
 import {toolAPI} from './tool-api.js'
 import {pocketSites} from './neighborhood.js'
+import {importRecords} from './dock-model.js'
 import {extendSelection,saveBookmark,removeBookmark,recallBookmark} from './bookmarks.js'
 
 const io=window.studio, host=document.getElementById('viewport')
 const ui=createUI(send), docs=[]
-const playback=mountPlayback(io)
+const playback=mountPlayback(io,()=>docs)
 let active=-1,view,rendered=null,timer,starting=true,closingTab=false
 const current=()=>docs[active]
 function report(error) {
@@ -116,6 +117,14 @@ async function example(kind) {
 async function opened(file) {
   if(!file) return
   const {name,ext,text,token}=file
+  if(['.mol','.sdf'].includes(ext)) {
+    const d=current()
+    if(d.preview)throw Error('Apply or cancel the mutation preview first.')
+    const {data,first,added}=importRecords(d.docking,text)
+    if(added){d.docking=data;d.saved=-1;d.dirty=true;render('Imported '+added+' ligand records')}
+    d.ligandIndex=first
+    return act('docking')
+  }
   if(ext==='.psdesign') {
     const doc=restore(JSON.parse(text))
     doc.token=token
@@ -129,7 +138,7 @@ async function save(doc,as=false) {
   const data=serialize(doc)
   const result=await io.write('psdesign',doc.name,JSON.stringify(data),as?null:doc.token)
   if(!result) return false
-  doc.saved=doc.bookmarks===data.bookmarks?data.cursor:-1
+  doc.saved=doc.bookmarks===data.bookmarks&&doc.docking===data.docking?data.cursor:-1
   doc.dirty=doc.cursor!==doc.saved
   doc.token=result.token
   render('Saved '+result.name)
@@ -189,13 +198,15 @@ async function act(action,payload) {
     throw Error('Apply or cancel the mutation preview first.')
   if(['undo','redo','hide','measure','interfaceView','compare','revision'].includes(action)) d.preview=null
   switch(action) {
+    case 'workbench':case 'repair':case 'docking':case 'benchmark':case 'partner':case 'pockets':case 'prepare':
     case 'numbering':case 'peptideTools':case 'scheduler':case 'relax':case 'differences':
+      if(d.preview)throw Error('Apply or cancel the mutation preview first.')
       return openTool(action,d,toolAPI(d,io,current,render,docs,index=>{
         select(index)
         render()
         view.focus(index)
         schedule()
-      }))
+      },{add,send}))
     case 'new': {
       const {name,sequence,shape}=payload
       add(makeProject({kind:'sequence',sequence:fromFASTA(sequence),shape},{name}))

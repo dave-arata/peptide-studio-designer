@@ -28,8 +28,12 @@ function setPositions(atoms,xyz,offset) {
 export function createSession(meta) {
   if(meta.units!=='angstrom'||!Number.isSafeInteger(meta.sites)||meta.sites<1||meta.sites>48000||
     !Number.isSafeInteger(meta.chunk)||meta.chunk<1||meta.chunk>160||meta.chunk*meta.sites>100000||
-    !Number.isSafeInteger(meta.frames)||meta.frames<2||timeAt(meta,meta.frames-1)!==meta.eq+meta.production||
-    !Array.isArray(meta.replicas)||!meta.replicas.length||!meta.replicas.every(Number.isSafeInteger)||
+    ![meta.eq,meta.production,meta.eqStride,meta.stride,meta.frames].every(Number.isSafeInteger)||
+    meta.eq<0||meta.production<1||meta.eqStride<1||meta.stride<1||
+    meta.eq%meta.eqStride||meta.production%meta.stride||
+    meta.frames!==1+meta.eq/meta.eqStride+meta.production/meta.stride||
+    !Array.isArray(meta.replicas)||!meta.replicas.length||meta.replicas.length>32||
+    !meta.replicas.every(r=>Number.isSafeInteger(r)&&r>0)||new Set(meta.replicas).size!==meta.replicas.length||
     !/^[a-f0-9]{64}$/.test(meta.digest)||!/^[a-f0-9]{64}$/.test(meta.token))
     throw Error('The trajectory metadata is incomplete or unsupported.')
   const source=parsePDB(meta.pdb)
@@ -41,6 +45,9 @@ export function createSession(meta) {
 
 export function decodePage(meta,request,data) {
   const {start,replica,align}=request
+  if(request.token!==meta.token||!Number.isSafeInteger(start)||start<0||start>=meta.frames||
+    !meta.replicas.includes(replica)||typeof align!=='boolean')
+    throw Error('Invalid trajectory page request. Reopen the simulation.')
   const count=Math.min(meta.chunk,meta.frames-start)
   if(data.token!==meta.token||data.replica!==replica||data.align!==align||data.start!==start||
      !Array.isArray(data.rmsd)||data.rmsd.length!==count||!data.rmsd.every(r=>Number.isFinite(r)&&r>=0))

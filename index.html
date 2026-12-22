@@ -7,6 +7,8 @@
 <title>Peptide Studio – Designer</title>
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="pane.css">
+<link rel="stylesheet" href="docking.css">
+<link rel="stylesheet" href="benchmark.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -30,6 +32,7 @@
     <button data-action="compare" data-icon="compare" title="Overlay geometry from before the last edit" aria-pressed="false" disabled>Compare</button>
     <button data-action="interfaceView" data-icon="pair" title="Highlight interchain contacts" aria-pressed="false">Interface</button>
     <button data-action="review" data-icon="review" aria-haspopup="dialog" title="Check geometry and review revisions">Review</button>
+    <button data-action="docking" data-icon="peptide" aria-haspopup="dialog" title="Ligands, binding pockets and docking">Docking</button>
     <button data-menu="toolsMenu" data-arrow>Tools</button>
     <span class="flex"></span>
     <button id="queueToggle" data-icon="queue" title="Compute Scheduler" aria-label="Compute Scheduler" aria-controls="queuePane" aria-expanded="false"><span>Scheduler</span></button>
@@ -198,6 +201,7 @@
       </details>
       <div class="reviewButtons">
         <button class="outline" data-action="qualityCSV" data-icon="export">Export findings CSV</button>
+        <button class="outline" data-action="repair">Repair geometry…</button>
       </div>
     </section>
     <section aria-labelledby="changesHeading">

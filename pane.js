@@ -1,4 +1,4 @@
-import {deviceLabel,fastLabel,fastOption,finished,jobActions,percentage,queueRows,recordRows,sourceNote,taskDevices} from './pane-state.js'
+import {deviceLabel,fastLabel,fastOption,finished,jobActions,percentage,queueCounts,queueRows,recordRows,sourceNote,taskDevices} from './pane-state.js'
 
 const icons={
   detach:'M11 5H4v15h15v-7M14 3h7v7M21 3 10 14',
@@ -103,7 +103,7 @@ function labelFor(action,item){
     return item.state==='Paused'?'Resume':'Release'
   }
   if(action==='resume')return item.state.endsWith('pending')?'Keep running':item.state==='Cancelled'?'Restore':'Resume'
-  return {pause:'Pause',hold:'Hold',cancel:'Cancel',play:'Play trajectory',up:'Move up',down:'Move down',
+  return {pause:'Pause',hold:'Hold',cancel:'Cancel',play:item.analysisSource?'View comparison':'Play trajectory',up:'Move up',down:'Move down',
     output:'Open output',log:'View log',results:'Open results',backup:'Open checkpoint',edit:'Edit',
     copy:'Duplicate',repeat:'Repeat task',template:'Use as template'}[action]
 }
@@ -566,10 +566,8 @@ export function setupPane(host={}) {
     if(tab==='tasks'){
       renderOverview()
     }else{
-      const waiting=data.waiting??pending.filter(i=>i.state==='Queued').length
-      const held=pending.filter(i=>['Paused','Held'].includes(i.state)).length
-      const count=pending.length-held-waiting
-      text(at('queueCounts'),count+' active · '+waiting+' waiting · '+held+' held')
+      const {active,waiting,held}=queueCounts(pending)
+      text(at('queueCounts'),active+' active · '+waiting+' waiting · '+held+' held')
       const rows=tab==='queue'?queueRows(jobs,at('queueShowDone').checked):records()
       const item=rows.find(i=>i.id===selected)||rows[0]
       selected=item?.id
@@ -618,7 +616,8 @@ export function setupPane(host={}) {
     const job=current
     const all=action==='pauseQueue'||action==='startQueue'
     if(!all&&!job)return
-    if(action==='play')return send('play',{id:job.jobId||job.id})
+    if(action==='play')return send('play',job.analysisSource?
+      {id:job.analysisSource,analysis:job.jobId||job.id}:{id:job.jobId||job.id})
     if(['edit','copy','repeat','template'].includes(action))return dialog('editor',{
       saved:job.record?.sourceId||'job:'+job.id,edit:action==='edit',adapt:action==='template'})
     if(['results','backup','log','output'].includes(action)){
@@ -717,7 +716,7 @@ export function setupPane(host={}) {
     }
     if(event.action==='play'){
       if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog before playing a trajectory.',true)
-      window.dispatchEvent(new CustomEvent('studio-playback',{detail:{id:event.id}}))
+      window.dispatchEvent(new CustomEvent('studio-playback',{detail:{id:event.id,analysis:event.analysis}}))
     }
   })
   if(floating) {

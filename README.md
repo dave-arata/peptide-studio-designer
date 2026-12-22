@@ -1,8 +1,18 @@
-# Peptide Studio – Designer 0.5.1
+# Peptide Studio – Designer 0.9.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
 
 ![D1.3 Fab bound to lysozyme, with heavy chain residue 100 selected in the 3D view, sequence and inspector](workspace.png)
+
+## New in 0.9.0
+
+- **Docking → Dock → Flexible side chains** lets Vina rotate up to four supported side chains. Include each complete side chain and its Cα in the search box. Review moved atoms and ordered or symmetry-aware reference RMSD in **Poses**. Flexible complexes open with the selected heavy-atom receptor. The rest of the protein stays fixed.
+- **Include other receptor tabs** queues a separate held task per ligand and pre-aligned receptor. The same box is used throughout. At least three matching Cα positions and 80% of local sites must match with at most 3 Å RMS displacement. Check the alignment yourself. Review results on their original tabs.
+- **Tools → Protein partner docking** moves one group of chains relative to another. For the D1.3 Fab example, keep H and L fixed and move antigen Y. Use local refinement for an existing complex, site-guided docking with selected patches on both partners, or perturbation recovery to test a known pose. To start from two files, open both tabs and choose **Combine two open tabs**. Review omitted components and reassigned chain IDs. Each group stays rigid. A high geometric score can still accompany clashes or violated restraints.
+- **Tools → Experimental pose recovery** shows the BRD4 X-ray references, 146 computed poses and scores. Compare all five leading poses and both seeds. A replay opens a fresh input for review and does not automatically submit work. [Experimental data, methods and scripts](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/benchmarks)
+- **Edit structure → Bridge internal edit** rebuilds the edited region between fixed flanks. Check geometry and clashes after closure. The original edit method remains available.
+- **Protein preparation** adds a CHARMM36 ADP³⁻ preset alongside ATP⁴⁻. Supply one fully occupied heavy-atom nucleotide, with at most one nonbonded magnesium ion. Review new and lost oxygen neighbors and any blocked coordination checks. Arbitrary ligands still need separate parameters.
+- Variant comparisons show approximate 95% Welch intervals for differences in independent replica means. The calculation rounds degrees of freedom down, uses at least two runs per group and omits intervals with no observed variation or repeated sources. It cannot establish independence or convergence.
 
 ## Try the three starting projects
 
@@ -33,6 +43,71 @@ Ctrl-click to toggle individual residues. Shift-click to add a range on the same
 3. **Tools → Number antibody chains** queues [ANARCII](https://github.com/oxpig/ANARCII) on the local CPU. Inspect the IMGT, Kabat and Chothia position table, export CSV, then apply the selected assignments. [IMGT regions](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html) define the six loop intervals even when other numbering columns are displayed. Check missing residues, chain breaks and insertions before accepting. This tool operates on observed sequences with 70–1,500 standard residues per chain. Run numbering again after changing a sequence. The examples cover three Fabs, a single-domain antibody and two negative controls.
 4. **Tools → Peptide chemistry** supports L-to-D inversion at suitable sites, N-terminal acetylation and C-terminal amidation on generated chains, disulfide formation and head-to-tail closure. The closure tools require compatible prepositioned atoms. They do not generate a loop or pull the termini together. Use a native project for modified residues and review exported PDB connectivity independently.
 
+## Edit a structure or sequence
+
+![An insertion preview with the original structure overlaid and the new sequence highlighted](edit-sequence.png)
+
+Choose **Tools → Edit structure and sequence**. Select a chain and an operation. Use **Protect during this edit** to hold a selection fixed. **Preview** shows the proposed structure alongside a before-and-after geometry count. Rotate the model, toggle the original overlay, and read the changed sites and warnings. Changing the inputs invalidates the preview. **Apply revision** adds one reversible step to the project.
+
+| Operation | How to use it | What changes |
+| --- | --- | --- |
+| Replace | Choose the first observed position and the number to remove. Paste one-letter codes or a single FASTA record. | Equal-length replacements keep the backbone and rebuild affected side chains. |
+| Extend or trim | Remove zero residues at position 1 or End to extend. Leave the inserted sequence empty to trim one end. | The retained fold stays in place. An extension uses a terminal backbone frame. A C-terminal extension removes the previous OXT. Check the new junction and both ends. |
+| Internal insertion or deletion | Pick an internal position and enter the remove count and replacement. | A change in length **rebuilds the entire selected chain** using the chosen idealized backbone. Existing residue numbers are preserved where possible. An insertion may receive letter codes. |
+| Split or join | Split before the chosen position into a new chain ID. For a join, choose which chain to append. | Splitting preserves coordinates and leaves the new ends adjacent. Joining rebuilds an idealized chain and renumbers the appended residues. Recheck annotations and saved selections. |
+| Move / rotate | Choose a whole chain, structure or selection. Enter XYZ rotation in degrees and translation in Å. | Rotations are about the centroid in X, Y, Z order, followed by translation. A move that cuts through a bond is blocked. |
+| Edit torsion | Choose an available φ, ψ, ω or χ angle and set a target in degrees. | The connected atoms rotate together. Rings or external links can prevent an edit. |
+
+Length changes and chain reassembly invalidate affected positional annotations. Renumber antibody chains before relying on CDR ranges again. Rebuilds are starting models. They do not model loop closure or recover the native fold.
+
+### Review and repair geometry
+
+Open **Review → Repair geometry** or **Tools → Repair geometry**. Choose a region, then preview a specific combination of repairs. The editor can select a major alternate, restore a carbonyl oxygen from local geometry, add terminal OXT, rebuild a partial side chain from the backbone and try alternative side-chain orientations to reduce clashes. Rebuilding a partial side chain replaces its existing side-chain atoms. Check the serials of any discarded alternates. The preview flags linked or incomplete sites it cannot repair. Re-run **Review** after applying a change.
+
+The geometry report includes N–Cα–C, peptide ω, φ/ψ and χ1 screening. Its broad windows can flag real cis bonds or unusual conformations and miss other issues. These are screening rules without residue-specific probability estimates. The optional trans repair only proposes setting bonds with 120° ≤ |ω| < 150° to 180°. This rotates the connected downstream segment. Protected regions, out-of-scope residues and links can block it. Check the overlay and send force-field relaxation or dynamics to Scheduler when appropriate.
+
+## Inspect a binding site and dock a small molecule
+
+Open a protein and click **Docking** in the toolbar. To explore cavities without a ligand, choose **Tools → Find binding pockets**. File import, the pocket search, contact inspection and figure export run locally without a Scheduler. Docking requires the matching Compute Scheduler and its optional Vina installation.
+
+### 1. Choose a ligand
+
+Use **Import SDF / MOL** for MDL V2000 records, or open the file from the File menu with a protein project active. Multi-record SDF files populate a project library. Save the project to retain the library and named sites. The project limits are 256 ligands, about 8 MB of ligand text and 64 named boxes. V3000, query features and radicals are unsupported.
+
+Check bond orders, charge, stereochemistry and protonation. A molecule inferred from a PDB can guide site selection, but docking needs a reviewed chemical record. Use **Export SDF** to retain chemical properties. A PDB export alone cannot preserve the complete ligand record. Centering a preview translates the molecule for inspection. **Apply as a revision** adds or replaces a 3D molecule and can be undone. A translated preview is not a reference structure.
+
+### 2. Define the binding site
+
+![Geometric pocket search and lining residues in ubiquitin](pockets.png)
+
+Click a receptor atom, fit the box to selected residues, a saved selection or a ligand, enter coordinates directly, or choose **Find pockets**. Switch between the whole receptor, pocket sticks and spheres. All coordinates are in Å. Enter the full lengths of the three sides, each 4–60 Å with a total volume up to 64,000 Å³. Save the site with its receptor chains. Check the box again if the structure moves.
+
+The search samples space around the protein and looks along 26 directions for protein within 10 Å. At least 14 directions and three opposing pairs must be blocked. It joins neighboring grid points sharing a face within 9 Å of a peak. A suggestion needs at least five points, 12 Å³ and three lining residues. Up to 16 regions appear in order of volume multiplied by the fraction of blocked directions. The dots sample the suggested region.
+
+**Measure space** estimates the volume within the entire box where the center of a 1.4 Å probe fits. This can include exposed solvent and sealed cavities. The estimate depends on grid spacing, orientation and receptor selection. Pocket volume alone cannot establish that a ligand can enter or bind. The contact table shows the closest heavy-atom pair per residue. An N/O pair at 2.3–3.5 Å is a polar candidate. Distances below 2 Å flag possible overlaps. Review the actual chemistry and angles before assigning hydrogen bonds.
+
+### 3. Prepare the receptor
+
+Choose the protein chains in **Receptor**. Check the excluded components and the number of atoms inside the box. Resolve incomplete residues, ambiguous positions and broken links before submission. **Export receptor PDB** saves the selected heavy atoms. The worker uses Meeko to prepare a protein receptor that is rigid by default, replacing input hydrogens and excluding waters, metals, cofactors and other heterogens. Avoid interpreting this model where omitted components are essential.
+
+**Protein preparation** opens the separate dynamics workflow for the current structure. It has its own chain selection and supported components, including the specific ATP preset described below. Placing a ligand does not supply it with force-field parameters for dynamics.
+
+### 4. Queue the search
+
+In **Dock**, use one ligand or expand **Queue selected library records** and check up to 32 entries. Each gets a separate held task. Use a connected ligand with 2–256 atoms and at least two heavy atoms. Generate a conformer for 2D input. To compare with a supplied pose, keep its original 3D coordinates in the receptor frame and enclose all heavy atoms in the search box.
+
+Specify one to twelve distinct positive random seeds, search effort, maximum poses per seed and score range. Choose a compatible CPU, review the inputs and queue. Open **Scheduler** and **Release** the tasks when ready. Local CPU search is supported. Installations with compatible SSH workers can also offer those CPUs. The GPU and Colab dynamics paths do not run Vina.
+
+### 5. Review poses
+
+![Two-seed CPU software check with synthetic ethanol in the Trp-cage example](dock-results.png)
+
+Return to **Poses** on the same molecular revision. Select a seed and pose to see contacts. Overlay another pose or the original 3D input. The displayed RMSD compares corresponding heavy atoms in the receptor frame without alignment. A second column accounts for chemically equivalent atom mappings where supported. Vina scores are search scores in kcal/mol. They do not establish a measured affinity or clinical effect. **Reuse settings** restores the submitted box, chains and parameters for review.
+
+Use **Open pose in new tab** to inspect the complex without changing the original tab. Check whether you want just the docked receptor chains or to retain existing components. Save poses as SDF, export scores or contacts as CSV, or save the view as PNG.
+
+For a software check, open Trp-cage, click **Try example** in Ligands and use a 16 Å cube centered at (0, 0, 0). The synthetic ethanol example tests file handling, computation and display. Its input coordinates have no experimental binding interpretation.
+
 ## Run a calculation in Compute Scheduler
 
 Open **Tools → Compute Scheduler** and connect to the trusted local Scheduler folder containing `studio_link.py` and its configured `.venv`. Designer runs the Python code in the selected installation. Choose a task type and check its parameters.
@@ -44,6 +119,7 @@ Open **Tools → Compute Scheduler** and connect to the trusted local Scheduler 
 | Minimize in OpenMM | Side-chain minimization | CPU energy change and a side-chain coordinate preview |
 | Protein preparation | Protein preparation | Solvated system, atom correspondence and preparation report |
 | Molecular dynamics | Dynamics | CPU or CUDA trajectory blocks, checkpoints and run protocol |
+| Analyze replicas in playback | Replica comparison | Per-residue motion, contact frequency, between-run variation and time blocks |
 
 ### Scheduler pane
 
@@ -74,8 +150,18 @@ A task freezes the PDB, full-precision site map, units, revision identity and se
 ### Prepare a chain or intact protein complex
 
 1. Choose **Protein preparation**. For an interface, select **All protein chains · intact complex**. Review the PDB components and pH. A single-chain calculation omits the partners. For example, chain H alone in the Fab project keeps 218 residues and drops 343.
-2. Release preparation and review the resulting map of original, missing, excluded and added atoms. All-chain mode checks chain and residue identities, backbone continuity, disulfides and interchain contacts. It retains the supplied standard protein assembly and replaces water during solvation. Resolve missing internal residues, ambiguous sites, modified residues, ligands and metals before using this mode. The supplied coordinate model determines which partners are present.
+2. Release preparation and review the resulting map of original, missing, excluded and added atoms. All-chain mode checks chain and residue identities, backbone continuity, disulfides and interchain contacts. It retains the supplied standard protein assembly and replaces water during solvation. Resolve missing internal residues, ambiguous sites and unsupported components first. The supplied coordinate model determines which partners are present.
 3. Choose **Molecular dynamics** on the same revision, scope and pH. Review the prepared system before checking the acceptance box. Select the compute source and run settings, queue dynamics and release the task. New solvent and ions are outside the protein atom map.
+
+**Input ions.** All-chain preparation can retain nonbonded sodium and chloride. Each needs a unique, fully occupied HETATM site, matching residue, atom and element labels (NA or CL), explicit charge (1+ or 1− in magnitude and sign, written as `1+` or `1-` in the PDB) and no links or alternate positions. Scheduler validates the actual particle parameters against the Amber14 TIP3P templates after solvation. The report lists the input-to-system particle map and parameters. The protein trajectory excludes these ions. Additional salt and neutralizing ions may be added during solvation. Other metals, cofactors, ligands and coordination chemistry remain unsupported in this mode.
+
+### Prepare an ATP complex
+
+Choose **All chains + ATP⁴⁻ ± Mg²⁺ · CHARMM36** only when that chemical state fits the model. Supply a named protein chain or assembly, exactly one complete heavy-atom ATP, optional water and at most one fully occupied Mg²⁺. The ligand charge is fixed independently of the protein pH control. Resolve alternate locations and partial occupancies before preparation. Other ligand chemistries and covalently bound metals are outside this preset.
+
+The preparation checks the ATP graph, ribose stereochemistry, particle charges and bonded terms, then reports Mg–O distances before and after minimization. Magnesium uses a nonbonded model. Resolved first-shell waters are retained. Loss of an input oxygen neighbor beyond 2.55 Å blocks acceptance. Review the distances and prepared structure even if this check passes. Playback and replica metrics cover mapped protein atoms only.
+
+The test fixture in Scheduler is a small fragment derived from [PDB 1HCK](https://www.rcsb.org/structure/1HCK) with artificial termini and a modeled fully occupied Mg site. The heavy-atom graph follows the [ATP chemical component](https://www.rcsb.org/ligand/ATP). This exercise checks the handoff and preparation of this preset. It cannot establish metal-binding accuracy or affinity.
 
 ### Replay a simulation
 
@@ -87,6 +173,34 @@ The viewer reads bounded pages from the local trajectory, validates the system a
 
 The topology gate checks atom identities, residue order, backbone continuity and file integrity. It blocks unsupported changes, explicit links or modifications, ambiguous protein sites and unexpected heavy-atom changes. A terminal oxygen and regenerated hydrogens can be accepted. This check cannot establish correct protonation, stereochemistry or model suitability. Review the prepared coordinates independently. Zero equilibration is for testing the workflow only.
 
+### Compare replicas
+
+![Replica analysis for a four-residue software test](replica-table.png)
+
+1. Open a completed Designer dynamics job and choose **Analyze replicas**. Select a region to measure and at least three non-collinear Cα positions for alignment. Pick sites in playback, use a saved selection from an open project or enter positions such as `A:12,B:17A`. Selections use author identifiers, so confirm equivalence before comparing variants.
+2. Leave **Contact with** empty to measure motion alone. Otherwise choose partner sites. **All residues** excludes partners. Explicit measurement and partner sets must be disjoint.
+3. Set the replica numbers, discard time, inclusive end time and sampling stride. Times start at production. The first saved frame strictly after the discard time is included. Each contiguous block needs at least two sampled frames.
+4. Choose a local or SSH CPU, or let Scheduler assign one automatically. **Queue analysis** creates a held task. **Show in Scheduler → Release** starts it. SSH sends the selected trajectory blocks and reference data to the chosen computer. For a locally completed or synchronized cloud trajectory, the analysis runs on CPU.
+5. Choose **View comparison** in Scheduler history. Switch between the mean, a replica and its blocks. Select a row to locate the residue in playback. **Open CSV folder** leads to `replicas.csv` and `design-result.json`, with settings, counts, units, sampling times and trajectory fingerprint. **Reuse settings** starts another comparison on this trajectory.
+
+![Mean Cα fluctuation mapped onto a short playback fixture](fluctuation-map.png)
+
+**Map RMSF** and **Map contacts** color the protein in playback. The legend identifies the chosen scope. A map stays fixed while the conformation changes. RMSF uses a common scale across all replicas and blocks in that comparison. Contact occupancy spans 0–100%. Gray marks unmeasured sites. Click an atom for its residue value or choose **Clear map** to restore normal colors.
+
+**How to interpret the table.** Each sampled frame is rigidly fitted to the submitted structure. Cα RMSF is the square root of the mean squared displacement from that site's own average over the chosen replica or block. A site scores one contact per frame if any mapped heavy atom is within the inclusive cutoff of any partner heavy atom. Recorded coordinates are used directly. Check periodic image separation and neighboring covalent contacts.
+
+The mean weights each selected replica equally. The sample SD measures between-replica variation and is unavailable for one run. Contact SD is in percentage points. Blocks from the same run can be correlated. Short blocks, few replicas and the tiny demonstration above cannot establish convergence or binding affinity.
+
+### Check sampling, explore conformations and compare variants
+
+**Sampling** shows estimated effective sample size (ESS) within a replica, classical split R̂ across replicas and the change in average signal between the first and last equally sized halves. Choose either Cα distance from the submitted structure or the contact indicator. These describe the underlying time series. The motion trace differs from RMSF about a replica's mean. ESS uses paired autocorrelations up to the first nonpositive pair. ESS and split R̂ need at least eight diagnostic samples per replica. R̂ also needs two replicas. A dash marks an unavailable estimate. Inspect the series and time blocks if replicas disagree or the chain centers span more than half a periodic cell. This warning does not unwrap the trajectory.
+
+**Conformations** appears when you request 1–12 clusters before submission. It groups the fitted, measured Cα positions by deterministic k-means across replicas. Each row links to the recorded frame nearest its centroid. Check the per-replica counts and export assignments to CSV. Large analyses thin the diagnostic and clustering samples uniformly to limit memory. The displayed diagnostic spacing includes this stride. The full requested sample set still determines RMSF and contact occupancy.
+
+![Comparison of two short peptide simulations in a disposable test queue](variants.png)
+
+**Compare jobs** starts with the current analysis as A. Choose a second completed Designer dynamics job B and select **Find comparison**. Use matching author positions, alignment sites, partners, production times, block counts, distance cutoffs and simulation settings. If needed, queue and release a matching analysis for B. Reopen A and select B again. The table shows B minus A for each measured site, in Å for RMSF and percentage points for contact occupancy. The CSV includes means, standard deviations, individual replica values and trajectory fingerprints. Verify biological equivalence yourself when author labels coincide. Identical numbering does not imply sequence alignment. These differences are descriptive and do not establish a treatment effect.
+
 ### Engine installation
 
 Use the full Windows [Scheduler setup](https://github.com/dave-arata/peptide-studio-compute-scheduler#scientific-tools) for OpenMM tasks. Run `.\setup-numbering.ps1` once for the optional CPU ANARCII environment. Opening, editing, packing, comparing, saving and exporting structures work offline without either installation. The legacy standalone relaxation setup is unnecessary for Scheduler jobs.
@@ -94,6 +208,8 @@ Use the full Windows [Scheduler setup](https://github.com/dave-arata/peptide-stu
 ### Compare an edited structure with its parent
 
 Use **Tools → Compare structures** for a numerical comparison. Select the original input, the geometry before the last structural edit, or another open tab. Choose all chains or one chain for the fit. Matching uses the chain, author residue number and insertion code. Check that these identifiers describe corresponding sites, especially across tabs. There is no sequence alignment.
+
+With **All chains** selected, choose a saved selection from either project to align on a discontinuous set of sites. Missing or ambiguous selected Cα positions stop the fit. The CSV records the selection name, source and fit membership.
 
 For a local fit, select one chain and choose a custom inclusive author range, a marked CDR or a numbered variable domain or framework region. In the Fab example, **Chain H → CDR3** fits 10 Cα sites. Choose **Outside fit** to see how the rest of the structure moves after aligning those sites. The CSV keeps all shared rows and marks which ones set the fit.
 
@@ -117,8 +233,8 @@ After applying antibody numbering, select a mapped residue to see its IMGT, Kaba
 
 ## Data and recovery
 
-- **Open** supports PDB, ENT, a coordinate subset of PDBx/mmCIF, single-record FASTA and Designer projects. **PDB** sends just the requested four-character accession to RCSB for a legacy PDB file. All other editing and viewing works offline.
-- **Save** creates a version 1 `.psdesign` file containing the input, ordered edit history, history position, annotations and view. Keep a copy when moving between releases. Changes to the appearance alone enter workspace recovery but do not set the molecular edit indicator. Use Save to keep those changes in a named project.
+- **Open** supports PDB, ENT, a coordinate subset of PDBx/mmCIF, single-record FASTA and Designer projects. Opening a V2000 SDF or MOL adds records to the active project. **PDB** sends just the requested four-character accession to RCSB for a legacy PDB file. Local editing and viewing work offline.
+- **Save** creates a version 1 `.psdesign` file containing the input, ordered edit history, history position, annotations, view, ligand library and named binding sites. The Scheduler keeps the full job outputs separately. Keep a copy when moving between releases. Changes to the appearance alone enter workspace recovery but do not set the molecular edit indicator. Use Save to keep those changes in a named project.
 - Workspace recovery stores a **plaintext** local copy of all open inputs under `%APPDATA%\Peptide Studio Designer\workspace.json`. It updates after a short pause and on normal exit. The workspace reopens next launch. Explicitly save important work. Recovered tabs prompt for a file location on the next Save. Closing a dirty tab prompts to save or discard. Closing the final tab opens the peptide example. A preview is temporary.
 - The default file limits are 12 MB per coordinate or sequence file and 96 MB per project. The editor targets up to 100,000 atoms. Long histories have a replay limit of 5,000 operations or 40 million initial atoms times operations, whichever comes first. The combined recovery limit is 240 MB.
 - **Export** writes a PDB coordinate file, the viewport as a PNG or all interchain contacts as CSV. Exported PDBs do not contain the Designer history or manual CDRs. Keep the project and input as primary records. Inspect import warnings. The error log is `designer.log` next to the workspace.
@@ -142,11 +258,15 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.5.1` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.9.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+
+Run `npm run proof -- --docking` for a disposable CPU docking test. Set `DESIGNER_TEST_SCHEDULER` to the matching Scheduler source folder, `DESIGNER_TEST_PYTHON` to its Python executable and `DESIGNER_TEST_DOCK` to its docking environment directory. The defaults use the adjacent `scheduler-public` folder and its `.venv` and `.dockenv`. The test exercises pocket detection, measurement, two search seeds, overlays, exports, reversible complex creation and a two-entry held batch.
+
+Run `npm run proof -- --edits` for the insertion, undo, redo, torsion and missing-atom repair workflow. With a matching Scheduler and CPU engines, use `npm run proof -- --engines --topology --variants` for both peptide variants or `npm run proof -- --engines --atp` for ATP preparation. These desktop tests use disposable queues.
 
 Run `npm run proof` from source for a hidden Electron desktop test with isolated temporary recovery files and automated file picker responses. It exercises real rendering, edit controls, measurements, image, coordinate and contact exports, project save/open, reload and the builder. Desktop captures go in `preview/`. Append `-- --network-test` to also check the RCSB fetch with 1UBQ. Ordinary tests run offline. The isolated session contains only public examples and generated test models.
 
-Run `npm run proof -- --pane` with a configured sibling Scheduler or the environment variables below to exercise the docked and detached panes, local PDB selection, held submission, editing, inspection and task history in a disposable queue. For an isolated desktop integration test, set `$env:DESIGNER_TEST_SCHEDULER` to a trusted Scheduler source directory with the full OpenMM installation. Install the optional CPU numbering environment. Run `npm run proof -- --engines --topology` to test actual CPU workers, review, 2 ps of CPU dynamics, pane detachment and trajectory playback in a disposable Scheduler copy. No live job is released. To check the Scheduler integration, run the following from the Designer source folder with the path to your configured Scheduler. The contract test uses a temporary queue and cache, exercises a held inspection, and checks that the same request cannot enqueue twice or read back a mismatched report.
+Run `npm run proof -- --pane` with a configured sibling Scheduler or the environment variables below to exercise the docked and detached panes, local PDB selection, held submission, editing, inspection and task history in a disposable queue. For an isolated desktop integration test, set `$env:DESIGNER_TEST_SCHEDULER` to a trusted Scheduler source directory with the full OpenMM installation. Install the optional CPU numbering environment. Run `npm run proof -- --engines --topology` to test actual CPU workers, review, two 8 ps CPU replicas, pane detachment, playback, comparison and both residue maps in a disposable Scheduler copy. No live job is released. To check the Scheduler integration, run the following from the Designer source folder with the path to your configured Scheduler. The contract test uses a temporary queue and cache, exercises a held inspection, and checks that the same request cannot enqueue twice or read back a mismatched report.
 
 ```powershell
 $scheduler = 'C:\path\to\peptide-studio-compute-scheduler'
