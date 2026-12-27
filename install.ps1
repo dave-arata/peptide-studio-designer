@@ -33,7 +33,7 @@ foreach ($item in @('package.json','index.html','app.js','project.js','model.js'
     'quality.js','packing.js','peptide.js','reports.js','engineering.js','tools.js','tool-api.js','comparison.js','workbench.js','editing.js','insights.js',
     'neighborhood.js','bookmarks.js','bookmarks.png','preflight.js','neighborhood.png','numbering-fixtures.json',
     'runtime.cjs','numbering.py','relax.py','handoff.py','setup-relax.ps1','setup-numbering.ps1',
-    'agent-bridge.js','agent-catalog.json','agent-controls.js','agent-loop.js','agent-icon.png','project-table.js','pdb-archive.cjs','pdb-context.js',
+    'agent-bridge.js','agent-catalog.json','agent-controls.js','agent-effects.js','agent-loop.js','agent-icon.png','project-table.js','pdb-archive.cjs','pdb-context.js',
     'task-editor.js','task-editor.css','task-fields.js','compute-settings.js','compute-settings.css',
     'ligand.js','pockets.js','dock-model.js','docking.js','docking.css','pocket-worker.js','partner.js','partner-model.js','loop.js','benchmark.js','benchmark.css','surface.js','surface-mesh.js','surface-controls.js','surface.css','area.js','area.css','pose-review.js','receptor-set.js',
     'loop-tool.js','loop-ensemble.js','loop-tool.css','pair-review.js','pair-review.css','loop-ensemble.png','loop-ranked.png','loop-sampling-study.png','pair-review.png',

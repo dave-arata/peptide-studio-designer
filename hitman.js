@@ -1,5 +1,6 @@
 import {createAgentControls} from './agent-controls.js'
 import {runAgent} from './agent-loop.js'
+import {collectJobs,startJobs,canUndo} from './agent-effects.js'
 // Chats live in memory, partitioned by project and provider. No transcript enters project files.
 const providers={offline:'Offline guide',antigravity:'Antigravity',ollama:'Ollama',gemini:'Gemini API',codex:'Codex'}
 const agentIcon='<img class="hmPortrait" src="./agent-icon.png" alt="">'
@@ -81,7 +82,7 @@ export function matches(stamp,doc,ctx){
   return !!doc&&stamp===identity(doc,ctx)
 }
 
-export function mountHitman({io,current,context,execute}){
+export function mountHitman({io,current,context,execute,revision}){
   const css=el('link')
   Object.assign(css,{rel:'stylesheet',href:new URL('./hitman.css',import.meta.url).href})
   document.head.append(css)
@@ -117,7 +118,21 @@ export function mountHitman({io,current,context,execute}){
   automatic.checked=true
   const automation=wrap('label','hmAuto',automatic,'Run steps automatically')
   automation.title='Execute supported steps until a review or stop. Uncheck to review each command.'
-  automatic.onchange=()=>update(true)
+  const full=named('Full',el('input'))
+  full.type='checkbox'
+  const fullLabel=wrap('label','hmAuto',full,'Full access · this tab')
+  const warning=named('Warning',note('Applies edits and starts new jobs on configured computers. Undo or cancel below. Colab still asks.'))
+  full.setAttribute('aria-describedby','hmWarning')
+  full.onchange=()=>{
+    if(!shown||sending||running)return
+    shown.full=full.checked
+    if(full.checked)automatic.checked=true
+    update(true)
+  }
+  automatic.onchange=()=>{
+    if(shown&&!automatic.checked)shown.full=false
+    update(true)
+  }
   const selection=named('Selection',el('b')),meta=named('Meta',el('span'))
   const site=wrap('div','hmSite',selection,meta)
   const log=named('Log',el('div'))
@@ -138,7 +153,7 @@ export function mountHitman({io,current,context,execute}){
   const cancel=button('Stop','Stop',stop,'outline')
   cancel.hidden=true
   const bottom=wrap('div','hmCompose',status,composer,line(disclosure,cancel,send))
-  pane.append(header,wrap('div','hmTop',bar,automation),site,log,bottom)
+  pane.append(header,wrap('div','hmTop',bar,automation,fullLabel,warning),site,log,bottom)
   let config={provider:'offline',plugins:[]},loading,mode='chat',sending=null,running=false
   let shown=null,prior='',configured=false
   const threads=new WeakMap()
@@ -182,6 +197,7 @@ export function mountHitman({io,current,context,execute}){
     sync()
   }
   function setMode(value){
+    if(shown&&value==='chat')shown.full=false
     mode=value
     update(true)
     composer.focus()
@@ -201,7 +217,7 @@ export function mountHitman({io,current,context,execute}){
     cancel.hidden=!sending
     send.hidden=!!sending
     setup.disabled=source.disabled=clear.disabled=!!sending||running
-    automatic.disabled=chat.disabled=agent.disabled=!!sending||running
+    full.disabled=automatic.disabled=chat.disabled=agent.disabled=!!sending||running
     for(const b of pane.querySelectorAll('[data-command]'))b.disabled=!!sending||running||b.dataset.current!=='yes'
   }
   async function invoke(ids,stamp,owner){
@@ -225,7 +241,7 @@ export function mountHitman({io,current,context,execute}){
     return invoke(cmd.tools,anchor(owner,context()),owner)
   }
   const dialog=()=>[...document.querySelectorAll('dialog[open]')].at(-1)
-  const controls=createAgentControls(document)
+  const controls=createAgentControls(document,()=>!!sending?.full&&!sending.cancelled&&sending.thread===conversation())
   const halt=button('RunStop','Stop agent · Esc',stop)
   halt.type='button'
   const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -245,11 +261,30 @@ export function mountHitman({io,current,context,execute}){
   // modal is visible, give control to its own UI and observe the promise later.
   async function step(item){
     if(item.control){
-      const outcome=controls.run({id:item.id,value:item.value})
-      if(!outcome.ok)throw Error(outcome.message)
-      await sleep(125)
-      displayStop()
-      return outcome.message
+      const request=sending,doc=current(),from=doc.cursor,modal=dialog()
+      const jobs=[],end=request?.full?collectJobs(jobs):()=>{}
+      try{
+        const outcome=controls.run({id:item.id,value:item.value})
+        if(!outcome.ok)throw Error(outcome.message)
+        await settle()
+        displayStop()
+        if(outcome.effect==='job'){
+          if(!jobs.length)throw Error('No submission receipt. Check the task in Scheduler before retrying.')
+          await startJobs(io,jobs,()=>!request.cancelled&&current()===doc&&!request.intervened)
+          if(!request.intervened&&modal?.open&&modal.querySelector('#toolCancel'))modal.close()
+          return jobs.map(j=>j.created?j.state:'Existing or unverified task').join(', ')
+        }
+        if(outcome.effect==='edit'&&doc.cursor===from)throw Error('No new revision was recorded. Check the selected site or edit settings.')
+        return outcome.message
+      }finally{
+        end()
+        if(request?.full){
+          const msg=request.thread.messages.at(-1)
+          if(jobs.length)msg.jobs=jobs
+          if(doc.cursor>from&&!request.intervened)msg.edit={from,to:doc.cursor,last:doc.history[doc.cursor-1]}
+          if((msg.edit||msg.jobs)&&!dialog()&&pane.hidden&&doc===current())open()
+        }
+      }
     }
     if(dialog())throw Error('Complete the open dialog first.')
     if(!context().tools.some(t=>t.id===item.id))throw Error('Tool no longer available for this selection.')
@@ -263,10 +298,46 @@ export function mountHitman({io,current,context,execute}){
       }finally{clearInterval(timer)}
       if(dialog())pending.catch(error=>report(shortError(error),true))
     }else await pending
-    await sleep(60)
+    await settle()
     displayStop()
     const title=dialog()?.querySelector('h2')?.textContent
     return title?'Opened '+title:''
+  }
+  async function settle(){
+    const deadline=Date.now()+45000
+    do{
+      await sleep(90)
+      if(Date.now()>deadline)throw Error('The tool is still busy. Check its status before retrying.')
+    }while(document.querySelector('dialog[open][aria-busy=true],dialog[open] [inert] #taskSave')&&!sending?.cancelled)
+    const error=document.querySelector('dialog[open] #toolError:not([hidden])')
+    if(error?.textContent)throw Error(error.textContent)
+  }
+  function recoveryButtons(block,msg,doc){
+    const add=(label,handler,cls)=>{
+      const b=button('',label,async()=>{
+        if(sending||running||current()!==doc)return
+        running=true
+        try{sync();await handler();report()}
+        catch(error){report(shortError(error),true)}
+        finally{running=false;update(true)}
+      },'hmAction '+cls)
+      b.disabled=!!sending||running
+      block.append(b)
+    }
+    if(canUndo(doc,msg.edit))add('Undo edit · back to r'+msg.edit.from,async()=>{
+      if(!canUndo(doc,msg.edit))throw Error('This revision changed. Use the revision history.')
+      await revision(msg.edit.from)
+    },'hmUndo')
+    for(const job of msg.jobs||[]){
+      const name=job.id.slice(0,8)
+      add('Show job '+name+' · '+(job.created?job.state:'Matched or unverified'),()=>io.pane('show',{id:job.id}),'hmShowJob')
+      if(job.created&&!job.cancelled)add('Cancel job '+name,async()=>{
+        await io.compute('change',{id:job.id,action:'cancel'})
+        job.cancelled=true
+        job.state='Cancel requested'
+        await io.pane('refresh')
+      },'hmCancelJob')
+    }
   }
   function actionButton(item,stamp,owner,ctx){
     const ok=matches(stamp,owner,ctx)&&(item.control||ctx.tools.some(t=>t.id===item.id))
@@ -293,7 +364,7 @@ export function mountHitman({io,current,context,execute}){
     const doc=current()
     log.replaceChildren()
     if(!shown.messages.length){
-      const summary=mode==='chat'?'Ask about the selected site or a tool.':automatic.checked?'Try “focus then shell5” or “sticks then color by chain”. File writes and job launches require review.':'Review each proposed command before running it.'
+      const summary=mode==='chat'?'Ask about the selected site or a tool.':full.checked?'Try “scheduler then queue inspection”. Turn off Full access to restore review.':automatic.checked?'Try “focus then shell5” or “sticks then color by chain”. Edits and jobs require review.':'Review each proposed command before running it.'
       guide.replaceChildren(el('h3',mode==='agent'?'Work with this structure':'Explore this selection'),note(summary))
       const choices=ctx.recommended.map(id=>ctx.tools.find(t=>t.id===id)).filter(Boolean).slice(0,3)
       for(const item of choices){
@@ -314,6 +385,7 @@ export function mountHitman({io,current,context,execute}){
         if(mode==='agent'&&msg.role==='assistant'&&msg.actions?.length){
           for(const tool of msg.actions)block.append(actionButton(tool,msg.stamp,doc,ctx))
         }
+        if(msg.edit||msg.jobs)recoveryButtons(block,msg,doc)
         if(msg.failed)block.classList.add('hmError')
         log.append(block)
       }
@@ -353,7 +425,9 @@ export function mountHitman({io,current,context,execute}){
     selection.textContent=ctx.selection||'Whole structure'
     meta.textContent='Revision '+ctx.revision
     site.title=selection.textContent+' · '+meta.textContent
-    automation.hidden=mode!=='agent'
+    fullLabel.hidden=automation.hidden=mode!=='agent'
+    full.checked=!!(shown.full&&automatic.checked&&mode==='agent')
+    warning.hidden=!full.checked
     chat.setAttribute('aria-pressed',String(mode==='chat'))
     agent.setAttribute('aria-pressed',String(mode==='agent'))
     source.textContent=providers[config.provider]
@@ -384,7 +458,8 @@ export function mountHitman({io,current,context,execute}){
     const doc=current(),ctx=context(),thread=conversation()
     const siteLabel=(ctx.selection||'Structure')+' · r'+ctx.revision
     const provider=config.provider
-    const request={cancelled:false,auto:mode==='agent'&&automatic.checked}
+    const request={cancelled:false,auto:mode==='agent'&&automatic.checked,thread,
+      full:mode==='agent'&&automatic.checked&&thread.full===true}
     sending=request
     thread.messages.push({role:'user',site:siteLabel,text:question})
     const messages=messagesForModel(thread.messages)
@@ -401,7 +476,7 @@ export function mountHitman({io,current,context,execute}){
       let stamp,modal,signature
       let userInput=0
       const userChanged=e=>{
-        if(e.isTrusted&&!e.target.closest('[id^="hm"]'))userInput++
+        if(e.isTrusted&&!e.target.closest('[id^="hm"]')){userInput++;request.intervened=true}
       }
       const guarded=['pointerdown','keydown','input']
       guarded.forEach(type=>document.addEventListener(type,userChanged,true))
@@ -415,12 +490,13 @@ export function mountHitman({io,current,context,execute}){
           modal=dialog()
           if(mode==='chat')return details
           const observed=controls.snapshot()
-          const state={...details.state}
+          const state={...details.state,fullAccess:request.full,capabilities:[...details.state.capabilities,
+            request.full?'Full access. Apply requested edits and submit requested jobs. New desktop jobs start automatically.':'The user must review permanent edits and submissions.']}
           if(modal)state.capabilities=[...state.capabilities,'A dialog is open. Use only the current dialog controls until it closes.']
           return {...details,...observed,state,...(modal?{tools:[],recommended:[]}:{} )}
         },
         ask:context=>call('ask',{mode,messages,context}),
-        active,unchanged:()=>modal===dialog()&&signature===signatureFor(context()),
+        active,unchanged:()=>!request.intervened&&modal===dialog()&&signature===signatureFor(context()),
         cancelled:()=>request.cancelled,auto:request.auto,progress,
         perform:async item=>{
           const before=userInput

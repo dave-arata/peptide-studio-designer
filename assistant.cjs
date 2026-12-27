@@ -57,6 +57,7 @@ function workspace(raw){
   for(const key of ['residues','atoms','tabs','marked'])
     if(Number.isSafeInteger(raw[key])&&raw[key]>=0)out[key]=raw[key]
   if(typeof raw.preview==='boolean')out.preview=raw.preview
+  if(raw.fullAccess===true)out.fullAccess=true
   if(safe(raw.representation,60))out.representation=raw.representation
   if(safe(raw.summary,1000))out.summary=raw.summary
   if(Array.isArray(raw.chains))out.chains=raw.chains.slice(0,120).filter(s=>safe(s,20))
@@ -223,6 +224,15 @@ function offline({context:c,mode,messages}){
   const question=/[?？]|\b(?:no|avoid|never|not|without|except|unless|skip|stop|cancel|dont|cannot|why|explain|what|help|how|when|where|which|whether)\b|n['’]t\b|^(?:please\s+)?(?:could|should|would|can|may|do|does|will|did|is|are|tell me|describe)\s/i.test(q)
   const actionable=mode==='agent'&&!question
   const steps=raw.split(/(?:,?\s+(?:and\s+)?then\s+|[;\n→])/i)
+  // A form or preview introduces controls that do not exist until it opens.
+  // Resolve each step from a new observation, including the final commit.
+  if(actionable&&c.auto&&c.state?.fullAccess&&steps.length>1&&steps.length<=6){
+    const i=c.results?.length||0
+    const actions=i<steps.length?plan([namedStep(steps[i],c)],c):[]
+    if(!actions.length)return {text:'Stopped. No matching available action for this step.',actions:[]}
+    const item=[...c.tools,...c.controls].find(t=>t.id===actionId(actions[0]))
+    return {text:item.label,actions,continue:i+1<steps.length}
+  }
   // Re-read the actual dialog after opening it. Resolve every field name against
   // the new controls rather than executing a stale reference from the toolbar.
   if(actionable&&c.auto&&steps.length>1&&steps.length<=6&&steps.slice(1).every(s=>/^set\s+.+?\s+(?:to|=)\s+.+$/i.test(s.trim()))){

@@ -1,5 +1,6 @@
 import {groupOf,visibleValues,valuesFor,eligibleOutputs,structureOptions,repairModel,routes,destinationFor,supportsFastest,submission} from './task-fields.js'
 import {projectTerms,relatedTerms,localExamples,coordinateTrace} from './pdb-context.js'
+import {submitted} from './agent-effects.js'
 
 function node(tag,text='',props={}) {
   return Object.assign(document.createElement(tag),{textContent:text},props)
@@ -464,6 +465,7 @@ export async function openTask(io,options={}) {
     const fast=check('taskFastest','Switch to a faster GPU when available')
     const hold=check('taskHold','Hold until I release it',edit&&old?.state==='Held')
     const save=button(edit?'Save changes':'Add to queue',submit,'taskSave','primary')
+    if(!edit&&!planStage)save.dataset.agentJob='new'
     actions.prepend(hold.label)
     actions.append(save)
     const description=node('p')
@@ -744,7 +746,7 @@ export async function openTask(io,options={}) {
         saving=true
         body.inert=actions.inert=true
         report('Saving task…')
-        result=await request(payload)
+        result=await submitted(request(payload),payload.target,payload.hold)
         if(!result?.id)throw Error('Scheduler did not confirm this task. Check Queue before trying again.')
         dialog.close()
       }catch(e){

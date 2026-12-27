@@ -346,6 +346,26 @@ async function act(action,payload) {
     case 'fit':view.fit();schedule();return
     case 'focus':view.focus();schedule();return
     case 'select':select(payload);break
+    case 'clearSelection':
+      select(-1)
+      o.distance=[]
+      break
+    case 'selectAll': {
+      // Keep the edit target last, and include hidden sites without changing the view.
+      d.preview=null
+      const sites=Array.from(d.model.residues.keys())
+      const target=sites[o.selected]??sites[view.visible.indexOf(true)]??sites[0]??-1
+      if(target>=0){
+        sites.splice(target,1)
+        sites.push(target)
+      }
+      o.selected=target
+      o.marked=sites.length>1?sites:[]
+      o.atom=-1
+      o.distance=[]
+      render('All selected · '+sites.length.toLocaleString()+' sites · '+d.model.atoms.length.toLocaleString()+' atoms')
+      return
+    }
     case 'selectPocket': {
       if(!o.pocket||d.preview)throw Error('Isolate a site first.')
       const center=o.pocket.center
@@ -451,7 +471,12 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&current().measuring) return send('measure',false)
   if(!(e.ctrlKey||e.metaKey)||e.altKey) return
   const key=e.key.toLowerCase()
-  if(e.target.closest('input,textarea,select,[contenteditable="true"]')&&['z','y','a','l'].includes(key)) return
+  if((e.target.isContentEditable||e.target.closest('input,textarea,select'))&&['z','y','a','l'].includes(key)) return
+  if(key==='a'&&!e.shiftKey){
+    e.preventDefault()
+    if(!e.repeat)send('selectAll')
+    return
+  }
   const action={k:e.shiftKey?'scaffold':null,e:e.shiftKey?'evidence':null,l:e.shiftKey?'loops':null,o:e.shiftKey?'observation':'open',b:e.shiftKey?'molecules':null,g:e.shiftKey?'campaigns':null,s:e.shiftKey?'saveAs':'save',z:e.shiftKey?'redo':'undo',y:'redo',w:'close',tab:'tab'}[key]
   if(!action) return
   e.preventDefault()
@@ -492,7 +517,7 @@ async function receiveDrafts() {
   finally{receiving=false;if(again){again=false;receiveDrafts()}}
 }
 async function start() {
-  view=new Viewport(host,{pick,hover})
+  view=new Viewport(host,{pick,hover,empty:()=>send('clearSelection')})
   mountSurface(view,send)
   let recovered=null
   try {
@@ -512,7 +537,7 @@ async function start() {
     plugins:()=>hitman?.commands()||[],runPlugin:id=>hitman.runCommand(id),closeChat:()=>hitman?.close()})
   const {mountHitman}=await import('./hitman.js')
   const {commandBridge,agentContext}=await import('./agent-bridge.js')
-  hitman=mountHitman({io,current,context:()=>agentContext(cad.context(),current(),docs),
+  hitman=mountHitman({io,current,revision:index=>act('revision',index),context:()=>agentContext(cad.context(),current(),docs),
     execute:commandBridge({docs,current,act,cad,close:()=>hitman.close(false)})})
   hitman.update()
   starting=false

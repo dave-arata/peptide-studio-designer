@@ -1,5 +1,6 @@
 import {resolveBookmark} from './bookmarks.js'
 import {insights} from './insights.js'
+import {submitted} from './agent-effects.js'
 
 const site=r=>r.chain+':'+r.number+(r.icode||'')
 const fields=['region','partner','fit']
@@ -323,6 +324,7 @@ export function openEnsemble(io,s,docs,pick,applyMap,analysis,jump) {
   }
   function lock(value) {
     busy=value
+    dialog.setAttribute('aria-busy',String(value))
     get('Refresh').disabled=get('New').disabled=get('Reuse').disabled=value
     get('History').disabled=value||!history.length
     preview()
@@ -340,6 +342,7 @@ export function openEnsemble(io,s,docs,pick,applyMap,analysis,jump) {
     get('Results').hidden=get('Files').hidden=true
     get('MapRmsf').hidden=get('MapContact').hidden=true
     get('Queue').textContent=job?'Show in Scheduler':'Queue analysis'
+    get('Queue').dataset.agentJob=job?'':'new'
     preview()
     if(!job)return
     const p=job.settings
@@ -396,7 +399,8 @@ export function openEnsemble(io,s,docs,pick,applyMap,analysis,jump) {
       }
       lock(true)
       status('Checking sites and trajectory…')
-      const job=await call('submit',{settings:read(),target:get('Device').value})
+      const target=get('Device').value
+      const job=await submitted(call('submit',{settings:read(),target}),target)
       await refresh(job.id)
     } catch(e) {fail(e)} finally {lock(false)}
   }

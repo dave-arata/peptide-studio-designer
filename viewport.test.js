@@ -130,6 +130,43 @@ test('descending while moving forward never triggers the close-tab shortcut',t=>
   assert.ok(delta.z<0 && delta.y<0)
 })
 
+test('Ctrl+A reaches the workspace in flight without descending or strafing',t=>{
+  const {key,up,move}=headless(t)
+  key('ControlLeft',{ctrlKey:true})
+  assert.equal(key('KeyA',{ctrlKey:true}),true)
+  close(move().length(),0)
+  up('KeyA')
+  up('ControlLeft')
+  assert.equal(key('KeyA'),false)
+  assert.ok(move().x<0)
+})
+
+test('only a primary click on empty canvas requests deselection',t=>{
+  const {v,canvas,pointer,picks}=headless(t)
+  let cleared=0
+  v.onEmpty=()=>cleared++
+  for(const mode of ['fly','orbit']) {
+    v.update({mode})
+    const before=cleared
+    assert.equal(v.hit(72,32),-1)
+    pointer('pointerdown',72,32)
+    pointer('pointerup',72,32)
+    assert.equal(cleared,before+1)
+    pointer('pointerdown',72,32)
+    pointer('pointermove',82,42)
+    pointer('pointerup',72,32)
+    pointer('pointerdown',72,32)
+    pointer('pointerup',82,42)
+    pointer('pointerdown',72,32)
+    emit(canvas,'pointercancel')
+    pointer('pointerup',72,32)
+    for(const button of [1,2])for(const event of ['pointerdown','pointerup'])
+      emit(canvas,event,{pointerId:1,button,clientX:72,clientY:32})
+    assert.equal(cleared,before+1)
+    assert.deepEqual(picks,[])
+  }
+})
+
 test('flight releases on focus loss, cancellation and Escape, and leaves shortcuts alone',t=>{
   const {v,canvas,key,up,move,pointer} = headless(t)
   for (const [node,event] of [[window,'blur'],[document,'visibilitychange'],[v.host,'focusout'],[canvas,'pointercancel']]) {

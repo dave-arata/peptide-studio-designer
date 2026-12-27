@@ -238,15 +238,17 @@ const same = (a,b) => a === b || (Array.isArray(a) && Array.isArray(b) && a.leng
 const vectorOK = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite)
 
 export class Viewport {
-  constructor(element, {pick, hover} = {}) {
+  constructor(element, {pick, hover, empty} = {}) {
     this.host = element
     this.onPick = pick
+    this.onEmpty = empty
     this.onHover = hover
     this.options = {...defaults}
     this.renderer = new THREE.WebGLRenderer({antialias:true, alpha:false, powerPreference:'high-performance'})
     this.canvas = this.renderer.domElement
     this.canvas.tabIndex = 0
-    this.canvas.setAttribute('aria-label','Molecular structure. Drag to rotate, right drag to pan, wheel to zoom. Press F to focus the selected residue.')
+    this.canvas.setAttribute('aria-label','Molecular structure. Drag to rotate, right drag to pan, wheel to zoom. Press F to focus the selection.'+
+      (empty?' Click empty space to clear the selection. Press Ctrl+A to select all sites.':''))
     Object.assign(this.canvas.style,{display:'block', width:'100%',height:'100%',touchAction:'none',outline:'none',cursor:'grab'})
     element.append(this.canvas)
     this.scene = new THREE.Scene()
@@ -695,9 +697,10 @@ export class Viewport {
       if (!d || e.pointerId !== d.id) return
       this.drag = null
       canvas.style.cursor = this.options.mode === 'fly' ? 'crosshair' : 'grab'
-      if (!d.moved && !d.pan) {
+      if (!d.moved && !d.pan && e.button===0 && Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)<3) {
         const id = this.hit(e.clientX,e.clientY)
         if (id >= 0) this.onPick?.(id,e)
+        else this.onEmpty?.(e)
       }
       if (!d.moved && d.pan && e.button===2) this.onContext?.(this.hit(e.clientX,e.clientY),e)
     })
@@ -733,7 +736,8 @@ export class Viewport {
       }
       // In flight, descending and moving forward must never close a project.
       // A quick Ctrl+S can still save before descent starts.
-      const flying=this.options.mode==='fly' && ['KeyW','KeyA','KeyD','Space','ShiftLeft','ShiftRight'].includes(e.code)
+      // Leave Ctrl+A to the workspace. Plain A still strafes in flight.
+      const flying=this.options.mode==='fly' && ['KeyW','KeyD','Space','ShiftLeft','ShiftRight'].includes(e.code)
       const backing=this.options.mode==='fly' && e.code==='KeyS' &&
         (this.keys.has('KeyS') || (this.down && performance.now()>=this.down))
       if (e.ctrlKey && !e.code.startsWith('Control') && !flying && !backing) {

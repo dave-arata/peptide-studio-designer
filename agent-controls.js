@@ -10,6 +10,19 @@ const actions=names(`
   repair docking benchmark partner pockets prepare numbering peptideTools scheduler relax differences queue project-table
 `)
 const tools=names('conformation chiMinus60 phiHelix shell5 shell8 contacts5 saveSelection')
+// Grant only named operations with a revision or a Scheduler receipt. A
+// button caption, provider reply or plugin cannot grant itself access.
+const edits=names('cadApply editApply chemApply relaxApply numberApply dkPlaceLigand dkDelete')
+const jobs=names('jobSubmit numberRun relaxRun dkSubmit saSubmit fabQueue lpQueue ptSubmit vbSubmit obsQueue')
+function effect(n){
+  if(n.matches('button')){
+    if(edits.has(n.id)||n.dataset.action==='pack'||
+       n.type==='submit'&&['mutation','chi1Form','torsion'].includes(n.form?.id)||
+       n.id==='confirm'&&n.form?.querySelector('#role'))return 'edit'
+    if(jobs.has(n.id)||n.dataset.agentJob==='new')return 'job'
+  }
+  if(n.type==='checkbox'&&['dkReview','jobReview'].includes(n.id))return 'accept'
+}
 const buttons=names(`
   suiteClose toolClose toolCancel obsClose obsFocus queueToggle queueHide tasksTab queueTab
   historyTab backupsTab cadMore cadReset cadCancel surfaceExpand surfaceArea compareApply
@@ -116,7 +129,7 @@ function automatic(n,set){
 function disabled(n){
   return n.matches(':disabled')||n.readOnly||!!n.closest('[aria-disabled="true"],[aria-busy="true"]')
 }
-function observe(n){
+function observe(n,full){
   if(!visible(n)||n.matches('input[type=password],input[type=file],input[type=hidden]')||
      /password|passphrase|auth|api.?key|secret|token|credential|location|username|email|fingerprint|private.?key|device|path/i.test(n.id+' '+(n.name||'')))return
   const label=caption(n)
@@ -130,7 +143,7 @@ function observe(n){
     state.blocked=hint&&hint!==label&&!privateText.test(hint)?
       ('Unavailable. '+hint).slice(0,100):'Unavailable for the current selection or busy.'
   }
-  else if(!automatic(n,set))state.blocked='Requires user review in Designer.'
+  else if(!automatic(n,set)&&!(full&&effect(n)))state.blocked='Requires user review in Designer.'
   else if(check){
     state.options=['off','on']
     state.value=n.checked?'on':'off'
@@ -167,7 +180,7 @@ function observe(n){
   }
   const identity=JSON.stringify([n.id,n.type,n.dataset,n.value,n.checked,n.min,n.max,n.step,n.maxLength,
     label,state,alias(n)&&n.textContent,options?.map(o=>[o.label,o.value]),n.matches('summary')&&n.parentElement.open])
-  return {state,identity,options,check,number}
+  return {state,identity,options,check,number,effect:effect(n)}
 }
 
 function setField(n,s,value,win){
@@ -197,7 +210,7 @@ function setField(n,s,value,win){
   return true
 }
 
-export function createAgentControls(doc){
+export function createAgentControls(doc,fullAccess=()=>false){
   let serial=0,refs=new Map()
   function snapshot(){
     const {root,label}=area(doc)
@@ -216,10 +229,11 @@ export function createAgentControls(doc){
     let more=0
     for(const group of ordered)for(const n of group){
       if(controls.length>=100){if(visible(n))more++;continue}
-      const item=observe(n)
+      const full=fullAccess()===true
+      const item=observe(n,full)
       if(!item)continue
       const id='ctl'+(++serial)
-      refs.set(id,{node:n,root,label,identity:item.identity})
+      refs.set(id,{node:n,root,label,identity:item.identity,full,effect:item.effect})
       controls.push({id,...item.state})
     }
     return {scope,controls,...(more?{more}:{})}
@@ -230,8 +244,9 @@ export function createAgentControls(doc){
     const {root,label}=area(doc)
     if(!ref||root!==ref.root||label!==ref.label||!root.contains(ref.node))
       return {ok:false,message:stale}
-    const n=ref.node,s=observe(n)
-    if(!s||ref.identity!==s.identity)return {ok:false,message:stale}
+    const full=fullAccess()===true
+    const n=ref.node,s=observe(n,full)
+    if(!s||ref.full!==full||ref.effect!==s.effect||ref.identity!==s.identity)return {ok:false,message:stale}
     if(s.state.blocked)return {ok:false,message:s.state.blocked,review:!disabled(n)}
     if(s.state.kind==='set'){
       if(!setField(n,s,step.value,doc.defaultView))return {ok:false,message:'Choose a listed value or enter a valid value within range.'}
@@ -239,7 +254,7 @@ export function createAgentControls(doc){
       if(step.value!=null)return {ok:false,message:'Click actions take no value.'}
       n.click()
     }
-    return {ok:true,message:(s.state.kind==='set'?'Set ':'Clicked ')+s.state.label}
+    return {ok:true,...(s.effect?{effect:s.effect}:{}),message:(s.state.kind==='set'?'Set ':'Clicked ')+s.state.label}
   }
   return {snapshot,run}
 }

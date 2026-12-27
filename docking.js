@@ -104,7 +104,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       </div>
       <label>Compute source<select id="dkDevice"></select></label>
       <div id="dkQueueNote" class="dkHint"></div>
-      <label class="dkCheck"><input type="checkbox" id="dkReview"> I reviewed the ligand, receptor exclusions and box.</label>
+      <label class="dkCheck"><input type="checkbox" id="dkReview"> Accept the ligand, receptor exclusions and box.</label>
       <button class="primary" id="dkSubmit">Queue held search</button>
       <p class="dkHint">Release the job in Scheduler. One search runs per seed. The Vina score is a search heuristic, not a measured affinity.</p>
     </section>

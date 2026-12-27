@@ -1,4 +1,6 @@
 [
+  {"id":"selectAll","label":"Select all","description":"Select all residues and particles in the current project tab, including hidden sites.","auto":true},
+  {"id":"clearSelection","label":"Clear selection","description":"Clear the current tab's selection and distance picks.","auto":true},
   {"id":"select-site","label":"Select residue","description":"Select by chain, author number and optional insertion code. Use find-site for unknown numbers.","auto":true,"argument":"H:100 or A:42B"},
   {"id":"find-site","label":"Find residue or ligand","description":"Locate a unique residue by name or number. Multiple matches return chain and position choices.","auto":true,"argument":"HEM or TYR or 100"},
   {"id":"chain","label":"Go to chain","description":"Select the first polymer residue on a chain by its case-sensitive ID.","auto":true,"argument":"A"},

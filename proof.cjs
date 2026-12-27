@@ -118,6 +118,53 @@ module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
     console.log('PDB_ARCHIVE_OK')
   }
   if(process.argv.includes('--pdb-live'))return verifyArchive()
+  if(process.argv.includes('--selection')){
+    win.webContents.focus()
+    const shortcut=()=>{
+      for(const type of ['keyDown','keyUp'])win.webContents.sendInputEvent({type,keyCode:'A',modifiers:['control']})
+    }
+    const options=i=>run('proof.docs['+i+'].options')
+    await action('tab',1)
+    const other=await options(0)
+    const n=await run('proof.current().model.residues.length')
+    assert.ok(n>await run('proof.state().sequenceLength'),'Test tab should include non-polymer sites')
+    await action('select',3)
+    for(const mode of ['orbit','fly']){
+      await action('options',{mode})
+      await run('proof.view.canvas.focus()')
+      shortcut()
+      await waitFor('proof.current().options.marked.length===proof.current().model.residues.length')
+      const o=await options(1)
+      assert.equal(o.selected,3)
+      assert.equal(o.marked.at(-1),o.selected)
+      assert.deepEqual([...o.marked].sort((a,b)=>a-b),Array.from({length:n},(_,i)=>i))
+      assert.deepEqual(await options(0),other)
+      const point=await run(`(()=>{
+        const v=proof.view,c=v.canvas,r=c.getBoundingClientRect()
+        for(const h of [.1,.9,.2,.8])for(const w of [.1,.9,.2,.8]){
+          const x=Math.round(r.x+w*r.width),y=Math.round(r.y+h*r.height)
+          if(document.elementFromPoint(x,y)===c&&v.hit(x,y)===-1)return {x,y}
+        }
+      })()`)
+      assert.ok(point,'Expected an empty part of the canvas')
+      for(const type of ['mouseDown','mouseUp'])win.webContents.sendInputEvent({type,...point,button:'left',clickCount:1})
+      await waitFor('proof.current().options.selected===-1')
+      const cleared=await options(1)
+      assert.equal(cleared.selected,-1)
+      assert.equal(cleared.atom,-1)
+      assert.deepEqual(cleared.marked,[])
+      assert.deepEqual(cleared.distance,[])
+      await action('select',3)
+    }
+    await run("const q=document.getElementById('query');q.value='GLY';q.focus();q.setSelectionRange(1,1)")
+    shortcut()
+    await waitFor('q.selectionStart===0&&q.selectionEnd===3')
+    assert.deepEqual(await run('[q.selectionStart,q.selectionEnd]'),[0,3])
+    assert.deepEqual((await options(1)).marked,[])
+    assert.deepEqual(await options(0),other)
+    console.log('SELECTION_OK')
+    return
+  }
   if(process.argv.includes('--project-table')){
     await action('tab',0)
     await idClick('projectTableButton')
@@ -142,7 +189,7 @@ module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
     console.log('PROJECT_TABLE_OK')
     return
   }
-  if(process.argv.includes('--auto-agent')){
+  if(process.argv.includes('--auto-agent')||process.argv.includes('--full-access')){
     const ask=async text=>{
       await run("(()=>{const f=document.getElementById('hmInput');f.value="+JSON.stringify(text)+";f.dispatchEvent(new Event('input'))})()")
       await idClick('hmSend')
@@ -157,6 +204,45 @@ module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
     await ask('show sticks')
     assert.equal(await run('proof.current().options.style'),'cartoon')
     await idClick('hmAgent')
+    if(process.argv.includes('--full-access')){
+      const source=path.resolve(process.env.DESIGNER_TEST_SCHEDULER||path.join(__dirname,'..','scheduler-public'))
+      const copy=path.join(path.dirname(recovery),'proof-scheduler')
+      const python=process.env.DESIGNER_TEST_PYTHON||path.join(source,'.venv','Scripts','python.exe')
+      const exec=require('node:util').promisify(require('node:child_process').execFile)
+      await exec(python,['-I','-B','-X','utf8',path.join(__dirname,'proof_queue.py'),copy,'create',source],
+        {windowsHide:true,timeout:90000,cwd:source})
+      await fs.access(path.join(copy,'test-copy'))
+      await fs.appendFile(path.join(copy,'studio_queue.py'),'\ndef wake(): pass\n')
+      await writeSafe(path.join(path.dirname(recovery),'scheduler-location.json'),JSON.stringify({root:copy}))
+      await action('new',{name:'Example',sequence:'GAKLSDW',shape:'helix'})
+      await action('select',2)
+      assert.equal(await run('hmFull.checked'),false)
+      await idClick('hmFull')
+      await action('tab',0)
+      assert.equal(await run('hmFull.checked'),false)
+      await action('tab',3)
+      assert.equal(await run('hmFull.checked'),true)
+      await ask('phiHelix then set Target angle in degrees to 110 then Apply')
+      const output=()=>run('hmLog.innerText+" "+hmStatus.innerText')
+      assert.equal(await run('proof.current().cursor'),1,await output())
+      await capture('agent-full')
+      await run("document.querySelector('.hmUndo').click()")
+      await waitFor('proof.current().cursor===0&&!hmFull.disabled')
+      await ask('scheduler then queue inspection')
+      assert.ok(await run("!!document.querySelector('.hmCancelJob')"),await output())
+      const state=()=>run("studio.compute('queue',{}).then(q=>q.items.map(j=>j.state))")
+      assert.deepEqual(await state(),['Queued'])
+      await run("document.querySelector('.hmCancelJob').click()")
+      await waitFor("!document.querySelector('.hmCancelJob')")
+      assert.ok(!(await state()).includes('Queued'))
+      await idClick('hmFull')
+      await ask('select all')
+      assert.equal(await run('proof.current().options.marked.length'),7)
+      await ask('clear selection')
+      assert.equal(await run('proof.current().options.selected'),-1)
+      console.log('FULL_ACCESS_OK')
+      return
+    }
     await ask('Select H:100 then focus then sticks then color by residue')
     assert.equal(await run('proof.current().options.style'),'sticks')
     assert.equal(await run('proof.current().options.color'),'residue')

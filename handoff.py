@@ -94,12 +94,16 @@ if __name__=='__main__':
         import studio_queue
         req=json.load(sys.stdin)
         if req.get('version')==3:
+            if req['action'] in ('docking','partner','ensemble','request') and req['data'].get('action') in ('submit','pair'):
+                req['data']['receipt']=True
             try:
                 import studio_panel
             except ImportError:
                 raise ValueError('Update Compute Scheduler for Designer 0.5 support.') from None
             result=studio_panel.request(studio_queue,req['action'],req['data'])
         elif req.get('version')==2:
+            if req.get('action')=='submit':
+                req['receipt']=True
             try:
                 import studio_link
             except ImportError:

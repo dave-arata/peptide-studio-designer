@@ -90,6 +90,21 @@ test('only unique advertised choice labels map to original option identities',()
   options[1].label='Cartoon'
   assert.match(field().blocked,/ambiguous/)
 })
+test('Full access is scoped to edits and submissions and can be revoked mid-request',()=>{
+  const nodes=['jobSubmit','cadApply','queueApply','hmFull'].map(id=>element('button',{id,textContent:'Apply'}))
+  nodes.push(click('save'))
+  const {doc}=fixture(...nodes)
+  let full=true
+  const ui=createAgentControls(doc,()=>full)
+  const {controls}=ui.snapshot()
+  assert.equal(controls.length,4)
+  assert.deepEqual(controls.map(x=>!!x.blocked),[false,false,true,true])
+  assert.equal(ui.run(controls[0]).effect,'job')
+  const prior=ui.snapshot().controls[1]
+  full=false
+  assert.equal(ui.run(prior).ok,false)
+  assert.ok(ui.snapshot().controls.every(n=>n.blocked))
+})
 test('typed limits, search and explicit checkbox state',()=>{
   const n=element('input',{id:'speed',type:'range',value:'1',min:'0.25',max:'4',step:'0.25',cloneNode(){
     return {get validity(){return {valid:+this.value>=0.25&&+this.value<=4&&+this.value%0.25===0}}}

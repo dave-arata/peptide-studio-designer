@@ -891,7 +891,7 @@ function topologyReview(use) {
   const more=group('details','jobMap',el('summary','Preparation report and atom map location'),
     note('Open the JSON file listed under Atom mapping to inspect each atom. Its indices start at zero.'),report)
   const review=textField('jobReview','checkbox')
-  const accept=group('label','jobAccept',review,el('span','I reviewed the atom map and accept the changes to the selected chains.'))
+  const accept=group('label','jobAccept',review,el('span','Accept the mapped changes to the selected chains.'))
   const next=button('jobUsePreparation','Set up dynamics',use,true)
   const panel=setHidden(identified('section','jobTopology'))
   panel.append(title,summary,stats,issues,more,accept)

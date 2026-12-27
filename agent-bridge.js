@@ -50,7 +50,7 @@ export function agentContext(ctx,d,docs){
       'Open a tool first. Set one live control and inspect the next snapshot. A blocked control needs the user.',
       'A project switch or new tab ends the run. Do not infer measurements from a display.',
       'Scheduler handles analysis, trajectories, task histories, devices, docking, dynamics and queued jobs.',
-      'The user reviews file, account, job and persistent edit actions. Chat and settings stay outside automatic control.']
+      'File writes, accounts and settings require the user. Chat and permissions stay outside automatic control.']
   }}
 }
 export function resolveSite(model,id,value){

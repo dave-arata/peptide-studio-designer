@@ -6,6 +6,7 @@ import {change,serialize,restore,makeProject} from './project.js'
 import {readDocking,importRecords} from './dock-model.js'
 import {compareStructures,comparisonCSV} from './comparison.js'
 import {preflightCSV} from './preflight.js'
+import {submitted} from './agent-effects.js'
 
 export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
   const {model,cursor}=doc,ri=doc.options.selected
@@ -55,7 +56,8 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
       params.fastest=fastest
       if(kind==='numbering')params.chains=sequences(model)
     }
-    const result=await io.scheduler(action,params)
+    const pending=io.scheduler(action,params)
+    const result=await (action==='submit'?submitted(pending,target):pending)
     checked()
     if(action==='history'&&!exactHistory)return result
     if(action==='history'){
@@ -86,7 +88,8 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
           assertCurrent()
           source??=await freeze(other)
           assertCurrent()
-          const result=await io.compute('docking',{...source,action,...params})
+          const pending=io.compute('docking',{...source,action,...params})
+          const result=await (action==='submit'?submitted(pending,params.target):pending)
           assertCurrent()
           return result
         }
@@ -108,13 +111,15 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
     },
     async dock(action,params={}) {
       const source=await snapshot()
-      const response=await io.compute('docking',{...source,action,...params})
+      const pending=io.compute('docking',{...source,action,...params})
+      const response=await (action==='submit'?submitted(pending,params.target):pending)
       checked()
       return response
     },
     async partner(action,params={}) {
       const source=await snapshot()
-      const response=await io.compute('partner',{...source,action,...params})
+      const pending=io.compute('partner',{...source,action,...params})
+      const response=await (action==='submit'?submitted(pending,params.target):pending)
       checked()
       return response
     },
