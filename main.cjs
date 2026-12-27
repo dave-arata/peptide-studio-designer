@@ -25,6 +25,7 @@ async function acceptDraft(args,base=app.getPath('appData')){
     }
   }catch(error){if(proof)throw error;dialog.showErrorBox('Investigator draft','The draft is missing, invalid or expired. Send it from Investigator again.')}
 }
+handle('suite-roadmap',()=>fs.readFile(path.join(__dirname,'SUITE-ROADMAP.md'),'utf8'))
 handle('open-investigator',openInvestigator)
 handle('take-draft',()=>pendingDrafts.shift()||null)
 let win, closing = false, saved = false, writing = Promise.resolve()
@@ -128,13 +129,16 @@ handle('pane',async(action,detail={})=>{
 })
 require('./runtime.cjs')({handle,dialog,window:()=>floating&&!floating.isDestroyed()&&floating.isFocused()?floating:win,userData:app.getPath('userData'),writeSafe})
 handle('example',async kind=>{
+  if(kind==='sampling-domains')return fs.readFile(path.join(__dirname,'examples','sampling-panel','domains.json'),'utf8')
+  if(typeof kind==='string'&&/^sampling-[0-9A-Z]{4}$/.test(kind))
+    return fs.readFile(path.join(__dirname,'examples','sampling-panel',kind.slice(9)+'.pdb'),'utf8')
   if(kind==='rank-domains')return fs.readFile(path.join(__dirname,'examples','rank-panel','domains.json'),'utf8')
   if(typeof kind==='string'&&/^rank-[0-9A-Z]{4}$/.test(kind))
     return fs.readFile(path.join(__dirname,'examples','rank-panel',kind.slice(5)+'.pdb'),'utf8')
   if(kind==='h3-domains')return fs.readFile(path.join(__dirname,'examples','loop-panel','domains.json'),'utf8')
   if(typeof kind==='string'&&/^h3-[0-9A-Z]{4}$/.test(kind))
     return fs.readFile(path.join(__dirname,'examples','loop-panel',kind.slice(3)+'.pdb'),'utf8')
-  if(['rank-validation','rank-validation-16','rank-validation-19','h3-validation','germline-panel','loop-validation','1JHL-domains','1BVK-domains','loop-validation-1BVK'].includes(kind))
+  if(['sampling-validation','rank-validation','rank-validation-16','rank-validation-19','h3-validation','germline-panel','loop-validation','1JHL-domains','1BVK-domains','loop-validation-1BVK'].includes(kind))
     return fs.readFile(path.join(__dirname,'examples',kind+'.json'),'utf8')
   if(kind==='fab-domains')return fs.readFile(path.join(__dirname,'examples','fab-domains.json'),'utf8')
   if(['1FDL','3HFM','1N8Z','1JHL','1BVK'].includes(kind))return fs.readFile(path.join(__dirname,'examples',kind+'.pdb'),'utf8')

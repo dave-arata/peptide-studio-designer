@@ -1,3 +1,4 @@
+import {suiteRoadmap} from './suite-roadmap.js'
 import {mountSurface} from './surface-controls.js'
 import {createUI} from './ui.js'
 import {Viewport,chainColors,measure} from './viewport.js'
@@ -213,6 +214,7 @@ async function act(action,payload) {
     throw Error('Apply or cancel the mutation preview first.')
   if(['undo','redo','hide','measure','interfaceView','compare','revision'].includes(action)) d.preview=null
   switch(action) {
+    case 'roadmap':return suiteRoadmap(io)
     case 'investigator':return io.openInvestigator()
     case 'loops':case 'pairReview':case 'fab':case 'variantBatch':case 'surfaceArea':case 'workbench':case 'repair':case 'docking':case 'benchmark':case 'partner':case 'pockets':case 'prepare':
     case 'numbering':case 'peptideTools':case 'scheduler':case 'relax':case 'differences':

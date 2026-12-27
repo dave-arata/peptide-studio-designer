@@ -57,7 +57,7 @@ python -B rank_panel.py
 foreach ($seed in 13,16,19) { python -B rank_validation.py --seed $seed }
 ```
 
-To rerun the predictions on Windows, use Node and an installed [Scheduler checkout](https://github.com/dave-arata/peptide-studio-compute-scheduler) with its configured virtual environment. Adjust the path as needed. Only temporary local CPU queues are used.
+To rerun the predictions on Windows, use Node and an installed [0.15 Scheduler checkout](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/ec9d28c8cc94b62f11e00b43a20015b47c5207ee) with its configured virtual environment. The runner deliberately rejects newer sampler digests. Use a separate checkout to reproduce the archived study. Adjust the path as needed. Only temporary local CPU queues are used.
 
 ```powershell
 foreach ($seed in 13,16,19) {

@@ -6,7 +6,7 @@ const shared={
 }
 contextBridge.exposeInMainWorld('studio',location.pathname.endsWith('/pane.html')?shared:{
   ...shared,
-  openInvestigator:call('open-investigator'),takeDraft:call('take-draft'),
+  roadmap:call('suite-roadmap'),openInvestigator:call('open-investigator'),takeDraft:call('take-draft'),
   onDraft:fn=>ipcRenderer.on('draft-ready',()=>fn()),
   scheduler:call('scheduler'),
   example:call('example'),fetchID:call('fetch-id'),open:call('open'),write:call('write'),

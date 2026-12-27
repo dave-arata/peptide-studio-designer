@@ -32,8 +32,14 @@
 #lpSide #lpRankHelp,#lpSide #lpEvidence{margin-top:4px;color:#384f5c}
 #lpSide #lpChoice b{font-size:13px;white-space:normal}
 #lpSide #lpChoice button[aria-pressed=true]{background:#185d73;color:white}
-#lpSide #lpRankStudy button{font-weight:600;color:#145b7b}
-#lpSide #lpRankStudy :is(th,td){padding:5px}
+#lpSide :is(#lpRankStudy,#lpSamplingStudy) button{font-weight:600;color:#145b7b}
+#lpSide :is(#lpRankStudy,#lpSamplingStudy) :is(th,td){padding:5px}
+#lpSide #lpSamplingStudy th{position:static}
+#lpSide #lpSamplingStudy th[colspan]{text-align:center}
+#lpSide #lpSamplingStudy button{padding:3px 5px}
+#lpSide #lpSamplingStudy tr:nth-child(2) th:first-child{text-align:right}
+#lpSide #lpSamplingStudy tfoot{background:#edf4f6;color:#154f56;font-weight:600}
+#lpSide #lpMethodHint{margin-top:-7px;color:#384f5c}
 #lpSide #lpEvidence.weak{color:#834104}
 #lpSide #lpGrid button:focus-visible{outline-offset:0}
 #lpSide #lpFailures,#lpSide #lpRisk.warning{color:#964609;font-weight:600}

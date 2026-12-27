@@ -9,3 +9,4 @@ loop-validation.json -text
 h3-validation.json -text
 rank-validation*.json -text
 germline-panel.json -text
+sampling-validation.json -text

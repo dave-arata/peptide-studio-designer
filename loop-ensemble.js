@@ -53,14 +53,15 @@ export function loopRegions(doc,maps={},preset={}){
   return regions
 }
 
+export const longLoop='anchored-loop-v3'
 export const enhanced='anchored-loop-v2'
 export const consensus='consensus-v1'
 export const classic='anchored-loop-v1'
 export function loopSettings(m,ids,attempts=128,keep=5,seed=13,options={}){
   const {method=classic,repeats=1,ranking}=options
-  if(ranking!==undefined&&(ranking!==consensus||method!==enhanced||![3,5].includes(repeats)))
-    throw Error('Consensus ranking requires three or five guided runs.')
-  if(![classic,enhanced].includes(method)||![1,3,5].includes(repeats)||(method===classic&&repeats!==1))
+  if(ranking!==undefined&&(ranking!==consensus||![enhanced,longLoop].includes(method)||![3,5].includes(repeats)))
+    throw Error('Consensus ranking requires three or five Guided or Long-loop runs.')
+  if(![classic,enhanced,longLoop].includes(method)||![1,3,5].includes(repeats)||(method===classic&&repeats!==1))
     throw Error('Choose one classic run or one, three or five enhanced runs.')
   if(!Array.isArray(ids)||!integer(ids.length,2,18))throw Error('Select 2–18 consecutive residues between two fixed anchors.')
   if(!integer(seed,0,2147483647)||!integer(attempts,16,4096)||!integer(keep,1,Math.min(attempts,20)))
@@ -92,7 +93,7 @@ export function loopSettings(m,ids,attempts=128,keep=5,seed=13,options={}){
     return {ri,atoms}
   })
   const settings={sites,attempts,keep,seed}
-  return method===enhanced?{...settings,method,repeats,...(ranking?{ranking}:{})}:settings
+  return method!==classic?{...settings,method,repeats,...(ranking?{ranking}:{})}:settings
 }
 function identical(a,b){
   if(a===b)return true
@@ -145,7 +146,7 @@ export function checkedRuns(job,m){
   const ids=settings.sites.map(s=>s.ri)
   if(!identical(settings,loopSettings(m,ids,settings.attempts,settings.keep,settings.seed,settings)))
     throw Error('The parent sequence or template changed.')
-  const runs=method===enhanced?payload.runs:[{seed:settings.seed,models:payload.models,error:''}]
+  const runs=method!==classic?payload.runs:[{seed:settings.seed,models:payload.models,error:''}]
   if(!Array.isArray(runs)||runs.length!==(settings.repeats??1)||
      !identical(payload.models,runs.find(r=>r?.models?.length)?.models))
     throw Error('Missing runs or inconsistent lead models.')
@@ -233,7 +234,7 @@ export function applyLoop(m,edit){
     throw Error('Missing loop prediction provenance.')
   const ids=candidate.sites.map(s=>s.ri)
   if(edit.method!==undefined){
-    if(edit.method!==enhanced||!integer(edit.baseSeed,0,2147483647)||![1,3,5].includes(edit.repeats)||
+    if(![enhanced,longLoop].includes(edit.method)||!integer(edit.baseSeed,0,2147483647)||![1,3,5].includes(edit.repeats)||
        (seed-edit.baseSeed+2147483648)%2147483648>=edit.repeats)throw Error('Invalid loop seed provenance.')
   }
   if(edit.ranking!==undefined||edit.selection!==undefined){
@@ -252,7 +253,7 @@ export function applyLoop(m,edit){
   })
   const label='REMARK 999 PREDICTED LOOP '+rangeName(m,ids).replace('–','-')+' MODEL '+rank+' SEED '+seed
   const header=[...m.header,label]
-  if(edit.method)header.push('REMARK 999 ANCHORED-LOOP-V2 STARTS '+attempts+' BASE SEED '+edit.baseSeed+' RUNS '+edit.repeats)
+  if(edit.method)header.push('REMARK 999 '+edit.method.toUpperCase()+' STARTS '+attempts+' BASE SEED '+edit.baseSeed+' RUNS '+edit.repeats)
   if(edit.selection){
     const {position,support,otherSeeds,distance}=edit.selection
     header.push('REMARK 999 CONSENSUS-V1 RANK '+position+' SUPPORT '+support+'/'+otherSeeds+' NEAREST RMS '+distance.toFixed(3)+' A')

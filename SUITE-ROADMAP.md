@@ -1,0 +1,96 @@
+# Peptide Studio suite roadmap
+
+[Designer guide](README.md) · [Designer feature checklist](ROADMAP.md) · [Compute Scheduler guide](https://github.com/dave-arata/peptide-studio-compute-scheduler#readme)
+
+Start with a measurement in Investigator, examine a structure in Designer, and review the calculation in Compute Scheduler. Research Campaigns currently runs a separate, fixed study. The next integration goal is to follow a result back to its inputs across all four applications.
+
+Checked items describe implemented features. Open items include acceptance tests still to run. Future versions are proposed milestones. Each application can be installed and updated separately.
+
+## Where to start
+
+| I want to… | Start here | What I need |
+| --- | --- | --- |
+| Review an image, expression measurement or variant | **Investigator** → Study library or local projects | The bundled study library works offline. Use de-identified research excerpts for local imports. |
+| Build or edit a peptide, protein or antibody | **Designer** → open a structure or start from a sequence | Local editing works offline. An Investigator peptide draft opens as an idealized model in a new tab. |
+| Run a calculation from a design | **Designer** → Tools → Compute Scheduler | Select a local Scheduler installation. Review the frozen revision, settings and destination, then release the held job. |
+| Manage devices, jobs and checkpoints | **Compute Scheduler** → Tasks, Queue, History or Settings | The standalone app, docked pane and detached window share the selected installation's queue. |
+| Check an unattended study | **Research Campaigns** → Run queue, Analyses and reports, or Validation and messages | A separately configured coordinator, workers, study plan and storage. The standard Scheduler installation starts with an empty queue. |
+
+## Implemented milestones
+
+### Designer
+
+- [x] **0.1–0.4** · Work in separate project tabs, navigate by sequence or 3D selection, branch and undo edits, compare structures and review geometry. Assign antibody chains and loops. Send revision-specific jobs to Scheduler.
+- [x] **0.5–0.7** · Dock or detach Scheduler, review protein assembly preparation, replay trajectories and compare replicas. Edit sequences and torsions, preview repairs and review supported cofactor presets.
+- [x] **0.8–0.10** · Manage ligands, measure pockets, inspect molecular surfaces and compare rigid or flexible docking poses. Review protein partner placements and experimental pose-recovery controls.
+- [x] **0.11–0.12** · Compare single substitutions, map antibody numbering and CDR boundaries independently, inspect graft proposals and open the selected changes on a copy.
+- [x] **0.13–0.15** · Predict anchored loops on a local or SSH CPU. Compare runs, preserve each seed's original order, pin an alternative and inspect the overall ranking. See the [loop](examples/loop-validation.md), [guided search](examples/h3-validation.md) and [ranking](examples/rank-validation.md) test designs.
+
+### Investigator
+
+- [x] **0.1** · Explore a synthetic case, its specimen records, schematic views and local drafts. Keep example observations separate from imported research material.
+- [x] **0.2** · Explore the offline MRI and molecular study library with source records. Follow a point across three image planes. Queue a held display-volume histogram and return to the study to review it. Open a peptide draft in Designer without sending case notes.
+
+### Compute Scheduler
+
+- [x] **Standalone and embedded** · Review held submissions, release, pause or cancel supported work, inspect history, repeat a task and retrieve outputs. Distinguish device availability, active jobs and live versus last measured throughput.
+- [x] **Local and SSH** · Choose a compatible worker or allow automatic placement. Set idle rules per device. Eligible CUDA simulations can move at a verified portable checkpoint. A continuation keeps its replica identity.
+- [x] **Optional Colab integration** · A separately configured installation supports an explicitly launched T4 dynamics session with local checkpoint backups. Recovery requires a verified backup and confirmed shutdown. The public Scheduler ships with local and SSH support. Opening the pane does not allocate cloud compute.
+
+### Research Campaigns
+
+- [x] **Study-specific deployment** · Run a frozen plan on assigned workers, track simulated, archived and analyzed time separately, inspect validation conditions and reopen reports from the coordinator.
+- [x] **Recovery** · Retain intentional pauses through restarts, retry interrupted work, verify archived blocks and block dependent stages when approvals are missing, stale or unsuccessful. Closing the monitor leaves workers running.
+
+## Current release checklist
+
+### Designer 0.16.0 and the matching Scheduler worker
+
+- [x] Add a long-loop search for eligible 12–18 residue segments with compatible flanks. Preserve Classic and Guided searches. Test hidden-coordinate independence, closure, diversity, rigid transformations and fallback to Guided on other inputs.
+- [x] **Held-out comparison.** [Nine new CDR-H3 structures](examples/sampling-validation.md) completed both searches at matched starts. Median closest error fell from 3.60 to 2.60 Å and first-pick error from 5.15 to 4.28 Å. No model reached 2 Å. Both uncertainty intervals include zero. Retain failures and report bound and unbound cases separately.
+- [x] **Desktop round trip.** Submit Guided and Long-loop multi-seed jobs in an isolated Scheduler. Verify ranking, visible overlays, keyboard shortcuts, export and selection. Reproduce the recorded 5IT2 first-pick error from the benchmark window.
+- [ ] **Live worker check.** Repeat on a real SSH CPU while editing a copy. Confirm the report opens against the original revision and preserves seed and rank identity.
+
+### Investigator 0.3.0 local projects
+
+- [x] Add a versioned project model with samples, study groups, processing methods, notes and pinned observations. Preview RNA and variant CSV or TSV tables and supported VCF excerpts. Track excluded records and reject duplicate observations.
+- [x] Compare compatible samples by gene or exact allele. Preserve missing measurements and export the comparison with sample codes, methods and units or genome build.
+- [x] **Project round trip.** Check B minus A and missing values on two synthetic tables. Verify CSV fields. In the desktop app compare two public samples, pin a row, import a table, add a note and reopen after archive and restore.
+- [x] **MRI and reporting.** Measure a line on a study slice, save its endpoints in a local project and reopen it in the viewer. Prepare a printable report with molecular measurements, MRI views and source details. Recover the previous save as a separate project.
+- [x] **Input safeguards.** Try mismatched units, unnormalized read counts, different reference builds and a malformed project. Confirm that incompatible comparisons are blocked and the last good project remains accessible.
+
+## Next priorities in order
+
+### 1. Designer 0.17 and Investigator 0.4 · Connect observations to revisions
+
+- [ ] Define a portable reference for a project, observation, sequence version, structure revision and task ID. Let the researcher review exactly which fields leave each application. Keep notes, device configuration and source records local by default.
+- [ ] Add a reviewed residue mapping that checks sequence, isoform, chain, author number and insertion code before opening an edit. Preserve ambiguous matches for review.
+- [ ] **Acceptance test.** Use two chains with the same residue number. Require an explicit choice, open a copy in Designer, queue a structure inspection and return to the original observation. Reject a changed reference sequence. Reopen the link on a computer missing the source file and offer a way to reconnect it.
+
+### 2. Scheduler and Research Campaigns · Make plans reusable
+
+- [ ] Build a general campaign editor on the versioned task catalog. Preview dependencies, validation rules, storage estimates, compute budgets and permitted destinations before launch. Keep existing fixed studies isolated.
+- [ ] Add a read-only campaign view in Scheduler with the worker, latest verified checkpoint, analysis progress and the reason each waiting stage is blocked.
+- [ ] **Acceptance test.** In a disposable installation, stop a worker during a short run and restart the coordinator. Confirm one continuation, continuous frame times and no duplicate analysis. Damage a copied archive block and verify that dependent jobs wait. Restore the block and repeat with an intentional pause.
+
+### 3. Designer 0.18 and Investigator 0.5 · Evaluate predictions against observations
+
+- [ ] Compare long-loop searches at equal CPU time. Test confidence estimates separately from agreement between seeds. Extend independent checks to antibody assembly, flexible packing and docking on previously unused complexes.
+- [ ] Import assay replicates, units, qualifiers and detection limits. Keep observed measurements, generated models and simulation summaries visually distinct. Require separate evidence before enabling affinity ranking.
+- [ ] **Acceptance test.** Freeze a panel before evaluation, keep related examples together and retain failed cases in the report. Verify that incompatible units and censored measurements cannot silently enter a numeric comparison.
+
+### 4. Suite release candidate · Reproduce a project on a second computer
+
+- [ ] Package selected inputs, software versions, settings, seeds, checksums and reports with a readable manifest. Preview file sizes and exclusions. Exclude credentials, private machine details and unselected records.
+- [ ] **Acceptance test.** Install from a clean Windows profile, restore a synthetic project without network access, reproduce a local CPU report and verify the original revision. Repeat the main workflow by keyboard at increased display scaling. Check upgrade, rollback and removal without losing saved work.
+
+## Release checks for every version
+
+Run these checks in disposable profiles with synthetic inputs. Record the build, operating system, worker type and any skipped checks. Report a hardware test separately from a simulated or packaged-worker test.
+
+| Component | Minimum check |
+| --- | --- |
+| Designer | Run `npm.cmd test` and `npm.cmd run proof`. Reopen a previous-version project and verify selection, coordinates, undo history and task links. |
+| Investigator | Run `npm.cmd run build`, `npm.cmd test` and the Electron desktop proof. Check the study catalog, a local project and an invalid import. |
+| Compute Scheduler | Run `test_scheduler.py` in its configured Python environment. Release a held CPU inspection from the detached pane and verify the same job ID and report in the standalone app. Test SSH and cloud recovery separately where configured. |
+| Research Campaigns | Use an isolated test plan. Check pause persistence, archive integrity, restart behavior and blocked stages without changing an active deployment. |

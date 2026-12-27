@@ -1,5 +1,7 @@
 # Example structures
 
+[Long-loop benchmark and test commands](sampling-validation.md) · [Nine experimental structures and IMGT mappings](sampling-panel/README.md)
+
 The supplied protein structures come from the [wwPDB archive](https://www.wwpdb.org/about/usage-policies) under CC0. Original atom records, depositor credits and literature references are in each file.
 
 `ethanol-test.sdf` is a synthetic 3D software fixture. Its position is arbitrary. Use it for the docking walkthrough with Trp-cage. It provides no experimental reference pose or evidence of binding.

@@ -488,3 +488,16 @@ dialog h2 { font-size:16px }
   #toolDialog .runFields { grid-template-columns:repeat(3,minmax(0,1fr)) }
   #toolDialog .jobPicker { grid-template-columns:minmax(0,1fr) }
 }
+
+#suiteRoadmap[open] { width:min(810px,92vw); height:min(710px,90vh); display:flex; flex-direction:column }
+#suiteRoadmap .suiteControls { display:flex; align-items:center; gap:14px; padding:12px 20px; border-bottom:1px solid var(--line) }
+#suiteSearch { flex:1 }
+#suiteCount { min-width:108px; text-align:right; color:var(--muted) }
+#suiteItems { flex:1; overflow:auto; padding:0 22px 12px; user-select:text }
+#suiteItems section { padding-top:19px }
+#suiteItems small { color:var(--muted); text-transform:uppercase; letter-spacing:.7px }
+#suiteItems h3 { font-size:16px; margin:3px 0 10px }
+#suiteItems p { margin:0; display:flex; gap:15px; align-items:baseline; padding:10px 0; line-height:1.55; border-top:1px solid var(--rule) }
+#suiteItems b { flex:0 0 46px; text-align:center; font-size:12px; font-weight:600; background:var(--light); color:var(--green); border-radius:3px }
+#suiteItems .open b { background:#fff1da; color:#854600 }
+#suiteRoadmap .suiteNote { padding:12px 20px; border-top:1px solid var(--line); background:var(--shade); color:var(--muted) }

@@ -23,11 +23,11 @@ JS = r"""
 import {readFileSync} from 'node:fs'
 import {makeProject} from './project.js'
 import {siteMap} from './reports.js'
-import {checkedRuns,loopSettings,loopRegions,enhanced,seedSpread} from './loop-ensemble.js'
+import {checkedRuns,loopSettings,loopRegions,enhanced,longLoop,seedSpread} from './loop-ensemble.js'
 import {toPDB} from './model.js'
 const {entry,plan,jobs}=JSON.parse(readFileSync(0,'utf8'))
-const {code}=entry,prior=code==='1JHL',ranked=plan.ranking==='consensus-v1'
-const read=f=>readFileSync('examples/'+(prior?'':ranked?'rank-panel/':'loop-panel/')+f,'utf8')
+const {code}=entry,prior=code==='1JHL',sampling=plan.method===longLoop,ranked=plan.ranking==='consensus-v1'
+const read=f=>readFileSync('examples/'+(prior?'':sampling?'sampling-panel/':ranked?'rank-panel/':'loop-panel/')+f,'utf8')
 const doc=makeProject({kind:'pdb',text:read(code+'.pdb')},{name:code})
 const maps=JSON.parse(read(prior?'1JHL-domains.json':'domains.json'))
 const m=doc.model
@@ -38,8 +38,21 @@ if(ids.length!==entry.length||ids.map(i=>m.residues[i].letter).join('')!==entry.
 if(!jobs){
   const classic=plan.seeds.map(s=>loopSettings(m,ids,plan.attempts,plan.keep,s))
   const next=loopSettings(m,ids,plan.attempts,plan.keep,plan.seeds[0],{method:enhanced,repeats:plan.seeds.length})
-  const options=ranked?[...(plan.seeds[0]===13?[next]:[]),{...next,ranking:plan.ranking}]:[...classic,next]
+  const options=sampling?[enhanced,longLoop].map(method=>({...next,method,ranking:plan.ranking})):ranked?[...(plan.seeds[0]===13?[next]:[]),{...next,ranking:plan.ranking}]:[...classic,next]
   console.log(JSON.stringify({pdb:toPDB(m),atoms:siteMap(m),options}))
+}else if(sampling){
+  if(jobs.length!==2)throw Error('Expected two searches')
+  const methods=jobs.map((j,i)=>{
+    if(j.failure)return {models:[],failed:plan.seeds}
+    if(j.settings.method!==[enhanced,longLoop][i])throw Error('Mismatched worker method')
+    const runs=checkedRuns(j,m)
+    const models=runs.flatMap(r=>r.rows.map(row=>({
+      seed:r.seed,rank:row.rank,penalty:row.model.score,clashes:row.model.clashes,
+      ca:row.ca,backbone:row.backbone,consensus:row.consensus??null
+    })))
+    return {models,failed:runs.filter(r=>r.error).map(r=>r.seed)}
+  })
+  console.log(JSON.stringify({guided:methods[0],long:methods[1]}))
 }else if(ranked){
   if(jobs.length!==(plan.seeds[0]===13?2:1)||jobs.some(j=>j.failure))throw Error('Incomplete jobs for '+code)
   // Replicates compare the original ordering and the pooled choice within one job.

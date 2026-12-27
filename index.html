@@ -233,5 +233,17 @@
     </div>
   </form>
 </dialog>
+<dialog id="suiteRoadmap" aria-labelledby="suiteTitle">
+  <header><h2 id="suiteTitle">Peptide Studio suite roadmap</h2><button id="suiteClose" data-icon="x" aria-label="Close roadmap"></button></header>
+  <div class="suiteControls">
+    <input type="search" id="suiteSearch" placeholder="Search features or apps" aria-label="Search the suite roadmap">
+    <select id="suiteState" aria-label="Milestone status">
+      <option value="">All milestones</option><option value="open">Remaining work</option><option value="done">Completed</option>
+    </select>
+    <span id="suiteCount" role="status"></span>
+  </div>
+  <div id="suiteItems" tabindex="0" aria-label="Development checklist"></div>
+  <div class="suiteNote">Designer 0.16.0 · Project milestones as of this release. Future versions are provisional.</div>
+</dialog>
 </body>
 </html>

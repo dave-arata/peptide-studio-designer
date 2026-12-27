@@ -1,10 +1,22 @@
-# Peptide Studio – Designer 0.15.0
+# Peptide Studio – Designer 0.16.0
 
-Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
+Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Suite roadmap](SUITE-ROADMAP.md) · [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
 
 ![D1.3 Fab bound to lysozyme, with heavy chain residue 100 selected in the 3D view, sequence and inspector](workspace.png)
 
-## New in 0.15.0 · Choose among CDR-H3 models
+Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
+
+## New in 0.16.0 · Reconstruct long CDR-H3 loops
+
+**Tools → Predict loop conformations** now selects **Long-loop** for eligible 12–18 residue loops. It uses the fixed anchors to guide part of the search and keeps a more varied set of backbones. The method needs Cys and Trp anchor atoms with a Cα separation of 4.5–7.5 Å and a defined orientation. The setup window explains why Guided is used if an anchor fails these checks. Choose the earlier methods to repeat older jobs.
+
+![Comparing the closest retained and first-ranked models for nine H3 sequences](loop-sampling-study.png)
+
+Expand **Long CDR-H3 · Guided vs Long-loop** and click a structure to open its test settings. On nine new structures, median Cα RMSD fell from 3.60 to 2.60 Å for the closest retained model and from 5.15 to 4.28 Å for the first pick. All four unbound first picks improved. Three of the five bound first picks got worse. Both paired intervals include zero and neither method recovered any loop within 2 Å. On 9PIW a retained model missed by 3.23 Å while the top pick missed by 17.27 Å. Inspect alternatives before adopting a model.
+
+[Results, CPU times and reproducible test](examples/sampling-validation.md) · [Sample structures and provenance](examples/sampling-panel/README.md) · [Matching Scheduler](https://github.com/dave-arata/peptide-studio-compute-scheduler)
+
+## Choose among CDR-H3 models · 0.15.0
 
 ![The first model in the pooled ranking compared with the original first choice](loop-ranked.png)
 
@@ -17,9 +29,9 @@ Desktop CAD for peptides, proteins and antibodies. This is a local engineering p
 **Earlier sampler test (0.14).** On seven then-unused H3 sequences, the median Cα error of the first-ranked model fell from 6.55 Å with Classic to 4.84 Å with Guided. Five improved, one tied and the 16-residue loop got worse. The paired 95% bootstrap interval includes zero. Long loops still need scrutiny. [See every result, limitations and reproduction steps](examples/h3-validation.md).
 
 1. Open the D1.3 Fab example. Press **Ctrl+Shift+L** and choose **CDR-H3**, or click **Predict** next to heavy-chain CDR3. You can also use **Tools → Predict loop conformations** with 2–18 consecutive internal residues selected. **Antibody workbench → Predict on edited copy** carries a proposed sequence and the chosen CDR interval to a separate tab before modeling.
-2. **Guided** is preselected for segments of nine residues or longer. Start with three independent seeds, 128 starts and five models per run, beginning with seed 13. Choose one or five seeds to change the sampling budget. **Rank models across runs** is on by default for three or five Guided runs. Uncheck it to reproduce the 0.14 workflow. Shorter loops start in **Classic**, the single-seed method from 0.13. Choose a local CPU, compatible SSH worker or automatic routing. Select **Queue held prediction**, then **Show in Scheduler** and release the task. New searches require the updated [Compute Scheduler](https://github.com/dave-arata/peptide-studio-compute-scheduler). A different seed requests a different search.
+2. **Long-loop** is preselected when the anchor and length checks pass. Other segments of nine residues or longer start in **Guided**. Start with three independent seeds, 128 starts and five models per run, beginning with seed 13. Choose one or five seeds to change the sampling budget. **Rank models across runs** is on by default for three or five Guided or Long-loop runs. Uncheck it to reproduce the 0.14 workflow. Shorter loops start in **Classic**, the single-seed method from 0.13. Choose a local CPU, compatible SSH worker or automatic routing. Select **Queue held prediction**, then **Show in Scheduler** and release the task. New searches require the updated [Compute Scheduler](https://github.com/dave-arata/peptide-studio-compute-scheduler). A different seed requests a different search.
 3. When complete, choose **Review loop models** in Scheduler history. Keep the matching parent revision open. Designer finds its tab and verifies the returned models. Alternatively open the prediction tool on that revision and select the saved job.
-4. Select **Top pick** (Alt+R) or **0.14 pick** (Alt+B) to compare both choices in the same camera view. **View** switches between the overall order and each seed’s original order. **Pin model** (Alt+P) keeps any candidate in orange as you inspect others. Choose **Loop only** to remove surrounding chains and see the fixed flanks.
+4. Select **Top pick** (Alt+R) or **First run** (Alt+B) to compare both choices in the same camera view. **View** switches between the overall order and each seed’s original order. **Pin model** (Alt+P) keeps any candidate in orange as you inspect others. Choose **Loop only** to remove surrounding chains and see the fixed flanks.
 5. Use **Alt+Left/Right** for models and **Alt+Up/Down** for views when focus is outside an input or dropdown. On a rank button use the arrow keys, Home or End. **Play** cycles through the current table.
 6. Switch **Seed spread** on to see which residues vary across the first-ranked predictions. Switch it off to see shifts from the parent. Select a bar to focus that residue. Low spread means the runs agree. They can still agree on the wrong shape. Failed seeds remain visible and do not contribute to spread. **Try new seeds** prepares the next set for review without submitting it.
 7. Export an image, a review CSV for all runs or a predicted PDB for the selected model. **Open model in new tab** keeps the original intact and records an undoable revision with its actual seed. Open **Long CDR-H3 · test the ranking**, choose a seed group and select a PDB to try one of the [nine experimental structures](examples/rank-panel/README.md).
@@ -72,7 +84,7 @@ The first eight searches all ranked a nearly reversed ligand first. Increasing s
 
 ### Connect with Investigator
 
-**File → Open Investigator** launches the optional local Investigator 0.2.0 desktop preview when installed. Its peptide drafts open as new, idealized Designer tabs. Only the standard one-letter sequence crosses over. No case details, images or requests travel with it. The transfer does not submit a calculation.
+**File → Open Investigator** launches the optional local Investigator 0.3.0 desktop app (with 0.2.0 fallback) when installed. Its peptide drafts open as new, idealized Designer tabs. Only the standard one-letter sequence crosses over. No case details, images or requests travel with it. The transfer does not submit a calculation.
 
 ## Earlier 0.10.0 tools
 
@@ -352,7 +364,7 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.15.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.16.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
 
 Use `npm run proof -- --batch` with the matching Scheduler to test a held variant comparison, result review, CSV export, project creation and recovery. `npm run proof -- --handoff` checks a one-time sequence transfer in a disposable workspace.
 

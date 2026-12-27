@@ -1,5 +1,5 @@
 import {Viewport} from './viewport.js'
-import {applyLoop,checkedRuns,consensus,rankedRows,enhanced,classic,seedSpread,loopCSV,loopRegions,loopSettings,predictionEdit,rangeName} from './loop-ensemble.js'
+import {applyLoop,checkedRuns,consensus,rankedRows,longLoop,enhanced,classic,seedSpread,loopCSV,loopRegions,loopSettings,predictionEdit,rangeName} from './loop-ensemble.js'
 import {deviceLabel} from './pane-state.js'
 import {toPDB} from './model.js'
 
@@ -14,8 +14,9 @@ const controls=[
   '<div id="lpEmpty" hidden><h3>Choose a loop</h3><p>Number the antibody chains, or select 2–18 consecutive residues in a sequence using Shift and click. Leave one fixed residue at each end.</p>',
   '<button id="lpExample">Open D1.3 Fab</button> <button id="lpNumber">Number chains…</button></div>',
   '<div id="lpSetup" hidden><div class="lpBar"><label for="lpLoop">Loop</label><select id="lpLoop"></select><button id="lpH3" hidden>CDR-H3</button></div><p id="lpHint"></p>',
-  '<div class="lpMethods"><label class="lpField">Backbone search<select id="lpMethod"><option value="'+enhanced+'">Guided · 0.14</option><option value="'+classic+'">Classic · 0.13</option></select></label>',
+  '<div class="lpMethods"><label class="lpField">Backbone search<select id="lpMethod" aria-describedby="lpMethodHint"><option value="'+longLoop+'">Long-loop · 0.16</option><option value="'+enhanced+'">Guided · 0.14</option><option value="'+classic+'">Classic · 0.13</option></select></label>',
   '<label class="lpField">Independent runs<select id="lpRepeats"><option value="1">1 seed</option><option value="3" selected>3 seeds</option><option value="5">5 seeds</option></select></label></div>',
+  '<p id="lpMethodHint" aria-live="polite"></p>',
   '<div class="lpFields"><label>Starts / run<input type="number" id="lpStarts" min="16" max="4096" value="128"></label>',
   '<label>Keep / run<input type="number" id="lpKeep" min="1" max="20" value="5"></label>',
   '<label>First seed<input type="number" id="lpSeed" min="0" max="2147483647" value="13"></label></div>',
@@ -25,14 +26,22 @@ const controls=[
   '<div class="lpBar"><label for="lpDevice">CPU</label><select id="lpDevice"></select><button id="lpConnect">Connect…</button></div></div>',
   '<div id="lpStatus" role="status"></div><progress aria-label="Loop search progress" id="lpProgress" max="100" hidden></progress>',
   '<div id="lpReport" hidden><div class="lpBar" id="lpChooser"><label for="lpRun">View</label><select id="lpRun"></select><span id="lpDispersion"></span></div>',
-  '<div id="lpChoice" hidden><div class="lpBar"><b id="lpChoiceLabel" aria-live="polite"></b><button id="lpTop" aria-keyshortcuts="Alt+R" title="Show the overall first choice (Alt+R)">Top pick</button><button id="lpOld" aria-keyshortcuts="Alt+B" title="Show the original first choice (Alt+B)">0.14 pick</button></div><p id="lpEvidence"></p></div>',
+  '<div id="lpChoice" hidden><div class="lpBar"><b id="lpChoiceLabel" aria-live="polite"></b><button id="lpTop" aria-keyshortcuts="Alt+R" title="Show the overall first choice (Alt+R)">Top pick</button><button id="lpOld" aria-keyshortcuts="Alt+B" title="Show model 1 of the first successful run (Alt+B)">First run</button></div><p id="lpEvidence"></p></div>',
   '<p id="lpFailures" role="status" hidden></p><div class="lpBar"><b id="lpIndex" aria-live="polite"></b><button id="lpPrev" aria-label="Previous model">←</button><button id="lpPlay">Play</button><button id="lpNext" aria-label="Next model">→</button></div>',
   '<div id="lpGrid"><table aria-label="Predicted loop models"><thead><tr><th>Model</th><th>Penalty</th><th>Clashes</th><th title="Closure error at the fixed right anchor">End (Å)</th><th title="Cα RMSD to parent">Cα (Å)</th><th title="Backbone RMSD to parent">Backbone (Å)</th></tr></thead><tbody></tbody></table></div>',
   '<div class="lpBar"><p id="lpRisk"></p><button id="lpMore" title="Reuse these settings with the next seeds. Review before queuing.">Try new seeds</button></div><p>Cα and backbone shifts use the parent as reference. Seed spread measures agreement. Predictions can agree and still be wrong.</p></div>',
-  '<details id="lpKeys"><summary>Keyboard controls</summary><p>Alt + ← / → steps through models. Alt + ↑ / ↓ switches views. Alt + R opens the overall first choice and Alt + B the original first choice. Alt + P pins the current model in orange for comparison. On a rank button, use ↑ / ↓ to move or Home and End to jump to either end. Shortcuts leave text fields and dropdowns alone.</p></details>',
-  '<details id="lpDetails"><summary>How predictions are ranked</summary><p>The search omits the original loop coordinates. It uses the sequence, two anchors and the surrounding structure. The penalty combines backbone angle preferences, closure error and steric overlap. Guided search also samples hairpin shapes for longer loops with close anchors and scores the shape near the anchors. Within a run, similar shapes are merged at 0.5 Å Cα RMSD. Compare penalties within a run only.</p>',
-  '<p>Overall rank favors contacts with surrounding protein, low geometry penalties, fewer clashes and agreement across seeds. Lower scores are preferred. A seed supports a model if it contains a backbone within 2 Å Cα RMSD. Top pick and 0.14 pick overlay the two choices. If they match, the parent appears in orange. The nearest distance is the RMS of each other seed’s closest match. Neither quantity gives a probability of being correct.</p>',
+  '<details id="lpKeys"><summary>Keyboard controls</summary><p>Alt + ← / → steps through models. Alt + ↑ / ↓ switches views. Alt + R opens the overall first choice and Alt + B the first model of the first successful run. Alt + P pins the current model in orange for comparison. On a rank button, use ↑ / ↓ to move or Home and End to jump to either end. Shortcuts leave text fields and dropdowns alone.</p></details>',
+  '<details id="lpDetails"><summary>How predictions are ranked</summary><p>The search omits the original loop coordinates. It uses the sequence, two anchors and the surrounding structure. The penalty combines backbone angle preferences, closure error and steric overlap. Guided also samples hairpins for longer loops with close anchors. Compare penalties within a run only.</p>',
+  '<p>Long-loop uses the shape of the two stems and the reach of the tip observed in nine earlier H3 examples. It steers about 70% of starts toward varied hairpin paths. This requires 12–18 residues, a Cys anchor with SG, a Trp anchor with NE1 and CH2, and a Cα separation of 4.5–7.5 Å. The left carbonyl sets the orientation. Other segments use Guided. Similar models merge within each run at 1.2 Å Cα RMSD for eligible Long-loop searches and 0.5 Å otherwise.</p>',
+  '<p>Overall rank favors contacts with surrounding protein, low geometry penalties, fewer clashes and agreement across seeds. Lower scores are preferred. A seed supports a model if it contains a backbone within 2 Å Cα RMSD. Top pick and First run overlay the two choices. If they match, the parent appears in orange. The nearest distance is the RMS of each other seed’s closest match. Neither quantity gives a probability of being correct.</p>',
   '<p>End error measures the fit at the right N and Cα. Clashes count nonlocal heavy-atom pairs under 2 Å. Backbone RMSD includes N, Cα, C and O in the fixed parent frame. The score has no energy units. Seed spread is the root mean square of the pairwise Cα differences between first-ranked models in the same fixed frame. Failed runs are excluded.</p></details>',
+  '<details id="lpSamplingStudy"><summary>Long CDR-H3 · Guided vs Long-loop</summary><p id="lpSamplingPlan"></p>',
+  '<div class="lpBar"><label for="lpContext">Show</label><select id="lpContext"><option value="">All structures</option><option value="bound">Bound only</option><option value="unbound">Unbound only</option></select></div>',
+  '<p id="lpSamplingSummary" aria-live="polite"></p>',
+  '<table aria-label="CDR-H3 Cα RMSD in angstroms by structure and search"><colgroup span="2"></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup><thead><tr><th rowspan="2" scope="col">Open</th><th rowspan="2" scope="col">Form · size</th><th colspan="2" scope="colgroup">Closest (Å)</th><th colspan="2" scope="colgroup">Selected (Å)</th></tr>',
+  '<tr><th scope="col">Guided</th><th scope="col">Long-loop</th><th scope="col">Guided</th><th scope="col">Long-loop</th></tr></thead><tbody></tbody><tfoot></tfoot></table>',
+  '<p>Closest is the best fit after revealing the experimental coordinates. Selected is the top pick before revealing them. Lower Cα error is better. Open a PDB to try Long-loop with the test settings.</p>',
+  '<details><summary>All structures · uncertainty and CPU time</summary><p id="lpSamplingNote"></p><p id="lpSamplingTiming"></p></details></details>',
   '<details id="lpRankStudy"><summary>Long CDR-H3 · test the ranking</summary><p id="lpRankSummary"></p><label class="lpField">Seed group<select id="lpGroup"><option value="0">13–15 · primary test</option><option value="1">16–18 · repeat</option><option value="2">19–21 · repeat</option></select></label>',
   '<table aria-label="First-choice Cα errors by structure in angstroms"><thead><tr><th>Open</th><th>Form</th><th>Length</th><th>0.14 (Å)</th><th>0.15 (Å)</th></tr></thead><tbody></tbody></table><p id="lpRankNote"></p></details>',
   '<details id="lpStudy"><summary>Earlier CDR-H3 test · classic vs guided</summary><p id="lpSummary"></p>',
@@ -43,6 +52,29 @@ const controls=[
 const two=x=>x.toFixed(2)
 const idsOf=job=>job.settings.sites.map(s=>s.ri)
 const terminal=new Set(['Complete','Failed','Cancelled','Interrupted'])
+// Match the Scheduler worker's anchor test using the PDB coordinates it receives.
+function longEligibility(m,ids){
+  if(ids.length<12||ids.length>18)return 'Long-loop needs 12–18 residues.'
+  const flank=i=>new Map(m.residues[i]?.atoms.map(k=>{
+    const a=m.atoms[k]
+    return [a.name,[a.x,a.y,a.z].map(x=>Number(x.toFixed(3)))]
+  }))
+  const left=flank(ids[0]-1),right=flank(ids.at(-1)+1)
+  if(!left.has('SG')||!right.has('NE1')||!right.has('CH2'))return 'Long-loop needs Cys and Trp anchor atoms on either side.'
+  if(!left.has('CA')||!left.has('C')||!right.has('CA'))return 'The anchor backbone is incomplete.'
+  const relative=point=>point.map((v,i)=>v-left.get('CA')[i])
+  const [x,y,z]=relative(right.get('CA')),[a,b,c]=relative(left.get('C'))
+  const gap=Math.hypot(x,y,z)
+  if(gap<4.5||gap>7.5)return 'Anchor spacing is '+two(gap)+' Å. Long-loop needs 4.5–7.5 Å.'
+  if(Math.hypot(y*c-z*b,z*a-x*c,x*b-y*a)<=1e-5)return 'The left carbonyl cannot define the hairpin orientation.'
+  return ''
+}
+const methodLabel=(method,m,ids)=>method===longLoop?(longEligibility(m,ids)?'Long-loop → Guided':'Long-loop'):
+  method===enhanced?'Guided':'Classic'
+const median=values=>{
+  const sorted=values.slice().sort((a,b)=>a-b),mid=Math.floor(sorted.length/2)
+  return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2
+}
 export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,cancel,preset}){
   body.innerHTML='<section id="lpView">'+fields.join('')+'</section><section id="lpSide">'+controls.join('')+'</section>'
   actions.innerHTML='<button id="lpOpen" hidden>Show in Scheduler</button><button id="lpCSV" hidden>Review CSV</button><button id="lpPDB" hidden>Save PDB</button><button class="primary" id="lpFork" hidden>Open model in new tab</button><button class="primary" id="lpQueue" disabled>Queue held prediction</button>'
@@ -230,11 +262,18 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     get('Repeats').disabled=method===classic
     get('RankingBox').hidden=repeats===1
     const ranking=repeats>1&&get('Ranking').checked?consensus:undefined
+    const reason=longEligibility(m,ids)
+    get('MethodHint').textContent=method===longLoop?
+      (reason?reason+' Using Guided for this selection.':'Eligible Cys and Trp anchors. Long-loop varies the tip and guides both stems toward a hairpin.'):
+      method===classic?'One search between fixed anchors.':('Guided mixes ordinary starts with hairpins when the anchors are close.'+
+        (!reason?' This selection also supports Long-loop.':''))
     get('Budget').textContent=''
     try{
       const values=['Starts','Keep','Seed'].map(key=>get(key).valueAsNumber)
       settings=loopSettings(m,ids,...values,{method,repeats,ranking})
-      get('Budget').textContent=(settings.attempts*repeats).toLocaleString()+' starts in total. '+(repeats>1?'Each seed starts a separate search.':'Similar shapes are merged. You may see fewer models than requested.')
+      const directed=method===longLoop&&!reason?Math.floor(settings.attempts*7/10)*repeats:0
+      get('Budget').textContent=(settings.attempts*repeats).toLocaleString()+' starts in total'+
+        (directed?' including '+directed.toLocaleString()+' steered hairpins':'')+'. Up to '+(settings.keep*repeats)+' models after merging similar shapes.'
       get('Status').textContent=get('Device').value?'Release the job in Scheduler, then select Review loop models when it finishes.':'Connect a Scheduler with loop prediction support.'
       get('Queue').disabled=!get('Device').value
     }catch(e){get('Status').textContent=e.message}
@@ -267,7 +306,7 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     get('Label').title=get('Label').textContent
     get('Status').textContent=''
     if(reg){
-      if(!explicitMethod)get('Method').value=ids.length>=9?enhanced:classic
+      if(!explicitMethod)get('Method').value=!longEligibility(m,ids)?longLoop:ids.length>=9?enhanced:classic
       get('H3').setAttribute('aria-pressed',String(get('Loop').selectedIndex===h3))
       get('Hint').textContent=ids.length+' residues · '+ids.map(i=>m.residues[i].letter).join('')+
         (ids.length>=15?' · high uncertainty at this length':ids.length>8?' · compare several seeds':' · fixed flanks')
@@ -281,7 +320,7 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     const {seed,method,repeats,ranking}=j.settings
     const seeds=repeats>1?'seeds '+seed+'–'+((seed+repeats-1)%2147483648):'seed '+seed
     const interval=rangeName(m,idsOf(j))
-    return interval+' · '+(ranking?'Consensus':method===enhanced?'Guided':'Classic')+' · '+seeds+' · '+j.state+' · '+j.id.slice(0,6)
+    return interval+' · '+methodLabel(method,m,idsOf(j))+(ranking?' + consensus':'')+' · '+seeds+' · '+j.state+' · '+j.id.slice(0,6)
   }
   function present(next){
     clearTimeout(poll)
@@ -307,7 +346,7 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     get('Jobs').title=caption(job)+' · '+job.id
     get('Progress').hidden=done||job.state==='Held'
     get('Progress').value=job.progress||0
-    const desc=(settings.method===enhanced?'Guided':'Classic')+' · '+(settings.repeats||1)+' × '+settings.attempts+' starts'+(settings.repeats>1?'':' · seed '+settings.seed)
+    const desc=methodLabel(settings.method,m,ids)+' · '+(settings.repeats||1)+' × '+settings.attempts+' starts'+(settings.repeats>1?'':' · seed '+settings.seed)
     get('Status').textContent=job.state+' · '+desc+' · '+(job.state==='Held'?'Release this CPU job in Scheduler to start.':complete?
       (job.payload?.ranking?.length?'Ranked across runs':'Ranked within each run'):job.message||'Waiting for worker')
     if(complete){
@@ -479,12 +518,13 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
   })
   dialog.addEventListener('close',()=>{clearTimeout(poll);stop();view?.dispose()},{once:true})
   return ()=>run('Finding loop boundaries…',async()=>{
-    const [map,extra,second,one,two,panel,report,rankMaps,...tests]=await Promise.all([
+    const [map,extra,second,one,two,panel,report,rankMaps,sampleMaps,sampling,...tests]=await Promise.all([
       'fab-domains','1JHL-domains','1BVK-domains','loop-validation','loop-validation-1BVK',
-      'h3-domains','h3-validation','rank-domains','rank-validation','rank-validation-16','rank-validation-19'
+      'h3-domains','h3-validation','rank-domains','sampling-domains','sampling-validation',
+      'rank-validation','rank-validation-16','rank-validation-19'
     ].map(k=>io.example(k).then(JSON.parse)))
-    regions=loopRegions(doc,{...map,...extra,...second,...panel,...rankMaps},preset)
-    return {one,two,report,tests}
+    regions=loopRegions(doc,{...map,...extra,...second,...panel,...rankMaps,...sampleMaps},preset)
+    return {one,two,report,sampling,tests}
   },controls=>{
     view=new Viewport(get('Canvas'))
     for(const [i,r] of regions.entries())get('Loop').add(new Option(r.label,i))
@@ -497,6 +537,19 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     get('H3').hidden=h3<0
     if(preset?.h3&&h3>=0)get('Loop').selectedIndex=h3
     if(preset?.seed!==undefined)get('Seed').value=preset.seed
+    if(preset?.method){
+      explicitMethod=true
+      get('Method').value=preset.method
+      if(preset.plan){
+        const {seeds,attempts,keep,ranking}=preset.plan
+        repeatCount=seeds.length
+        get('Seed').value=seeds[0]
+        get('Starts').value=attempts
+        get('Keep').value=keep
+        get('Ranking').checked=!!ranking
+      }
+    }
+    samplingStudy(controls.sampling)
     get('Group').onchange=()=>rankStudy(controls.tests[get('Group').selectedIndex])
     get('Group').onchange()
     study(controls.report)
@@ -505,6 +558,54 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     setup()
     setTimeout(()=>{if(dialog.open)refresh(false,preset?.jobId)},0)
   })
+  function samplingStudy({plan,results,summary:s}){
+    const box=get('SamplingStudy'),filter=get('Context')
+    const table=box.querySelector('tbody'),foot=box.querySelector('tfoot')
+    get('SamplingPlan').textContent='Both searches used the same ranking on '+s.total+' new H3 sequences. '+
+      plan.seeds.length+' seeds × '+plan.attempts+' starts, up to '+plan.keep+' models per seed. The surrounding structure stayed fixed.'
+    const interval=x=>two(x.difference)+' Å ('+two(x.interval[0])+' to '+two(x.interval[1])+')'
+    get('SamplingNote').textContent='Median paired change in Cα error, Long-loop minus Guided, with 95% bootstrap intervals. Closest '+
+      interval(s.closest)+'. Selected '+interval(s.selected)+'. Negative values favor Long-loop.'
+    const seconds=k=>median(results.map(r=>r[k].cpuSeconds)).toFixed(1)
+    get('SamplingTiming').textContent='Median sampling CPU time per structure was '+seconds('guided')+' s for Guided and '+
+      seconds('long')+' s for Long-loop. Timing excludes ranking and queue overhead. The test matched starts. CPU budgets could differ.'
+    const columns=[['guided','closest'],['long','closest'],['guided','selected'],['long','selected']]
+    filter.onchange=()=>{
+      const visible=results.filter(r=>!filter.value||filter.value===r.context)
+      const paired=visible.filter(r=>r.guided.selection&&r.long.selection)
+      const improved=field=>paired.filter(r=>r.long.selection[field]<r.guided.selection[field]).length
+      const hits=paired.some(r=>r.guided.selection.closest<=2||r.long.selection.closest<=2)
+      get('SamplingSummary').textContent=paired.length?
+        'Long-loop reduced error in '+improved('closest')+' of '+paired.length+' pairs for the closest model and '+
+        improved('selected')+' of '+paired.length+' for the selected model.'+
+        (hits?'':' Neither search retained a model within 2 Å in these pairs.')+
+        (visible.length!==paired.length?' Dashes indicate missing results. Medians use paired results only.':''):'No paired results.'
+      table.replaceChildren()
+      foot.replaceChildren()
+      for(const row of visible){
+        const tr=table.insertRow(),button=document.createElement('button')
+        button.textContent=row.code
+        button.setAttribute('aria-label','Open '+row.code+', '+row.context+', '+row.length+' residues, with Long-loop settings')
+        button.onclick=()=>apply('Opening experimental structure…',async()=>{
+          api.openComplex(await io.example('sampling-'+row.code),row.code+' · CDR-H3','PDB '+row.code+' · '+row.context)
+          setTimeout(()=>api.showTool('loops',{h3:true,method:longLoop,plan}),0)
+        })
+        tr.insertCell().append(button)
+        tr.insertCell().textContent=row.context+' · '+row.length
+        for(const [key,metric] of columns){
+          const value=row[key].selection?.[metric]
+          tr.insertCell().textContent=Number.isFinite(value)?two(value):'—'
+        }
+      }
+      if(paired.length){
+        const tr=foot.insertRow(),label=tr.insertCell()
+        label.colSpan=2
+        label.textContent='Median'
+        for(const [key,metric] of columns)tr.insertCell().textContent=two(median(paired.map(r=>r[key].selection[metric])))
+      }
+    }
+    filter.onchange()
+  }
   function rankStudy({plan,results,summary:s}){
     const table=get('RankStudy').querySelector('tbody')
     table.replaceChildren()
@@ -518,13 +619,13 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
       button.setAttribute('aria-label','Open '+row.code+', select CDR-H3 and start at seed '+plan.seeds[0])
       button.onclick=()=>apply('Opening experimental structure…',async()=>{
         api.openComplex(await io.example('rank-'+row.code),row.code+' · CDR-H3','PDB '+row.code+' · '+row.context)
-        setTimeout(()=>api.showTool('loops',{h3:true,seed:plan.seeds[0]}),0)
+        setTimeout(()=>api.showTool('loops',{h3:true,method:enhanced,plan}),0)
       })
       tr.insertCell().append(button)
       const x=row.selection
       for(const v of [row.context,row.length,x?two(x.first):'—',x?two(x.selected):'—'])tr.insertCell().textContent=v
     }
-    get('RankNote').textContent='Both choices use the same candidates. 0.14 opens the first model of the first successful run. The new ranking considers all runs. Median paired change '+two(s.pairedDelta)+
+    get('RankNote').textContent='Both choices use the same Guided candidates. 0.14 opens the first model of the first successful run. 0.15 ranks all runs together. Median paired change '+two(s.pairedDelta)+
       ' Å. The 95% bootstrap interval is '+two(s.interval[0])+' to '+two(s.interval[1])+' Å. Repeats use the same antibodies. Open a PDB to try these settings.'
   }
   function study({plan,results,summary:s}){
@@ -542,7 +643,7 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
       button.setAttribute('aria-label','Open '+row.code+' in a new tab and select CDR-H3')
       button.onclick=()=>apply('Opening experimental structure…',async()=>{
         api.openComplex(await io.example('h3-'+row.code),row.code+' · CDR-H3','PDB '+row.code+' · experimental reference')
-        setTimeout(()=>api.showTool('loops',{h3:true}),0)
+        setTimeout(()=>api.showTool('loops',{h3:true,method:enhanced,plan}),0)
       })
       tr.insertCell().append(button)
       for(const v of [row.length,score(row.classic),score(row.enhanced)])tr.insertCell().textContent=v

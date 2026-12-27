@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {buildPeptide,toPDB} from './model.js'
 import {makeProject,change,goTo,serialize,restore} from './project.js'
-import {loopRegions,rangeName,loopSettings,checkedLoops,checkedRuns,seedSpread,enhanced,classic,
+import {loopRegions,rangeName,loopSettings,checkedLoops,checkedRuns,seedSpread,enhanced,classic,longLoop,
   predictionEdit,applyLoop,loopCSV,consensus,rankedRows} from './loop-ensemble.js'
 
 const sequence='GASLGTFG',ids=[1,2,3,4]
@@ -68,6 +68,21 @@ function rankedJobFor(m){
     ({seed,rank,score,support:1,distance}))
   return job
 }
+
+test('long-loop plans preserve seed provenance, original ordinals and distinct method on replay',()=>{
+  const doc=makeProject({kind:'sequence',sequence,shape:'helix'}),m=doc.model
+  const job=multiJobFor(m)
+  job.settings=loopSettings(m,ids,128,5,2147483647,{method:longLoop,repeats:5})
+  assert.throws(()=>checkedRuns(job,m))
+  job.payload.settings=structuredClone(job.settings)
+  job.payload.method=longLoop
+  const row=checkedRuns(job,m)[1].rows[1]
+  change(doc,predictionEdit(job,row))
+  const restored=restore(JSON.parse(JSON.stringify(serialize(doc))))
+  assert.match(toPDB(restored.model),/ANCHORED-LOOP-V3 STARTS 128 BASE SEED 2147483647 RUNS 5/)
+  assert.match(toPDB(restored.model),/MODEL 2 SEED 0/)
+  assert.equal(loopSettings(m,ids,128,5,13,{method:longLoop,repeats:3,ranking:consensus}).ranking,consensus)
+})
 
 test('region picker prioritizes the workbench, deduplicates selections and labels all six Fab loops',()=>{
   const doc=makeProject({kind:'pdb',text:fixture('1FDL.pdb')},{example:'antibody'})

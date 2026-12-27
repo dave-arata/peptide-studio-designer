@@ -138,7 +138,7 @@ const menus = {
     ['differences','Compare structures','compare'],null,['queue','Compute Scheduler','queue'],['scheduler','New compute task…','plus']],
   newMenu:[...createItems, ...examples],
   exportMenu:exportsList,
-  fileMenu:[...createItems, ['investigator','Open Investigator','open'], null, ['save','Save project','save'], ['saveAs','Save as…','save'],
+  fileMenu:[...createItems, ['investigator','Open Investigator','open'], ['roadmap','Suite roadmap…','review'], null, ['save','Save project','save'], ['saveAs','Save as…','save'],
     ['duplicate','Duplicate project','duplicate'], ...examples, 'Export', ...exportsList]
 }
 

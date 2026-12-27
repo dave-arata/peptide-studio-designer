@@ -1,0 +1,547 @@
+{
+  "version": 1,
+  "split": "held-out by H3 sequence",
+  "earlier": [
+    "1BJ1",
+    "1BVK",
+    "1DQD",
+    "1FBI",
+    "1FDL",
+    "1JHL",
+    "1MLC",
+    "1N8Z",
+    "1YY9",
+    "3GIZ",
+    "3HFM",
+    "3SQO",
+    "4G3Y",
+    "4UV7",
+    "5E94",
+    "5GGU",
+    "5TRU",
+    "5Y9J",
+    "6JBT",
+    "6YIO",
+    "8JEO"
+  ],
+  "scheme": "IMGT",
+  "region": "CDR3",
+  "engine": "ANARCII 2.0.8",
+  "distance": "Levenshtein edits, normalized by longer sequence. Similarity is one minus normalized distance.",
+  "domainsSha256": "acae83cccd90f2983787276a470a4d7c9f5b12206d09528ce53606c9a3a1fe9c",
+  "entries": [
+    {
+      "code": "1FNS",
+      "heavy": "H",
+      "light": "L",
+      "antigen": "A",
+      "label": "NMC-4 / von Willebrand factor A1",
+      "context": "bound",
+      "start": "310",
+      "end": "325",
+      "length": 16,
+      "sequence": "VRDPADYGNYDYALDY",
+      "sha256": "7889bbd7d4d101f9b40c8e4ed12ed1fe2ce39e1cfe72db3ccda3417887ad6f55",
+      "source": "https://www.rcsb.org/structure/1FNS",
+      "rawSha256": "e60b784ef556e0c3904d0baf8dd3da22d2ffd60ab62769781be6b8ade6b7abf6",
+      "resolution_A": 2.0,
+      "doi": "10.1038/79639",
+      "vsEarlier": {
+        "h3": {
+          "nearest": "1JHL",
+          "edits": 8,
+          "denominator": 16,
+          "similarity": 0.5
+        },
+        "heavyVariable": {
+          "nearest": "1FDL",
+          "edits": 17,
+          "denominator": 122,
+          "similarity": 0.86066
+        },
+        "pairedVariable": {
+          "nearest": "1FDL",
+          "edits": 55,
+          "denominator": 230,
+          "similarity": 0.76087
+        }
+      },
+      "vsPanel": {
+        "h3": {
+          "nearest": "5ODB",
+          "edits": 11,
+          "denominator": 17,
+          "similarity": 0.35294
+        },
+        "heavyVariable": {
+          "nearest": "5ODB",
+          "edits": 58,
+          "denominator": 124,
+          "similarity": 0.53226
+        },
+        "pairedVariable": {
+          "nearest": "5IT2",
+          "edits": 93,
+          "denominator": 232,
+          "similarity": 0.59914
+        }
+      }
+    },
+    {
+      "code": "5IT2",
+      "heavy": "H",
+      "light": "L",
+      "antigen": "",
+      "label": "693-10-B06 Fab",
+      "context": "unbound",
+      "start": "105",
+      "end": "117",
+      "length": 16,
+      "sequence": "ARLRMIGFDKNAPLDY",
+      "sha256": "0d8043dc28a2bc0c6b0a979256d2366f48fbe3c1430d7b74ec3f98a97a231541",
+      "source": "https://www.rcsb.org/structure/5IT2",
+      "rawSha256": "79eb6e820d0cfafb1bdaf2a834588012d9b5fd0def4efa55eda7898200e35d7a",
+      "resolution_A": 1.7,
+      "doi": "10.1038/nm.2656",
+      "vsEarlier": {
+        "h3": {
+          "nearest": "1BVK",
+          "edits": 9,
+          "denominator": 16,
+          "similarity": 0.4375
+        },
+        "heavyVariable": {
+          "nearest": "1N8Z",
+          "edits": 50,
+          "denominator": 123,
+          "similarity": 0.5935
+        },
+        "pairedVariable": {
+          "nearest": "6YIO",
+          "edits": 67,
+          "denominator": 232,
+          "similarity": 0.71121
+        }
+      },
+      "vsPanel": {
+        "h3": {
+          "nearest": "9PIW",
+          "edits": 12,
+          "denominator": 18,
+          "similarity": 0.33333
+        },
+        "heavyVariable": {
+          "nearest": "8B7H",
+          "edits": 48,
+          "denominator": 124,
+          "similarity": 0.6129
+        },
+        "pairedVariable": {
+          "nearest": "9PIW",
+          "edits": 65,
+          "denominator": 232,
+          "similarity": 0.71983
+        }
+      }
+    },
+    {
+      "code": "5GGT",
+      "heavy": "H",
+      "light": "L",
+      "antigen": "A",
+      "label": "BMS-936559 / PD-L1",
+      "context": "bound",
+      "start": "97",
+      "end": "112",
+      "length": 16,
+      "sequence": "ARKFHFVSGSPFGMDV",
+      "sha256": "5f85f0ff4d63d6bfc3f81248b4b87c1fee0585a39608ec86f34f52b0120bfcfc",
+      "source": "https://www.rcsb.org/structure/5GGT",
+      "rawSha256": "c7d38e433a21e68e57bbadaf0227936d186efa9db6520985e4fc4d93842d3bbf",
+      "resolution_A": 2.8,
+      "doi": "10.1038/ncomms13354",
+      "vsEarlier": {
+        "h3": {
+          "nearest": "3GIZ",
+          "edits": 10,
+          "denominator": 16,
+          "similarity": 0.375
+        },
+        "heavyVariable": {
+          "nearest": "6YIO",
+          "edits": 19,
+          "denominator": 122,
+          "similarity": 0.84426
+        },
+        "pairedVariable": {
+          "nearest": "6YIO",
+          "edits": 50,
+          "denominator": 230,
+          "similarity": 0.78261
+        }
+      },
+      "vsPanel": {
+        "h3": {
+          "nearest": "9PIW",
+          "edits": 12,
+          "denominator": 18,
+          "similarity": 0.33333
+        },
+        "heavyVariable": {
+          "nearest": "8B7H",
+          "edits": 39,
+          "denominator": 124,
+          "similarity": 0.68548
+        },
+        "pairedVariable": {
+          "nearest": "8B7H",
+          "edits": 75,
+          "denominator": 237,
+          "similarity": 0.68354
+        }
+      }
+    },
+    {
+      "code": "8B7H",
+      "heavy": "H",
+      "light": "L",
+      "antigen": "A",
+      "label": "Anti-gremlin Fab / gremlin-1",
+      "context": "bound",
+      "start": "97",
+      "end": "113",
+      "length": 17,
+      "sequence": "ATDARGSGSYYPNHFDY",
+      "sha256": "32b0942d68526c6cac94013388e5d6aa374e15e363cbd9d61b59f7330a7060d4",
+      "source": "https://www.rcsb.org/structure/8B7H",
+      "rawSha256": "7bd8b43a40be718e2aada0a10ab2feed566e37a1730cb89e15eb5f5875ad3d3e",
+      "resolution_A": 1.95,
+      "doi": "10.1080/19420862.2023.2289681",
+      "vsEarlier": {
+        "h3": {
+          "nearest": "5E94",
+          "edits": 10,
+          "denominator": 17,
+          "similarity": 0.41176
+        },
+        "heavyVariable": {
+          "nearest": "3SQO",
+          "edits": 35,
+          "denominator": 124,
+          "similarity": 0.71774
+        },
+        "pairedVariable": {
+          "nearest": "3SQO",
+          "edits": 74,
+          "denominator": 237,
+          "similarity": 0.68776
+        }
+      },
+      "vsPanel": {
+        "h3": {
+          "nearest": "1FNS",
+          "edits": 12,
+          "denominator": 17,
+          "similarity": 0.29412
+        },
+        "heavyVariable": {
+          "nearest": "5GGT",
+          "edits": 39,
+          "denominator": 124,
+          "similarity": 0.68548
+        },
+        "pairedVariable": {
+          "nearest": "5GGT",
+          "edits": 75,
+          "denominator": 237,
+          "similarity": 0.68354
+        }
+      }
+    },
+    {
+      "code": "5ODB",
+      "heavy": "A",
+      "light": "B",
+      "antigen": "",
+      "label": "D10 Fab",
+      "context": "unbound",
+      "start": "97",
+      "end": "113",
+      "length": 17,
+      "sequence": "SKVRGAAATGYYYGMDV",
+      "sha256": "9dcfc4438b24935c85872a98bedb02f26fe4c60e8f95494b83b9a7657e8b0b04",
+      "source": "https://www.rcsb.org/structure/5ODB",
+      "rawSha256": "13a074290f87e430924c5606dc666bc7de5928b8b0144552f6702b644f145e16",
+      "resolution_A": 1.53,
+      "doi": "10.1002/art.40698",
+      "vsEarlier": {
+        "h3": {
+          "nearest": "5GGU",
+          "edits": 8,
+          "denominator": 18,
+          "similarity": 0.55556
+        },
+        "heavyVariable": {
+          "nearest": "5GGU",
+          "edits": 12,
+          "denominator": 125,
+          "similarity": 0.904
+        },
+        "pairedVariable": {
+          "nearest": "5GGU",
+          "edits": 68,
+          "denominator": 233,
+          "similarity": 0.70815
+        }
+      },
+      "vsPanel": {
+        "h3": {
+          "nearest": "6WGK",
+          "edits": 11,
+          "denominator": 18,
+          "similarity": 0.38889
+        },
+        "heavyVariable": {
+          "nearest": "6WGK",
+          "edits": 26,
+          "denominator": 125,
+          "similarity": 0.792
+        },
+        "pairedVariable": {
+          "nearest": "6WGK",
+          "edits": 84,
+          "denominator": 238,
+          "similarity": 0.64706
+        }
+      }
+    },
+    {
+      "code": "2YMX",
+      "heavy": "H",
+      "light": "L",
+      "antigen": "",
+      "label": "Fab408",
+      "context": "unbound",
+      "start": "97",
+      "end": "113",
+      "length": 17,
+      "sequence": "ARSVPLTTLIEDWYFDV",
+      "sha256": "63c154ba5a2dc4d5a342bef00ca324118f7539af4da20c2c7cff241626526de7",
+      "source": "https://www.rcsb.org/structure/2YMX",
+      "rawSha256": "4d87ea539b05b5a6139c3360f32c34ce47a2b83c4f4558a2990c5cd5e257855d",
+      "resolution_A": 1.9,
+      "doi": "10.1371/journal.pone.0077226",
+      "vsEarlier": {
+        "h3": {
+          "nearest": "6JBT",
+          "edits": 10,
+          "denominator": 18,
+          "similarity": 0.44444
+        },
+        "heavyVariable": {
+          "nearest": "1FBI",
+          "edits": 40,
+          "denominator": 124,
+          "similarity": 0.67742
+        },
+        "pairedVariable": {
+          "nearest": "1FBI",
+          "edits": 83,
+          "denominator": 232,
+          "similarity": 0.64224
+        }
+      },
+      "vsPanel": {
+        "h3": {
+          "nearest": "6WGK",
+          "edits": 13,
+          "denominator": 18,
+          "similarity": 0.27778
+        },
+        "heavyVariable": {
+          "nearest": "8B7H",
+          "edits": 55,
+          "denominator": 124,
+          "similarity": 0.55645
+        },
+        "pairedVariable": {
+          "nearest": "5IT2",
+          "edits": 97,
+          "denominator": 232,
+          "similarity": 0.5819
+        }
+      }
+    },
+    {
+      "code": "6WGK",
+      "heavy": "E",
+      "light": "F",
+      "antigen": "",
+      "label": "Dupilumab Fab, engineered framework",
+      "context": "unbound",
+      "start": "97",
+      "end": "114",
+      "length": 18,
+      "sequence": "AKDRLSITIRPRYYGLDV",
+      "sha256": "6f1df74cb0edda6887094c82606b0d03896d67b1568e1eea3b5f7d421646d059",
+      "source": "https://www.rcsb.org/structure/6WGK",
+      "rawSha256": "935a585027931f5e3cb36a86ee6307584fd72ed00b72ff1e156f84e5d4ee62e4",
+      "resolution_A": 1.62,
+      "doi": "10.1371/journal.pone.0232311",
+      "vsEarlier": {
+        "h3": {
+          "nearest": "3GIZ",
+          "edits": 9,
+          "denominator": 18,
+          "similarity": 0.5
+        },
+        "heavyVariable": {
+          "nearest": "3GIZ",
+          "edits": 25,
+          "denominator": 125,
+          "similarity": 0.8
+        },
+        "pairedVariable": {
+          "nearest": "4UV7",
+          "edits": 55,
+          "denominator": 238,
+          "similarity": 0.76891
+        }
+      },
+      "vsPanel": {
+        "h3": {
+          "nearest": "5ODB",
+          "edits": 11,
+          "denominator": 18,
+          "similarity": 0.38889
+        },
+        "heavyVariable": {
+          "nearest": "5ODB",
+          "edits": 26,
+          "denominator": 125,
+          "similarity": 0.792
+        },
+        "pairedVariable": {
+          "nearest": "9PIW",
+          "edits": 80,
+          "denominator": 238,
+          "similarity": 0.66387
+        }
+      }
+    },
+    {
+      "code": "8U32",
+      "heavy": "C",
+      "light": "B",
+      "antigen": "A",
+      "label": "Anti-PD-1 Fab / PD-1",
+      "context": "bound",
+      "start": "99",
+      "end": "116",
+      "length": 18,
+      "sequence": "ARAGGAGGGVYTLTRLDL",
+      "sha256": "f5ae6fe1ef49304d98f03db0a6d4a1c01ac6bd4333be193ff5a94944d461aeb6",
+      "source": "https://www.rcsb.org/structure/8U32",
+      "rawSha256": "2a5797fc8e22464197fc78ded78fb14297c02909ac3613433296c5632a0d30f8",
+      "resolution_A": 2.51,
+      "doi": "10.1080/19420862.2024.2309685",
+      "vsEarlier": {
+        "h3": {
+          "nearest": "4UV7",
+          "edits": 10,
+          "denominator": 18,
+          "similarity": 0.44444
+        },
+        "heavyVariable": {
+          "nearest": "5GGU",
+          "edits": 38,
+          "denominator": 127,
+          "similarity": 0.70079
+        },
+        "pairedVariable": {
+          "nearest": "5GGU",
+          "edits": 64,
+          "denominator": 239,
+          "similarity": 0.73222
+        }
+      },
+      "vsPanel": {
+        "h3": {
+          "nearest": "1FNS",
+          "edits": 12,
+          "denominator": 18,
+          "similarity": 0.33333
+        },
+        "heavyVariable": {
+          "nearest": "5ODB",
+          "edits": 39,
+          "denominator": 127,
+          "similarity": 0.69291
+        },
+        "pairedVariable": {
+          "nearest": "9PIW",
+          "edits": 67,
+          "denominator": 239,
+          "similarity": 0.71967
+        }
+      }
+    },
+    {
+      "code": "9PIW",
+      "heavy": "A",
+      "light": "B",
+      "antigen": "C",
+      "label": "1A synthetic Fab / mTOR FRB domain",
+      "context": "bound",
+      "start": "97",
+      "end": "114",
+      "length": 18,
+      "sequence": "ARDSYYISWMVFISGLDY",
+      "sha256": "213942e9c58db55db04948e70f0712e6081a39c1249e2e3ef2dd53a223c348b1",
+      "source": "https://www.rcsb.org/structure/9PIW",
+      "rawSha256": "a436ab22c7b1be16cc39e2f6553c972b36b2f494fa99dc4d73a31c0261ac9cba",
+      "resolution_A": 1.9,
+      "doi": "10.1016/j.jmb.2026.169953",
+      "vsEarlier": {
+        "h3": {
+          "nearest": "1FBI",
+          "edits": 11,
+          "denominator": 18,
+          "similarity": 0.38889
+        },
+        "heavyVariable": {
+          "nearest": "1N8Z",
+          "edits": 25,
+          "denominator": 125,
+          "similarity": 0.8
+        },
+        "pairedVariable": {
+          "nearest": "1N8Z",
+          "edits": 36,
+          "denominator": 232,
+          "similarity": 0.84483
+        }
+      },
+      "vsPanel": {
+        "h3": {
+          "nearest": "5GGT",
+          "edits": 12,
+          "denominator": 18,
+          "similarity": 0.33333
+        },
+        "heavyVariable": {
+          "nearest": "6WGK",
+          "edits": 29,
+          "denominator": 125,
+          "similarity": 0.768
+        },
+        "pairedVariable": {
+          "nearest": "5IT2",
+          "edits": 65,
+          "denominator": 232,
+          "similarity": 0.71983
+        }
+      }
+    }
+  ]
+}

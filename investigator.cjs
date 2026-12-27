@@ -18,8 +18,12 @@ async function readDraft(base,args,now=Date.now()) {
 }
 
 async function openInvestigator() {
-  const exe=path.join(process.env.LOCALAPPDATA,'Programs','Peptide Studio Investigator','0.2.0','Peptide Studio - Investigator.exe')
-  await fs.access(exe).catch(()=>{throw Error('Install Peptide Studio Investigator 0.2.0 on this computer first.')})
+  let exe
+  for(const version of ['0.3.0','0.2.0']){
+    const candidate=path.join(process.env.LOCALAPPDATA,'Programs','Peptide Studio Investigator',version,'Peptide Studio - Investigator.exe')
+    if(await fs.access(candidate).then(()=>true,()=>false)){exe=candidate;break}
+  }
+  if(!exe)throw Error('Install Peptide Studio Investigator on this computer first.')
   await new Promise((resolve,reject)=>{
     const child=spawn(exe,[],{cwd:path.dirname(exe),detached:true,stdio:'ignore',windowsHide:true})
     child.once('error',reject)

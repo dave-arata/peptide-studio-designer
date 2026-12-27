@@ -1,6 +1,8 @@
 # Peptide Studio – Designer
 ## Product roadmap and prioritized feature checklist
 
+[Combined suite roadmap and acceptance tests](SUITE-ROADMAP.md)
+
 Designer is a free, open-source desktop CAD application for **peptides, proteins and antibodies**. All three use the same project, coordinate model, editing tools and comparison workspace. The separate Compute Scheduler owns long jobs and remote devices. Opening, editing and saving a local structure must work offline without a Scheduler, paid service or user account.
 
 **First milestone.** Open a peptide, a multichain protein and an antibody in separate project tabs. Move between the sequence and a 3D site, change one residue on a copy, inspect local geometry, compare against the original, undo and recover the work after restarting. An antibody scientist should be able to identify the two variable domains, inspect a loop and select an interface in this first workflow.
@@ -141,7 +143,13 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Compare the new pick with the first model from 0.14 and the minimum geometry penalty on [nine unused H3 sequences](examples/rank-validation.md), including three unbound Fabs. Check identical model pools, publish the primary results and repeat twice with new seeds.
 - [x] Pin a model, isolate the loop, compare choices with keyboard shortcuts and review seed support, primary results and sensitivity checks in the prediction window.
 
-**Next engineering priorities.** Improve the candidate pool and ranking on 16–18 residue loops, especially unbound structures. The equal-start comparisons above leave equal-CPU-time comparisons open. Measure how often the retained set includes a near-native loop, independently of how often the ranker selects it. Test calibration separately from between-seed agreement. Prospective heavy/light assembly prediction still needs independent validation. Docking changes still need a prospective check on unused complexes. Keep flexible packing, energetic benchmarks, ligand parameter validation and replica-level uncertainty on the longer-term checklist.
+## Designer 0.16.0
+
+- [x] Add anchor-guided sampling and diversity filtering on eligible long loops. Preserve the two earlier methods. Hand off heavy calculations to held local or SSH CPU jobs.
+- [x] [Compare both searches on a fresh 16–18 residue H3 panel](examples/sampling-validation.md) with equal starts and unchanged ranking. Publish retained models, failures, reference errors, CPU time and uncertainty.
+- [x] Show separate closest and selected errors by structure, filter by bound state and open a test case with the same seeds from the prediction window.
+
+**Next engineering priorities.** Reduce large errors on bound structures. Test whether independent checks of the ranking would catch cases like 9PIW without using the reference to select a model. The equal-start comparisons above leave equal-CPU-time comparisons open. Measure how often the retained set includes a near-native loop, independently of how often the ranker selects it. Test calibration separately from between-seed agreement. Prospective heavy/light assembly prediction still needs independent validation. Docking changes still need a prospective check on unused complexes. Keep flexible packing, energetic benchmarks, ligand parameter validation and replica-level uncertainty on the longer-term checklist.
 
 ## What we will compare
 
