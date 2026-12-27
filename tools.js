@@ -6,9 +6,11 @@ import {AA} from './model.js'
 import {workbench} from './workbench.js'
 import {docking} from './docking.js'
 import {partner} from './partner.js'
+import {surfaceArea} from './area.js'
 import {benchmark} from './benchmark.js'
 
 const tools = {
+  surfaceArea:['Solvent-accessible area',surfaceArea],
   benchmark:['Experimental pose recovery',benchmark],
   partner:['Protein partner docking',partner],
   docking:['Ligands and docking',docking],

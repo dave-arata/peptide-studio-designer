@@ -129,7 +129,7 @@ const exportsList = [
 ]
 const menus = {
   toolsMenu:[['workbench','Edit structure and sequence…','peptide'],['repair','Repair geometry…','review'],null,
-    ['docking','Ligands and docking…','peptide'],['partner','Protein partner docking…','pair'],['benchmark','Experimental pose recovery…','compare'],['pockets','Find binding pockets…','focus'],null,
+    ['docking','Ligands and docking…','peptide'],['partner','Protein partner docking…','pair'],['benchmark','Experimental pose recovery…','compare'],['surfaceArea','Solvent-accessible area…','focus'],['pockets','Find binding pockets…','focus'],null,
     ['numbering','Number antibody chains','antibody'],
     ['peptideTools','Peptide chemistry','peptide'],['relax','Minimize in OpenMM','ribbon'],
     ['differences','Compare structures','compare'],null,['queue','Compute Scheduler','queue'],['scheduler','New compute task…','plus']],

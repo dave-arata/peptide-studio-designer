@@ -1,0 +1,21 @@
+#toolDialog[data-tool=surfaceArea]{width:min(700px,95vw)}
+#toolDialog[data-tool=surfaceArea] #toolBody{gap:12px}
+#toolDialog[data-tool=surfaceArea] p{margin:0;font-size:12.5px;line-height:1.5}
+#toolDialog[data-tool=surfaceArea] summary{font-weight:600;color:var(--green);cursor:pointer}
+#toolDialog[data-tool=surfaceArea] details p{margin-top:7px}
+.saHeading{display:grid;gap:4px}
+.saHeading span,#saNotes,#saPage{color:var(--muted);font-size:12px}
+.saSettings,.saStats{display:grid;grid-template-columns:1fr 1.1fr 1.75fr;gap:12px}
+.saStats{grid-template-columns:1.1fr 1.35fr 1fr;font-size:12px}
+.saStats b{display:block;font-size:18px;font-weight:600;color:var(--green)}
+.saHistory{display:flex;align-items:center;gap:6px;justify-content:space-between;flex-wrap:wrap}
+.saHistory select{flex:1;min-width:140px}
+#saState{padding:8px 10px;background:var(--shade);border-left:3px solid var(--teal);user-select:text}
+#saResult{display:grid;gap:9px}
+#saRows{max-height:29vh;overflow:auto;scrollbar-gutter:stable}
+#saRows table{font-variant-numeric:tabular-nums;border-collapse:separate;border-spacing:0;width:100%}
+#saRows :is(td,th):not(:first-child){text-align:right}
+#saRows th{position:sticky;top:0;background:var(--shade)}
+#saRows td{padding-block:2px;border-bottom:1px solid var(--rule);user-select:text}
+#saRows button{color:var(--green);min-height:26px}
+@media(max-width:600px){.saSettings,.saStats{grid-template-columns:1fr 1fr}.saSettings label:last-child{grid-column:span 2}}

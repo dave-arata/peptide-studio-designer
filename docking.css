@@ -15,6 +15,17 @@
 #dkFlexList label {cursor:pointer;margin:0}
 #dkFlex[open] {padding-bottom:8px}
 #dkPoseNote {font-size:12px;color:var(--ink)}
+#dkCrossView,#dkCrossData {display:flex;flex-direction:column;gap:9px;min-width:0}
+#dkCrossTable,#dkCrossPoses {overflow:auto;max-height:155px}
+#dkCrossTable th,#dkCrossTable td,#dkCrossPoses th,#dkCrossPoses td,#dkPoses th,#dkPoses td {padding:4px}
+#dkCrossDetail,#dkRecovery {font-size:12px;background:var(--shade);border-left:3px solid #4a8591;padding:7px 10px;line-height:1.45;overflow-wrap:anywhere}
+#dkCrossDetail b {font-size:13px}
+#dkCrossMetric:empty {display:none}
+#dkCrossData label:nth-child(2) {flex-grow:1.5}
+#dkExcluded summary {color:var(--teal);font-weight:600}
+#dkExcluded>div {padding:6px 0}
+#dkHold {border-top:1px solid var(--rule);padding-top:8px;line-height:1.5}
+.dkForms td.dkClash {color:#943708;background:#fff0e6;font-weight:600}
 #ptInfo {min-height:37px;font:12px/1.5 var(--mono);padding:9px 15px;overflow-wrap:anywhere}
 #ptPNG {margin-left:auto}
 #toolDialog[data-tool=partner] .dkForms {grid-template-rows:auto minmax(0,1fr)}

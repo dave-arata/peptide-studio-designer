@@ -95,7 +95,15 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Anchored loop editing and masked-coordinate checks. Three 1FDL windows gave 0.61, 2.80 and 1.04 Å Cα RMSD. One had a clash.
 - [x] ADP³⁻ preparation, magnesium shell review, and uncertainty intervals on independent replica comparisons.
 
-**Next engineering priorities.** Extend pose recovery and cross-docking on held-out experimental complexes before using scores to prioritize candidates. Add symmetry-aware comparisons and independently checked force-field parameters for more ligands and cofactors. Flexible receptor ensembles, peptide–protein, antibody–antigen and protein–protein docking remain in item 21. Preserve both flanks during internal loop edits, benchmark closure geometry, validate metal coordination models and add uncertainty estimates for replica comparisons.
+## Designer 0.10.0
+
+- [x] Inspect a probe-expanded molecular surface, change its opacity, color and scope, pick residues and restore saved views. Check the 25,000-atom preview limit.
+- [x] Send a frozen coordinate revision to Scheduler for a CPU surface-area calculation. Check single spheres, overlapping caps, chain burial, alternate locations, totals and a packaged SSH worker. Inspect and export residue areas in Designer.
+- [x] Compare one ligand across aligned receptor tabs with matching settings and engine versions. Review every seed, first recovered rank, heavy-atom clashes and missing data. Verify rigid and flexible jobs in disposable queues.
+- [x] Review 215 poses from the BRD4 and CDK2 panels. Preserve experimental references separately from generated inputs and allow replay without automatic submission. CDK2 had 0/8 searches within 2 Å at any rank.
+- [x] Keep compound affinity ranking on hold. Pose recovery measures geometry. A separate potency benchmark would be required to evaluate ranking.
+
+**Next engineering priorities.** Investigate the failed CDK2 poses and test any revised protocol on fresh structures. Expand matched variant studies with traceable controls, independently checked ligand parameters and replica-level uncertainty. Retain the existing negative controls and report failures alongside successes.
 
 ## What we will compare
 

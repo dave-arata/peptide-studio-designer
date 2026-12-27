@@ -5,6 +5,7 @@ import {contactsFor,boxFor} from './pockets.js'
 import {labelOf,fmt,water,proteinChains,importRecords,siteName,placed,recordBox,checkGrid,
         recipe,receptorReport,receptorPDB,scoreCSV,poseDistance,flexSites,flexReceptor} from './dock-model.js'
 import {receptorMatch} from './receptor-set.js'
+import {comparisonRows,comparisonCSV,seedReviews,recoveryLabel,rankingHold} from './pose-review.js'
 import {csv} from './reports.js'
 
 const pos=a=>[a.x,a.y,a.z]
@@ -111,15 +112,39 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       <div class="dkRow"><select id="dkHistory" aria-label="Jobs on this revision"></select><button id="dkRefresh">Refresh</button></div>
       <div id="dkState"></div>
       <div id="dkResults" hidden>
+        <div class="dkRow"><button id="dkCross" class="outline">Compare receptor tabs</button>
+          <span class="dkHint" id="dkSeedCount"></span></div>
+        <div id="dkRecovery" role="status"></div>
         <p id="dkPoseNote" class="dkHint"></p>
+        <div id="dkPoses"></div>
         <label>Open with<select id="dkPoseTarget"><option value="clean">Docked receptor chains only</option><option value="all">Full project, keep existing components</option></select></label>
         <div class="dkRow"><button class="outline" id="dkApplyPose">Open pose in new tab</button><button id="dkCompare">Overlay input</button></div>
-        <div id="dkPoses"></div>
         <label id="dkOverlayRow">Compare with another pose<select id="dkOverlay"></select></label>
         <p id="dkDeviation" class="dkHint"></p>
         <div class="dkRow"><button id="dkScores">Scores CSV</button><button id="dkSavePose">Pose SDF</button><button id="dkSavePoses">All poses</button></div>
-        <p class="dkHint">Orange marks the docked pose. Scores are in kcal/mol. RMSD uses the supplied pose in the receptor frame. Ordered RMSD follows atom order. Symmetry RMSD also considers equivalent atom mappings. Neither fits the ligand.</p>
+        <p class="dkHint">Orange marks the docked pose. Scores are in kcal/mol. RMSD uses the supplied pose in the receptor frame. Ordered RMSD follows atom order. Symmetry RMSD also considers equivalent atom mappings. Neither fits the ligand. Clashes count protein–ligand heavy atom pairs closer than 2 Å. A dash means unavailable.</p>
       </div>
+      <div id="dkCrossView" hidden>
+        <div class="dkRow"><button id="dkBackToPoses" class="outline">Return to poses</button>
+          <button id="dkCrossCSV" hidden>Comparison CSV</button></div>
+        <div id="dkCrossStatus" class="dkHint" role="status"></div>
+        <div id="dkCrossData" hidden>
+          <div class="dkRow">
+            <label>Seed<select id="dkCrossSeed"></select></label>
+            <label>Gray overlay<select id="dkCrossBase">
+              <option value="anchor">Active tab, rank 1</option><option value="input">Input ligand</option><option value="none">None</option>
+            </select></label>
+          </div>
+          <div id="dkCrossTable"></div>
+          <p class="dkHint">Each row shows the score and clashes at rank 1. Hit is the first rank within 2 Å by symmetry RMSD. Clear also requires zero heavy atom pairs closer than 2 Å. A dash means unavailable.</p>
+          <div id="dkCrossDetail" role="status"></div>
+          <div id="dkCrossPoses"></div>
+          <p id="dkCrossMetric" class="dkHint"></p>
+          <details id="dkExcluded"><summary></summary><div></div></details>
+          <p class="dkHint">Coordinates share the original search box without additional fitting. Select a row to inspect its receptor and poses. To edit a different receptor, return to its project tab.</p>
+        </div>
+      </div>
+      <p id="dkHold" class="dkWarn" hidden></p>
     </section>
     </div>
     <section id="dkNearby">
@@ -147,6 +172,8 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
   const box=indices=>boxFor(model,indices,get('Pad').valueAsNumber)
   let view,tab=-1,source=null,record=null,pose=null,job=null,jobs=[],cloud=[],worker,contacts=[],shown=null,grid
   let analysis=[],showOriginal=false,controller=0,clock,debounce,revision=0
+  let runs=[],comparison=null,otherView=null,crossSequence=0
+  get('Hold').textContent=rankingHold
   const isFile=()=>source?.startsWith('f')
   const isModel=()=>source?.startsWith('r')
   const files=()=>library().map(e=>({...parseSDF(e.mol)[0],fields:e.fields}))
@@ -234,12 +261,13 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
   }
 
   function workingLigand(){
-    if(tab===4)return pose?.record
+    if(tab===4)return otherView?.record??pose?.record
     if(!record||!record.is3D)return null
     return placed(record,isFile()&&get('Center').checked&&!get('Reference').checked?grid.center:null)
   }
   function draw(fit=false) {
-    const model=tab===4&&pose?.receptor||doc.model
+    const currentPose=otherView||pose
+    const model=tab===4&&currentPose?.receptor||doc.model
     if(!view)return
     const names=protein(),use=new Set(names),lig=workingLigand(),site=get('Style').value==='site'||get('Style').value==='spheres'
     const proteinIds=[],padding=site?4:0
@@ -260,15 +288,15 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     else view.update(options)
     const lines=contacts.slice(0,48).map(c=>({a:target.atoms[c.a],b:model.atoms[c.b],polar:c.polar}))
     const other=tab===4&&job&&get('Overlay').value?job.poses[+get('Overlay').value]:null
-    const reference=other?parseSDF(other.mol)[0]:tab===4&&showOriginal&&job?parseSDF(job.settings.ligand)[0]:null
-    get('Deviation').textContent=other&&lig?'Gray overlay · corresponding heavy-atom RMSD '+poseDistance(lig,reference).toFixed(2)+' Å':''
+    const reference=otherView?otherView.overlay:other?parseSDF(other.mol)[0]:tab===4&&showOriginal&&job?parseSDF(job.settings.ligand)[0]:null
+    if(!otherView)get('Deviation').textContent=other&&lig?'Gray overlay · corresponding heavy-atom RMSD '+poseDistance(lig,reference).toFixed(2)+' Å':''
     view.dockOverlay({grid:get('Wire').checked?grid:null,record:lig,cloud,lines,reference})
     if(fit)view.fitGrid(grid)
     get('ContactTitle').textContent=lig?'Contacts · '+contacts.length:'Binding site'
     available('Radius',!!lig)
     available('CSV',!!contacts.length)
     const rows=lig?contacts.map(c=>c.ri):analysis
-    get('Mark').disabled=!rows.length
+    get('Mark').disabled=!rows.length||!!otherView
     const contactLabel=c=>c.distance<2?'Overlap':c.polar?'Polar candidate':'Neighbor'
     const display=contacts.slice(0,100)
     if(contacts.length)table(get('Contacts'),['Residue','Nearest atoms','Å','Geometry'],
@@ -283,13 +311,13 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       })])))
     get('Mark').onclick=trigger(()=>{api.highlightSites(rows);dialog.close()})
     const collision=contacts.filter(c=>c.distance<2).length
-    line((pose&&tab===4?'Seed '+pose.seed+' · pose '+pose.rank+' · '+pose.score.toFixed(2)+' kcal/mol':
+    line((currentPose&&tab===4?(otherView?otherView.tab+' · ':'')+'Seed '+currentPose.seed+' · pose '+currentPose.rank+' · '+currentPose.score.toFixed(2)+' kcal/mol':
       (lig?labelOf(lig)+(get('Center').checked&&isFile()&&!get('Reference').checked?' · centered preview':' · input position'):'Protein only'))+
-      '   /   '+grid.size.map(v=>fmt(v)).join(' × ')+' Å'+(collision?'   /   '+collision+' possible overlaps':''))
+      '   /   '+grid.size.map(v=>fmt(v)).join(' × ')+' Å'+(collision?'   /   '+collision+' residues within 2 Å':''))
   }
   function focusSite(i) {
     view.update({selected:i})
-    const r=model.residues[i]
+    const r=view.model.residues[i]
     line(siteName(r)+' · highlighted in the viewer')
   }
   function refreshSources() {
@@ -584,6 +612,18 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       modes:get('Modes').valueAsNumber,exhaustiveness:get('Effort').valueAsNumber,
       energy_range:get('Range').valueAsNumber,geometry:get('Geometry').value,reference:get('Reference').checked}),...(flexible.length?{flex:flexible.slice()}:{} )}))
   }
+  const metric=v=>Number.isFinite(v)?v.toFixed(2):'—'
+  const clashes=p=>p.clashPairs==null?'—':String(p.clashPairs)
+  function poseTable(host,poses,choose,selected){
+    const headers=['Pose','Seed','Score','Order Å','Sym. Å','Clashes']
+    const rows=poses.map(v=>[String(v.rank),v.seed,metric(v.score),metric(v.rmsd),metric(v.symmetryRmsd),clashes(v)])
+    table(host,headers,rows,choose,selected)
+    const tr=host.querySelectorAll('tr')
+    poses.forEach((v,i)=>{
+      tr[i+1].querySelector('button').setAttribute('aria-label','Inspect seed '+v.seed+', pose '+v.rank)
+      if(v.clashPairs>0)tr[i+1].lastElementChild.classList.add('dkClash')
+    })
+  }
   function setResults(selected) {
     if(!job)return
     const {poses,settings:p}=job
@@ -596,10 +636,100 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     if(p.flex?.length)get('PoseTarget').value='clean'
     get('Compare').setAttribute('aria-pressed',showOriginal)
     available('Compare',p.geometry==='keep')
-    const metric=v=>Number.isFinite(v)?v.toFixed(2):'—'
-    table(get('Poses'),['Pose','Seed','Score','Ordered Å','Sym. Å'],poses.map(v=>[String(v.rank),v.seed,v.score.toFixed(2),metric(v.rmsd),metric(v.symmetryRmsd)]),setResults,selected)
+    get('Recovery').textContent='Seed '+pose.seed+' · '+recoveryLabel(runs.find(r=>r.seed===pose.seed))
+    poseTable(get('Poses'),poses,setResults,selected)
     draw()
   }
+  function resetCross(){
+    crossSequence++
+    comparison=otherView=null
+    available('CrossView',false)
+    available('State',true)
+    for(const id of ['CrossTable','CrossPoses'])get(id).replaceChildren()
+  }
+  function inspectCross(index,position=0){
+    if(!comparison)return
+    const seed=+get('CrossSeed').value,mode=get('CrossBase').value
+    const rows=comparison.rows
+    const search=row=>row.runs.find(r=>r.seed===seed)
+    const row=rows[index],run=search(row)
+    row.assertCurrent?.()
+    const selected=run.list[position],p=row.job.settings
+    const record=parseSDF(selected.mol)[0],anchor=search(rows[0]).list[0]
+    const overlay=mode==='none'?null:parseSDF(mode==='input'?p.ligand:anchor.mol)[0]
+    const separation=overlay?poseDistance(record,overlay):null
+    const receptor=flexReceptor(row.model,p,selected)
+    otherView={...selected,record,overlay,receptor,tab:row.label,index,position}
+    const rank=n=>typeof n==='number'?'#'+n:n==='none'?'miss':'—'
+    const summary=rows.map(r=>{
+      const result=search(r),top=result.list[0]
+      return [r.label.split(' · ')[0],metric(top.score),clashes(top),rank(result.first),rank(result.clear)]
+    })
+    table(get('CrossTable'),['Receptor','Score','Clashes','Hit','Clear'],summary,i=>inspectCross(i),index)
+    const cells=get('CrossTable').querySelectorAll('tr')
+    rows.forEach((r,i)=>{
+      const line=cells[i+1]
+      line.querySelector('button').title=r.label
+      if(search(r).list[0].clashPairs>0)line.cells[2].classList.add('dkClash')
+    })
+    get('CrossDetail').replaceChildren(el('b',row.label),note([idText(row.job),
+      row.fit?row.fit.count+' Cα · '+metric(row.fit.rmsd)+' Å displacement':'Active receptor',
+      p.flex?.length?'Moving '+p.flex.join(', '):'Rigid',recoveryLabel(run)].join(' · ')))
+    poseTable(get('CrossPoses'),run.list,i=>inspectCross(index,i),position)
+    get('CrossMetric').textContent=[overlay?'Ordered RMSD to gray pose · '+metric(separation)+' Å':'',
+      selected.symmetryWarning||'','Scores in kcal/mol. Orange shows this pose on its own receptor.'].filter(Boolean).join(' · ')
+    draw()
+  }
+  on('BackToPoses',()=>{
+    resetCross()
+    available('Results',!!job)
+    get('Pages').scrollTop=0
+    draw()
+  })
+  on('CrossSeed',()=>inspectCross(otherView?.index??0),'onchange')
+  on('CrossBase',()=>inspectCross(otherView?.index??0,otherView?.position??0),'onchange')
+  on('CrossCSV',()=>{
+    if(!comparison)return
+    for(const row of comparison.rows)row.assertCurrent?.()
+    return save('csv','receptor comparison',comparisonCSV(comparison))
+  })
+  on('Cross',async()=>{
+    const seq=++crossSequence,anchor=job,status=get('CrossStatus')
+    const current=()=>dialog.open&&tab===4&&job===anchor&&crossSequence===seq
+    available('State',false)
+    available('Results',false)
+    available('CrossView',true)
+    available('CrossData',false)
+    available('CrossCSV',false)
+    get('Pages').scrollTop=0
+    status.textContent='Checking the selected search…'
+    try {
+      const primary={job,model,label:'Active · '+doc.name+' · r'+doc.cursor}
+      const review=await comparisonRows(primary,targets,{current,progress:(i,n)=>{
+        status.textContent='Checking Scheduler results for receptor '+i+' of '+n+'…'
+      }})
+      if(!review||!current())return
+      comparison=review
+      const {rows,excluded}=review
+      status.textContent=job.settings.name+' · '+(rows.length===1?'Active receptor only. Open aligned tabs with matching completed searches.':
+        rows.length+' receptors · identical ligand, search settings and engines.')
+      const group=get('Excluded')
+      group.hidden=!excluded.length
+      group.open=rows.length===1
+      group.querySelector('summary').textContent='Excluded tabs · '+excluded.length
+      group.querySelector('div').replaceChildren(...excluded.map(x=>note(x.label+' · '+x.reason)))
+      const seeds=get('CrossSeed')
+      seeds.replaceChildren(...runs.map(r=>new Option(String(r.seed),String(r.seed))))
+      seeds.value=String(pose.seed)
+      get('CrossBase').options[1].disabled=job.settings.geometry!=='keep'
+      get('CrossBase').value='anchor'
+      available('CrossData',true)
+      available('CrossCSV',true)
+      inspectCross(rows.length>1?1:0)
+    }catch(e){
+      if(current())status.textContent='Cannot compare · '+e.message
+    }
+  })
   function searchSummary(p){
     return note(p.name+' · chains '+p.chains.map(label).join(', ')+' · '+p.seeds.length+' seed'+(p.seeds.length===1?'':'s')+' · effort '+p.exhaustiveness)
   }
@@ -644,7 +774,13 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     }
     const result=await api.dock('result',{job:active.id})
     if(!dialog.open||seq!==controller)return
-    if(!result.poses?.length)throw Error('No poses returned.')
+    if(!result.poses?.length||result.id!==active.id)throw Error('No matching poses returned.')
+    runs=seedReviews(result)
+    const known=runs.filter(r=>r.first!=='unknown')
+    get('SeedCount').textContent=p.reference?
+      (known.length?known.filter(r=>r.first===1).length+' / '+known.length+' rank 1 hits':'Rank 1 unknown')+
+        (known.length<runs.length?' · incomplete':''):
+      'No reference'
     job=result
     grid={center:p.center,size:p.size}
     analysis=[];cloud=[]
@@ -655,6 +791,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     available('OverlayRow',job.poses.length>1)
     get('Style').value='site'
     available('Results',true)
+    available('Hold',true)
     setResults(0)
     view.fitGrid(p)
   }
@@ -663,20 +800,32 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     clearTimeout(clock)
     const panel=get('State'),device=get('Device'),message=get('QueueNote')
     const pending=tab===4?panel:message
+    const prev=device.value
+    device.replaceChildren()
+    available('Hold',false)
     pending.replaceChildren(note('Checking Scheduler…'))
     if(tab===4){
+      resetCross()
       available('Results',false)
+      get('History').replaceChildren()
       get('Poses').replaceChildren()
       pose=job=null
       draw()
     }
     get('Submit').disabled=true
     try {
+      const folder=await api.location()
+      if(!dialog.open||seq!==controller)return
+      if(!folder){
+        device.add(new Option('No device connected',''))
+        pending.replaceChildren(note(tab===4?'Working offline. Connect to see completed searches on this revision.':
+          'Review inputs offline. Connect to Compute Scheduler to run a new search.'),
+          button('Connect Scheduler…',async()=>{if(await api.connect())load(id)}))
+        return
+      }
       const data=await api.dock('list')
       if(!dialog.open||seq!==controller)return
       jobs=data.jobs
-      const prev=device.value
-      device.replaceChildren()
       for(const d of data.devices)device.add(new Option(d.name+(d.available===false?' · offline':''),d.id))
       if(data.devices.some(d=>d.id===(prev||'local')))device.value=prev||'local'
       message.textContent=device.value?'Local and compatible SSH CPUs · Vina jobs start held.':'No compatible Vina device. Check Scheduler settings.'
@@ -698,8 +847,9 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
   on('Overlay',()=>{showOriginal=false;get('Compare').setAttribute('aria-pressed',false);draw()},'onchange')
   on('Scores',()=>save('csv','Vina scores',scoreCSV(job)))
   const poseRecord=p=>({...parseSDF(p.mol)[0],name:job.settings.name+' seed '+p.seed+' pose '+p.rank,
-    fields:['TASK_ID','SEED','POSE','VINA_SCORE_KCAL_MOL',...(p.rmsd!=null?['REFERENCE_RMSD_A']:[]),...(p.symmetryRmsd!=null?['SYMMETRY_RMSD_A']:[])].map((name,i)=>
-      '>  <'+name+'>\n'+[job.id,p.seed,p.rank,p.score,p.rmsd,p.symmetryRmsd][i]+'\n\n').join('')})
+    fields:Object.entries({TASK_ID:job.id,SEED:p.seed,POSE:p.rank,VINA_SCORE_KCAL_MOL:p.score,
+      REFERENCE_RMSD_A:p.rmsd,SYMMETRY_RMSD_A:p.symmetryRmsd,CLASH_PAIRS_LT_2_A:p.clashPairs})
+      .filter(([,v])=>v!=null).map(([name,v])=>'>  <'+name+'>\n'+v+'\n\n').join('')})
   on('SavePose',()=>save('sdf','Vina pose',toSDF(poseRecord(pose))))
   on('SavePoses',()=>save('sdf','Vina poses',toSDF(job.poses.map(poseRecord))))
   on('ApplyPose',()=>apply('Opening pose…',()=>{
@@ -753,6 +903,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       }
     }
     if(tab===4&&shown) {
+      resetCross()
       grid=shown.grid
       cloud=shown.cloud
       analysis=shown.analysis
@@ -785,6 +936,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
   for(const i of bound)for(const key of ['Replace','PoseTarget'])get(key).add(new Option('Replace '+siteName(model.residues[i]),'r'+i))
   dialog.addEventListener('close',()=>{
     controller++
+    crossSequence++
     worker?.terminate()
     clearTimeout(clock)
     clearTimeout(debounce)

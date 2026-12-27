@@ -1,5 +1,7 @@
 import * as THREE from './node_modules/three/build/three.module.js'
 import {measure as numericMeasure} from './model.js'
+import {showSurface} from './surface-mesh.js'
+import {surfaceHit} from './surface.js'
 
 const V = THREE.Vector3
 const up = new V(0, 1, 0)
@@ -322,6 +324,11 @@ export class Viewport {
     else {
       if (changed(['ghost'])) this.drawReference()
       if (changed(['selected','atom','distance','marked'])) this.drawSelection()
+      if (changed(['surface','selected','marked'])) {
+        showSurface(this,this.surfaceChains,elementColors)
+        if (this.autoFit && (prev.surface?.enabled!==this.options.surface?.enabled ||
+            prev.surface?.probe!==this.options.surface?.probe)) this.fit()
+      }
     }
     this.request()
   }
@@ -333,7 +340,7 @@ export class Viewport {
     dispose(this.marks)
     this.box = new THREE.Box3()
     const {model,options:o} = this
-    if (!model) return
+    if (!model) { showSurface(this,null,elementColors);return }
     const chains = new Map(), highlight = new Set(o.highlight)
     const hidden = new Set(o.hidden)
     const isolate=o.isolate?new Set(o.isolate):null
@@ -372,6 +379,8 @@ export class Viewport {
         id => (radii[element(model.atoms[id])] || 1.6)*.215,.17)
     }
     this.drawSelection()
+    this.surfaceChains=chains
+    showSurface(this,chains,elementColors)
     if (!keepReference) this.drawReference()
     this.request()
   }
@@ -503,7 +512,7 @@ export class Viewport {
     const half = (this.box || new THREE.Box3()).getSize(new V()).multiplyScalar(.5)
     // Fit near and far atoms individually to keep sparse or elongated molecules legible.
     const slope = Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2))
-    const d = this.options.style === 'spheres' ? 2 : 1.2
+    const d = this.shell?.drawing ? 2+this.shell.settings.probe : this.options.style === 'spheres' ? 2 : 1.2
     let dist = 0
     if (this.model) for (const a of this.model.atoms) {
       if (!this.visible[a.ri]) continue
@@ -595,6 +604,13 @@ export class Viewport {
     this.camera.updateMatrixWorld()
     this.ray.setFromCamera(xy,this.camera)
     const first = this.ray.intersectObjects([this.base,this.selection],true)[0]
+    if (this.shell?.settings.pick && this.shell.drawing) {
+      const direction=this.camera.getWorldDirection(new V())
+      const cosine=direction.dot(this.ray.ray.direction)
+      const id=surfaceHit(this.ray.ray,this.model,this.shell.atoms,this.shell.settings.probe,
+        this.camera.near/cosine,Math.min(first?.distance??Infinity,this.camera.far/cosine))
+      if (id>=0) return id
+    }
     return first ? first.object.userData.ids[first.instanceId ?? first.face.a] : -1
   }
 
@@ -736,7 +752,7 @@ export class Viewport {
     on(this.host,'focusout',() => this.release())
     on(window,'blur',() => this.release())
     on(document,'visibilitychange',() => this.release())
-    on(window,'resize',this.scheduleResize)
+    if (this.scheduleResize) on(window,'resize',this.scheduleResize)
     on(canvas,'webglcontextrestored',() => this.request())
   }
 
@@ -748,6 +764,11 @@ export class Viewport {
     if (this.frame) cancelAnimationFrame(this.frame)
     for (const group of [this.selection,this.base,this.reference,this.marks]) dispose(group)
     if(this.guides)dispose(this.guides)
+    if(this.shell) {
+      dispose(this.shell.group)
+      this.shell.group.removeFromParent()
+      this.shell=null
+    }
     this.renderer.dispose()
     this.canvas.remove()
   }

@@ -8,7 +8,7 @@ const fmt=(n,d=2)=>n.toFixed(d)
 const methods={redock:'Redocking',crossdock:'Cross-docking',flex:'Flexible control'}
 
 export function recoveryCounts(data) {
-  return Object.entries(methods).map(([key,label])=>{
+  return Object.entries(methods).filter(([key])=>data.cases.some(c=>c.method===key)).map(([key,label])=>{
     const runs=data.cases.filter(c=>c.method===key).flatMap(c=>c.searches)
     const hits=field=>runs.filter(r=>r[field]).length
     return [label,runs.length,hits('rank1_hit'),hits('top5_hit')]
@@ -17,14 +17,14 @@ export function recoveryCounts(data) {
 
 export function measurementCSV(data) {
   return csv([['method','receptor','ligand_source','ligand','flexible_sites','seed','rank','vina_kcal_mol',
-    'ordered_rmsd_A','symmetry_rmsd_A','recovered','protein_ca_fit_A'],
+    'ordered_rmsd_A','symmetry_rmsd_A','recovered','protein_ca_fit_A','heavy_pairs_below_2_A','target'],
     ...data.cases.flatMap(c=>c.poses.map(p=>[c.method,c.receptor,c.ligand,data.inputs[c.ligand].name,
-      c.settings.flex.join(','),p.seed,p.rank,p.vina_kcal_mol,p.ordered_A,p.symmetry_A,p.recovered,c.caFit]))])
+      c.settings.flex.join(','),p.seed,p.rank,p.vina_kcal_mol,p.ordered_A,p.symmetry_A,p.recovered,c.caFit,p.clashPairs,data.target||'BRD4']))])
 }
 
 export function replayInputs(data,entry) {
   const protein=data.inputs[entry.receptor],ligand=data.inputs[entry.ligand]
-  return [protein.pdb,ligand.input,'BRD4 '+entry.receptor+' · '+ligand.name,structuredClone(entry.settings)]
+  return [protein.pdb,ligand.input,(data.target||'BRD4')+' '+entry.receptor+' · '+ligand.name,structuredClone(entry.settings)]
 }
 
 function surrounding(model,atoms) {
@@ -47,18 +47,18 @@ export function benchmark({body,actions,dialog,api,run,apply,fail,clearError,can
     '<label><input type="checkbox" id="bmBox">Box</label></div>',
     '<div id="bmReadout" role="status"></div></section>',
     '<section class="dkForms" id="bmSide">',
-    '<div><b>BRD4 · First bromodomain</b><p class="bmMetric">Three X-ray complexes · two seeds per pair</p></div>',
+    '<label class="toolField">Experimental panel<select id="bmPanel"><option value="benchmark">BRD4 · First bromodomain</option><option value="benchmark2">CDK2 · Held-out kinase</option></select></label>',
     '<table><thead><tr><th>Test</th><th>Searches</th><th>Rank 1</th><th>Top 5</th></tr></thead><tbody id="bmTotals"></tbody></table>',
-    '<p class="bmMetric">Counts show searches with a pose within 2 Å of the X-ray ligand. The flexible control repeats one redocking pair with Ile146 movable.</p>',
+    '<p id="bmProtocol" class="bmMetric"></p><p id="bmConclusion"></p>',
     '<div class="dkRow"><label>Receptor and ligand<select id="bmCase"></select></label><label>Seed<select id="bmSeed"></select></label></div>',
     '<p class="bmObservation" id="bmOutcome"></p>',
-    '<div id="bmRanks"><table id="bmTable"><thead><tr><th>Rank</th><th>kcal/mol</th><th>Ordered Å</th><th>Sym. Å</th><th>≤2 Å</th></tr></thead><tbody></tbody></table></div>',
+    '<div id="bmRanks"><table id="bmTable"><thead><tr><th>Rank</th><th>kcal/mol</th><th>Ordered Å</th><th>Sym. Å</th><th>≤2 Å</th><th title="Ligand–receptor heavy atom pairs closer than 2 Å">Clashes</th></tr></thead><tbody></tbody></table></div>',
     '<details><summary>How to read these results</summary>',
-    '<p>Redocking uses the same crystal structure. Cross-docking uses the receptor from another BRD4 complex. The gray X-ray ligand follows the alignment of 125 protein Cα positions. No ligand fit is applied.</p>',
+    '<p id="bmAlignment"></p>',
     '<p>RMSD measures the distance between poses. Ordered uses the original atom order. Sym. allows equivalent atoms to exchange while preserving the chemical graph and chirality.</p>',
-    '<p>Only compound 1XB reached the 2 Å threshold. All four cross-docking recoveries among the top five were missed at rank 1. A Vina score cannot establish binding affinity.</p>',
+    '<p>Clashes count ligand–receptor heavy atom pairs closer than 2 Å, including any moved side chains. Even a pose without clashes can miss its reference. Searches share structures and differ by seed. The counts do not represent independent experimental measurements.</p>',
     '<p>Open in Docking loads the protein, original 2D ligand and both seeds for review. The search generates its own 3D starting coordinates in a 26 Å cube at effort 2. The X-ray pose is reserved for evaluation.</p>',
-    '<p>Source · wwPDB 4BJX, 4LRG and 4CLB. See the Scheduler benchmarks folder for the complete protocol and coordinate files.</p></details></section>'
+    '<p id="bmSource"></p></details></section>'
   ].join('')
   actions.innerHTML='<button id="bmPNG">Save PNG</button><button id="bmCSV">All poses CSV</button><button class="primary" id="bmReplay">Open in Docking</button>'
   cancel.textContent='Close'
@@ -107,6 +107,9 @@ export function benchmark({body,actions,dialog,api,run,apply,fail,clearError,can
       for(const value of [fmt(p.vina_kcal_mol),fmt(p.ordered_A),fmt(p.symmetry_A),p.recovered?'Yes':'No'])
         row.insertCell().textContent=value
       if(p.recovered)row.lastChild.className='bmHit'
+      const clashes=row.insertCell()
+      clashes.textContent=p.clashPairs??'—'
+      if(p.clashPairs)clashes.className='bmClash'
       row.onclick=e=>{if(!e.target.closest('button'))b.click()}
     }
     get('Ranks').scrollTop=0
@@ -130,6 +133,13 @@ export function benchmark({body,actions,dialog,api,run,apply,fail,clearError,can
   }
   function start(panel) {
     data=panel
+    const kinase=data.target==='CDK2'
+    get('Panel').value=kinase?'benchmark2':'benchmark'
+    for(const key of ['Case','Totals','Seed'])get(key).replaceChildren()
+    get('Protocol').textContent=(kinase?'Two':'Three')+' X-ray complexes · two seeds per pair · recovery within 2 Å of the X-ray ligand.'+(kinase?'':' Flexible control with Ile146 movable.')
+    get('Conclusion').textContent=(kinase?'No recovery in eight searches. The closest of 69 poses was 2.55 Å away.':'Four cross-docking searches recovered a pose in the top five, all missed at rank 1.')+' Affinity ranking remains disabled.'
+    get('Alignment').textContent='Redocking uses the original receptor. Cross-docking uses a different complex of the same target. The X-ray ligand follows the alignment of '+(kinase?290:125)+' protein Cα positions. No ligand fit is applied.'
+    get('Source').textContent='Source · wwPDB '+(kinase?'1E1V and 1E1X. Both lack residues 36–43. The two related ligands come from one study.':'4BJX, 4LRG and 4CLB.')+' See the Scheduler benchmarks folder for inputs and methods.'
     for(const cells of recoveryCounts(data)){
       const row=get('Totals').insertRow()
       for(const value of cells)row.insertCell().textContent=value
@@ -141,11 +151,11 @@ export function benchmark({body,actions,dialog,api,run,apply,fail,clearError,can
         const title=c.receptor+'  ·  '+data.inputs[c.ligand].name+' from '+c.ligand+(key==='flex'?' · Ile146':'')
         group.append(new Option(title,c.id))
       }
-      get('Case').append(group)
+      if(group.childElementCount)get('Case').append(group)
     }
-    get('Case').value='4LRG-4LRG'
+    get('Case').value=kinase?data.cases[0].id:'4LRG-4LRG'
     for(const seed of data.cases[0].settings.seeds)get('Seed').add(new Option(String(seed),String(seed)))
-    view=new Viewport(get('Canvas'))
+    view??=new Viewport(get('Canvas'))
     selectCase()
     get('Case').onchange=guard(selectCase)
     get('Seed').onchange=guard(selectSeed)
@@ -156,10 +166,17 @@ export function benchmark({body,actions,dialog,api,run,apply,fail,clearError,can
       draw()
       if(key==='Box')view.fitGrid(get('Box').checked?entry.settings:fit)
     })
-    get('CSV').onclick=guard(()=>io.write('csv','BRD4 pose recovery',measurementCSV(data),null))
+    get('CSV').onclick=guard(()=>io.write('csv',(data.target||'BRD4')+' pose recovery',measurementCSV(data),null))
     get('PNG').onclick=guard(()=>io.write('png',entry.id+' seed '+pose.seed+' pose '+pose.rank,view.snapshot(),null))
     get('Replay').onclick=()=>apply('Opening search inputs…',()=>api.replaySearch(...replayInputs(data,entry)))
   }
   dialog.addEventListener('close',()=>view?.dispose(),{once:true})
-  return ()=>run('Loading experimental structures…',async()=>JSON.parse(await io.example('benchmark')),start)
+  function load(key){
+    return run('Loading experimental structures…',async()=>{
+      try{return JSON.parse(await io.example(key))}
+      catch(error){get('Panel').value=data?.target==='CDK2'?'benchmark2':'benchmark';throw error}
+    },start)
+  }
+  get('Panel').onchange=()=>load(get('Panel').value)
+  return ()=>load('benchmark')
 }

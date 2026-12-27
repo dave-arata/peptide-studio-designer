@@ -66,13 +66,22 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
         if(other===doc||other.preview)return []
         const {model,cursor}=other
         let source
-        return [{label:'Tab '+(i+1)+' · '+other.name+' · r'+cursor,model,async submit(settings,target){
+        function assertCurrent(){
           checked()
           if(!docs.includes(other)||other.model!==model||other.cursor!==cursor||other.preview)
             throw Error('A selected receptor changed. Reopen Docking.')
+        }
+        async function request(action,params={}) {
+          assertCurrent()
           source??=await freeze(other)
-          return io.compute('docking',{...source,action:'submit',settings,target})
-        }}]
+          assertCurrent()
+          const result=await io.compute('docking',{...source,action,...params})
+          assertCurrent()
+          return result
+        }
+        return [{label:'Tab '+(i+1)+' · '+other.name+' · r'+cursor,model,assertCurrent,
+          submit:(settings,target)=>request('submit',{settings,target}),
+          list:()=>request('list'),result:job=>request('result',{job})}]
       })
     },
     replaySearch(pdb,mol,name,settings) {

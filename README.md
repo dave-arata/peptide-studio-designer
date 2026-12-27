@@ -1,10 +1,34 @@
-# Peptide Studio – Designer 0.9.0
+# Peptide Studio – Designer 0.10.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
 
 ![D1.3 Fab bound to lysozyme, with heavy chain residue 100 selected in the 3D view, sequence and inspector](workspace.png)
 
-## New in 0.9.0
+## New in 0.10.0
+
+### Inspect a molecular surface
+
+Open the **D1.3 Fab** example. Turn on **Surface** in the Structure pane and choose **Hydrophobicity** to find patches of polar and hydrophobic residues. Change opacity to see the backbone underneath. Pick a surface atom to find its residue in the sequence, or turn off picking to work through the surface. Save a view to recall these settings later.
+
+![The Fab example with its surface colored by residue class](surface.png)
+
+The preview runs locally. Set the probe to 0 Å for van der Waals spheres or 1.4 Å for the envelope traced by the center of a water-sized probe. This representation can include enclosed cavities. It does not compute the solvent-excluded surface. Switch between visible atoms, protein and the current selection. The preview limit is 25,000 visible, occupied heavy atoms outside water. Hide a chain or isolate a site for larger structures.
+
+**Calculate area** or **Tools → Solvent-accessible surface area** submits the full saved coordinate snapshot, including hidden chains, to [Compute Scheduler](https://github.com/dave-arata/peptide-studio-compute-scheduler). Choose automatic placement, the local CPU or a compatible SSH computer. Release the held job in Scheduler. Open the resulting table to focus on a residue, sort by exposure, select sites that lose at least 1 Å² to other chains or export CSV. Results stay with the submitted revision.
+
+The reported burial sums the loss of accessible area on **both** faces of each interface relative to the same chains in isolation. Ligands use their PDB chain ID. On the bundled 1FDL snapshot with a 1.4 Å probe and 960 points per atom, the measured area was 25,090.5 Å². An independent MDTraj calculation with matching radii gave 25,095.7 Å². This checks numerical agreement on one structure. Exposure alone does not establish an interaction energy.
+
+### Compare receptor structures
+
+Open aligned receptor tabs and run **Docking → Dock → Include other receptor tabs**. On a finished result choose **Poses → Compare receptor tabs**. Switch seeds, select a receptor, overlay poses or export the full comparison CSV. Each row uses the same ligand, search settings and engine versions. A skipped tab shows the reason.
+
+![Two synthetic test receptors compared for a single ligand and seed](receptor-comparison.png)
+
+With a supplied 3D reference, **Hit** gives the first rank within 2 Å symmetry-aware heavy-atom RMSD. **Clear** also requires zero ligand–receptor heavy-atom pairs closer than 2 Å. The count uses the moved receptor atoms for flexible poses. Missing measurements in older jobs appear as unavailable.
+
+**Tools → Experimental pose recovery** now includes [a second panel on CDK2](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/benchmarks/cdk2) alongside BRD4. Across eight CDK2 searches, none of the 69 poses met the 2 Å criterion. Even the closest pose missed by 0.55 Å. All 69 had zero severe close contacts. A clash check by itself would have missed every failure. The comparison keeps compound affinity ranking disabled.
+
+## Earlier 0.9.0 tools
 
 - **Docking → Dock → Flexible side chains** lets Vina rotate up to four supported side chains. Include each complete side chain and its Cα in the search box. Review moved atoms and ordered or symmetry-aware reference RMSD in **Poses**. Flexible complexes open with the selected heavy-atom receptor. The rest of the protein stays fixed.
 - **Include other receptor tabs** queues a separate held task per ligand and pre-aligned receptor. The same box is used throughout. At least three matching Cα positions and 80% of local sites must match with at most 3 Å RMS displacement. Check the alignment yourself. Review results on their original tabs.
@@ -258,7 +282,9 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.9.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.10.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+
+Run `npm run proof -- --benchmark` to inspect both experimental panels and open an offline replay. Run `npm run proof -- --area` with Scheduler to render the Fab surface and exercise a held CPU measurement, residue selection and CSV export in a temporary queue. The docking proof also compares two receptor revisions. Append `--flex` to test moving side chains.
 
 Run `npm run proof -- --docking` for a disposable CPU docking test. Set `DESIGNER_TEST_SCHEDULER` to the matching Scheduler source folder, `DESIGNER_TEST_PYTHON` to its Python executable and `DESIGNER_TEST_DOCK` to its docking environment directory. The defaults use the adjacent `scheduler-public` folder and its `.venv` and `.dockenv`. The test exercises pocket detection, measurement, two search seeds, overlays, exports, reversible complex creation and a two-entry held batch.
 

@@ -201,8 +201,8 @@ export function recipe({record,chains,grid,seeds,modes,exhaustiveness,energy_ran
 }
 export function scoreCSV(job) {
   const {settings:p}=job
-  return csv([['task','ligand','chains','seed','rank','vina_score_kcal_mol','reference_rmsd_A','symmetry_rmsd_A','symmetry_note','moving_sites','center_A','box_size_A','exhaustiveness','energy_range_kcal_mol','geometry'],
-    ...job.poses.map(v=>[job.id,p.name,p.chains.join(','),v.seed,v.rank,v.score,v.rmsd,v.symmetryRmsd,v.symmetryWarning,p.flex?.join(','),p.center.join(' '),p.size.join(' '),p.exhaustiveness,p.energy_range,p.geometry])])
+  return csv([['task','ligand','chains','seed','rank','vina_score_kcal_mol','reference_rmsd_A','symmetry_rmsd_A','symmetry_note','moving_sites','center_A','box_size_A','exhaustiveness','energy_range_kcal_mol','geometry','clash_pairs_lt_2_A'],
+    ...job.poses.map(v=>[job.id,p.name,p.chains.join(','),v.seed,v.rank,v.score,v.rmsd,v.symmetryRmsd,v.symmetryWarning,p.flex?.join(','),p.center.join(' '),p.size.join(' '),p.exhaustiveness,p.energy_range,p.geometry,v.clashPairs])])
 }
 
 export function flexSites(m,chains,grid) {

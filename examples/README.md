@@ -20,3 +20,7 @@ On December 19, 2026 the six loop sequences for this Fab were checked against th
 There are 43 highlighted positions. The example opens on H Asp100 within CDR3. Its OD2 atom is 2.631 Å from Y Ser24 OG in the deposited coordinates. At a 4 Å cutoff the complete structure has 110 unique interchain residue pairs, including heavy–light contacts. Filter the contact CSV for role Antigen on either side to inspect only the Fab–lysozyme interface. A contact is a geometric observation. It does not by itself measure binding energy or establish a hydrogen bond.
 
 CDR definitions and numbering schemes vary. No automatic CDR assignment is attempted for newly opened structures. For a new project use Annotate to set the role and enter ranges in that file's author numbering. Check insertions and incomplete coordinates first.
+
+## Experimental docking panels
+
+The [BRD4](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/benchmarks) and [CDK2](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/benchmarks/cdk2) folders contain the input manifests, scripts and results used for the two pose-recovery examples. The CDK2 structures [1E1V](https://www.rcsb.org/structure/1E1V) and [1E1X](https://www.rcsb.org/structure/1E1X) were deposited with [Arris et al.](https://doi.org/10.1021/jm990628o). Coordinate and chemical component records are derived from the [wwPDB archive under CC0](https://www.wwpdb.org/about/usage-policies).

@@ -1,3 +1,5 @@
+import {surfaceSettings} from './surface.js'
+
 // Saved sites follow an author position through substitutions. Keep heterogen
 // identity and segment/occurrence so a site cannot silently become another cap
 // or a second chain with identical author numbering.
@@ -93,6 +95,7 @@ export function saveBookmark(doc,kind,name,camera) {
   const entry={name,keys:selectedSites(o).map(i=>keys[i])}
   if(kind==='views') {
     const {style,color,mode,radius,water,ligands,hidden,pocket}=o
+    if (o.surface) entry.surface=surfaceSettings(o.surface)
     Object.assign(entry,{camera,style,color,mode,radius,water,ligands,hidden,interfaceView:doc.interfaceView,
       pocket:pocket?{...pocket,center:keys[pocket.center]}:null})
   } else if(!entry.keys.length)throw Error('Select one or more residues first.')
@@ -129,6 +132,7 @@ export function recallBookmark(doc,kind,index) {
   if(kind==='views') {
     const {camera,style,color,mode,radius,water,ligands,hidden,pocket,interfaceView}=entry
     Object.assign(o,{style,color,mode,radius,water,ligands,hidden:[...hidden]})
+    if (o.surface || entry.surface) o.surface=surfaceSettings(entry.surface)
     if(pocket)o.pocket={...structuredClone(pocket),center}
     doc.interfaceView=interfaceView
     doc.compare=false

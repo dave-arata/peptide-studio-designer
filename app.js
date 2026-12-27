@@ -1,3 +1,4 @@
+import {mountSurface} from './surface-controls.js'
 import {createUI} from './ui.js'
 import {Viewport,chainColors,measure} from './viewport.js'
 import {mountPlayback} from './playback.js'
@@ -198,7 +199,7 @@ async function act(action,payload) {
     throw Error('Apply or cancel the mutation preview first.')
   if(['undo','redo','hide','measure','interfaceView','compare','revision'].includes(action)) d.preview=null
   switch(action) {
-    case 'workbench':case 'repair':case 'docking':case 'benchmark':case 'partner':case 'pockets':case 'prepare':
+    case 'surfaceArea':case 'workbench':case 'repair':case 'docking':case 'benchmark':case 'partner':case 'pockets':case 'prepare':
     case 'numbering':case 'peptideTools':case 'scheduler':case 'relax':case 'differences':
       if(d.preview)throw Error('Apply or cancel the mutation preview first.')
       return openTool(action,d,toolAPI(d,io,current,render,docs,index=>{
@@ -399,6 +400,7 @@ for(const event of ['pointerup','wheel','keyup']) host.addEventListener(event,sc
 io.onExit(flush)
 async function start() {
   view=new Viewport(host,{pick,hover})
+  mountSurface(view,send)
   let recovered=null
   try {
     const text=await io.restore()

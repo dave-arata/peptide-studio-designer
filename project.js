@@ -8,6 +8,7 @@ import {readBookmarks,remapSelection} from './bookmarks.js'
 import {editState} from './editing.js'
 import {readDocking} from './dock-model.js'
 import {applyLigand} from './ligand.js'
+import {surfaceSettings} from './surface.js'
 
 export const samples={
   antibody:{id:'1FDL',name:'D1.3 Fab',description:'Fab D1.3 bound to lysozyme',roles:{L:'Light',H:'Heavy',Y:'Antigen'},site:['H',100]},
@@ -246,6 +247,7 @@ export function restore(data,forRecovery=false) {
   if(['sticks','spheres','cartoon','backbone'].includes(o.style)) out.style=o.style
   if(['chain','residue','element','secondary'].includes(o.color)) out.color=o.color
   if(o.mode==='fly') out.mode='fly'
+  if(o.surface) out.surface=surfaceSettings(o.surface)
   if(Number.isFinite(o.speed)) out.speed=Math.min(4,Math.max(.25,o.speed))
   out.radius=Number.isInteger(o.radius)&&o.radius>=2&&o.radius<=15?o.radius:5
   if(o.pocket && validIndex(doc.model.residues,o.pocket.center) &&

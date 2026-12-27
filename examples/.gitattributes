@@ -1,1 +1,2 @@
 *.pdb -text
+pose-recovery*.json -text

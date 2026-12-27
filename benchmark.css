@@ -36,3 +36,8 @@
   #bmStage {height:400px;border-right:0}
   #bmSide {overflow:visible}
 }
+
+#bmSide .bmClash {font-weight:600;color:#914611}
+#bmConclusion {border-left:3px solid #b08246;padding-left:9px}
+#bmSide #bmPanel {width:100%}
+#bmTable :is(td,th){padding-inline:5px}
