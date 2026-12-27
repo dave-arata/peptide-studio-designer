@@ -7,7 +7,28 @@ Designer is a free, open-source desktop CAD application for **peptides, proteins
 
 **First milestone.** Open a peptide, a multichain protein and an antibody in separate project tabs. Move between the sequence and a 3D site, change one residue on a copy, inspect local geometry, compare against the original, undo and recover the work after restarting. An antibody scientist should be able to identify the two variable domains, inspect a loop and select an interface in this first workflow.
 
-The boxes below are acceptance criteria. Check a box only when the complete item passes a repeatable test. Partial implementations belong in release notes. Within each priority, work from top to bottom. Protein and antibody work begins in the first vertical slice.
+The boxes below are acceptance criteria. Check a box only when the complete item passes a repeatable test. Partial implementations belong in release notes. The first milestone below records the original design goal.
+
+## Proposed releases after 0.20.0
+
+Start with the project table. A model, a variant and an experimental reference should be easy to inspect together. If a user clicks a point on a plot, Designer should find the right residue even after rows move or a structure gets renumbered. The same entry and residue identifiers will support template comparisons, antibody libraries and reports.
+
+| Designer | Goal for the user | Related work |
+| --- | --- | --- |
+| **0.21.0** | Compare multiple structures in one project. Save scene layers and set Easy-Scaffold tolerances. | Investigator 0.8.0 links observations to entries. |
+| **0.22.0** | Select any residue in a quality plot and inspect its geometry, contacts and surface properties in 3D. | Investigator 0.9.0 preserves selected measurements. |
+| **0.23.0** | Align corresponding sites, compare recurring waters, ions and ligands, and check scaffold fits against atoms. | Investigator 0.10.0 reports support and mismatches. |
+| 0.24.0 | Review protein templates, custom residues and local loop replacements. | Reuse alignment and quality views. |
+| 0.25.0 | Compare variant scans, disulfides, reactive sites and surface patches. | Retain parent links and failed cases. |
+| 0.26.0 | Manage antibody templates and compare paired-chain models and human references. | Keep library versions and CDR numbering visible. |
+| 0.27.0 | Animate normal modes and compare peptide helicity across runs. | Reuse Scheduler and trajectory playback. |
+| 0.28.0 | Compare global and symmetric partner docking results and test recovery on unfamiliar complexes. | Report clustered poses and independent failures. |
+| 0.29.0 | Determine which pocket, scaffold and energy measurements support predictions. | Compare against held-out observations in Investigator. |
+| 0.30.0 | Move an entire project between installations and recover interrupted campaigns. | Verify offline restoration and worker reconnection. |
+
+The [suite checklist](SUITE-ROADMAP.md#proposed-releases-in-order) defines a release test for each row. The [BioLuminate manual comparison](BIOLUMINATE-GAPS.md) links gaps to printed pages and current source. These are proposed targets. The numbered P0–P3 items below track broader goals across releases.
+
+**Every release** keeps selection, preview and undo local. Send long calculations through Compute Scheduler with the original revision, settings and input identities. Check each supported worker type separately. Research Campaigns should be able to repeat a supported task without needing the editor open.
 
 ## Verified in the Windows 0.1.0 preview
 
@@ -183,8 +204,6 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Record coordinate-transfer regression checks and refit ranges for three pairs of structures.
 - [ ] Verify sign-in and a real Agent response with the user’s Google account. Measure individual account usage limits only with permission.
 
-**Next engineering priorities.** Expand blinded structure tests, test unfamiliar structures from unbound starting states, and measure confidence calibration on panels with enough successes. Keep energetic benchmarks, ligand parameter validation and replica-level uncertainty on the checklist.
-
 ## What we will compare
 
 [BioLuminate](https://www.schrodinger.com/platform/products/bioluminate/) combines sequence analysis, mutation libraries, protein interactions, surface and aggregation analysis, fusion design and specialized antibody workflows. [Maestro](https://www.schrodinger.com/platform/products/maestro/) provides the underlying molecular workspace. [Schrödinger’s peptide offering](https://www.schrodinger.com/life-science/solutions/peptide-discovery/) also covers modified backbones, cyclization, conformations and property prediction. Record which [Prime](https://www.schrodinger.com/platform/products/prime/), [Glide](https://www.schrodinger.com/platform/products/glide/) and [PIPER](https://www.schrodinger.com/platform/products/piper/) capabilities were available in each comparison. Pricing alone cannot establish a scientific advantage.
@@ -252,4 +271,4 @@ Collect completion rate, median active time, mistakes, recovery time, required e
 | Preparation | Review `studio_dynamics.py` before any handoff. Its imported-structure path can remove other chains and heterogens and replace nonstandard residues. A complex needs a preservation-aware path. |
 | Analysis and exchange | Reuse compatible parts of `studio_pdb.py`, `studio_measurements.py` and `studio_trajectory.py`. Retain native mmCIF data during import. `studio_screening.py` provides rigid-receptor Vina searches. Evaluate macromolecular docking separately. |
 
-**First implementation order.** Start with items 01–06 and a minimal version of 07–11. Use a real peptide, protein and antibody fixture as development tests from the first build. Add production chemistry validation and the Scheduler bridge after the editor can preserve a complex through a save/reopen cycle.
+**Development order.** Use the [proposed release sequence](#proposed-releases-after-0200) to plan work. Test each shared tool with a peptide, a multichain protein and an antibody. Keep the original structure and the revision sent to Scheduler recoverable.

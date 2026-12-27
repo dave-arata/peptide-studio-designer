@@ -18,6 +18,78 @@ Checked items describe implemented features. Open items include acceptance tests
 | Plan dependent jobs | **Designer** → File → Research Campaigns, or **Scheduler** → Campaigns | Designer 0.17.1 and the matching Scheduler. Save a draft or review and launch a run. |
 | Check an unattended study | **Research Campaigns** → Run queue, Analyses and reports, or Validation and messages | A separately configured coordinator, workers, study plan and storage. The standard Scheduler installation starts with an empty queue. |
 
+## Proposed releases in order
+
+Designer 0.20.0 and Investigator 0.7.0 are the baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
+
+### Designer 0.21.0 and Investigator 0.8.0 · Compare structures in one workspace
+
+- [ ] **Maestro project table (p. 9).** Bring several structures into a single project. Sort, group, plot, import and export their properties. Keep the original entry, revision, task and observations linked when rows move.
+- [ ] **Scene layers (BioLuminate, pp. 10–24).** Give entries and named atom sets independent visibility, labels, colors and representations. Separate hiding, removing from the scene and deleting. Combine selections, expand by bond steps and limit the scope to visible atoms. Add Maestro clipping planes (pp. 8–9).
+- [ ] **Easy-Scaffold.** Mark required, optional and excluded regions. Set orientations and tolerances. Explain each miss and compare the same sketch across grid sizes.
+- [ ] **Investigator.** Open a pinned observation at the matching entry and revision. Show which entry a comparison uses and flag ambiguous links.
+- [ ] **Release test.** Load three structures with overlapping residue numbers, sort the table, hide one layer and change another. Save and reopen. Verify the original coordinates, selection, style, sketch and observation link by keyboard.
+
+### Designer 0.22.0 and Investigator 0.9.0 · Inspect any residue from a plot
+
+- [ ] **Protein quality (BioLuminate, ch. 3).** Link a Ramachandran plot, sequence, per-chain quality table and 3D selection. Show reference contours, glycine and proline, missing angles and outliers. Support zoom, region selection, chart images and table export.
+- [ ] **Residue properties (BioLuminate, ch. 4).** Plot solvent exposure, polar and nonpolar area, hydropathy and rotatable bonds. Report the selection context, charge source, units and missing values. Pin a point and its source in Investigator.
+- [ ] **Inspection (BioLuminate, pp. 12–24).** Add hydrogen bond filters, crystallographic symmetry mates, metadata labels, B-factor tubes, principal-axis orientation, rocking and high-resolution figures. Distinguish crystal contacts from assembly contacts.
+- [ ] **Preparation (companion tools, p. 2).** Preview changes to waters, hydrogens, bonds, protonation and tautomer choices on a copy. Preserve unresolved choices in a report and flag unsupported inputs before submission.
+- [ ] **Release test.** Select an outlier from each view and verify the same entry, chain, residue and insertion code in all views and the exported report. Reopen the pin and check that missing data stayed missing.
+
+### Designer 0.23.0 and Investigator 0.10.0 · Compare corresponding sites
+
+- [ ] **Alignment (Maestro and Prime, p. 2).** Review sequence, structure, binding-site and selected-atom matches across renumbered entries. Save matched atoms, exclusions and the reference frame. Show gaps and ambiguous matches.
+- [ ] **Consensus molecules (BioLuminate, ch. 5).** Find related structures and inspect recurrent waters, ions and ligands after alignment. Show each supporting entry and count eligible structures separately from missing observations.
+- [ ] **Easy-Scaffold.** Check block layouts against known structures at atomic resolution. Show missed contacts and false matches by grid size in Investigator. Keep each measurement linked to its source atoms.
+- [ ] **Release test.** Reorder and renumber a reference set, omit one water record and add an unmatched chain. Verify the alignment, support counts, exclusions and per-region results after reopening.
+
+### Designer 0.24.0 · Review templates and local edits
+
+- [ ] **Homology modeling (BioLuminate, ch. 11).** Search or import protein templates. Review sequence alignment, coverage, gaps and model quality. Start with single chains. Evaluate multichain support separately.
+- [ ] **Editing (BioLuminate, ch. 12).** Add custom residue and fragment definitions, unequal-length loop swaps and donor comparison. Provide a shared refinement review for side chains and loops with clear limits for unsupported chemistry.
+- [ ] **Release test.** Compare the edited copy with its parent. Verify that atoms outside the declared edit region retain their coordinates, that uncertain regions are labeled and that undo restores the parent.
+
+### Designer 0.25.0 · Compare variants and surface changes
+
+- [ ] **Variant scans (BioLuminate, chs. 13–14).** Link conservation, structure filters, homolog alignments, refinement status and per-variant plots. Add a paired-site disulfide review for proposed additions and removals.
+- [ ] **Reactive residues (BioLuminate, ch. 6).** Review editable motif annotations alongside solvent exposure, B-factors and 3D markers. Record which rule flagged each site.
+- [ ] **Aggregation review (BioLuminate, ch. 7).** Group exposed hydrophobic patches and compare membership across copies. Show geometric descriptors separately from any experimentally validated prediction.
+- [ ] **Release test.** Select a changed patch, trace every contributing residue to its parent and recover the same list in the exported table. Keep failed variants and unknown properties visible.
+
+### Designer 0.26.0 · Review antibody models and references
+
+- [ ] **Antibody database (BioLuminate, §15.3).** Manage versioned structure, framework and loop libraries. Search by annotation, inspect CDR clusters and record the template and numbering scheme for each model.
+- [ ] **Modeling and humanization (BioLuminate, §§15.1–15.2).** Connect paired sequences to framework and loop review. Compare several human references, review proposed changes together and retain model quality and uncertainty by region.
+- [ ] **Release test.** Restore a paired-chain comparison from its saved library version. Verify insertion codes, CDR boundaries, donor identity and results. Flag an unavailable reference instead of silently substituting another.
+
+### Designer 0.27.0 · Explore motion and peptide helicity
+
+- [ ] **Normal modes (BioLuminate, ch. 8).** Add a Scheduler calculation and interactive mode list with displacement playback. Label the motion as an illustration of a mode and keep it distinct from a time trajectory.
+- [ ] **Peptide helicity (BioLuminate, ch. 9).** Compare per-residue and whole-sequence helical fractions across ensembles. Link the summary to frames and report missing intervals and variation between runs.
+- [ ] **Release test.** Replay the same report on another installation. Verify the selected mode, frame counts and summary values. Confirm that changing playback speed leaves the measurements unchanged.
+
+### Designer 0.28.0 · Evaluate complex recovery
+
+- [ ] **Partner docking (BioLuminate, ch. 10).** Extend the local search with global and symmetric dimer or trimer review, residue constraints and antibody non-CDR masks. Show cluster populations, representative poses and violations.
+- [ ] **Independent evaluation.** Freeze unbound inputs before testing unfamiliar antibody families and ligand scaffolds. Report recovery, failures and uncertainty by complex. Keep coordinate transfer and new pose prediction separate.
+- [ ] **Release test.** Reproduce a blinded report with all planned cases accounted for. Trace each representative to its members and check that related structures never cross the evaluation split.
+
+### Designer 0.29.0 · Establish what scores can predict
+
+- [ ] **Scientific validation (BioLuminate, chs. 4, 7 and 13).** Evaluate residue energy terms, aggregation predictions, mutation stability and binding changes against independent observations. Check ligand parameters, convergence, replicate uncertainty and confidence calibration across successes and failures.
+- [ ] **Pocket and scaffold review.** Compare pocket assessments (SiteMap reference, p. 2) and user-supplied reference candidates against held-out examples. Report false matches and exclusions. Require a separate evidence review before molecular proposals or affinity ranking.
+- [ ] **Investigator.** Report errors in the original units, assay limitations, family-level uncertainty and where evidence is insufficient. Show descriptive measurements even when ranking is unavailable.
+- [ ] **Release test.** Reproduce an independent comparison with a simple baseline. Check that a failed benchmark, incompatible units or insufficient examples leave unsupported claims disabled.
+
+### Designer 0.30.0 · Reproduce a project on a second computer
+
+- [ ] **Scheduler and Research Campaigns.** Restart the coordinator during a prolonged SSH outage. Distinguish a lost worker from a dropped monitor connection. Recover job identity and checkpoints without duplicate launches.
+- [ ] **Portable projects.** Include opt-in source projects, sketches and verified Scheduler archives in the check package. Keep machine details and unrelated records out. Verify links in Investigator on a second installation.
+- [ ] **Assistant checks.** With consent, test live model choices, service limits and cancellation on a synthetic project. Repeat on a second Windows installation.
+- [ ] **Release test.** Install on a clean Windows profile. Restore a synthetic project offline, reproduce a CPU report and verify the original revision. Repeat by keyboard at increased display scaling. Test upgrade, rollback and removal without losing saved work.
+
 ## Implemented milestones
 
 ### Designer
@@ -44,7 +116,7 @@ Checked items describe implemented features. Open items include acceptance tests
 - [x] **Study-specific deployment** · Run a frozen plan on assigned workers, track simulated, archived and analyzed time separately, inspect validation conditions and reopen reports from the coordinator.
 - [x] **Recovery** · Retain intentional pauses through restarts, retry interrupted work, verify archived blocks and block dependent stages when approvals are missing, stale or unsuccessful. Closing the monitor leaves workers running.
 
-## Current release checklist
+## Release history and outstanding checks
 
 ### Designer 0.16.0 and the matching Scheduler worker
 
@@ -98,25 +170,6 @@ Checked items describe implemented features. Open items include acceptance tests
 - [x] **Group sensitivity.** Compare case and group weighting in probability ranges. Report resampled uncertainty, missing ranges and the effect of omitting each family. The unequal-groups example is synthetic.
 - [x] **Overlay checks.** Compare three unbound and bound structures with the binding-site coordinates held out of alignment. Report error and refit sensitivity [by complex](pose-transfer/README.md). This tests coordinate transfer, with no de novo prediction.
 - [x] **Campaign routing.** Close the test SSH session during each stage of an isolated two-stage CPU campaign. Verify one launch, a second connection and original task identity for each stage. Test damaged results and interrupted downloads separately with simulated transport.
-
-## Next priorities in order
-
-### Easy-Scaffold · From a sketch to a testable proposal
-
-- [ ] Add orientation, tolerances and mandatory or optional regions with an explanation for each miss. Compare coverage across grid scales.
-- [ ] Introduce atom-level review against known structures and measure false matches before considering any molecular design method. Keep expensive jobs in Scheduler.
-
-### 1. Extend independent evaluation
-
-- [ ] Expand from site-level checks to independent complex recovery across unfamiliar antibody families and ligand scaffolds. Freeze unbound starting structures and report uncertainty by complex.
-- [ ] Validate probability estimates against enough successful and failed cases to test calibration. Keep exploratory scores separate from independent affinity evidence.
-- [ ] Check live model choices, provider limits and cancellation with consent on a synthetic project. Repeat on a second Windows installation.
-
-### 2. Suite release candidate · Reproduce a project on a second computer
-
-- [ ] Test a coordinator restart during an unreachable SSH job and reconnect after a longer outage. Keep recovery of an unavailable worker distinct from a dropped monitor connection.
-- [ ] Extend the check package to include opt-in source projects, sketches and verified Scheduler archives. Keep machine details and unrelated records out. Reproduce the entire project on another installation.
-- [ ] **Acceptance test.** Install from a clean Windows profile, restore a synthetic project without network access, reproduce a local CPU report and verify the original revision. Repeat the main workflow by keyboard at increased display scaling. Check upgrade, rollback and removal without losing saved work.
 
 ## Release checks for every version
 
