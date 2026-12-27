@@ -19,6 +19,12 @@ const pendingDrafts=[]
 const links=require('./observation.cjs')
 const transferDir=proof?app.getPath('userData'):app.getPath('appData')
 const pendingRefs=[]
+let pendingCampaigns=false
+handle('take-campaigns',()=>{
+  const requested=pendingCampaigns
+  pendingCampaigns=false
+  return requested
+})
 let proofReceipt
 handle('take-reference',()=>pendingRefs.shift()||null)
 handle('return-receipt',async value=>{
@@ -29,6 +35,10 @@ handle('return-receipt',async value=>{
 })
 async function acceptDraft(args,base=app.getPath('appData')){
   try{
+    if(args.includes('--campaigns')){
+      pendingCampaigns=true
+      if(win&&!win.isDestroyed())win.webContents.send('draft-ready')
+    }
     const ref=await links.receive(base,'reference',args)
     if(ref){
       pendingRefs.push(ref)
@@ -68,7 +78,7 @@ function log(message) {
 function handle(channel,fn) {
   ipcMain.handle(channel,(event,...args)=>{
     const detached=floating&&!floating.isDestroyed()&&event.sender===floating.webContents
-    const shared=detached&&['compute','pane','connect-scheduler'].includes(channel)
+    const shared=detached&&['compute','pane','connect-scheduler','campaign-file'].includes(channel)
     if ((!shared && (!win||win.isDestroyed()||event.sender!==win.webContents)) ||
         event.senderFrame!==event.sender.mainFrame)
       throw Error('This request is outside the Designer window.')

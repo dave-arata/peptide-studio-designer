@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="observation.css">
 <link rel="stylesheet" href="pane.css">
+<link id="taskEditorStyles" rel="stylesheet" href="task-editor.css">
 <link rel="stylesheet" href="docking.css">
 <link rel="stylesheet" href="benchmark.css">
 <link rel="stylesheet" href="variant-batch.css">
@@ -29,7 +30,7 @@
     <button data-menu="fileMenu" data-arrow>File</button>
     <button class="primary" data-action="new" data-icon="plus">New peptide</button>
     <button data-action="open" data-icon="open">Open</button>
-    <button data-action="fetch" data-icon="database" title="Fetch a structure from the Protein Data Bank">PDB</button>
+    <button data-action="molecules" data-icon="database" title="Browse the peptide database (Ctrl+Shift+B)" aria-keyshortcuts="Control+Shift+B">PDB</button>
     <button data-action="save" data-icon="save">Save</button>
     <button data-menu="exportMenu" data-icon="export" data-arrow>Export</button>
     <i class="split"></i>
@@ -301,7 +302,7 @@
     <span id="suiteCount" role="status"></span>
   </div>
   <div id="suiteItems" tabindex="0" aria-label="Development checklist"></div>
-  <div class="suiteNote">Designer 0.17.0 · Project milestones as of this release. Future versions are provisional.</div>
+  <div class="suiteNote">Designer 0.17.1 · Project milestones as of this release. Future versions are provisional.</div>
 </dialog>
 </body>
 </html>

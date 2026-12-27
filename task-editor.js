@@ -65,77 +65,264 @@ async function askRepair(model) {
   return m.dialog.returnValue==='yes'
 }
 
-async function browse(request) {
+const tracePalette=['#00746a','#a84f24','#5a5da2','#2c658d','#8e3c65','#717322']
+function drawTrace(canvas,data,angle) {
+  const {points,legend}=data
+  const ctx=canvas.getContext('2d')
+  const w=canvas.width,h=canvas.height
+  const [sin,cos]=[Math.sin(angle),Math.cos(angle)]
+  const projected=points.map(([x,y,z,chain,join])=>[
+    x*cos-z*sin,-y, x*sin+z*cos,chain,join
+  ])
+  const bounds=[0,1,2].map(i=>{
+    const v=projected.map(point=>point[i])
+    const a=Math.min(...v),b=Math.max(...v)
+    return [(a+b)/2,Math.max(b-a,1)]
+  })
+  const scale=Math.min((w-58)/bounds[0][1],(h-58)/bounds[1][1])
+  for(const point of projected){
+    point[0]=(point[0]-bounds[0][0])*scale+w/2
+    point[1]=(point[1]-bounds[1][0])*scale+h/2
+  }
+  const strokes=projected.map((b,i)=>{
+    const a=b[4]?projected[i-1]:b
+    return {a,b,depth:((a[2]+b[2])/2-bounds[2][0])/bounds[2][1]}
+  }).sort((a,b)=>a.depth-b.depth)
+  ctx.clearRect(0,0,w,h)
+  ctx.lineCap='round'
+  const base=Math.max(2.9,Math.min(13,150/Math.sqrt(points.length)))
+  for(const {a,b,depth} of strokes) {
+    const color=tracePalette[b[3]%tracePalette.length]
+    const size=base*(1+.36*depth)
+    ctx.beginPath()
+    ctx.moveTo(a[0],a[1])
+    ctx.lineTo(b[0]+.01,b[1])
+    ctx.globalAlpha=1
+    ctx.strokeStyle='#f6f9fa'
+    ctx.lineWidth=size+2.4
+    ctx.stroke()
+    ctx.globalAlpha=.8+depth*.4
+    ctx.strokeStyle=color
+    ctx.lineWidth=size
+    ctx.stroke()
+  }
+  ctx.globalAlpha=1
+  canvas.setAttribute('aria-label',points.length+' alpha carbons in model 1. Chains '+legend.slice(0,20).join(', ')+'.')
+}
+
+export async function browse(request) {
+  if(document.getElementById('taskDatabase'))return null
+  if(!document.getElementById('taskEditorStyles'))
+    document.head.append(node('link','',{id:'taskEditorStyles',rel:'stylesheet',href:new URL('./task-editor.css',import.meta.url).href}))
   const m=modal('taskDatabase','Browse Peptide Database')
-  const query=node('input','',{id:'taskQuery',type:'search',maxLength:150,placeholder:'Protein name, gene or PDB ID'})
-  query.setAttribute('aria-label','Protein name, gene or PDB ID')
+  const query=node('input','',{id:'taskQuery',type:'search',maxLength:150,placeholder:'Search names, features or PDB IDs'})
+  query.setAttribute('aria-label','Search protein name, gene or PDB ID')
+  const source=select('taskSource',[['suggested','Suggested molecules'],['archive','RCSB archive · online']])
+  source.setAttribute('aria-label','Molecule source')
   const search=button('Search',()=>find(0),'taskSearch','primary')
+  const online=button('Search RCSB',()=>{source.value='archive';source.onchange();find(0)},'taskOnline')
+  const family=select('taskFamily',[['','All types'],...['Peptide','Protein','Antibody','Kinase'].map(x=>[x,x])])
+  const method=select('taskMethod',[['','All methods'],['xray','X-ray'],['nmr','Solution NMR'],['em','Electron microscopy']])
+  const chains=select('taskChains',[['','Any count'],['single','One'],['multiple','Two or more']])
+  const resolution=select('taskResolution',[['','Any'],...['1.5','2','2.5','3','4'].map(x=>[x,'≤ '+x+' Å'])])
+  const sort=select('taskSort',[['','Default order'],['resolution','Resolution ↑']])
+  const reset=button('Reset',()=>{for(const el of [family,method,chains,resolution,sort,query])el.value=''
+    source.value='suggested';source.onchange();query.focus()},'taskReset')
+  function control(name,el) {
+    const label=node('label',name,{htmlFor:el.id})
+    label.append(el)
+    return label
+  }
+  const familyBox=control('Molecule',family)
+  const filters=box('teFilters',familyBox,control('Method',method),control('Polymer chains',chains),
+    control('Resolution',resolution),control('Sort by',sort),reset)
+  const controls=box('teInline',source,query,search,online)
+  const hint=node('p','',{className:'teFilterHint'})
   const results=box('teResults')
+  results.id='taskResults'
+  results.setAttribute('role','group')
+  results.setAttribute('aria-label','Molecule search results')
   const previous=button('Previous',()=>find(start-15),'taskPrev')
   const next=button('Next',()=>find(start+15),'taskNext')
-  m.actions.prepend(box('tePager',previous,next))
+  const pager=box('tePager',previous,next)
+  m.actions.prepend(pager)
   const use=button('Use structure',download,'taskFetch','primary')
   m.actions.append(use)
-  const controls=box('teInline',query,search)
-  m.body.before(controls)
-  m.body.append(results)
-  let start=0,total=0,term='',selected=null,busy=false,path=null
+  const title=node('h3'),name=node('p'),reason=node('p')
+  const canvas=node('canvas','',{id:'taskTrace',width:720,height:425,hidden:true})
+  canvas.setAttribute('role','img')
+  const caption=node('p','',{className:'teTraceCaption'})
+  caption.setAttribute('role','status')
+  const legend=box('teLegend')
+  const load=button('Load preview',()=>preview(selected),'taskLoad')
+  const left=button('Turn left',()=>drawTrace(canvas,trace,angle-=Math.PI/6),'taskLeft')
+  const right=button('Turn right',()=>drawTrace(canvas,trace,angle+=Math.PI/6),'taskRight')
+  const info=node('dl')
+  const details=box('teDetails',title,name,canvas,legend,caption,box('teInline',load,left,right),reason,info)
+  details.id='taskDetails'
+  details.tabIndex=0
+  details.setAttribute('role','region')
+  details.setAttribute('aria-label','Selected molecule')
+  details.hidden=true
+  m.body.before(controls,filters,hint)
+  m.body.append(results,details)
+  let start=0,total=0,selected=null,busy=false,path=null,trace=null,angle=0,revision=0
+  let responseToken=0
+  const previews=new Map()
+  const suggested=()=>source.value==='suggested'
   function sync() {
+    pager.hidden=suggested()||total<=15
     previous.disabled=busy||start<=0
     next.disabled=busy||start+15>=total
     use.disabled=busy||!selected?.protein
-    query.disabled=search.disabled=results.inert=busy
+    search.disabled=online.disabled=busy
+    left.hidden=right.hidden=!trace
+    load.hidden=!!trace||!selected?.protein
+    familyBox.hidden=!suggested()
+    online.hidden=!suggested()
+    query.placeholder=suggested()?'Filter examples by name or PDB ID':'Protein name, gene or PDB ID'
+    hint.textContent=suggested()?'Curated teaching examples. Search RCSB sends your query to the public archive.':
+      'Search sends your terms and filters to RCSB. Resolution filters omit entries without a reported value.'
+    m.body.setAttribute('aria-busy',String(busy))
+  }
+  function empty(){
+    revision++
+    selected=null
+    results.replaceChildren()
+    details.hidden=true
+    canvas.hidden=true
+    trace=null
+    total=0
+    start=0
+  }
+  async function preview(hit){
+    if(!hit?.protein)return
+    const id=revision
+    load.disabled=true
+    caption.textContent='Reading '+hit.code+' coordinates…'
+    const valid=()=>m.dialog.open&&id===revision&&selected===hit
+    try{
+      let data=previews.get(hit.code)
+      if(!data){
+        data=await request({action:'structurePreview',code:hit.code})
+        if(!valid())return
+        if(previews.size>=12)previews.delete(previews.keys().next().value)
+        previews.set(hit.code,data)
+      }
+      if(!valid())return
+      if(!data?.points?.length)throw Error('Preview unavailable.')
+      drawTrace(canvas,data,0)
+      trace=data
+      angle=0
+      canvas.hidden=false
+      caption.textContent=data.points.length.toLocaleString()+' Cα positions · first model · trace only'
+      legend.replaceChildren(...data.legend.slice(0,12).map((chain,i)=>{
+        const label=node('span',chain)
+        label.style.borderColor=tracePalette[i%tracePalette.length]
+        return label
+      }))
+      if(data.legend.length>12)legend.append('+'+(data.legend.length-12)+' more')
+    }catch(e){
+      if(valid())caption.textContent='Preview unavailable. '+e.message
+    }finally{
+      if(valid()){load.disabled=false;sync()}
+    }
   }
   function choose(hit,entry) {
+    revision++
     selected=hit
+    trace=null
+    details.hidden=false
+    canvas.hidden=true
+    legend.replaceChildren()
+    load.disabled=false
+    title.textContent=hit.code+' · '+hit.detail
+    name.textContent=hit.title
+    reason.textContent=hit.reason||''
+    reason.hidden=!reason.textContent
+    info.replaceChildren()
+    const rows=[['Protein chains · lengths',hit.chains],['Source organisms',hit.organisms],
+      ['Other components',hit.components],['Coordinates',hit.bundled?'Bundled example':'RCSB · downloaded on request']]
+    for(const [key,value] of rows)if(value)info.append(node('dt',key),node('dd',value))
+    caption.textContent=hit.protein?'Load the first model from the PDB to see a trace.':'No protein chains available.'
     for(const child of results.children)child.setAttribute('aria-pressed',String(child===entry))
     sync()
+    details.scrollTop=0
+    if(hit.bundled||previews.has(hit.code))void preview(hit)
+    if(window.innerWidth<=630)m.body.scrollTop=0
   }
   async function find(offset) {
-    if(busy)return
-    if(!offset)term=query.value.trim()
-    if(term.length<2)return m.report('Enter a protein name, gene or PDB ID.',true)
+    const term=query.value.trim()
+    if(!suggested()&&term.length<2){m.report('Enter at least two characters to search RCSB.',true);query.focus();return}
+    const ticket=++responseToken
     busy=true
+    empty()
     sync()
-    m.report('Searching the RCSB Protein Data Bank…')
+    m.report(suggested()?'Finding suggestions…':'Searching the RCSB Protein Data Bank…')
+    const settings={source:source.value,method:method.value,chains:chains.value,sort:sort.value,
+      family:suggested()?family.value:'',resolution:resolution.value}
     try {
-      const response=await request({action:'search',start:offset,query:term})
-      if(!m.dialog.open)return
-      results.replaceChildren()
+      const response=await request({action:'search',start:offset,query:term,filters:settings})
+      if(!m.dialog.open||ticket!==responseToken)return
       start=offset
       total=response.total
-      selected=null
       for(const hit of response.hits) {
         const entry=button('',()=>choose(hit,entry),'','teHit')
         entry.append(box('teHitInfo',node('b',hit.code),node('span',hit.detail)),node('span',hit.title))
-        entry.disabled=!hit.protein
-        entry.ondblclick=()=>{choose(hit,entry);download()}
+        entry.setAttribute('aria-controls',details.id)
+        entry.setAttribute('aria-pressed','false')
+        entry.ondblclick=()=>{if(hit.protein)void download()}
+        entry.onkeydown=e=>{
+          if(!['ArrowUp','ArrowDown','End','Home'].includes(e.key))return
+          e.preventDefault()
+          const target=e.key==='Home'?results.firstElementChild:e.key==='End'?results.lastElementChild:
+            e.key==='ArrowUp'?entry.previousElementSibling:entry.nextElementSibling
+          if(target){target.focus();target.click()}
+        }
         results.append(entry)
         if(!selected&&hit.protein)choose(hit,entry)
       }
-      m.body.scrollTop=0
-      m.report(total?(start+1)+'–'+(start+response.hits.length)+' of '+total.toLocaleString()+' entries. Selected structures are saved locally.':'No matches. Try a different protein name or PDB ID.')
-    }catch(error){m.report(error.message,true)}
-    finally{busy=false;sync()}
+      if(!selected&&results.firstElementChild)results.firstElementChild.click()
+      m.body.scrollTop=results.scrollTop=0
+      if(!total)results.append(node('p',suggested()?'No suggestions match. Clear filters or search RCSB.':'No matches. Try another term or clear filters.'))
+      m.report(!total?'No matching structures.':total===1?'One matching structure.':
+        (start+1)+'–'+(start+response.hits.length)+' of '+total.toLocaleString()+' entries. Use ↑ or ↓ to compare molecules.')
+    }catch(e){if(ticket===responseToken)m.report(e.message,true)}
+    finally{if(ticket===responseToken){busy=false;sync()}}
   }
   async function download() {
     if(!selected?.protein||busy)return
     busy=true
+    const hit=selected
     sync()
-    m.report('Checking '+selected.code+' coordinates…')
+    controls.inert=filters.inert=m.body.inert=true
+    m.report('Checking '+hit.code+' coordinates…')
     try {
-      const result=await request({action:'fetch',code:selected.code})
+      const result=await request({action:'fetch',code:hit.code})
       if(m.dialog.open){path=result.path;m.dialog.close()}
     }catch(error){m.report(error.message,true)}
-    finally{busy=false;sync()}
+    finally{busy=false;controls.inert=filters.inert=m.body.inert=false;sync()}
   }
+  function edited(){
+    responseToken++
+    busy=false
+    empty()
+    sync()
+    m.report('Select Search to apply the new filters.')
+  }
+  for(const input of [source,family,method,resolution,chains,sort])input.onchange=()=>{
+    edited()
+    if(suggested())void find(0)
+  }
+  query.oninput=edited
   query.onkeydown=event=>{
-    if(event.key==='Enter'&&!event.isComposing){event.preventDefault();find(0)}
+    if(event.key==='Enter'&&!event.isComposing){event.preventDefault();void find(0)}
+    if(event.key==='ArrowDown'&&results.firstElementChild){event.preventDefault();results.firstElementChild.focus()}
   }
-  m.report('Find experimental structures by protein name, gene or PDB ID.')
   sync()
   m.dialog.showModal()
   query.focus()
+  void find(0)
   await m.closed
   return path
 }
@@ -144,9 +331,9 @@ export async function openTask(io,options={}) {
   if(document.getElementById('taskEditor'))return null
   if(!document.getElementById('taskEditorStyles'))
     document.head.append(node('link','',{id:'taskEditorStyles',rel:'stylesheet',href:new URL('./task-editor.css',import.meta.url).href}))
-  const {edit=false,adapt=false,saved='',onHistory}=options
+  const {edit=false,adapt=false,saved='',onHistory,planStage=false,initial,priorStages=[]}=options
   const request=data=>io.compute('request',data)
-  const m=modal('taskEditor',edit?'Edit task':adapt?'New task from template':saved?'Repeat task':'Add task')
+  const m=modal('taskEditor',planStage?(initial?'Edit campaign task':'Add campaign task'):edit?'Edit task':adapt?'New task from template':saved?'Repeat task':'Add task')
   const {body,dialog,report,actions}=m
   report('Loading available tasks…')
   dialog.showModal()
@@ -159,7 +346,7 @@ export async function openTask(io,options={}) {
       if(!dialog.open)return
       if(!data.types?.length)throw Error('No available task types. Check this Scheduler installation.')
       if(saved&&!data.saved)throw Error('The original task could not be loaded.')
-      build(data)
+      build(planStage?{...data,canColab:false,saved:initial}:data)
     }catch(e){
       report(e.message,true)
       body.replaceChildren(button('Try again',load))
@@ -216,7 +403,7 @@ export async function openTask(io,options={}) {
       description.textContent=spec?.description||'Select a task above or choose a procedure below.'
       if(!spec){report('');return}
       savedCopy=old?.kind===spec.id
-      name.value=savedCopy?old.name+(edit||data.adapted?'':' · copy'):spec.title
+      name.value=savedCopy?old.name+(edit||planStage||data.adapted?'':' · copy'):spec.title
       const presets=spec.presets||[]
       preset.replaceChildren(new Option('Default settings','default'))
       presets.forEach((p,i)=>preset.add(new Option(p.name,String(i))))
@@ -235,7 +422,7 @@ export async function openTask(io,options={}) {
         const {key,label,kind}=field
         const id='taskField-'+key
         const extra=[]
-        let input
+        let input,clearOutput=()=>{}
         if(kind==='choice') {
           input=select(id,field.options.map(s=>[s,s]),values[key])
         }else if(kind==='peptide') {
@@ -264,6 +451,7 @@ export async function openTask(io,options={}) {
               prior.setAttribute('aria-label','Use prior output for '+label)
               prior.onchange=()=>{
                 if(!prior.value)return
+                clearOutput()
                 input.value=prior.value
                 prior.value=''
                 read()
@@ -272,13 +460,41 @@ export async function openTask(io,options={}) {
             }
           }
         }
+        if(planStage&&['folder','file','peptide'].includes(kind)&&priorStages.length){
+          const upstream=select(id+'Upstream',[['','Use an earlier stage…'],...priorStages.map(s=>['@'+s.id,s.id+' · '+s.name])])
+          upstream.setAttribute('aria-label','Use a campaign output for '+label)
+          const suffix=node('input','',{type:'text',placeholder:kind==='folder'?'Relative folder (optional)':'Relative file, e.g. structure.pdb'})
+          suffix.setAttribute('aria-label','Relative output path for '+label)
+          suffix.hidden=true
+          const prior=String(values[key]||'').match(/^(@[a-zA-Z0-9_-]+)(?:\/(.*))?$/)
+          if(prior&&priorStages.some(s=>'@'+s.id===prior[1])){
+            upstream.value=prior[1]
+            suffix.hidden=false
+            suffix.value=prior[2]||''
+          }
+          const syncOutput=()=>{
+            suffix.hidden=!upstream.value
+            const path=upstream.value+(upstream.value&&suffix.value?'/'+suffix.value:'')
+            if(kind==='peptide'&&path&&!Array.from(input.options).some(o=>o.value===path))input.add(new Option(path,path))
+            input.value=path
+            read()
+          }
+          upstream.onchange=syncOutput
+          suffix.oninput=syncOutput
+          clearOutput=()=>{upstream.value='';suffix.value='';suffix.hidden=true}
+          input.addEventListener(kind==='peptide'?'change':'input',()=>{
+            if(kind==='peptide'&&['@database','@import'].includes(input.value))return
+            clearOutput()
+          })
+          extra.push(upstream,suffix)
+        }
         input.required=!field.optional&&kind!=='bool'
         const line=row(label,input,field.help,extra)
         if(kind==='folder'||kind==='file') {
           const picker=button('Browse…',async()=>{
             try {
               const path=await io.compute('pick',{kind,title:label,extensions:/pdbqt/i.test(label)?['pdbqt']:[]})
-              if(path&&input.isConnected){input.value=path;read()}
+              if(path&&input.isConnected){clearOutput();input.value=path;read()}
             }catch(e){report(e.message,true)}
           })
           line.lastElementChild.prepend(box('teInline',input,picker))
@@ -296,7 +512,7 @@ export async function openTask(io,options={}) {
           update()
         }
         input.addEventListener(input.tagName==='SELECT'||kind==='bool'?'change':'input',read)
-        controls.set(key,{input,line,field})
+        controls.set(key,{input,line,field,clearOutput})
         fields.append(line)
       }
       update()
@@ -330,6 +546,7 @@ export async function openTask(io,options={}) {
           path=(await request({action:'import',path:file})).path
         }
         if(!path||!input.isConnected)return
+        controls.get(key).clearOutput()
         data.recent=[path,...(data.recent||[]).filter(p=>p!==path)]
         values[key]=path
         fillStructures(input,field)
@@ -366,10 +583,10 @@ export async function openTask(io,options={}) {
         input.checked=values.portable=cloud||portable
         input.disabled=cloud
       }
-      hold.label.hidden=cloud
-      fast.label.hidden=!supportsFastest(spec,values,target.value)
+      hold.label.hidden=cloud||planStage
+      fast.label.hidden=planStage||!supportsFastest(spec,values,target.value)
       fast.label.title='Compare measured GPU speed and switch at a verified checkpoint when the expected gain is at least 20%.'
-      save.textContent=edit?'Save changes':cloud?'Add held notebook':'Add to queue'
+      save.textContent=planStage?'Save stage':edit?'Save changes':cloud?'Add held notebook':'Add to queue'
       const device=data.devices.find(d=>d.id===target.value)
       const notes=[]
       routeLabel.textContent=selected?(cloud?'Free Colab T4':(device?.name||'Automatic')+' · '+(route.gpu?'GPU':'CPU')):''
@@ -415,6 +632,12 @@ export async function openTask(io,options={}) {
       try {
         const payload=submission(spec,values,{name:name.value,target:target.value,hold:hold.input.checked,
           fastest:fast.input.checked,edit:edit?old.id:''})
+        if(planStage){
+          const {kind,name,target,params}=payload
+          result={kind,name,target,params}
+          dialog.close()
+          return
+        }
         saving=true
         body.inert=actions.inert=true
         report('Saving task…')

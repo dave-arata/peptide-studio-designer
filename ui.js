@@ -135,10 +135,10 @@ const menus = {
     ['numbering','Number antibody chains','antibody'],['fab','Antibody workbench…','antibody'],
     ['loops','Predict loop conformations…','ribbon',null,'Predict loop conformations (Ctrl+Shift+L)'],['pairReview','Pairing and germline review…','pair'],null,
     ['peptideTools','Peptide chemistry','peptide'],['relax','Minimize in OpenMM','ribbon'],
-    ['differences','Compare structures','compare'],null,['queue','Compute Scheduler','queue'],['scheduler','New compute task…','plus']],
+    ['differences','Compare structures','compare'],null,['campaigns','Research Campaigns…','queue'],['queue','Compute Scheduler','queue'],['scheduler','New compute task…','plus']],
   newMenu:[...createItems, ...examples],
   exportMenu:exportsList,
-  fileMenu:[...createItems, ['investigator','Open Investigator','open'], ['observation','Observation link…','review',null,'Review a linked structure (Ctrl+Shift+O)'], ['roadmap','Suite roadmap…','review'], null, ['save','Save project','save'], ['saveAs','Save as…','save'],
+  fileMenu:[...createItems, ['molecules','Browse peptide database…','database',null,'Browse structures (Ctrl+Shift+B)'], ['campaigns','Research Campaigns…','queue',null,'Open Research Campaigns (Ctrl+Shift+G)'], ['investigator','Open Investigator','open'], ['observation','Observation link…','review',null,'Review a linked structure (Ctrl+Shift+O)'], ['roadmap','Suite roadmap…','review'], null, ['save','Save project','save'], ['saveAs','Save as…','save'],
     ['duplicate','Duplicate project','duplicate'], ...examples, 'Export', ...exportsList]
 }
 

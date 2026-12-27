@@ -1,4 +1,4 @@
-# Peptide Studio – Designer 0.17.0
+# Peptide Studio – Designer 0.17.1
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Suite roadmap](SUITE-ROADMAP.md) · [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
 
@@ -6,7 +6,31 @@ Desktop CAD for peptides, proteins and antibodies. This is a local engineering p
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
 
-## New in 0.17.0 · Follow an observation to a residue
+## New in 0.17.1 · Plan a series of tasks
+
+Open **File → Research Campaigns** (Ctrl+Shift+G) or the desktop shortcut. Connect the matching [Compute Scheduler](https://github.com/dave-arata/peptide-studio-compute-scheduler). Both applications must use the same Scheduler folder.
+
+1. Name the campaign and enter the maximum planned compute hours and storage in MB. Local execution is selected initially. Allow only the destinations you intend to use. **Automatic** permits every eligible enabled worker, including configured SSH computers.
+2. Choose **Add stage**. Select a task, fill in its normal Scheduler form, and choose the worker. Adjust the starting estimates for your system. They are planning allowances, not measured speeds or hard runtime limits.
+3. Add another stage. Check **Wait for** to order independent inputs. To use a result directly, choose **Use an earlier stage** beside a file, folder or structure field. For example, a distance analysis can use an earlier dynamics output folder. File fields need the relative filename inside that folder. Input references automatically add a prerequisite.
+4. Choose when each stage can release its dependents. **Verify output files** checks their integrity. **Verify, then wait for approval** lets you examine results in **Runs → Output** before continuing. **Task completion only** skips the archive checksum gate. Integrity checks cannot establish scientific validity.
+5. **Save draft** stores an editable copy. **Review plan** checks budgets, task definitions and available inputs. Review all destinations and settings before you check the confirmation box and start the campaign. **Runs** shows the worker, reason for any delay and checkpoint for each stage. Use **Pause campaign** to hold upcoming stages and allow a running simulation to checkpoint. Non-pausable tasks finish first.
+
+![Campaign editor with two inspection stages and a verification dependency](research-campaigns.png)
+
+**Export** writes a version 1 .pscampaign file with settings and paths. It does not package data. Inspect it before sharing. After import, replace local paths and unavailable destinations before launching. **Use as new plan** copies a run without altering its history. Launching a plan submits work to the Scheduler. Closing Designer leaves the Scheduler in control.
+
+## Browse peptide and protein structures
+
+Open **File → Browse peptide database** (Ctrl+Shift+B), use the PDB toolbar button or browse from a task input. Seven suggestions work offline with the updated Scheduler. Filter by molecule type, experiment, polymer chain count or resolution. Use the arrow keys to compare entries. **Search RCSB** sends a query to the public Protein Data Bank. Use **Load preview** for an archive result.
+
+![Antibody examples filtered in the peptide browser with a rotatable chain preview](molecule-browser.png)
+
+The preview traces the first model’s alpha carbons. **Use structure** imports the complete PDB file. Check ligands, missing residues and the assembly before preparing a calculation. See [example sources and citations](https://github.com/dave-arata/peptide-studio-compute-scheduler/blob/main/molecule-examples/README.md).
+
+For an isolated desktop check, run `npm run proof -- --plans` and `npm run proof -- --molecules`. Both use a configured sibling Scheduler folder named `scheduler-public`, or the path in `DESIGNER_TEST_SCHEDULER`.
+
+## 0.17.0 · Follow an observation to a residue
 
 1. In **Investigator 0.4 → Projects**, pin an observation and select **Link to Designer**. Supply the accession and version, isoform, protein sequence and one-based position from a verified source. Review the transfer. A gene name or genomic allele by itself is insufficient to infer a protein site.
 2. In Designer choose an open tab or **Locate structure or project**. Select the chain, author number and insertion code explicitly. Check the source annotation, type the isoform and choose **Open mapped copy**. The original stays unchanged. **View residue** focuses the copy.
@@ -390,7 +414,7 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.17.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.17.1` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove the Designer and Research Campaigns shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
 
 Use `npm run proof -- --batch` with the matching Scheduler to test a held variant comparison, result review, CSV export, project creation and recovery. `npm run proof -- --handoff` checks a one-time sequence transfer in a disposable workspace.
 

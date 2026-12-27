@@ -155,6 +155,11 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Keep the link in project and recovery files. Verify the reference, structure and revision before export or reconnect. Support portable .pslink files and return receipts.
 - [x] Queue exact-site inspections on a local or SSH CPU and select the original task ID from revision history. Check chain, site, radius and coordinate digest before displaying results.
 
+## Designer 0.17.1 · Campaigns and structure selection
+
+- [x] Create and reopen staged plans from the Scheduler catalog. Check estimates, destinations and prerequisites before launch. Monitor worker progress, file checks and approval requests in the same workspace.
+- [x] Browse seven offline PDB examples and filter live RCSB results. Rotate a chain-colored preview and use the complete coordinates in a project or a task.
+
 **Next engineering priorities.** Reduce large errors on bound structures. Test whether independent checks of the ranking would catch cases like 9PIW without using the reference to select a model. The equal-start comparisons above leave equal-CPU-time comparisons open. Measure how often the retained set includes a near-native loop, independently of how often the ranker selects it. Test calibration separately from between-seed agreement. Prospective heavy/light assembly prediction still needs independent validation. Docking changes still need a prospective check on unused complexes. Keep flexible packing, energetic benchmarks, ligand parameter validation and replica-level uncertainty on the longer-term checklist.
 
 ## What we will compare

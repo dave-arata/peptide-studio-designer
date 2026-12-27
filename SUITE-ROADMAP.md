@@ -2,7 +2,7 @@
 
 [Designer guide](README.md) · [Designer feature checklist](ROADMAP.md) · [Compute Scheduler guide](https://github.com/dave-arata/peptide-studio-compute-scheduler#readme)
 
-Start with a measurement in Investigator, examine a structure in Designer, and review the calculation in Compute Scheduler. Research Campaigns currently runs a separate, fixed study. The next integration goal is to follow a result back to its inputs across all four applications.
+Start with a measurement in Investigator, examine a structure in Designer, and review the calculation in Compute Scheduler. Use Research Campaigns to link calculations into a repeatable workflow. A separately deployed fixed study keeps its own queue and coordinator.
 
 Checked items describe implemented features. Open items include acceptance tests still to run. Future versions are proposed milestones. Each application can be installed and updated separately.
 
@@ -15,6 +15,7 @@ Checked items describe implemented features. Open items include acceptance tests
 | Build or edit a peptide, protein or antibody | **Designer** → open a structure or start from a sequence | Local editing works offline. An Investigator peptide draft opens as an idealized model in a new tab. |
 | Run a calculation from a design | **Designer** → Tools → Compute Scheduler | Select a local Scheduler installation. Review the frozen revision, settings and destination, then release the held job. |
 | Manage devices, jobs and checkpoints | **Compute Scheduler** → Tasks, Queue, History or Settings | The standalone app, docked pane and detached window share the selected installation's queue. |
+| Plan dependent jobs | **Designer** → File → Research Campaigns, or **Scheduler** → Campaigns | Designer 0.17.1 and the matching Scheduler. Save a draft or review and launch a run. |
 | Check an unattended study | **Research Campaigns** → Run queue, Analyses and reports, or Validation and messages | A separately configured coordinator, workers, study plan and storage. The standard Scheduler installation starts with an empty queue. |
 
 ## Implemented milestones
@@ -67,22 +68,24 @@ Checked items describe implemented features. Open items include acceptance tests
 - [x] **Acceptance test.** Two synthetic chains carried the same author number and insertion. The desktop test selected B:42:A, completed an isolated inspection, reopened it from task history and returned to the original pin and sample pair. A changed reference was rejected. With both source tabs removed, the portable link requested a matching project and reconnected it. A separate disposable Investigator profile verified restoring a missing project from backup.
 - [ ] **Cross-machine check.** Repeat the portable link transfer on a separate physical computer with a newly configured queue. Confirm that a missing task stays unavailable until its original queue is reconnected.
 
+### Designer 0.17.1 and Compute Scheduler · Reusable research campaigns
+
+- [x] Build plans from the Scheduler task catalog, save and exchange version 1 drafts, select outputs and prerequisites, and review validation rules, estimates, budgets and permitted computers. Keep fixed studies separate.
+- [x] Follow each stage in the read-only Scheduler monitor. Show the worker, verified checkpoint, analysis progress, and reasons for delays.
+- [x] **Recovery test on Windows.** Stop an isolated OpenMM CPU worker and restart the coordinator. Verify one automatic continuation, a deliberate pause across another restart, and continuous frames at 1 through 10 ps. Reject a damaged archive block, restore it, and confirm exactly one dependent analysis.
+- [x] Filter suggested molecules offline, inspect a chain-colored preview, and use the complete PDB in Designer or a Scheduler task.
+
 ## Next priorities in order
 
-### 1. Scheduler and Research Campaigns · Make plans reusable
-
-- [ ] Build a general campaign editor on the versioned task catalog. Preview dependencies, validation rules, storage estimates, compute budgets and permitted destinations before launch. Keep existing fixed studies isolated.
-- [ ] Add a read-only campaign view in Scheduler with the worker, latest verified checkpoint, analysis progress and the reason each waiting stage is blocked.
-- [ ] **Acceptance test.** In a disposable installation, stop a worker during a short run and restart the coordinator. Confirm one continuation, continuous frame times and no duplicate analysis. Damage a copied archive block and verify that dependent jobs wait. Restore the block and repeat with an intentional pause.
-
-### 2. Designer 0.18 and Investigator 0.5 · Evaluate predictions against observations
+### 1. Designer 0.18 and Investigator 0.5 · Evaluate predictions against observations
 
 - [ ] Compare long-loop searches at equal CPU time. Test confidence estimates separately from agreement between seeds. Extend independent checks to antibody assembly, flexible packing and docking on previously unused complexes.
 - [ ] Import assay replicates, units, qualifiers and detection limits. Keep observed measurements, generated models and simulation summaries visually distinct. Require separate evidence before enabling affinity ranking.
 - [ ] **Acceptance test.** Freeze a panel before evaluation, keep related examples together and retain failed cases in the report. Verify that incompatible units and censored measurements cannot silently enter a numeric comparison.
 
-### 3. Suite release candidate · Reproduce a project on a second computer
+### 2. Suite release candidate · Reproduce a project on a second computer
 
+- [ ] **Campaign routing.** Rehearse a multi-stage plan on a separate physical SSH worker. Verify the original task identity and outputs on return. Test recovery from loss of contact without duplicate dispatch.
 - [ ] Package selected inputs, software versions, settings, seeds, checksums and reports with a readable manifest. Preview file sizes and exclusions. Exclude credentials, private machine details and unselected records.
 - [ ] **Acceptance test.** Install from a clean Windows profile, restore a synthetic project without network access, reproduce a local CPU report and verify the original revision. Repeat the main workflow by keyboard at increased display scaling. Check upgrade, rollback and removal without losing saved work.
 

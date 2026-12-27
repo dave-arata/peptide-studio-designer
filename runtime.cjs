@@ -62,6 +62,39 @@ module.exports=function register({handle,dialog,window,userData,writeSafe}) {
     await writeSafe(settings,JSON.stringify({root:folder}))
     return folder
   })
+  handle('cached-protein',async filename=>{
+    const folder=await root()
+    if(!folder||typeof filename!=='string')throw Error('Choose a cached structure first.')
+    const cache=path.join(folder,'runs','studio-queue','structures')
+    const file=path.resolve(filename)
+    const name=path.basename(file)
+    const match=/^(.+)-([a-f0-9]{12})\.pdb$/i.exec(name)
+    if(!match||path.dirname(file)!==cache)throw Error('Choose a PDB from the connected structure cache.')
+    const stat=await fs.lstat(file)
+    if(!stat.isFile()||stat.isSymbolicLink()||stat.size>12000000)throw Error('Choose a PDB up to 12 MB for the Designer viewport.')
+    const raw=await fs.readFile(file)
+    if(sha(raw).slice(0,12)!==match[2])throw Error('Cached coordinates changed. Download a fresh copy.')
+    return {name:match[1],ext:'.pdb',text:raw.toString('utf8')}
+  })
+  handle('campaign-file',async (action,plan)=>{
+    const filters=[{name:'Research campaign plan',extensions:['pscampaign']}]
+    if(action==='import'){
+      const choice=await dialog.showOpenDialog(window(),{filters,properties:['openFile']})
+      if(choice.canceled)return null
+      const file=choice.filePaths[0]
+      if(path.extname(file).toLowerCase()!=='.pscampaign'||(await fs.stat(file)).size>2000000)
+        throw Error('Choose a campaign file under 2 MB.')
+      return JSON.parse(await fs.readFile(file,'utf8'))
+    }
+    if(action!=='export'||plan?.version!==1)throw Error('Unsupported campaign file.')
+    const data=JSON.stringify(plan,null,2)
+    if(Buffer.byteLength(data)>2000000)throw Error('This campaign file is too large.')
+    const choice=await dialog.showSaveDialog(window(),{filters,defaultPath:'Research plan.pscampaign'})
+    if(choice.canceled)return false
+    if(path.extname(choice.filePath).toLowerCase()!=='.pscampaign')throw Error('Use the .pscampaign extension.')
+    await writeSafe(choice.filePath,data)
+    return true
+  })
   handle('compute',async (action,data={})=>{
     if(!['queue','move','change','playback','ensemble','docking','partner','pick','request','campaign','open'].includes(action)||!data||typeof data!=='object'||Array.isArray(data))
       throw Error('Unknown compute operation.')

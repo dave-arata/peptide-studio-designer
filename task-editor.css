@@ -70,10 +70,28 @@
 .teModal .teProcedure strong {flex:none}
 .teModal .teReuse {margin-top:6px}
 .teModal .teInline>* {min-width:0}
-#taskDatabase {height:min(655px,calc(100vh - 28px))}
-#taskDatabase>.teInline {padding:13px var(--te-space);border-bottom:1px solid var(--line)}
+#taskDatabase {width:min(925px,calc(100vw - 24px));height:min(735px,calc(100vh - 28px))}
+#taskDatabase>.teInline {padding:12px var(--te-space) 6px}
 #taskDatabase #taskQuery {flex:1}
-#taskDatabase .teBody {flex:1;padding:0}
+#taskDatabase>.teInline>:is(select,input) {min-height:32px}
+#taskDatabase .teFilters {display:flex;align-items:flex-end;gap:9px;padding:2px var(--te-space) 6px;flex-wrap:wrap}
+#taskDatabase .teFilters label {flex:1;min-width:102px;display:grid;gap:4px;color:var(--muted);font-size:12px;font-weight:600}
+#taskDatabase .teFilters select {width:100%;min-width:0;font-size:13px;font-weight:400;color:var(--ink);text-overflow:ellipsis}
+#taskDatabase .teFilterHint {color:var(--muted);font-size:12px;padding:4px var(--te-space) 10px;margin:0}
+#taskDatabase .teBody {display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);min-height:0;flex:1;padding:0;overflow:hidden;border-top:1px solid var(--line);scrollbar-gutter:auto}
+#taskResults {min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+#taskResults>p {margin:18px var(--te-space)}
+#taskDatabase .teDetails {min-height:0;overflow:auto;padding:14px var(--te-space);border-left:1px solid var(--line);font-size:13px;user-select:text}
+#taskDatabase .teDetails :is(h3,p) {margin:0 0 7px;line-height:1.45}
+#taskDatabase .teDetails h3 {font-size:15px;color:var(--green)}
+#taskDatabase .teDetails .teInline {margin:3px 0 11px}
+#taskDatabase .teDetails :is(dl,dd) {margin:0}
+#taskDatabase .teDetails dt {font-weight:600;margin-top:9px}
+#taskDatabase .teDetails dd {overflow-wrap:anywhere}
+#taskDatabase .teDetails canvas {width:100%;height:auto;background:#f6f9fa;display:block}
+#taskDatabase .teLegend {display:flex;flex-wrap:wrap;gap:10px;font:600 12px var(--mono);margin:7px 0}
+#taskDatabase .teLegend span {border-left:10px solid;padding-left:4px}
+#taskDatabase .teTraceCaption {font-size:12px;color:var(--muted)}
 #taskDatabase .teHit {
   padding:10px var(--te-space);
   white-space:normal;
@@ -84,10 +102,24 @@
   border-bottom:1px solid var(--line);
   border-radius:0;
 }
-#taskDatabase .teHit[aria-pressed=true] {box-shadow:inset 3px 0 0 var(--teal)}
+#taskDatabase .teHit[aria-pressed=true] {box-shadow:inset 3px 0 0 var(--teal);background:#e7f4f2;color:#16483f}
 #taskDatabase .teHit:focus-visible {outline-offset:-3px}
 #taskDatabase .teHitInfo {display:flex;gap:10px;align-items:baseline;color:var(--muted);font-size:12px;margin-bottom:2px}
 #taskDatabase .teHitInfo b {color:var(--green);font:600 14px var(--mono)}
+@media(max-width:700px){
+  #taskDatabase>.teInline {flex-wrap:wrap}
+  #taskDatabase #taskQuery {flex:1 1 153px}
+  #taskDatabase .teFilters {gap:6px}
+  #taskDatabase .teFilters label {min-width:76px}
+  #taskDatabase .teBody {display:flex;flex-direction:column;overflow:auto}
+  #taskDatabase .teResults {max-height:clamp(92px,16vh,154px);flex:none}
+  #taskDatabase .teDetails {flex:none;border-top:1px solid var(--line);border-left:0}
+  #taskDatabase .teDetails canvas {max-width:330px}
+}
+@media(max-height:570px){
+  #taskDatabase[open] {overflow:auto}
+  #taskDatabase .teBody {min-height:205px}
+}
 #taskRepair {width:min(420px,calc(100vw - 24px))}
 @media(max-width:555px) {
   .teModal {--te-space:12px;width:calc(100vw - 14px);max-height:calc(100vh - 14px)}

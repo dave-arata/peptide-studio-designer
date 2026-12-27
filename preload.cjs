@@ -1,11 +1,12 @@
 const {contextBridge,ipcRenderer} = require('electron')
 const call=channel=>(...args)=>ipcRenderer.invoke(channel,...args)
 const shared={
-  compute:call('compute'),pane:call('pane'),connect:call('connect-scheduler'),
+  campaignFile:call('campaign-file'),compute:call('compute'),pane:call('pane'),connect:call('connect-scheduler'),
   onPane:fn=>ipcRenderer.on('pane-change',(_,data)=>fn(data))
 }
 contextBridge.exposeInMainWorld('studio',location.pathname.endsWith('/pane.html')?shared:{
   ...shared,
+  takeCampaigns:call('take-campaigns'),cachedProtein:call('cached-protein'),
   takeReference:call('take-reference'),returnReceipt:call('return-receipt'),
   roadmap:call('suite-roadmap'),openInvestigator:call('open-investigator'),takeDraft:call('take-draft'),
   onDraft:fn=>ipcRenderer.on('draft-ready',()=>fn()),

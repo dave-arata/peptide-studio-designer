@@ -17,6 +17,7 @@ const tabs={tasks:'Tasks',queue:'Queue',history:'History',backups:'Backups'}
 const shell=`
   <div class="queueTitle">
     <h2>Compute Scheduler</h2>
+    <button id="queuePlans" aria-label="Research Campaigns" title="Research Campaigns">Plans</button>
     <button id="queueSettings" aria-label="Settings" title="Scheduler settings" data-symbol="settings"><span>Settings</span></button>
     <button id="queueRefresh" aria-label="Refresh tasks" title="Refresh tasks (F5)" data-symbol="refresh"></button>
     <button id="queueDetach" aria-label="Detach Scheduler" title="Open Scheduler in a separate window" data-symbol="detach"></button>
@@ -595,7 +596,10 @@ export function setupPane(host={}) {
         if(!path)return
         if(kind==='connect')return message('Scheduler connected.')
       }
-      if(kind==='settings'){
+      if(kind==='plans'){
+        const {openCampaigns}=await import('./campaigns.js')
+        await openCampaigns(io,{monitor:true})
+      }else if(kind==='settings'){
         const {openSettings}=await import('./compute-settings.js')
         await openSettings(io,opts)
       }else{
@@ -674,6 +678,7 @@ export function setupPane(host={}) {
   at('queueDock').onclick=()=>{remember();send('dock')}
   at('queueHide').onclick=()=>send('hide')
   at('queueRefresh').onclick=()=>refresh(true)
+  at('queuePlans').onclick=()=>dialog('plans')
   at('queueSettings').onclick=()=>dialog('settings')
   at('queueNew').onclick=()=>dialog('editor')
   at('queueDesign').onclick=()=>send('new')

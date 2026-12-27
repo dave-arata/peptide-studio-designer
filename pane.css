@@ -15,7 +15,8 @@
   display:flex; align-items:center
 }
 .queueTitle { padding:4px 7px 4px var(--panel-pad); gap:1px; border-bottom:1px solid var(--line) }
-.queueTitle h2 { flex:1; white-space:nowrap; letter-spacing:-.1px }
+.queueTitle h2 { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:-.1px }
+#queuePlans { padding-inline:6px; font-size:12px; font-weight:600; color:var(--green) }
 .queueTitle button { color:var(--muted) }
 #queueDock { color:var(--teal); font-weight:600 }
 #queueRefresh[aria-busy] { color:var(--teal); background:var(--light) }
@@ -160,7 +161,7 @@
 #machineFacts strong { color:var(--ink); font-size:13px; overflow-wrap:anywhere }
 #machineJob { width:100%; margin-top:7px; font-size:12px }
 #queueStudyNote { padding:9px var(--panel-pad); line-height:1.4; border-top:1px solid var(--line) }
-@container queue (width < 354px) {
+@container queue (width < 397px) {
   #queueActions:has(#queueUp:disabled):has(#queueDown:disabled) :is(#queueUp,#queueDown) { display:none }
   #queueSettings span,#queueGlobal svg { display:none }
   .queueTitle h2 { font-size:13px }
