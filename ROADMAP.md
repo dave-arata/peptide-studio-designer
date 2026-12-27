@@ -103,7 +103,15 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Review 215 poses from the BRD4 and CDK2 panels. Preserve experimental references separately from generated inputs and allow replay without automatic submission. CDK2 had 0/8 searches within 2 Å at any rank.
 - [x] Keep compound affinity ranking on hold. Pose recovery measures geometry. A separate potency benchmark would be required to evaluate ranking.
 
-**Next engineering priorities.** Investigate the failed CDK2 poses and test any revised protocol on fresh structures. Expand matched variant studies with traceable controls, independently checked ligand parameters and replica-level uncertainty. Retain the existing negative controls and report failures alongside successes.
+## Designer 0.11.0
+
+- [x] Select mutable residues, keep all other sites fixed, choose substitutions, and preview the number of variants and an upper bound on atom-pair checks before queueing.
+- [x] Dispatch up to 384 independent single substitutions in one held CPU task through Scheduler. Verify the frozen parent, batch and returned results. Check the packaged SSH worker in isolation.
+- [x] Select a result to overlay parent and variant, inspect contact gains, losses and close pairs in 3D, export a report, and open an undoable copy in its own tab.
+- [x] Review paired CDK2 sampling and starting-geometry controls, alongside local optimization of the original top poses and experimental references. Keep affinity ranking disabled.
+- [x] Receive a synthetic Investigator sequence in a separate Designer project without copying case records or launching a computation.
+
+**Next engineering priorities.** The proposed 0.12 milestone expands antibody engineering. Separate CDR definitions from numbering schemes, compare framework positions and review loop alternatives, grafts and back-mutations against the parent. Docking changes still need a prospective check on unused complexes. Keep flexible packing, energetic benchmarks, ligand parameter validation and replica-level uncertainty on the longer-term checklist.
 
 ## What we will compare
 

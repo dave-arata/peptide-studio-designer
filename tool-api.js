@@ -142,6 +142,20 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
         if(index>=0)focus(index)
       }
     },
+    forkVariant(index,letter,label) {
+      checked()
+      const target=restore(structuredClone(serialize(doc)))
+      change(target,{action:'mutate',ri:index,letter,rotamer:0})
+      target.compare=true
+      target.interfaceView=target.measuring=false
+      delete target.options.pocket
+      Object.assign(target.options,{selected:index,atom:-1,marked:[],distance:[],hidden:[],ligands:true})
+      target.name=(label+' · '+doc.name).slice(0,96)
+      target.saved=-1
+      target.dirty=true
+      workspace.add(target)
+      workspace.send('isolate')
+    },
     highlightSites(sites) {
       checked()
       const indices=[...new Set(sites)].filter(i=>model.residues[i])

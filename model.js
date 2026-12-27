@@ -171,7 +171,7 @@ export function buildPeptide(sequence,shape='helix') {
 }
 
 const mainChain = new Set(['N','CA','C','O','OXT'])
-export function mutate(m,ri,oneLetter,rotamer=0) {
+function prepareMutation(m,ri,oneLetter,rotamer) {
   const r = residue(m,ri), letter = String(oneLetter).toUpperCase(), name = AA[letter]
   if (letter.length!==1 || !name || ![0,1,2].includes(rotamer)) throw Error('Choose a standard amino acid and rotamer.')
   if (r.hetero || !letters.has(r.name)) throw Error('Select a standard protein residue.')
@@ -201,6 +201,36 @@ export function mutate(m,ri,oneLetter,rotamer=0) {
     }
     return line
   })
+  return {letter,name,removed,frame,gone,header}
+}
+
+// Build a batch of single-site inputs from the same frame and safety checks as
+// a normal edit. Only a displayed or opened variant needs a new full model.
+export function substitutionSite(m,ri) {
+  const {frame,removed}=prepareMutation(m,ri,'A',0)
+  const r=m.residues[ri]
+  const heavy=r.atoms.filter(i=>!['H','D','T'].includes(m.atoms[i].element.toUpperCase()))
+  const names=new Set(heavy.map(i=>m.atoms[i].name))
+  const required=['N','CA','C','O',...Object.keys(templates[r.name][0])]
+  if(heavy.length!==names.size || required.some(k=>!names.has(k)) ||
+      heavy.some(i=>Number((m.atoms[i].occupancy??1).toFixed(2))<=0||(!required.includes(m.atoms[i].name)&&m.atoms[i].name!=='OXT')))
+    throw Error('Resolve missing, unexpected or unoccupied heavy atoms at this site.')
+  const fixed=heavy.filter(i=>!removed.has(i)).map(i=>m.atoms[i])
+  return {
+    sideAtoms:required.length-4,
+    build(letter) {
+      if(!Object.hasOwn(AA,letter))throw Error('Choose a standard amino acid.')
+      const positions=Object.entries(sidechain(AA[letter],...frame,0))
+      const added=positions.map(([name,p])=>({name,element:name[0],...vec(p)}))
+      const atoms=[...fixed,...added].map(({name,element,x,y,z})=>({name,element,
+        x:+decimal(x,8,3),y:+decimal(y,8,3),z:+decimal(z,8,3)}))
+      return {atoms,sideAtoms:added.length}
+    }
+  }
+}
+
+export function mutate(m,ri,oneLetter,rotamer=0) {
+  const {letter,name,removed,frame,gone,header}=prepareMutation(m,ri,oneLetter,rotamer)
   const model = {...m,atoms:[],residues:m.residues.map(res=>({...res,atoms:[]})),
     header,warnings:[...m.warnings],conect:m.conect.filter(([i,j])=>!gone.has(i)&&!gone.has(j)),edited:true}
   if (header.some(line=>staleAnnotation.test(line)))

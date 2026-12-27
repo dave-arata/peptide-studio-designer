@@ -128,14 +128,15 @@ const exportsList = [
   ['image','Viewport image (.png)','image']
 ]
 const menus = {
-  toolsMenu:[['workbench','Edit structure and sequence…','peptide'],['repair','Repair geometry…','review'],null,
+  toolsMenu:[['workbench','Edit structure and sequence…','peptide'],['repair','Repair geometry…','review'],
+    ['variantBatch','Batch variant design…','compare'],null,
     ['docking','Ligands and docking…','peptide'],['partner','Protein partner docking…','pair'],['benchmark','Experimental pose recovery…','compare'],['surfaceArea','Solvent-accessible area…','focus'],['pockets','Find binding pockets…','focus'],null,
     ['numbering','Number antibody chains','antibody'],
     ['peptideTools','Peptide chemistry','peptide'],['relax','Minimize in OpenMM','ribbon'],
     ['differences','Compare structures','compare'],null,['queue','Compute Scheduler','queue'],['scheduler','New compute task…','plus']],
   newMenu:[...createItems, ...examples],
   exportMenu:exportsList,
-  fileMenu:[...createItems, null, ['save','Save project','save'], ['saveAs','Save as…','save'],
+  fileMenu:[...createItems, ['investigator','Open Investigator','open'], null, ['save','Save project','save'], ['saveAs','Save as…','save'],
     ['duplicate','Duplicate project','duplicate'], ...examples, 'Export', ...exportsList]
 }
 

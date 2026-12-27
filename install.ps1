@@ -35,9 +35,10 @@ foreach ($item in @('package.json','index.html','app.js','project.js','model.js'
     'runtime.cjs','numbering.py','relax.py','handoff.py','setup-relax.ps1','setup-numbering.ps1',
     'task-editor.js','task-editor.css','task-fields.js','compute-settings.js','compute-settings.css',
     'ligand.js','pockets.js','dock-model.js','docking.js','docking.css','pocket-worker.js','partner.js','partner-model.js','loop.js','benchmark.js','benchmark.css','surface.js','surface-mesh.js','surface-controls.js','surface.css','area.js','area.css','pose-review.js','receptor-set.js',
+    'variant-batch.js','variant-batch.css','investigator.cjs','diagnosis.js',
     'pane.js','pane.html','pane.css','pane-state.js','playback.js','playback.css','playback.png','trajectory.js','ensemble.js',
     'main.cjs','preload.cjs','ui.css','ui.js','peptide.ico','examples','LICENSE','README.md','ROADMAP.md',
-    'surface.png','receptor-comparison.png','workspace.png','replica-table.png','fluctuation-map.png','edit-sequence.png','variants.png','pockets.png','dock-results.png')) {
+    'batch-variants.png','surface.png','receptor-comparison.png','workspace.png','replica-table.png','fluctuation-map.png','edit-sequence.png','variants.png','pockets.png','dock-results.png')) {
   Copy-Item -LiteralPath (Join-Path $source $item) -Destination $code -Recurse -Force
 }
 $shell = New-Object -ComObject WScript.Shell

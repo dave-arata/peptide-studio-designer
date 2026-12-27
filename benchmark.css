@@ -41,3 +41,11 @@
 #bmConclusion {border-left:3px solid #b08246;padding-left:9px}
 #bmSide #bmPanel {width:100%}
 #bmTable :is(td,th){padding-inline:5px}
+
+#bmSide #bmDiagnosis {border-block:1px solid var(--line);padding:10px 0}
+#bmDiagnosis[hidden] {display:none}
+#bmDiagnosis table {margin-block:8px;width:100%}
+#bmDiagnosis :is(td,th) {padding:4px 2px;font-size:12px}
+#bmDiagnosis td button {font-size:12px;padding:4px}
+#bmDiagnosis .dkRow {gap:5px;justify-content:space-between}
+#bmDiagnosis .dkRow button {font-size:12px}

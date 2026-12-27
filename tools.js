@@ -6,10 +6,12 @@ import {AA} from './model.js'
 import {workbench} from './workbench.js'
 import {docking} from './docking.js'
 import {partner} from './partner.js'
+import {variantBatch} from './variant-batch.js'
 import {surfaceArea} from './area.js'
 import {benchmark} from './benchmark.js'
 
 const tools = {
+  variantBatch:['Batch variant design',variantBatch],
   surfaceArea:['Solvent-accessible area',surfaceArea],
   benchmark:['Experimental pose recovery',benchmark],
   partner:['Protein partner docking',partner],

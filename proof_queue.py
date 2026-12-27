@@ -35,7 +35,7 @@ else:
         raise RuntimeError('Refusing to run in a live queue.')
     with q.db() as c:
         held=c.execute(links.JOIN+"WHERE j.state='Held' AND j.device='cpu'").fetchall()
-    if len(held)!=1 or held[0]['tool']!=sys.argv[2] or sys.argv[2] not in ('inspect','relax','numbering','prepare','dynamics','ensemble','docking','partner','surface'):
+    if len(held)!=1 or held[0]['tool']!=sys.argv[2] or sys.argv[2] not in ('inspect','relax','numbering','prepare','dynamics','ensemble','docking','partner','surface','variants'):
         raise ValueError('Unexpected held job in the isolated queue.')
     task=held[0]['id']
     if sys.argv[2]=='dynamics':
@@ -46,7 +46,7 @@ else:
         if (row['target']!='local' or p['platform']!='CPU' or p['replicas']!=2 or p['production_ns']!=0.008
                 or p['eq_ps']!=0 or p['interval']!=2):
             raise ValueError('Only two 8 ps local CPU replicas may run.')
-    if sys.argv[2] in ('ensemble','docking','partner','surface'):
+    if sys.argv[2] in ('ensemble','docking','partner','surface','variants'):
         with q.db() as c:
             row=c.execute(q.ROWS+' WHERE j.id=?',(task,)).fetchone()
         if row['target']!='local':

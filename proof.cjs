@@ -2,7 +2,7 @@ const path=require('node:path')
 const fs=require('node:fs/promises')
 const assert=require('node:assert/strict')
 const wait=n=>new Promise(resolve=>setTimeout(resolve,n))
-module.exports=async (win,{writeSafe,recovery})=>{
+module.exports=async (win,{writeSafe,recovery,deliver})=>{
   const dir=path.join(__dirname,'preview')
   await fs.mkdir(dir,{recursive:true})
   const run=script=>win.webContents.executeJavaScript(script,true)
@@ -40,6 +40,21 @@ module.exports=async (win,{writeSafe,recovery})=>{
     throw Error('Timed out waiting for '+expression+' '+await run('document.body.innerText.slice(-560)'))
   }
   const choose=async(id,value)=>run(`(()=>{const x=document.getElementById(${JSON.stringify(id)});x.value=${JSON.stringify(value)}; x.dispatchEvent(new Event('change'));return x.value})()`)
+  if(process.argv.includes('--handoff')){
+    const base=path.dirname(recovery)
+    const dir=path.join(base,'Peptide Studio Investigator','outbox')
+    await fs.mkdir(dir,{recursive:true})
+    const id='d'.repeat(32),sequence='AELSDQ'
+    const file=path.join(dir,id+'.json')
+    await writeSafe(file,JSON.stringify({version:1,created:Date.now(),sequence}))
+    await deliver(['--investigator-draft='+id])
+    await waitFor("proof.current().name==='Investigator draft'")
+    assert.equal(await run("proof.current().model.residues.map(r=>r.letter).join('')"),sequence)
+    assert.equal(await run("proof.docs.length"),4)
+    await assert.rejects(fs.stat(file))
+    console.log('One-time Investigator handoff into an independent Designer project passed')
+    return
+  }
   if(process.argv.includes('--benchmark')){
     win.setContentSize(1300,820)
     await action('benchmark')
@@ -51,8 +66,26 @@ module.exports=async (win,{writeSafe,recovery})=>{
     assert.equal(await run("document.querySelector('#bmTable tbody tr').cells.length"),6)
     assert.match(await run("document.getElementById('bmOutcome').textContent"),/None of/)
     await capture('cdk2')
+    await choose('bmCase','1E1V-1E1V')
+    await choose('bmSeed','127')
+    await run("document.getElementById('bmDiagnosis').open=true")
+    await run("document.querySelectorAll('#bmControlRows button')[1].click()")
+    await waitFor("document.getElementById('bmReadout').textContent.includes('More search')")
+    assert.match(await run("document.getElementById('bmReadout').textContent"),/pose 8.*1.10 Å/)
+    await capture('cdk2-diagnosis')
+    await idClick('bmControlsCSV')
+    for(let n=0;n<100;n++){
+      if(saved?.endsWith('paired controls.csv')&&await fs.stat(saved).catch(()=>null))break
+      await wait(80)
+    }
+    assert.equal((await fs.readFile(saved,'utf8')).trim().split('\n').length,25)
+    await idClick('bmOriginal')
+    await waitFor("document.getElementById('bmReadout').textContent.includes('pose 1')")
+    await choose('bmSeed','811')
+    assert.equal(await run("document.querySelectorAll('#bmControlRows button').length"),3)
     await choose('bmPanel','benchmark')
     await waitFor("document.getElementById('bmIdentity').textContent.includes('4LRG')")
+    assert.equal(await run("document.getElementById('bmDiagnosis').hidden"),true)
     await choose('bmCase','4BJX-4LRG')
     await choose('bmSeed','811')
     await idClick('bmCrystal')
@@ -68,7 +101,7 @@ module.exports=async (win,{writeSafe,recovery})=>{
     console.log('Experimental results, side chains and replay passed')
     return
   }
-  if(process.argv.includes('--area')||process.argv.includes('--partners')||process.argv.includes('--docking')||process.argv.includes('--continue-variants')||process.argv.includes('--atp'))return engineProof()
+  if(process.argv.includes('--batch')||process.argv.includes('--area')||process.argv.includes('--partners')||process.argv.includes('--docking')||process.argv.includes('--continue-variants')||process.argv.includes('--atp'))return engineProof()
   if(process.argv.includes('--edits')) {
     win.setContentSize(1320,820)
     const hit=id=>run("document.getElementById('"+id+"').click()")
@@ -432,6 +465,34 @@ module.exports=async (win,{writeSafe,recovery})=>{
     }
     if(!resumeVariants&&!reviewATP)await queueHelper('create')
     await writeSafe(path.join(path.dirname(recovery),'scheduler-location.json'),JSON.stringify({root:copy}))
+    if(process.argv.includes('--batch')){
+      win.setContentSize(1300,820)
+      await action('tab',0)
+      await action('variantBatch')
+      await waitFor("document.getElementById('vbSubmit')?.disabled===false")
+      await choose('vbDevice','local')
+      await capture('batch-setup')
+      await idClick('vbSubmit')
+      await waitFor("document.getElementById('vbState')?.textContent.includes('Held')")
+      await queueHelper('variants')
+      await idClick('vbRefresh')
+      await waitFor("document.querySelectorAll('#vbRows tbody tr').length>=2")
+      const previous=await run("document.getElementById('vbLabel').textContent")
+      await run("document.querySelectorAll('#vbRows tbody button')[1].click()")
+      await waitFor("!!document.querySelector('#vbCanvas canvas')")
+      assert.notEqual(await run("document.getElementById('vbLabel').textContent"),previous)
+      await capture('batch-variants')
+      await idClick('vbCSV')
+      await waitFor("document.getElementById('toolDialog').getAttribute('aria-busy')==='false'")
+      assert.match(await fs.readFile(saved,'utf8'),/variant_clash_pairs/)
+      await idClick('vbFork')
+      await waitFor("proof.docs.length===4")
+      assert.equal(await run('proof.docs[0].cursor'),0)
+      assert.notEqual(await run("proof.current().model.residues.map(r=>r.letter).join('')"),await run("proof.docs[0].model.residues.map(r=>r.letter).join('')"))
+      await run("proof.restore(proof.serialize(proof.current())).model.atoms.length")
+      console.log('Batch planning, held CPU computation, contact review, selection and reversible project passed')
+      return
+    }
     if(process.argv.includes('--area')){
       win.setContentSize(1300,820)
       await action('tab',0)

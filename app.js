@@ -199,7 +199,8 @@ async function act(action,payload) {
     throw Error('Apply or cancel the mutation preview first.')
   if(['undo','redo','hide','measure','interfaceView','compare','revision'].includes(action)) d.preview=null
   switch(action) {
-    case 'surfaceArea':case 'workbench':case 'repair':case 'docking':case 'benchmark':case 'partner':case 'pockets':case 'prepare':
+    case 'investigator':return io.openInvestigator()
+    case 'variantBatch':case 'surfaceArea':case 'workbench':case 'repair':case 'docking':case 'benchmark':case 'partner':case 'pockets':case 'prepare':
     case 'numbering':case 'peptideTools':case 'scheduler':case 'relax':case 'differences':
       if(d.preview)throw Error('Apply or cancel the mutation preview first.')
       return openTool(action,d,toolAPI(d,io,current,render,docs,index=>{
@@ -398,6 +399,22 @@ document.addEventListener('keydown',e=>{
 })
 for(const event of ['pointerup','wheel','keyup']) host.addEventListener(event,schedule)
 io.onExit(flush)
+let receiving=false,again=false
+async function receiveDrafts() {
+  if(receiving){again=true;return}
+  receiving=true
+  try{
+    for(;;){
+      const sequence=await io.takeDraft()
+      if(!sequence)break
+      while(current()?.preview||document.querySelector('dialog[open]'))await new Promise(done=>setTimeout(done,400))
+      playback.close()
+      add(makeProject({kind:'sequence',sequence,shape:'extended'},
+        {name:'Investigator draft',source:'Investigator · idealized, unrelaxed',description:'Synthetic peptide draft · '+sequence.length+' residues'}))
+    }
+  }catch(error){report(error)}
+  finally{receiving=false;if(again){again=false;receiveDrafts()}}
+}
 async function start() {
   view=new Viewport(host,{pick,hover})
   mountSurface(view,send)
@@ -414,6 +431,8 @@ async function start() {
   if(!docs.length) docs.push(...await Promise.all(Object.keys(samples).map(example)))
   show(recovered??0)
   starting=false
+  io.onDraft(receiveDrafts)
+  await receiveDrafts()
   if(location.search==='?proof=1') window.proof={docs,current,view,state,send:act,flush,pick,restore,serialize,opened,playback}
 }
 start().catch(err=>{

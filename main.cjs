@@ -14,6 +14,19 @@ app.setAppUserModelId('PeptideStudio.Designer')
 if (proof) app.commandLine.appendSwitch('enable-unsafe-swiftshader')
 const recovery = path.join(app.getPath('userData'),'workspace.json')
 const grants = new Map()
+const {readDraft,openInvestigator}=require('./investigator.cjs')
+const pendingDrafts=[]
+async function acceptDraft(args,base=app.getPath('appData')){
+  try{
+    const sequence=await readDraft(base,args)
+    if(sequence){
+      pendingDrafts.push(sequence)
+      if(win&&!win.isDestroyed())win.webContents.send('draft-ready')
+    }
+  }catch(error){if(proof)throw error;dialog.showErrorBox('Investigator draft','The draft is missing, invalid or expired. Send it from Investigator again.')}
+}
+handle('open-investigator',openInvestigator)
+handle('take-draft',()=>pendingDrafts.shift()||null)
 let win, closing = false, saved = false, writing = Promise.resolve()
 let floating=null, paneMode=proof?'hidden':'docked', paneWrite=Promise.resolve()
 const panePreferences=path.join(app.getPath('userData'),'scheduler-pane.json')
@@ -115,6 +128,7 @@ handle('pane',async(action,detail={})=>{
 })
 require('./runtime.cjs')({handle,dialog,window:()=>floating&&!floating.isDestroyed()&&floating.isFocused()?floating:win,userData:app.getPath('userData'),writeSafe})
 handle('example',async kind=>{
+  if(kind==='diagnostics')return fs.readFile(path.join(__dirname,'examples','cdk2-controls.json'),'utf8')
   if(kind==='benchmark2')return fs.readFile(path.join(__dirname,'examples','pose-recovery-2.json'),'utf8')
   if(kind==='benchmark')return fs.readFile(path.join(__dirname,'examples','pose-recovery.json'),'utf8')
   if(kind==='ligand')return fs.readFile(path.join(__dirname,'examples','ethanol-test.sdf'),'utf8')
@@ -223,13 +237,16 @@ async function start() {
   await win.loadFile('index.html',{query:proof?{proof:'1'}:{}})
   if(paneMode==='detached')await detach().catch(error=>{log(error.message);paneState('docked')})
   if(proof) {
-    await require('./proof.cjs')(win, {writeSafe, recovery})
+    await require('./proof.cjs')(win, {writeSafe, recovery, deliver:args=>acceptDraft(args,app.getPath('userData'))})
     app.exit(0)
   }
 }
 if (!proof&&!app.requestSingleInstanceLock()) app.quit()
 else {
-  app.on('second-instance',()=>{if(win){win.restore();win.show();win.focus()}})
+  app.on('second-instance',(_,args)=>{
+    if(win&&!win.isDestroyed()){if(win.isMinimized())win.restore();win.show();win.focus()}
+    acceptDraft(args)
+  })
   app.on('window-all-closed',()=>app.quit())
-  app.whenReady().then(start).catch(error=>{log(error.stack);app.exit(1)})
+  app.whenReady().then(async()=>{if(!proof)await acceptDraft(process.argv);await start()}).catch(error=>{log(error.stack);app.exit(1)})
 }

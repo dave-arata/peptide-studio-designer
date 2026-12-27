@@ -1,0 +1,48 @@
+#toolDialog[data-tool=variantBatch] {width:min(1140px,96vw);max-height:96vh}
+#toolDialog[data-tool=variantBatch] #toolBody {
+  display:grid;grid-template-columns:minmax(285px,1.16fr) minmax(424px,1fr);
+  gap:0;height:clamp(420px,calc(95vh - 120px),762px);padding:0}
+#vbStage {display:grid;grid-template-rows:auto minmax(200px,1fr) auto auto;background:#f4f8fa;
+  min-width:0;border-right:1px solid var(--line)}
+#vbHeader,#vbStage .vbBar,#vbLegend {padding:10px 15px}
+#vbHeader {display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);background:white}
+#vbStage .vbBar {border-block:1px solid var(--line);background:white;justify-content:space-between}
+#vbLegend,#vbRevision,.vbNote,#vbSide details {font-size:12px;color:var(--muted);line-height:1.45}
+#vbSide {overflow-y:auto;min-width:0;padding:13px 16px;scrollbar-gutter:stable}
+#vbSide p {margin:0}
+#vbSide,#vbDesign,#vbReport {display:flex;flex-direction:column;gap:10px}
+#vbDesign[hidden],#vbReport[hidden] {display:none}
+#vbSide>*,#vbDesign>*,#vbReport>* {flex-shrink:0;min-width:0}
+#vbSide b,#vbCount {margin-right:auto}
+#vbSide b,#vbHeader b {font-size:13.5px}
+#vbSide button {font-size:12px;min-height:25px;padding:3px 7px}
+#vbSide select,#vbSide input {min-width:0;font-size:12.5px}
+#vbJobs,#vbFilter,.vbFields label:last-child {flex:1 1 auto}
+#vbSettings,#vbPending {font-size:12.5px;line-height:1.65}
+.vbBar,.vbBar label:not(.toolField),#vbSites label {display:flex;align-items:center;gap:6px;font-size:12px}
+.vbBar label:not(.toolField) {white-space:nowrap}
+#vbSites {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:109px;align-content:start;overflow-y:auto;
+  border:1px solid var(--line);border-radius:4px}
+#vbSites label {font-variant-numeric:tabular-nums;cursor:pointer;padding:4px 6px}
+#vbSites label:has(:checked),#vbRows .chosen {background:var(--light)}
+#vbSites label:hover {background:var(--shade)}
+#vbCodes {display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+#vbSide #vbCodes button {font:13px var(--mono);border:1px solid var(--line)}
+#vbCodes button[aria-pressed=true] {background:var(--green);color:white}
+#vbEstimate,#vbDetail {font-size:12.5px;padding:9px 10px;border-left:3px solid var(--teal);background:var(--shade)}
+#vbState {font-size:12.5px;line-height:1.4}
+#vbSide .vbWarning {color:#8a420d;border-color:#b6772d;font-weight:600}
+#vbSide summary {font-weight:600;cursor:pointer;color:var(--green)}
+#vbSide details p {margin-top:6px}
+#vbSide .vbScroll {overflow:auto;max-height:185px}
+#vbSide table {width:100%;font-variant-numeric:tabular-nums}
+#vbSide :is(th,td) {text-align:right;padding:4px;font-size:12px}
+#vbSide :is(th,td):first-child {text-align:left}
+#vbSide .chosen td:first-child {box-shadow:inset 3px 0 0 var(--teal)}
+#vbRows tbody tr {cursor:pointer}
+@media(max-width:810px){
+  #toolDialog[data-tool=variantBatch] #toolBody {grid-template-columns:minmax(0,1fr);height:auto}
+  #vbStage {height:365px;border-right:0}
+  #vbSide {overflow:visible}
+  #toolDialog[data-tool=variantBatch] #toolActions {flex-wrap:wrap}
+}

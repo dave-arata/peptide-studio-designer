@@ -1,2 +1,3 @@
 *.pdb -text
 pose-recovery*.json -text
+cdk2-controls.json -text

@@ -1,10 +1,33 @@
-# Peptide Studio – Designer 0.10.0
+# Peptide Studio – Designer 0.11.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
 
 ![D1.3 Fab bound to lysozyme, with heavy chain residue 100 selected in the 3D view, sequence and inspector](workspace.png)
 
-## New in 0.10.0
+## New in 0.11.0
+
+### Compare a batch of single substitutions
+
+1. Open the **D1.3 Fab** example. Keep H Asp100 selected and choose **Tools → Batch variant design**. Use **Use selection** to start from a selection in the project, or check individual sites in the list. Other residues stay fixed.
+2. Choose replacement amino acids or **Ala scan**. The preview skips unchanged substitutions and reports how many variants, fixed sites and atom-pair checks the batch involves. It estimates work in comparisons. Runtime depends on structure size, processor and queue load.
+3. Choose a 2–8 Å contact cutoff. Choose a local or compatible SSH CPU, or let Scheduler select one. **Queue held batch** freezes a copy of the parent and all requested changes. Release the single job in [Compute Scheduler](https://github.com/dave-arata/peptide-studio-compute-scheduler).
+4. Select a result row to see the site with its parent overlay and contacts. Choose a neighbor to highlight it. Export results as CSV, save the viewport as PNG or use **Open variant in new tab** for a separate, undoable project.
+
+![Comparing Ser and Asp at antibody heavy chain site 100, with contact changes and the parent structure](batch-variants.png)
+
+Each batch contains up to 384 independent single changes. Designer uses one initial side-chain placement with the backbone fixed. The worker checks side-chain heavy atoms against the rest of the structure. A gained or lost contact means a residue crossed the selected distance cutoff. Clashes count atom pairs strictly closer than 2 Å. Glycine lacks side-chain heavy atoms. A contact count gives no estimate of stability, affinity or activity.
+
+### Diagnose a docking failure
+
+Choose **Tools → Experimental pose recovery → CDK2**. Expand **Why did CDK2 miss?** to compare the original search with two paired controls for the selected receptor, ligand and seed. Click a closest pose to overlay it on the experimental coordinates. **Original rank 1** restores the leading result. **All controls CSV** exports the paired measurements. The reference stays fixed in the protein frame.
+
+The first eight searches all ranked a nearly reversed ligand first. Increasing search effort from 2 to 8 found a pose within 2 Å in **7 of 8** searches. None ranked first. The case with 1E1V as both receptor and ligand source and seed 127 recovered the reference within 1.10 Å at rank 8. Although broader sampling helped, the score still favored the reversed geometry. The [control report](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/benchmarks/cdk2/diagnosis) documents the starting-shape and local-refinement tests. These retrospective controls reuse two related ligands and do not validate compound ranking.
+
+### Connect with Investigator
+
+**File → Open Investigator** launches the optional local Investigator 0.1.0 desktop preview when installed. Its peptide drafts open as new, idealized Designer tabs. Only the standard one-letter sequence crosses over. No case details, images or requests travel with it. The transfer does not submit a calculation.
+
+## Earlier 0.10.0 tools
 
 ### Inspect a molecular surface
 
@@ -282,7 +305,9 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.10.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.11.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+
+Use `npm run proof -- --batch` with the matching Scheduler to test a held variant comparison, result review, CSV export, project creation and recovery. `npm run proof -- --handoff` checks a one-time sequence transfer in a disposable workspace.
 
 Run `npm run proof -- --benchmark` to inspect both experimental panels and open an offline replay. Run `npm run proof -- --area` with Scheduler to render the Fab surface and exercise a held CPU measurement, residue selection and CSV export in a temporary queue. The docking proof also compares two receptor revisions. Append `--flex` to test moving side chains.
 
