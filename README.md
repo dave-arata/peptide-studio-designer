@@ -1,10 +1,31 @@
-# Peptide Studio – Designer 0.12.0
+# Peptide Studio – Designer 0.13.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
 
 ![D1.3 Fab bound to lysozyme, with heavy chain residue 100 selected in the 3D view, sequence and inspector](workspace.png)
 
-## New in 0.12.0 · Antibody workbench
+## New in 0.13.0 · Predict and compare antibody loops
+
+![Loop conformation review showing five predicted structures and the original backbone](loop-ensemble.png)
+
+1. Open the D1.3 Fab example. Click **Predict** next to heavy-chain CDR1. You can also use **Tools → Predict loop conformations** with 2–18 consecutive internal residues selected. **Antibody workbench → Predict on edited copy** carries a proposed sequence and the chosen CDR interval to a separate tab before modeling.
+2. Start with 128 backbone trials, five models and seed 13. Choose a local CPU, compatible SSH worker or automatic routing. Select **Queue held prediction**, then **Show in Scheduler** and release the task. New searches require the updated [Compute Scheduler](https://github.com/dave-arata/peptide-studio-compute-scheduler). A different seed requests a different search.
+3. When complete, choose **Review loop models** in Scheduler history. Keep the matching parent revision open. Designer finds its tab and verifies the returned models. Alternatively open the prediction tool on that revision and select the saved job.
+4. Click a model or use **Play** to cycle through alternative shapes. The orange trace shows the parent. Select any bar to focus that residue. Switch between ribbon and atom views or show the complete complex. Export a PNG, a review CSV or a predicted PDB. **Open model in new tab** keeps the original intact and records an undoable revision.
+
+The worker predicts backbone conformations on the existing sequence and packs mobile side chains together. It requires complete standard heavy atoms, fixed anchors and resolved alternate locations. Check covalent links and disulfides first. Missing segments, cis-peptide modeling and changes in length are outside this tool. The original loop is omitted from the search. Displacements to the original are computed after ranking.
+
+**How accurate is it?** On the six held-out 1JHL loops, the first model was within 2 Å Cα RMSD twice. The median was 3.60 Å. Heavy CDR3 remained 6.55 Å away. These are exploratory structural hypotheses. Successful closure and a low penalty cannot establish the biological conformation. See the [full results and reproduction instructions](examples/loop-validation.md), including a separate 1BVK control.
+
+### Pairing and germline review
+
+![Variable-domain contacts and human framework comparison in Designer](pair-review.png)
+
+Choose **Tools → Pairing and germline review**, or enter from the antibody workbench. Select a heavy/light pair, choose a contact cutoff and click a residue pair to locate it in the structure. Search 354 human V alleles by name. The table reports framework identity and coverage. Click a difference to locate it in the model. Blue markers identify interface positions. The comparison uses IMGT FR1–FR3 and excludes CDRs. Contacts describe the current structure. Neither they nor sequence identity can determine pairing stability or clinical immunogenicity. [Sources, release numbers and comparison details](examples/germline-panel.md).
+
+Use `npm test` for local regression checks. To test the full desktop path with a configured Windows Scheduler, set `DESIGNER_TEST_SCHEDULER` to its root folder and run `npm run proof -- --loops`. This creates a disposable queue for the desktop test.
+
+## Earlier 0.12.0 tools · Antibody workbench
 
 ![Two experimental Fab heavy chains aligned by framework, with four CDR1 changes selected and one parent site retained](antibody-workbench.png)
 
@@ -320,7 +341,7 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.12.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.13.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
 
 Use `npm run proof -- --batch` with the matching Scheduler to test a held variant comparison, result review, CSV export, project creation and recovery. `npm run proof -- --handoff` checks a one-time sequence transfer in a disposable workspace.
 

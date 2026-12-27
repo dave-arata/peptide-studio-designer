@@ -2,3 +2,8 @@
 pose-recovery*.json -text
 cdk2-controls.json -text
 fab-domains.json -text
+1JHL-domains.json -text
+1BVK-domains.json -text
+loop-validation-1BVK.json -text
+loop-validation.json -text
+germline-panel.json -text

@@ -4,7 +4,7 @@ import {schemeNames,availableLabels,availableDefinitions} from './antibody-regio
 import {compareFab,fabDomains,fabCSV} from './fab.js'
 import {deviceLabel} from './pane-state.js'
 
-const refs={'3HFM':'HyHEL-10 · lysozyme','1N8Z':'Trastuzumab · HER2','1FDL':'D1.3 · lysozyme'}
+const refs={'3HFM':'HyHEL-10 · lysozyme','1JHL':'D11.15 · lysozyme','1BVK':'HuLys11 · lysozyme','1N8Z':'Trastuzumab · HER2','1FDL':'D1.3 · lysozyme'}
 const chain=d=>d.role+' '+(d.id||'–')
 const option=(control,k,v)=>control.add(new Option(v,k))
 const angstrom=n=>Number.isFinite(n)?n.toFixed(2):'—'
@@ -36,7 +36,7 @@ export function fabWorkbench({body,actions,doc,api,run,apply,fail,clearError,dia
     '<p>Use Number antibody chains in Compute Scheduler. Apply the returned domains, then open the workbench again. Repeat numbering after sequence edits.</p>',
     '<p>For an offline example, open the D1.3 Fab complex with lysozyme. Both chains already have reference maps.</p>',
     '<button class="primary" id="fabExample">Open 1FDL example</button> <button id="fabNumber">Number antibody chains…</button></div>',
-    '<div id="fabReady" hidden><div class="fabFields"><label>Parent chain<select id="fabParent"></select></label><label>Compare with<select id="fabDonor"></select></label>',
+    '<div id="fabReady" hidden><div class="fabBar fabTools"><button id="fabPredict">Predict loop…</button><button id="fabPair">Pairing and germline…</button></div><div class="fabFields"><label>Parent chain<select id="fabParent"></select></label><label>Compare with<select id="fabDonor"></select></label>',
     '<label>CDR boundaries<select id="fabDefinition"></select></label><label>Position labels<select id="fabDisplay"></select></label></div>',
     '<div id="fabDetails"></div><div class="fabBar"><label>Review <select id="fabRegion" aria-label="Region"></select></label>',
     '<label><input type="checkbox" id="fabChanges" checked> Differences only</label><button id="fabFocus">Focus region</button></div>',
@@ -61,6 +61,9 @@ export function fabWorkbench({body,actions,doc,api,run,apply,fail,clearError,dia
   const loop=()=>region().startsWith('CDR')
   const eligible=r=>r.changed&&!r.blocked&&(!loop()||current().canGraft)
   function tally(){
+    get('Predict').textContent=selected.size?'Predict on edited copy…':'Predict parent loop…'
+    get('Pair').disabled=!!considered.size
+    get('Pair').title=considered.size?'Export the review and reset changes before switching tools.':'Inspect the parent antibody.'
     get('Fork').disabled=!selected.size
     get('Queue').disabled=!selected.size||!get('Device').value
     const kept=considered.size-selected.size
@@ -126,6 +129,8 @@ export function fabWorkbench({body,actions,doc,api,run,apply,fail,clearError,dia
     tally()
   }
   function renderRegion(){
+    get('Predict').disabled=!loop()
+    get('Predict').title=loop()?'Predict the selected parent loop or apply the proposed edits to a copy first.':'Choose a CDR to predict.'
     for(const tr of get('Metrics').querySelectorAll('tbody tr'))
       tr.classList.toggle('chosen',tr.dataset.region===region())
     view.update({highlight:shown().filter(r=>within(r.region)&&r.ri!==null).map(r=>r.ri)})
@@ -196,6 +201,13 @@ export function fabWorkbench({body,actions,doc,api,run,apply,fail,clearError,dia
     if(!get('Device').options.length)option(get('Device'),'','Scheduler offline')
     if(alignment)tally()
   }
+  get('Pair').onclick=()=>apply('Opening pairing review…',()=>setTimeout(()=>api.showTool('pairReview'),0))
+  get('Predict').onclick=()=>apply('Opening loop prediction…',()=>{
+    const ids=shown().filter(r=>r.ri!=null&&within(r.region)).map(r=>r.ri)
+    const name=parent.role+' '+region()+' · '+get('Definition').selectedOptions[0].text
+    if(selected.size)api.forkAntibody(picked(),chain(parent)+' · '+donor.label+' · '+selected.size+' edits')
+    setTimeout(()=>api.showTool('loops',{ids,name}),0)
+  })
   get('Example').onclick=()=>apply('Opening example…',()=>api.showTool('example','antibody'))
   get('Number').onclick=()=>apply('Opening Scheduler…',()=>setTimeout(()=>api.showTool('numbering'),0))
   get('Parent').onchange=guard(setParent)
@@ -231,7 +243,7 @@ export function fabWorkbench({body,actions,doc,api,run,apply,fail,clearError,dia
   get('Open').onclick=()=>apply('Opening Scheduler…',()=>io.pane('show',{id:job.id}))
   dialog.addEventListener('close',()=>view?.dispose(),{once:true})
   return ()=>run('Reading antibody maps…',async()=>{
-    const cache=JSON.parse(await io.example('fab-domains'))
+    const cache={...JSON.parse(await io.example('fab-domains')),...JSON.parse(await io.example('1JHL-domains')),...JSON.parse(await io.example('1BVK-domains'))}
     parents=fabDomains(doc,cache).sort((a,b)=>a.role.localeCompare(b.role))
     if(!parents.length)return []
     for(const [key,name] of Object.entries(refs)){

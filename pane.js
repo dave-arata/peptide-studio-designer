@@ -103,7 +103,7 @@ function labelFor(action,item){
     return item.state==='Paused'?'Resume':'Release'
   }
   if(action==='resume')return item.state.endsWith('pending')?'Keep running':item.state==='Cancelled'?'Restore':'Resume'
-  return {pause:'Pause',hold:'Hold',cancel:'Cancel',play:item.analysisSource?'View comparison':'Play trajectory',up:'Move up',down:'Move down',
+  return {loopReview:'Review loop models',pause:'Pause',hold:'Hold',cancel:'Cancel',play:item.analysisSource?'View comparison':'Play trajectory',up:'Move up',down:'Move down',
     output:'Open output',log:'View log',results:'Open results',backup:'Open checkpoint',edit:'Edit',
     copy:'Duplicate',repeat:'Repeat task',template:'Use as template'}[action]
 }
@@ -448,6 +448,7 @@ export function setupPane(host={}) {
       if(item.canEdit)actions.push('edit')
       actions.push('copy')
     }
+    if(item.tool==='loops'&&item.state==='Complete'&&(!record||item.jobId))actions.unshift('loopReview')
     if(item.canLog)actions.push('log')
     if(!record&&item.canOpen)actions.push('output')
     const key=JSON.stringify([tab,item.id,actions,item.state,item.target,item.up,item.down])
@@ -466,7 +467,7 @@ export function setupPane(host={}) {
         b.textContent=name
         if(action==='play')b.prepend(svg('play'))
         if(action==='cancel')b.className='queueCancel'
-        if(['play','pause','hold','release','resume','backup'].includes(action)||action==='results'&&!item.playable)b.className='primary'
+        if(['loopReview','play','pause','hold','release','resume','backup'].includes(action)||action==='results'&&!item.playable&&item.tool!=='loops')b.className='primary'
       }
       b.onclick=()=>command(action)
       return b
@@ -616,6 +617,7 @@ export function setupPane(host={}) {
     const job=current
     const all=action==='pauseQueue'||action==='startQueue'
     if(!all&&!job)return
+    if(action==='loopReview')return send('loopReview',{id:job.jobId||job.id,revision:job.revision})
     if(action==='play')return send('play',job.analysisSource?
       {id:job.analysisSource,analysis:job.jobId||job.id}:{id:job.jobId||job.id})
     if(['edit','copy','repeat','template'].includes(action))return dialog('editor',{
@@ -713,6 +715,10 @@ export function setupPane(host={}) {
     if(event.action==='new'){
       if(!document.querySelector('dialog[open]'))host.send('scheduler')
       else document.querySelector('dialog[open]').focus()
+    }
+    if(event.action==='loopReview'){
+      if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog before reviewing a prediction.',true)
+      return host.send('loopReview',{id:event.id,revision:event.revision})
     }
     if(event.action==='play'){
       if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog before playing a trajectory.',true)

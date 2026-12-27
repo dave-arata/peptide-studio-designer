@@ -6,6 +6,8 @@ import {AA} from './model.js'
 import {workbench} from './workbench.js'
 import {docking} from './docking.js'
 import {partner} from './partner.js'
+import {loopTool} from './loop-tool.js'
+import {pairReview} from './pair-review.js'
 import {fabWorkbench} from './fab-workbench.js'
 import {variantBatch} from './variant-batch.js'
 import {surfaceArea} from './area.js'
@@ -13,6 +15,8 @@ import {defineRegions,availableDefinitions,availableLabels,schemeNames} from './
 import {benchmark} from './benchmark.js'
 
 const tools = {
+  loops:['Predict loop conformations',loopTool],
+  pairReview:['Pairing and germline review',pairReview],
   fab:['Antibody workbench',fabWorkbench],
   variantBatch:['Batch variant design',variantBatch],
   surfaceArea:['Solvent-accessible area',surfaceArea],
@@ -69,7 +73,7 @@ const chainName=id=>'Chain '+(id || '–')
 const residueName=r=>r?chainName(r.chain)+' · '+r.name+' '+r.number+(r.icode||''):'No residue selected'
 const setHidden=(node,hidden=true)=>{ node.hidden=hidden; return node }
 
-export function openTool(action,doc,api) {
+export function openTool(action,doc,api,preset) {
   if (!Object.hasOwn(tools,action)) throw Error('Unknown tool.')
   const previous=document.getElementById('toolDialog')
   if (previous?.open) return
@@ -127,7 +131,7 @@ export function openTool(action,doc,api) {
     }
   }
   const apply=(message,work)=>run(message,work,()=>dialog.close(),true)
-  const start=build({body,actions,doc,api,run,apply,clearError,fail,dialog,cancel,action})
+  const start=build({body,actions,doc,api,run,apply,clearError,fail,dialog,cancel,action,preset})
   document.body.append(dialog)
   dialog.showModal()
   if (start) start()

@@ -1,0 +1,1817 @@
+{
+  "version": 1,
+  "license": "CC0-1.0",
+  "ranges": [
+    [
+      1,
+      26
+    ],
+    [
+      39,
+      55
+    ],
+    [
+      66,
+      104
+    ]
+  ],
+  "sets": [
+    {
+      "locus": "IGH",
+      "release": "OGRDB:IGH_VDJ.10",
+      "date": "2026-05-27",
+      "url": "https://ogrdb.airr-community.org/download_germline_set/Homo%20sapiens/IGH_VDJ/10/airr_ex",
+      "sha256": "b2784200e1942b63e4f8423bc46a7db328eff0842345302ccebf440b8ef16c26",
+      "rows": [
+        {
+          "allele": "IGHV1-18*01",
+          "id": "OGRDB:A02646",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKASISWVRQAPGQGLEWMGWNYAQKLQ.GRVTMTTDTSTSTAYMELRSLRSDDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-18*03",
+          "id": "OGRDB:A02647",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKASISWVRQAPGQGLEWMGWNYAQKLQ.GRVTMTTDTSTSTAYMELRSLRSDDMAVYYC"
+        },
+        {
+          "allele": "IGHV1-18*04",
+          "id": "OGRDB:A02648",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKASISWVRQAPGQGLEWMGWNYAQKLQ.GRVTMTTDTSTSTAYMELRSLRSDDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-2*02",
+          "id": "OGRDB:A02649",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKASMHWVRQAPGQGLEWMGWNYAQKFQ.GRVTMTRDTSISTAYMELSRLRSDDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-2*04",
+          "id": "OGRDB:A02650",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKASMHWVRQAPGQGLEWMGWNYAQKFQ.GWVTMTRDTSISTAYMELSRLRSDDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-2*05",
+          "id": "OGRDB:A02959",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKASMHWVRQAPGQGLEWMGRNYAQKFQ.GRVTMTRDTSISTAYMELSRLRSDDTVVYYC"
+        },
+        {
+          "allele": "IGHV1-2*06",
+          "id": "OGRDB:A00003",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKASMHWVRQAPGQGLEWMGRNYAQKFQ.GRVTMTRDTSISTAYMELSRLRSDDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-2*07",
+          "id": "OGRDB:A02651",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKASMHWVRQAPGQGLEWMGWNYAHKFQ.GRVTMTRDTSISTAYMELSRLRSDDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-24*01",
+          "id": "OGRDB:A02652",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKVSMHWVRQAPGKGLEWMGGIYAQKFQ.GRVTMTEDTSTDTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-3*01",
+          "id": "OGRDB:A02653",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKASMHWVRQAPGQRLEWMGWKYSQKFQ.GRVTITRDTSASTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-3*02",
+          "id": "OGRDB:A02654",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKASMHWVRQAPGQRLEWMGWKYSQEFQ.GRVTITRDTSASTAYMELSSLRSEDMAVYYC"
+        },
+        {
+          "allele": "IGHV1-3*04",
+          "id": "OGRDB:A00007",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKASMHWVRQAPGQRLEWMGWKYSQKFQ.GRVTITRDTSASTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-3*05",
+          "id": "OGRDB:A02655",
+          "framework": "QVQLVQSGA.EEKKPGASVKVSCKASMHWVRQAPGQRLEWMGWKYSQKFQ.GRVTITRDTSASTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-38-4*01",
+          "id": "OGRDB:A08717",
+          "framework": "QVQLVQSWA.EVRKSGASVKVSCSFSIHWVQQSPGQGLEWMGWSYAKKFQ.GRFTMTRDMSTTTAYTDLSSLTSEDMAVYYY"
+        },
+        {
+          "allele": "IGHV1-45*02",
+          "id": "OGRDB:A02656",
+          "framework": "QMQLVQSGA.EVKKTGSSVKVSCKASLHWVRQAPGQALEWMGWNYAQKFQ.DRVTITRDRSMSTAYMELSSLRSEDTAMYYC"
+        },
+        {
+          "allele": "IGHV1-45*03",
+          "id": "OGRDB:A02657",
+          "framework": "QMQLVQSGA.EVKKTGSSVKVSCKASLHWVRQAPRQALEWMGWNYAQKFQ.DRVTITRDRSMSTAYMELSSLRSEDTAMYYC"
+        },
+        {
+          "allele": "IGHV1-46*01",
+          "id": "OGRDB:A02658",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKASMHWVRQAPGQGLEWMGISYAQKFQ.GRVTMTRDTSTSTVYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-46*03",
+          "id": "OGRDB:A02659",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKASMHWVRQAPGQGLEWMGISYAQKFQ.GRVTMTRDTSTSTVYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-46*04",
+          "id": "OGRDB:A02660",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKASMHWVRQAPGQGLEWMGISYAQKLQ.GRVTMTRDTSTSTVYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-58*01",
+          "id": "OGRDB:A02661",
+          "framework": "QMQLVQSGP.EVKKPGTSVKVSCKASVQWVRQARGQRLEWIGWNYAQKFQ.ERVTITRDMSTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-58*02",
+          "id": "OGRDB:A02662",
+          "framework": "QMQLVQSGP.EVKKPGTSVKVSCKASMQWVRQARGQRLEWIGWNYAQKFQ.ERVTITRDMSTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-58*03",
+          "id": "OGRDB:A00014",
+          "framework": "QMQLVQSGP.EVKKPGTSVKVSCKASVQWVRQARGQRLEWIGWNYAQKFQ.ERVTITRDMSTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-69*01",
+          "id": "OGRDB:A02664",
+          "framework": "QVQLVQSGA.EVKKPGSSVKVSCKASISWVRQAPGQGLEWMGGNYAQKFQ.GRVTITADESTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-69*02",
+          "id": "OGRDB:A02665",
+          "framework": "QVQLVQSGA.EVKKPGSSVKVSCKASISWVRQAPGQGLEWMGRNYAQKFQ.GRVTITADKSTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-69*04",
+          "id": "OGRDB:A02666",
+          "framework": "QVQLVQSGA.EVKKPGSSVKVSCKASISWVRQAPGQGLEWMGRNYAQKFQ.GRVTITADKSTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-69*05",
+          "id": "OGRDB:A02960",
+          "framework": "QVQLVQSGA.EVKKPGSSVKVSCKASISWVRQAPGQGLEWMGGNYAQKFQ.GRVTITTDESTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-69*06",
+          "id": "OGRDB:A02667",
+          "framework": "QVQLVQSGA.EVKKPGSSVKVSCKASISWVRQAPGQGLEWMGGNYAQKFQ.GRVTITADKSTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-69*09",
+          "id": "OGRDB:A02668",
+          "framework": "QVQLVQSGA.EVKKPGSSVKVSCKASISWVRQAPGQGLEWMGRNYAQKFQ.GRVTITADKSTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-69*10",
+          "id": "OGRDB:A02669",
+          "framework": "QVQLVQSGA.EVKKPGSSVKVSCKASISWVRQAPGQGLEWMGGNYAQKFQ.GRVTITADKSTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-69*12",
+          "id": "OGRDB:A02670",
+          "framework": "QVQLVQSGA.EVKKPGSSVKVSCKASISWVRQAPGQGLEWMGGNYAQKFQ.GRVTITADESTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-69*13",
+          "id": "OGRDB:A02961",
+          "framework": "QVQLVQSGA.EVKKPGSSVKVSCKASISWVRQAPGQGLEWMGGNYAQKFQ.GRVTITADESTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-69*14",
+          "id": "OGRDB:A02671",
+          "framework": "QVQLVQSGA.EVKKPGSSVKVSCKASISWVRQAPGQGLEWMGGNYAQKFQ.GRVTITADKSTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-69*15",
+          "id": "OGRDB:A02962",
+          "framework": "QVQLVQSGA.EVKKPGSSVKVSCKASISWVRQAPGQGLEWMGRNYAQKFQ.GRVTITADESTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-69*17",
+          "id": "OGRDB:A02672",
+          "framework": "QVQLVQSGA.EVKKPGSSVKVSCKASISWVRQAPGQGLEWMGGNYAQKFQ.GRVTITADKSTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-69*18",
+          "id": "OGRDB:A00050",
+          "framework": "QVQLVQSGA.EVKKPGSSVKVSCKASISWVRQAPGQGLEWMGRNYAQKFQ.GRVTITADESTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-69*19",
+          "id": "OGRDB:A02673",
+          "framework": "QVQLVQSGA.EVKKPGSSVKVSCKASISWVRQAPGQGLEWMGGNYAQKFQ.GRVTITADESTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-69*20",
+          "id": "OGRDB:A00066",
+          "framework": "QVQLVQSGA.EVKKPGSSVKVSCKASISWVRQAPGQGLEWMGRNYAQKFQ.GRVTITADKSTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-69*i04",
+          "id": "OGRDB:A02559",
+          "framework": "QVQLVQSGA.EVKKPGSSVKVSCKASISWVRQAPGQGLEWMGGNYAQKFQ.GRVTITADKSTSTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-69-2*01",
+          "id": "OGRDB:A02663",
+          "framework": "EVQLVQSGA.EVKKPGATVKISCKVSMHWVQQAPGKGLEWMGLIYAEKFQ.GRVTITADTSTDTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-8*01",
+          "id": "OGRDB:A02675",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKASINWVRQATGQGLEWMGWGYAQKFQ.GRVTMTRNTSISTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-8*02",
+          "id": "OGRDB:A02676",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKASINWVRQATGQGLEWMGWGYAQKFQ.GRVTMTRNTSISTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV1-8*03",
+          "id": "OGRDB:A02677",
+          "framework": "QVQLVQSGA.EVKKPGASVKVSCKASINWVRQATGQGLEWMGWGYAQKFQ.GRVTITRNTSISTAYMELSSLRSEDTAVYYC"
+        },
+        {
+          "allele": "IGHV2-26*01",
+          "id": "OGRDB:A02678",
+          "framework": "QVTLKESGP.VLVKPTETLTLTCTVSVSWIRQPPGKALEWLAHSYSTSLK.SRLTISKDTSKSQVVLTMTNMDPVDTATYYC"
+        },
+        {
+          "allele": "IGHV2-26*02",
+          "id": "OGRDB:A02963",
+          "framework": "QVTLKESGP.VLVKPTETLTLTCTVSVSWIRQPPGKALEWLAHSYSTSLK.SRLTISKDTSKSQVVLTMTNMDPVDTATYYC"
+        },
+        {
+          "allele": "IGHV2-26*04",
+          "id": "OGRDB:A02964",
+          "framework": "QVTLKESGP.VLVKPTETLTLTCTVSVSWIRQPPGKALEWLAHSYSTSLK.SRLTISKDTSKSQVVLTMTNMDPVDTATYYC"
+        },
+        {
+          "allele": "IGHV2-5*01",
+          "id": "OGRDB:A02679",
+          "framework": "QITLKESGP.TLVKPTQTLTLTCTFSVGWIRQPPGKALEWLALRYSPSLK.SRLTITKDTSKNQVVLTMTNMDPVDTATYYC"
+        },
+        {
+          "allele": "IGHV2-5*02",
+          "id": "OGRDB:A02680",
+          "framework": "QITLKESGP.TLVKPTQTLTLTCTFSVGWIRQPPGKALEWLALRYSPSLK.SRLTITKDTSKNQVVLTMTNMDPVDTATYYC"
+        },
+        {
+          "allele": "IGHV2-5*05",
+          "id": "OGRDB:A08714",
+          "framework": "QITLKESGP.TLVKPTQTLTLTCTFSVGWIRQPPGKALEWLALRYGPSLK.SRLTITKDTSKNQVVLTMTNMDPVDTATYYC"
+        },
+        {
+          "allele": "IGHV2-70*01",
+          "id": "OGRDB:A02681",
+          "framework": "QVTLRESGP.ALVKPTQTLTLTCTFSVSWIRQPPGKALEWLALYYSTSLK.TRLTISKDTSKNQVVLTMTNMDPVDTATYYC"
+        },
+        {
+          "allele": "IGHV2-70*05",
+          "id": "OGRDB:A02966",
+          "framework": "QVTLKESGP.ALVKPTQTLTLTCTFSASWIRQPPGKALEWLARFYSTSLK.TRLTISKDTSKNQVVLTMTNMDPVDTATYYC"
+        },
+        {
+          "allele": "IGHV2-70*15",
+          "id": "OGRDB:A02682",
+          "framework": "QVTLRESGP.ALVKPTQTLTLTCTFSVSWIRQPPGKALEWLARYYSTSLK.TRLTISKDTSKNQVVLTMTNMDPVDTATYYC"
+        },
+        {
+          "allele": "IGHV2-70*20",
+          "id": "OGRDB:A00044",
+          "framework": "QVTLRESGP.ALVKPTQTLTLTCTFSVSWVRQPPGKALEWLALYYSTSLK.TRLTISKDTSKNQVVLTMTNMDPVDTATYYC"
+        },
+        {
+          "allele": "IGHV2-70D*04",
+          "id": "OGRDB:A02683",
+          "framework": "QVTLKESGP.ALVKPTQTLTLTCTFSVSWIRQPPGKALEWLARFYSTSLK.TRLTISKDTSKNQVVLTMTNMDPVDTATYYC"
+        },
+        {
+          "allele": "IGHV2-70D*14",
+          "id": "OGRDB:A02684",
+          "framework": "QVTLKESGP.ALVKPTQTLTLTCTFSVSWIRQPPGKALEWLARFYSTSLK.TRLTISKDTSKNQVVLTMTNMDPVDTATYYC"
+        },
+        {
+          "allele": "IGHV3-11*01",
+          "id": "OGRDB:A02685",
+          "framework": "QVQLVESGG.GLVKPGGSLRLSCAASMSWIRQAPGKGLEWVSYYYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-11*04",
+          "id": "OGRDB:A02686",
+          "framework": "QVQLVESGG.GLVKPGGSLRLSCAASMSWIRQAPGKGLEWVSYYYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-11*05",
+          "id": "OGRDB:A02687",
+          "framework": "QVQLVESGG.GLVKPGGSLRLSCAASMSWIRQAPGKGLEWVSYNYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-11*06",
+          "id": "OGRDB:A02688",
+          "framework": "QVQLVESGG.GLVKPGGSLRLSCAASMSWIRQAPGKGLEWVSYNYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-13*01",
+          "id": "OGRDB:A02689",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMHWVRQATGKGLEWVSAYYPGSVK.GRFTISRENAKNSLYLQMNSLRAGDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-13*04",
+          "id": "OGRDB:A02690",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMHWVRQATGKGLEWVSAYYPGSVK.GRFTISRENAKNSLYLQMNSLRAGDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-13*05",
+          "id": "OGRDB:A02691",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMHWVRQATGKGLEWVSAYYPGSVK.GRFTISRENAKNSLYLQMNSLRAGDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-13*06",
+          "id": "OGRDB:A02566",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMHWVRQATGKGLEWVSAYYPGSVK.GRFTISRENAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-15*01",
+          "id": "OGRDB:A02692",
+          "framework": "EVQLVESGG.GLVKPGGSLRLSCAASMSWVRQAPGKGLEWVGRDYAAPVK.GRFTISRDDSKNTLYLQMNSLKTEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-15*07",
+          "id": "OGRDB:A02693",
+          "framework": "EVQLVESGG.GLVKPGGSLRLSCAASMNWVRQAPGKGLEWVGRDYAAPVK.GRFTISRDDSKNTLYLQMNSLKTEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-16*02",
+          "id": "OGRDB:A02694",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMNWARKAPGKGLEWVSGHYVDSVK.RRFIISRDNSRNSLYLQKNRRRAEDMAVYYC"
+        },
+        {
+          "allele": "IGHV3-16*03",
+          "id": "OGRDB:A02967",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMNWACKAPGKGLEWVSGHYVDSVK.RRFIISRDNSRNSLYLQKNRRRAEDMAVYYC"
+        },
+        {
+          "allele": "IGHV3-16*04",
+          "id": "OGRDB:A02968",
+          "framework": "EVQLVESGG.GLVQPGGSLILSCAASMNWARKAPGKGLKWVSGHYVDSVK.RRFIISRDNSRNSLYLQKNRRRAEDMAVYYC"
+        },
+        {
+          "allele": "IGHV3-20*01",
+          "id": "OGRDB:A02696",
+          "framework": "EVQLVESGG.GVVRPGGSLRLSCAASMSWVRQAPGKGLEWVSGGYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTALYHC"
+        },
+        {
+          "allele": "IGHV3-20*02",
+          "id": "OGRDB:A02969",
+          "framework": "EVQLVESGG.GVVRPGGSLRLSFAASMSWVRQAPGKGLEWVSGGYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTALYHC"
+        },
+        {
+          "allele": "IGHV3-20*04",
+          "id": "OGRDB:A02697",
+          "framework": "EVQLVESGG.GVVRPGGSLRLSCAASMSWVRQAPGKGLEWVSGGYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTALYYC"
+        },
+        {
+          "allele": "IGHV3-20*05",
+          "id": "OGRDB:A08716",
+          "framework": "EVQLVESGG.GVVRPGGSLRLSCAASMSWVRQAPGKGLEWVSGGYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTALYYC"
+        },
+        {
+          "allele": "IGHV3-21*01",
+          "id": "OGRDB:A02698",
+          "framework": "EVQLVESGG.GLVKPGGSLRLSCAASMNWVRQAPGKGLEWVSSYYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-21*03",
+          "id": "OGRDB:A02970",
+          "framework": "EVQLVESGG.GLVKPGGSLRLSCAASMNWVRQAPGKGLEWVSSYYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-21*05",
+          "id": "OGRDB:A00037",
+          "framework": "EVQLVESGG.GLVKPGGSLRLSCAASMNWVRQAPGKGLEWVSYYYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-21*06",
+          "id": "OGRDB:A02699",
+          "framework": "EVQLVESGG.GLVKPGGSLRLSCAASMNWVRQAPGKGLEWVSSYYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-21*07",
+          "id": "OGRDB:A00065",
+          "framework": "EVQLVESGG.GLVKPGGSLRLSCAASMNWVRQAPGKGLEWVSSYYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-23*01",
+          "id": "OGRDB:A02700",
+          "framework": "EVQLLESGG.GLVQPGGSLRLSCAASMSWVRQAPGKGLEWVSAYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-23*03",
+          "id": "OGRDB:A02971",
+          "framework": "EVQLLESGG.GLVQPGGSLRLSCAASMSWVRQAPGKGLEWVSVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-23*04",
+          "id": "OGRDB:A02701",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMSWVRQAPGKGLEWVSAYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-25*04",
+          "id": "OGRDB:A02704",
+          "framework": "ETQLVESGG.GLAKPGRSPRLSCAASMNCVRQAPGNGLELVGQYLIDSGK.DRFNTSRDNAKNTLHLQMNSLKTEDTALYYC"
+        },
+        {
+          "allele": "IGHV3-30*01",
+          "id": "OGRDB:A02709",
+          "framework": "QVQLVESGG.GVVQPGRSLRLSCAASMHWVRQAPGKGLEWVAVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-30*02",
+          "id": "OGRDB:A02710",
+          "framework": "QVQLVESGG.GVVQPGGSLRLSCAASMHWVRQAPGKGLEWVAFYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-30*03",
+          "id": "OGRDB:A02711",
+          "framework": "QVQLVESGG.GVVQPGRSLRLSCAASMHWVRQAPGKGLEWVAVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-30*04",
+          "id": "OGRDB:A02712",
+          "framework": "QVQLVESGG.GVVQPGRSLRLSCAASMHWVRQAPGKGLEWVAVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-30*18",
+          "id": "OGRDB:A02713",
+          "framework": "QVQLVESGG.GVVQPGRSLRLSCAASMHWVRQAPGKGLEWVAVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-30*20",
+          "id": "OGRDB:A00067",
+          "framework": "QVQLVESGG.GVVQPGRSLRLSCAASMHWVRQAPGKGLEWVAVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-30*i02",
+          "id": "OGRDB:A02569",
+          "framework": "QVQLVESGG.GVVQPGRSLRLSCAASMHWVRQAPGKGLEWVAVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-30-3*01",
+          "id": "OGRDB:A02705",
+          "framework": "QVQLVESGG.GVVQPGRSLRLSCAASMHWVRQAPGKGLEWVAVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-33*01",
+          "id": "OGRDB:A02714",
+          "framework": "QVQLVESGG.GVVQPGRSLRLSCAASMHWVRQAPGKGLEWVAVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-33*06",
+          "id": "OGRDB:A02974",
+          "framework": "QVQLVESGG.GVVQPGRSLRLSCAASMHWVRQAPGKGLEWVAVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-33*08",
+          "id": "OGRDB:A00068",
+          "framework": "QVQLVESGG.GVVQPGRSLRLSCAASMHWVRQAPGKGLEWVAVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-35*01",
+          "id": "OGRDB:A02715",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMNWVHQAPGKGLEWVSGHYADSVK.GRFIISRDNSRNTLYLQTNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-35*02",
+          "id": "OGRDB:A02975",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMNWVHQAPGKGLEWVSGHYADSVK.GQFIISRDNSRNTLYLQTNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-38*01",
+          "id": "OGRDB:A02717",
+          "framework": "EVQLVESGG.GLVQPRGSLRLSCAASMSWIRQAPGKGLEWVSSYYADSRK.GRFTISRDNSKNTLYLQMNNLRAEGTAAYYC"
+        },
+        {
+          "allele": "IGHV3-38*02",
+          "id": "OGRDB:A02718",
+          "framework": "EVQLVESGG.GLVQPRGSLRLSCAASMSWIRQAPGKGLEWVSSYYADSRK.GRFTISRDNSKNTLYLQMNNLRAEGTAVYYC"
+        },
+        {
+          "allele": "IGHV3-38*03",
+          "id": "OGRDB:A02719",
+          "framework": "EVQLVESGG.GLVQPRGSLRLSCAASMSWIRQAPGKGLEWVSSYYADSRK.GRFTISRDNSKNTLYLQMNNLRAEGTAVYYC"
+        },
+        {
+          "allele": "IGHV3-38-3*01",
+          "id": "OGRDB:A02716",
+          "framework": "EVQLVESRG.VLVQPGGSLRLSCAASMSWVRQAPGKGLEWVSSYYADSRK.GRFTISRDNSKNTLHLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-43*01",
+          "id": "OGRDB:A02721",
+          "framework": "EVQLVESGG.VVVQPGGSLRLSCAASMHWVRQAPGKGLEWVSLYYADSVK.GRFTISRDNSKNSLYLQMNSLRTEDTALYYC"
+        },
+        {
+          "allele": "IGHV3-43*02",
+          "id": "OGRDB:A02722",
+          "framework": "EVQLVESGG.GVVQPGGSLRLSCAASMHWVRQAPGKGLEWVSLYYADSVK.GRFTISRDNSKNSLYLQMNSLRTEDTALYYC"
+        },
+        {
+          "allele": "IGHV3-43D*03",
+          "id": "OGRDB:A02723",
+          "framework": "EVQLVESGG.VVVQPGGSLRLSCAASMHWVRQAPGKGLEWVSLYYADSVK.GRFTISRDNSKNSLYLQMNSLRAEDTALYYC"
+        },
+        {
+          "allele": "IGHV3-43D*04",
+          "id": "OGRDB:A00005",
+          "framework": "EVQLVESGG.VVVQPGGSLRLSCAASMHWVRQAPGKGLEWVSLYYADSVK.GRFTISRDNSKNSLYLQMNSLRAEDTALYYC"
+        },
+        {
+          "allele": "IGHV3-43D*05",
+          "id": "OGRDB:A02558",
+          "framework": "EMQLVESGG.VVVQPGGSLRLSCAASMHWVRQAPGKGLEWVSLYYADSVK.GRFTISRDNSKNSLYLQMNSLRAEDTALYYC"
+        },
+        {
+          "allele": "IGHV3-47*01",
+          "id": "OGRDB:A02724",
+          "framework": "EDQLVESGG.GLVQPGGSLRPSCAASLHWVRRAPGKGLEWVSAYYADSVM.GRFTISRDNAKKSLYLHMNSLIAEDMAVYYC"
+        },
+        {
+          "allele": "IGHV3-47*02",
+          "id": "OGRDB:A02725",
+          "framework": "EDQLVESGG.GLVQPGGSLRPSCAASLHWVRRAPGKGPEWVSAYYADSVM.GRFTISRDNAKKSLYLQMNSLIAEDMAVYYC"
+        },
+        {
+          "allele": "IGHV3-48*01",
+          "id": "OGRDB:A02726",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMNWVRQAPGKGLEWVSYYYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-48*02",
+          "id": "OGRDB:A02727",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMNWVRQAPGKGLEWVSYYYADSVK.GRFTISRDNAKNSLYLQMNSLRDEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-48*03",
+          "id": "OGRDB:A02728",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMNWVRQAPGKGLEWVSYYYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-48*04",
+          "id": "OGRDB:A02729",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMNWVRQAPGKGLEWVSYYYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-49*03",
+          "id": "OGRDB:A02730",
+          "framework": "EVQLVESGG.GLVQPGRSLRLSCTASMSWFRQAPGKGLEWVGFEYAASVK.GRFTISRDDSKSIAYLQMNSLKTEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-49*04",
+          "id": "OGRDB:A02731",
+          "framework": "EVQLVESGG.GLVQPGRSLRLSCTASMSWVRQAPGKGLEWVGFEYAASVK.GRFTISRDDSKSIAYLQMNSLKTEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-49*05",
+          "id": "OGRDB:A02732",
+          "framework": "EVQLVESGG.GLVKPGRSLRLSCTASMSWFRQAPGKGLEWVGFEYAASVK.GRFTISRDDSKSIAYLQMNSLKTEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-53*01",
+          "id": "OGRDB:A02733",
+          "framework": "EVQLVESGG.GLIQPGGSLRLSCAASMSWVRQAPGKGLEWVSVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-53*02",
+          "id": "OGRDB:A02734",
+          "framework": "EVQLVETGG.GLIQPGGSLRLSCAASMSWVRQAPGKGLEWVSVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-53*04",
+          "id": "OGRDB:A02735",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMSWVRQAPGKGLEWVSVYYADSVK.GRFTISRHNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-53*05",
+          "id": "OGRDB:A00038",
+          "framework": "EVQLVETGG.GLIQPGGSLRLSCAASMSWVRQAPGKGLEWVSVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-64*01",
+          "id": "OGRDB:A02736",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMHWVRQAPGKGLEYVSAYYANSVK.GRFTISRDNSKNTLYLQMGSLRAEDMAVYYC"
+        },
+        {
+          "allele": "IGHV3-64*02",
+          "id": "OGRDB:A02737",
+          "framework": "EVQLVESGE.GLVQPGGSLRLSCAASMHWVRQAPGKGLEYVSAYYADSVK.GRFTISRDNSKNTLYLQMGSLRAEDMAVYYC"
+        },
+        {
+          "allele": "IGHV3-64*07",
+          "id": "OGRDB:A02977",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMHWVRQAPGKGLEYVSAYYADSVK.GRFTISRDNSKNTLYLQMGSLRAEDMAVYYC"
+        },
+        {
+          "allele": "IGHV3-64D*06",
+          "id": "OGRDB:A02738",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCSASMHWVRQAPGKGLEYVSAYYADSVK.GRFTISRDNSKNTLYLQMSSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-64D*08",
+          "id": "OGRDB:A02739",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCSASMHWVRQAPGKGLEYVSAYYADSVK.GRFTISRDNSKNTLYLQMSSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-64D*09",
+          "id": "OGRDB:A02740",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCSASMHWVRQAPGKGLEYVSAYYADSVK.GRFTISRDNSKNTLYLQMSSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-66*01",
+          "id": "OGRDB:A02741",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMSWVRQAPGKGLEWVSVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-66*02",
+          "id": "OGRDB:A02742",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMSWVRQAPGKGLEWVSVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-66*03",
+          "id": "OGRDB:A02743",
+          "framework": "EVQLVESGG.GLIQPGGSLRLSCAASMSWVRQAPGKGLEWVSVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-69-1*01",
+          "id": "OGRDB:A02744",
+          "framework": "EVQLVESGG.GLVKPGGSLRLSCAASMNWVRQAPGKGLEWVSSYYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-69-1*02",
+          "id": "OGRDB:A02745",
+          "framework": "EVQLVESGG.GLVKPGGSLRLSCAASMNWVRQAPGKGLEWVSSYYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-7*01",
+          "id": "OGRDB:A02746",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMSWVRQAPGKGLEWVANYYVDSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-7*03",
+          "id": "OGRDB:A02747",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMSWVRQAPGKGLEWVANYYVDSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-7*04",
+          "id": "OGRDB:A00006",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMSWVRQAPGKGLEWVANYYVDSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-7*05",
+          "id": "OGRDB:A02748",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMSWVRQAPGKGLEWVANYYVDSVK.GRFTISRDNAKNSLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-72*01",
+          "id": "OGRDB:A02749",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMDWVRQAPGKGLEWVGREYAASVK.GRFTISRDDSKNSLYLQMNSLKTEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-73*01",
+          "id": "OGRDB:A02750",
+          "framework": "EVQLVESGG.GLVQPGGSLKLSCAASMHWVRQASGKGLEWVGRAYAASVK.GRFTISRDDSKNTAYLQMNSLKTEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-73*02",
+          "id": "OGRDB:A02751",
+          "framework": "EVQLVESGG.GLVQPGGSLKLSCAASMHWVRQASGKGLEWVGRAYAASVK.GRFTISRDDSKNTAYLQMNSLKTEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-74*01",
+          "id": "OGRDB:A02752",
+          "framework": "EVQLVESGG.GLVQPGGSLRLSCAASMHWVRQAPGKGLVWVSRSYADSVK.GRFTISRDNAKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV3-9*01",
+          "id": "OGRDB:A02753",
+          "framework": "EVQLVESGG.GLVQPGRSLRLSCAASMHWVRQAPGKGLEWVSGGYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTALYYC"
+        },
+        {
+          "allele": "IGHV3-9*02",
+          "id": "OGRDB:A02754",
+          "framework": "EVQLVESGG.GLVQPGRSLRLSCAASMHWVRQAPGKGLEWVSGGYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTALYYC"
+        },
+        {
+          "allele": "IGHV3-9*03",
+          "id": "OGRDB:A02755",
+          "framework": "EVQLVESGG.GLVQPGRSLRLSCAASMHWVRQAPGKGLEWVSGGYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDMALYYC"
+        },
+        {
+          "allele": "IGHV3-9*04",
+          "id": "OGRDB:A00069",
+          "framework": "EVQLVESGG.GLVQPGRSLRLSCAASMHWVRQAPGKGLEWVSGGYADSVK.GRFTISRDNAKNSLYLQMNSLRAEDTALYHC"
+        },
+        {
+          "allele": "IGHV3-NL1*01",
+          "id": "OGRDB:A02756",
+          "framework": "QVQLVESGG.GVVQPGGSLRLSCAASMHWVRQAPGKGLEWVSVYYADSVK.GRFTISRDNSKNTLYLQMNSLRAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV4-28*01",
+          "id": "OGRDB:A02757",
+          "framework": "QVQLQESGP.GLVKPSDTLSLTCAVSWGWIRQPPGKGLEWIGYYYNPSLK.SRVTMSVDTSKNQFSLKLSSVTAVDTAVYYC"
+        },
+        {
+          "allele": "IGHV4-28*02",
+          "id": "OGRDB:A02978",
+          "framework": "QVQLQESGP.GLVKPSQTLSLTCAVSWGWIRQPPGKGLEWIGYYYNPSLK.SRVTMSVDTSKNQFSLKLSSVTAVDTAVYYC"
+        },
+        {
+          "allele": "IGHV4-28*03",
+          "id": "OGRDB:A02758",
+          "framework": "QVQLQESGP.GLVKPSDTLSLTCAVSWGWIRQPPGKGLEWIGYYYNPSLK.SRVTMSVDTSKNQFSLKLSSVTAVDTAVYYC"
+        },
+        {
+          "allele": "IGHV4-28*05",
+          "id": "OGRDB:A02979",
+          "framework": "QVQLQESGP.GLVKPSDTLSLTCAVSWGWIRQPPGKGLEWIGYYYNPSLK.SRVTMSVDTSKNQFSLKLSSVTAVDTAVYYC"
+        },
+        {
+          "allele": "IGHV4-28*07",
+          "id": "OGRDB:A02980",
+          "framework": "QVQLQESGP.GLVKPSDTLSLTCAVSWGWIRQPPGKGLEWIGYYYNPSLK.SRVTMSVDTSKNQFSLKLSSVTAVDTAVYYC"
+        },
+        {
+          "allele": "IGHV4-30-2*01",
+          "id": "OGRDB:A02759",
+          "framework": "QLQLQESGS.GLVKPSQTLSLTCAVSWSWIRQPPGKGLEWIGYYYNPSLK.SRVTISVDRSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-30-2*05",
+          "id": "OGRDB:A02981",
+          "framework": "QLQLQESGS.GLVKPSQTLSLTCAVSWSWIRQPPGKGLEWIGYYYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-30-2*06",
+          "id": "OGRDB:A02760",
+          "framework": "QLQLQESGS.GLVKPSQTLSLTCAVSWSWIRQSPGKGLEWIGYYYNPSLK.SRVTISVDRSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-30-4*01",
+          "id": "OGRDB:A02761",
+          "framework": "QVQLQESGP.GLVKPSQTLSLTCTVSWSWIRQPPGKGLEWIGYYYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-30-4*07",
+          "id": "OGRDB:A02762",
+          "framework": "QVQLQESGP.GLVKPSQTLSLTCAVSWSWIRQPPGKGLEWIGYYYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-30-4*08",
+          "id": "OGRDB:A00009",
+          "framework": "QVQLQESGP.GLVKPSQTLSLTCTVSWSWIRQPPGKGLEWIGYYYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-30-4*i02",
+          "id": "OGRDB:A02562",
+          "framework": "QVQLQESGP.GLVKPSQTLSLTCAVSWSWIRQPPGKGLEWIGYYYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-31*01",
+          "id": "OGRDB:A02763",
+          "framework": "QVQLQESGP.GLVKPSQTLSLTCTVSWSWIRQHPGKGLEWIGYYYNPSLK.SLVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-31*03",
+          "id": "OGRDB:A02764",
+          "framework": "QVQLQESGP.GLVKPSQTLSLTCTVSWSWIRQHPGKGLEWIGYYYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-31*11",
+          "id": "OGRDB:A00012",
+          "framework": "QVQLQESGP.GLVKPSQTLSLTCAVSWSWIRQHPGKGLEWIGYYYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-34*01",
+          "id": "OGRDB:A02765",
+          "framework": "QVQLQQWGA.GLLKPSETLSLTCAVYWSWIRQPPGKGLEWIGENYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-38-2*01",
+          "id": "OGRDB:A02766",
+          "framework": "QVQLQESGP.GLVKPSETLSLTCAVSWGWIRQPPGKGLEWIGSYYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-38-2*02",
+          "id": "OGRDB:A02767",
+          "framework": "QVQLQESGP.GLVKPSETLSLTCTVSWGWIRQPPGKGLEWIGSYYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-39*01",
+          "id": "OGRDB:A02768",
+          "framework": "QLQLQESGP.GLVKPSETLSLTCTVSWGWIRQPPGKGLEWIGSYYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-39*07",
+          "id": "OGRDB:A02769",
+          "framework": "QLQLQESGP.GLVKPSETLSLTCTVSWGWIRQPPGKGLEWIGSYYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-39*08",
+          "id": "OGRDB:A00070",
+          "framework": "QLQLQESGP.GLVKPSETLSLTCTVSWGWIRQPPGKGLEWIGSYYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-39*09",
+          "id": "OGRDB:A00071",
+          "framework": "QLQLQESGP.GLVKPSETLSLTCTVSWGWIRQPPGKGLEWIGSYYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-39*i03",
+          "id": "OGRDB:A02561",
+          "framework": "QLQLQESGP.GLVKPSETLSLTCTVSWGWIRQPPGKGLEWIGSYYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-4*01",
+          "id": "OGRDB:A02983",
+          "framework": "QVQLQESGP.GLVKPPGTLSLTCAVSWSWVRQPPGKGLEWIGENYNPSLK.SRVTISVDKSKNQFSLKLSSVTAADTAVYCC"
+        },
+        {
+          "allele": "IGHV4-4*02",
+          "id": "OGRDB:A02770",
+          "framework": "QVQLQESGP.GLVKPSGTLSLTCAVSWSWVRQPPGKGLEWIGENYNPSLK.SRVTISVDKSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-4*03",
+          "id": "OGRDB:A00008",
+          "framework": "QVQLQESGP.GLVKPPGTLSLTCAVSWSWVRQPPGKGLEWIGENYNPSLK.SRVTISVDKSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-4*07",
+          "id": "OGRDB:A02771",
+          "framework": "QVQLQESGP.GLVKPSETLSLTCTVSWSWIRQPAGKGLEWIGRNYNPSLK.SRVTMSVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-4*08",
+          "id": "OGRDB:A02772",
+          "framework": "QVQLQESGP.GLVKPSETLSLTCTVSWSWIRQPPGKGLEWIGYNYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-4*09",
+          "id": "OGRDB:A00047",
+          "framework": "QVQLQESGP.GLVKPSETLSLTCTVSWSWIRQPPGKGLEWIGYNYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-4*10",
+          "id": "OGRDB:A00072",
+          "framework": "QVQLQESGP.GLVKPSGTLSLTCAVSWSWVRQPPGKGLEWIGENYNPSLK.SRVTISVDKSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-59*01",
+          "id": "OGRDB:A02773",
+          "framework": "QVQLQESGP.GLVKPSETLSLTCTVSWSWIRQPPGKGLEWIGYNYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-59*11",
+          "id": "OGRDB:A00048",
+          "framework": "QVQLQESGP.GLVKPSETLSLTCTVSWSWIRQPPGKGLEWIGYNYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-59*12",
+          "id": "OGRDB:A00010",
+          "framework": "QVQLQESGP.GLVKPSETLSLTCTVSWSWIRQPPGKGLEWIGYNYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-59*i03",
+          "id": "OGRDB:A02564",
+          "framework": "QVQLQESGP.GLVKPSETLSLTCTVSWSWIRQPPGKGLEWIGYNYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-61*01",
+          "id": "OGRDB:A02775",
+          "framework": "QVQLQESGP.GLVKPSETLSLTCTVSWSWIRQPPGKGLEWIGYNYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-61*02",
+          "id": "OGRDB:A02776",
+          "framework": "QVQLQESGP.GLVKPSQTLSLTCTVSWSWIRQPAGKGLEWIGRNYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-61*10",
+          "id": "OGRDB:A00049",
+          "framework": "QVQLQESGP.GLVKPSETLSLTCTVSWSWIRQPAGKGLEWIGYNYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-61*11",
+          "id": "OGRDB:A00073",
+          "framework": "QVQLQESGP.GLVKPSQTLSLTCTVSWSWIRQPAGKGLEWIGRNYNPSLK.SRVTMSVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-61*i04",
+          "id": "OGRDB:A02567",
+          "framework": "QVQLQESGP.GLVRPSETLSLTCTVSWSWIRQPPGKGLEWIGYNYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV4-NL1*01",
+          "id": "OGRDB:A02774",
+          "framework": "QVQLQESGP.GLVKPSETLSLTCTVSWSWIRQPPGKGLEWIGYNYNPSLK.SRVTISVDTSKNQFSLKLSSVTAADTAVYYC"
+        },
+        {
+          "allele": "IGHV5-10-1*01",
+          "id": "OGRDB:A02777",
+          "framework": "EVQLVQSGA.EVKKPGESLRISCKGSISWVRQMPGKGLEWMGRNYSPSFQ.GHVTISADKSISTAYLQWSSLKASDTAMYYC"
+        },
+        {
+          "allele": "IGHV5-10-1*03",
+          "id": "OGRDB:A02778",
+          "framework": "EVQLVQSGA.EVKKPGESLRISCKGSISWVRQMPGKGLEWMGRNYSPSFQ.GHVTISADKSISTAYLQWSSLKASDTAMYYC"
+        },
+        {
+          "allele": "IGHV5-51*01",
+          "id": "OGRDB:A02779",
+          "framework": "EVQLVQSGA.EVKKPGESLKISCKGSIGWVRQMPGKGLEWMGIRYSPSFQ.GQVTISADKSISTAYLQWSSLKASDTAMYYC"
+        },
+        {
+          "allele": "IGHV5-51*03",
+          "id": "OGRDB:A02780",
+          "framework": "EVQLVQSGA.EVKKPGESLKISCKGSIGWVRQMPGKGLEWMGIRYSPSFQ.GQVTISADKSISTAYLQWSSLKASDTAMYYC"
+        },
+        {
+          "allele": "IGHV5-51*06",
+          "id": "OGRDB:A00013",
+          "framework": "EVQLVQSGA.EVKKPGESLKISCKGSIGWVRQMPGKGLEWMGIRYSPSFQ.GQVTISADKSISTAYLQWSSLKASDTAMYYC"
+        },
+        {
+          "allele": "IGHV5-51*07",
+          "id": "OGRDB:A02984",
+          "framework": "EVQLVQSGA.EVKKPGESLKISCKGSIGWVHQMPGKGLEWMGIRYSPSFQ.GQVTISADKSISTAYLQWSSLKASDTAMYYC"
+        },
+        {
+          "allele": "IGHV6-1*01",
+          "id": "OGRDB:A02781",
+          "framework": "QVQLQQSGP.GLVKPSQTLSLTCAISWNWIRQSPSRGLEWLGRDYAVSVK.SRITINPDTSKNQFSLQLNSVTPEDTAVYYC"
+        },
+        {
+          "allele": "IGHV7-4-1*01",
+          "id": "OGRDB:A02782",
+          "framework": "QVQLVQSGS.ELKKPGASVKVSCKASMNWVRQAPGQGLEWMGWTYAQGFT.GRFVFSLDTSVSTAYLQICSLKAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV7-4-1*02",
+          "id": "OGRDB:A02783",
+          "framework": "QVQLVQSGS.ELKKPGASVKVSCKASMNWVRQAPGQGLEWMGWTYAQGFT.GRFVFSLDTSVSTAYLQISSLKAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV7-4-1*04",
+          "id": "OGRDB:A02784",
+          "framework": "QVQLVQSGS.ELKKPGASVKVSCKASMNWVRQAPGQGLEWMGWTYAQGFT.GRFVFSLDTSVSMAYLQISSLKAEDTAVYYC"
+        },
+        {
+          "allele": "IGHV7-4-1*05",
+          "id": "OGRDB:A02785",
+          "framework": "QVQLVQSGS.ELKKPGASVKVSCKASMNWVRQAPGQGLEWMGWTYAQGFT.GRFVFSLDTSVSMAYLQISSLKAEDTAVCYC"
+        },
+        {
+          "allele": "IGHV7-81*01",
+          "id": "OGRDB:A02786",
+          "framework": "QVQLVQSGH.EVKQPGASVKVSCKASMNWVPQAPGQGLEWMGWTYAQGFT.GRFVFSMDTSASTAYLQISSLKAEDMAMYYC"
+        },
+        {
+          "allele": "IGHV7-81*02",
+          "id": "OGRDB:A08715",
+          "framework": "QVQLVQSGH.EVKQPGASVKVSCKASMNWVPQAPGQGLEWMGWTYAQGFT.GRFVFSMDTSASIAYMQISSLKAEDMAMYYC"
+        },
+        {
+          "allele": "IGHV8-51-1*04",
+          "id": "OGRDB:A02988",
+          "framework": "EAQLTESGG.DLVHLEGPLRLSCAASIHWVCQASGKGLEWVAVYNADYVR.GRLTTSRDNTKYMLYMQMNSLRTQNMAAFNC"
+        },
+        {
+          "allele": "IGHV8-51-1*05",
+          "id": "OGRDB:A02989",
+          "framework": "EAQLTESGG.DLVHLEGPLRLSCAASIHWVCQASGKGLEWVAVYNADYVR.GRLTTSRDNTKYVLYMQMNSLRTQNMAAFNC"
+        }
+      ]
+    },
+    {
+      "locus": "IGK",
+      "release": "OGRDB:IGKappa_VJ.5",
+      "date": "2026-05-27",
+      "url": "https://ogrdb.airr-community.org/download_germline_set/Homo%20sapiens/IGKappa_VJ/5/airr_ex",
+      "sha256": "fd5fd5d696ae20b3dc203c61da8083102ee282e4d5255a274f3f882806879453",
+      "rows": [
+        {
+          "allele": "IGKV1-12*01",
+          "id": "OGRDB:A02795",
+          "framework": "DIQMTQSPSSVSASVGDRVTITCRASLAWYQQKPGKAPKLLIYSLQSGVP.SRFSGSG..SGTDFTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1-16*02",
+          "id": "OGRDB:A02797",
+          "framework": "DIQMTQSPSSLSASVGDRVTITCRASLAWFQQKPGKAPKSLIYSLQSGVP.SKFSGSG..SGTDFTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1-17*01",
+          "id": "OGRDB:A02798",
+          "framework": "DIQMTQSPSSLSASVGDRVTITCRASLGWYQQKPGKAPKRLIYSLQSGVP.SRFSGSG..SGTEFTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1-17*03",
+          "id": "OGRDB:A02799",
+          "framework": "DIQMTQSPSAMSASVGDRVTITCRASLAWFQQKPGKVPKRLIYSLQSGVP.SRFSGSG..SGTEFTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1-27*01",
+          "id": "OGRDB:A02800",
+          "framework": "DIQMTQSPSSLSASVGDRVTITCRASLAWYQQKPGKVPKLLIYTLQSGVP.SRFSGSG..SGTDFTLTISSLQPEDVATYYC"
+        },
+        {
+          "allele": "IGKV1-27*02",
+          "id": "OGRDB:A02801",
+          "framework": "DIQMTQSPSSLSASVGDRVTITCRASLAWYQQKPGKVPKLLIYTLQSGVP.SRFSGSG..SGTDFTLTISSLQPEDVATYYC"
+        },
+        {
+          "allele": "IGKV1-39*01",
+          "id": "OGRDB:A02803",
+          "framework": "DIQMTQSPSSLSASVGDRVTITCRASLNWYQQKPGKAPKLLIYSLQSGVP.SRFSGSG..SGTDFTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1-39*02",
+          "id": "OGRDB:A08724",
+          "framework": "DIQMTQSPSFLSASVGDRVTITCRASLNWYQQKPGKAPKLLIYSLQSGVP.SRFSGSG..SGTDFTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1-5*01",
+          "id": "OGRDB:A02804",
+          "framework": "DIQMTQSPSTLSASVGDRVTITCRASLAWYQQKPGKAPKLLIYSLESGVP.SRFSGSG..SGTEFTLTISSLQPDDFATYYC"
+        },
+        {
+          "allele": "IGKV1-5*03",
+          "id": "OGRDB:A02805",
+          "framework": "DIQMTQSPSTLSASVGDRVTITCRASLAWYQQKPGKAPKLLIYSLESGVP.SRFSGSG..SGTEFTLTISSLQPDDFATYYC"
+        },
+        {
+          "allele": "IGKV1-5*04",
+          "id": "OGRDB:A02806",
+          "framework": "DIQMTQSPSTLSASVGDRVTITCRASLAWYQQKPGKAPKLLIYSLESGVP.SRFSGSG..SGTEFTLTISSLQPDDFATYYC"
+        },
+        {
+          "allele": "IGKV1-5*05",
+          "id": "OGRDB:A02807",
+          "framework": "DIQMTQSPSTLSASVGDRVTITCRASLAWYQQKPGKAPKLLIYSLESGVP.SRFSGSG..SGTEFTLTISSLQPDDFATYYC"
+        },
+        {
+          "allele": "IGKV1-6*01",
+          "id": "OGRDB:A02808",
+          "framework": "AIQMTQSPSSLSASVGDRVTITCRASLGWYQQKPGKAPKLLIYSLQSGVP.SRFSGSG..SGTDFTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1-8*01",
+          "id": "OGRDB:A02809",
+          "framework": "AIRMTQSPSSFSASTGDRVTITCRASLAWYQQKPGKAPKLLIYTLQSGVP.SRFSGSG..SGTDFTLTISCLQSEDFATYYC"
+        },
+        {
+          "allele": "IGKV1-8*02",
+          "id": "OGRDB:A02810",
+          "framework": "AIRITQSPSSLSASTGDRVTITCRASLAWYQQKPGKAPKLLIYTLQSGVP.SRFSGSG..SGTDFTLTISCLQSEDFATYYC"
+        },
+        {
+          "allele": "IGKV1-8*03",
+          "id": "OGRDB:A02811",
+          "framework": "AIRMTQSPSSLSASTGDRVTITCRASLAWYQQKPGKAPKLLIYTLQSGVP.SRFSGSG..SGTDFTLTISCLQSEDFATYYC"
+        },
+        {
+          "allele": "IGKV1-9*01",
+          "id": "OGRDB:A02812",
+          "framework": "DIQLTQSPSFLSASVGDRVTITCRASLAWYQQKPGKAPKLLIYTLQSGVP.SRFSGSG..SGTEFTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1-9*02",
+          "id": "OGRDB:A02813",
+          "framework": "DIQLTQSPSFLSASVGDRVTITCWASLAWYQQKPGKAPKLLIYTLQSGVP.SRFSGSG..SGTEFTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1-9*03",
+          "id": "OGRDB:A08725",
+          "framework": "AIQLTQSPSSLSASVGDRVTITCRASLAWYQQKPGKAPKLLIYTLQSGVP.SRFSGSG..SGTDFTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1-NL1*01",
+          "id": "OGRDB:A02814",
+          "framework": "DIQMTQSPSSLSASVGDRVTITCRASLAWYQQKPGKAPKLLLYRLESGVP.SRFSGSG..SGTDYTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1D-12*01",
+          "id": "OGRDB:A02815",
+          "framework": "DIQMTQSPSSVSASVGDRVTITCRASLAWYQQKPGKAPKLLIYSLQSGVP.SRFSGSG..SGTDFTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1D-12*02",
+          "id": "OGRDB:A08726",
+          "framework": "DIQMTQSPSSVSASVGDRVTITCRASLAWYQQKPGKAPKLLIYSLQSGVP.SRFSGSG..SGTDFTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1D-13*01",
+          "id": "OGRDB:A08727",
+          "framework": "AIQLTQSPSSLSASVGDRVTITCRASLAWYQQKPGKAPKLLIYSLESGVP.SRFSGSG..SGTDFTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1D-13*02",
+          "id": "OGRDB:A02816",
+          "framework": "AIQLTQSPSSLSASVGDRVTITCRASLAWYQQKPGKAPKLLIYSLESGVP.SRFSGSG..SGTDFTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1D-16*01",
+          "id": "OGRDB:A02817",
+          "framework": "DIQMTQSPSSLSASVGDRVTITCRASLAWYQQKPEKAPKSLIYSLQSGVP.SRFSGSG..SGTDFTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1D-16*02",
+          "id": "OGRDB:A02818",
+          "framework": "DIQMTQSPSSLSASVGDRVTITCRARLAWYQQKPEKAPKSLIYSLQSGVP.SRFSGSG..SGTDFTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1D-17*01",
+          "id": "OGRDB:A02819",
+          "framework": "NIQMTQSPSAMSASVGDRVTITCRARLAWFQQKPGKVPKHLIYSLQSGVP.SRFSGSG..SGTEFTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1D-33*01",
+          "id": "OGRDB:A02820",
+          "framework": "DIQMTQSPSSLSASVGDRVTITCQASLNWYQQKPGKAPKLLIYNLETGVP.SRFSGSG..SGTDFTFTISSLQPEDIATYYC"
+        },
+        {
+          "allele": "IGKV1D-37*01",
+          "id": "OGRDB:A08728",
+          "framework": "DIQLTQSPSSLSASVGDRVTITCRVSLNWYRQKPGKVPKLLIYNLQSGVP.SRFSGSG..SGTDFTLTISSLQPEDVATYYG"
+        },
+        {
+          "allele": "IGKV1D-42*01",
+          "id": "OGRDB:A02822",
+          "framework": "DIQMIQSPSFLSASVGDRVSIICWASLAWYLQKPGKSPKLFLYDLHPGVS.SRFSGRG..SGTDFTLTIISLKPEDFAAYYC"
+        },
+        {
+          "allele": "IGKV1D-42*02",
+          "id": "OGRDB:A02823",
+          "framework": "DIQMTQSPSFLSASVGDRVSIICWASLAWYLQKPGKSPKLFLYDLHPGVS.SRFSGRG..SGTDFTLTIISLKPEDFAAYYC"
+        },
+        {
+          "allele": "IGKV1D-43*01",
+          "id": "OGRDB:A02824",
+          "framework": "AIRMTQSPFSLSASVGDRVTITCWASLAWYQQKPAKAPKLFIYSLQSGVP.SRFSGSG..SGTDYTLTISSLQPEDFATYYC"
+        },
+        {
+          "allele": "IGKV1D-8*01",
+          "id": "OGRDB:A02825",
+          "framework": "VIWMTQSPSLLSASTGDRVTISCRMSLAWYQQKPGKAPELLIYTLQSGVP.SRFSGSG..SGTDFTLTISCLQSEDFATYYC"
+        },
+        {
+          "allele": "IGKV1D-8*02",
+          "id": "OGRDB:A02826",
+          "framework": "AIWMTQSPSLLSASTGDRVTISCRMSLAWYQQKPGKAPELLIYTLQSGVP.SRFSGSG..SGTDFTLTISCLQSEDFATYYC"
+        },
+        {
+          "allele": "IGKV1D-8*03",
+          "id": "OGRDB:A08729",
+          "framework": "VIWMTQSPSLLSASTGDRVTISCRMSLAWYQQKPGKAPELLIYTLQSGVP.SRFSGSG..SGTDFTLTISCLQSEDFATYYC"
+        },
+        {
+          "allele": "IGKV1D-8*04",
+          "id": "OGRDB:A00052",
+          "framework": "VIWMTQSPSLLSASTGDRVIISCRMSLAWYQQKPGKAPELLIYTLQSGVP.SRFSGSG..SGTDFTLTISCLQSEDFATYYC"
+        },
+        {
+          "allele": "IGKV2-18*01",
+          "id": "OGRDB:A02827",
+          "framework": "DIVMTQTPPSLPVNPGEPASISCRSSLHWYLQKPGQSPQLLIYNHLSGVP.DRFSGSG..SGSDFTLKISWVEAEDVGVYYC"
+        },
+        {
+          "allele": "IGKV2-24*01",
+          "id": "OGRDB:A02828",
+          "framework": "DIVMTQTPLSSPVTLGQPASISCRSSLSWLQQRPGQPPRLLIYNRFSGVP.DRFSGSG..AGTDFTLKISRVEAEDVGVYYC"
+        },
+        {
+          "allele": "IGKV2-24*02",
+          "id": "OGRDB:A02829",
+          "framework": "DIVMTQTPLSSPVTLGQPASISCRSSLSWLQQRPGQPPRLLIYNRFSGVP.DRFSGSG..AGTDFTLKISRVEAEDVGVYYC"
+        },
+        {
+          "allele": "IGKV2-28*01",
+          "id": "OGRDB:A02830",
+          "framework": "DIVMTQSPLSLPVTPGEPASISCRSSLDWYLQKPGQSPQLLIYNRASGVP.DRFSGSG..SGTDFTLKISRVEAEDVGVYYC"
+        },
+        {
+          "allele": "IGKV2-29*02",
+          "id": "OGRDB:A02832",
+          "framework": "DIVMTQTPLSLSVTPGQPASISCKSSLYWYLQKPGQSPQLLIYSRFSGVP.DRFSGSG..SGTDFTLKISRVEAEDVGVYYC"
+        },
+        {
+          "allele": "IGKV2-29*03",
+          "id": "OGRDB:A08730",
+          "framework": "DIVMTQTPLSLSVTPGQPASISCKSSLYWYLQKPGQSPQLLIYSRFSGVP.DRFSGSG..SGTDFTLKISRVEAEDVGVYYC"
+        },
+        {
+          "allele": "IGKV2-30*01",
+          "id": "OGRDB:A02833",
+          "framework": "DVVMTQSPLSLPVTLGQPASISCRSSLNWFQQRPGQSPRRLIYNRDSGVP.DRFSGSG..SGTDFTLKISRVEAEDVGVYYC"
+        },
+        {
+          "allele": "IGKV2-30*02",
+          "id": "OGRDB:A02834",
+          "framework": "DVVMTQSPLSLPVTLGQPASISCRSSLNWFQQRPGQSPRRLIYNRDSGVP.DRFSGSG..SGTDFTLKISRVEAEDVGVYYC"
+        },
+        {
+          "allele": "IGKV2D-18*01",
+          "id": "OGRDB:A02836",
+          "framework": "DIVMTQTPPSLPVNPGEPASISCRSSLHWYPQKPGQSPQLLIYSRFSGVP.DRFSGSG..SGSDFTLKISWVEAEDVGVYYC"
+        },
+        {
+          "allele": "IGKV2D-24*01",
+          "id": "OGRDB:A02837",
+          "framework": "DIVMTQTPLSSPVTLGQPASISFRSSLSWLQQRPGQPPRLLIYNRFSGVP.DRFSGSG..AGTDFTLKISRVEAEDVGVYYC"
+        },
+        {
+          "allele": "IGKV2D-26*03",
+          "id": "OGRDB:A02838",
+          "framework": "EIVMTQTPLSLSITPGEQASMSCRSSLYWFLQKARPVSTLLIYNRFSGVP.DRFSGSG..SGTDFTLKISRVEAEDFGVYYC"
+        },
+        {
+          "allele": "IGKV2D-26*04",
+          "id": "OGRDB:A08734",
+          "framework": "EIVMTQTPLSLSITPGEQASISCRSSLYWFLQKARPVSTLLIYNRFSGVP.DRFSGSG..SGTDFTLKISRVEAEDFGVYYC"
+        },
+        {
+          "allele": "IGKV2D-28*02",
+          "id": "OGRDB:A08735",
+          "framework": "DIVMTQPPLSLPVTPGEPASISCRSSLDWYLQKPGQSPQLLIYNRASGVP.DRFSGSG..SGTDFTLKISRVEAEDVGVYYC"
+        },
+        {
+          "allele": "IGKV2D-29*01",
+          "id": "OGRDB:A02840",
+          "framework": "DIVMTQTPLSLSVTPGQPASISCKSSLYWYLQKPGQPPQLLIYNRFSGVP.DRFSGSG..SGTDFTLKISRVEAEDVGVYYC"
+        },
+        {
+          "allele": "IGKV2D-29*02",
+          "id": "OGRDB:A02841",
+          "framework": "DIVMTQTPLSLSVTPGQPASISCKSSLYWYLQKPGQSPQLLIYNRFSGVP.DRFSGSG..SGTDFTLKISRVEAEDVGVYYC"
+        },
+        {
+          "allele": "IGKV2D-30*01",
+          "id": "OGRDB:A02842",
+          "framework": "DVVMTQSPLSLPVTLGQPASISCRSSLNWFQQRPGQSPRRLIYNWDSGVP.DRFSGSG..SGTDFTLKISRVEAEDVGVYYC"
+        },
+        {
+          "allele": "IGKV2D-40*01",
+          "id": "OGRDB:A02843",
+          "framework": "DIVMTQTPLSLPVTPGEPASISCRSSLDWYLQKPGQSPQLLIYYRASGVP.DRFSGSG..SGTDFTLKISRVEAEDVGVYYC"
+        },
+        {
+          "allele": "IGKV2D-40*02",
+          "id": "OGRDB:A08736",
+          "framework": "DIVMTQTPLSLPVTPGEPASISCRSSLDWYLQKPGQSPQLLIYYRASGVP.DRFSGSG..SGTDFTLKISRVEAEDVGVYYC"
+        },
+        {
+          "allele": "IGKV3-11*01",
+          "id": "OGRDB:A02844",
+          "framework": "EIVLTQSPATLSLSPGERATLSCRASLAWYQQKPGQAPRLLIYNRATGIP.ARFSGSG..SGTDFTLTISSLEPEDFAVYYC"
+        },
+        {
+          "allele": "IGKV3-15*01",
+          "id": "OGRDB:A02845",
+          "framework": "EIVMTQSPATLSVSPGERATLSCRASLAWYQQKPGQAPRLLIYTRATGIP.ARFSGSG..SGTEFTLTISSLQSEDFAVYYC"
+        },
+        {
+          "allele": "IGKV3-15*02",
+          "id": "OGRDB:A08731",
+          "framework": "EIVMTQSPATLSVSPGERATLSCRASLAWYQQKPGQAPRLLIYTRATGIP.ARFSGSG..SGTEFTLTISSMQSEDFAVYYC"
+        },
+        {
+          "allele": "IGKV3-20*01",
+          "id": "OGRDB:A02846",
+          "framework": "EIVLTQSPGTLSLSPGERATLSCRASLAWYQQKPGQAPRLLIYSRATGIP.DRFSGSG..SGTDFTLTISRLEPEDFAVYYC"
+        },
+        {
+          "allele": "IGKV3-7*04",
+          "id": "OGRDB:A02847",
+          "framework": "EIVMTQSPPTLSLSPGERVTLSCRASLTWYQQKPGQAPRLLIYTRATSIP.ARFSGSG..SGTDFTLTISSLQPEDFAVYYC"
+        },
+        {
+          "allele": "IGKV3-7*05",
+          "id": "OGRDB:A08732",
+          "framework": "EIVMTQSPPTLSLSPGERVTLSCRASLTWYQQKPGQAPRLLIYTRATGIP.ARFSGSG..SGTDFTLTISSLQPEDFAVYYC"
+        },
+        {
+          "allele": "IGKV3D-11*01",
+          "id": "OGRDB:A02848",
+          "framework": "EIVLTQSPATLSLSPGERATLSCRASLAWYQQKPGQAPRLLIYNRATGIP.ARFSGSG..PGTDFTLTISSLEPEDFAVYYC"
+        },
+        {
+          "allele": "IGKV3D-11*02",
+          "id": "OGRDB:A02849",
+          "framework": "EIVLTQSPATLSLSPGERATLSCRASLAWYQQKPGQAPRLLIYNRATGIP.ARFSGSG..PGTDFTLTISSLEPEDFAVYYC"
+        },
+        {
+          "allele": "IGKV3D-15*01",
+          "id": "OGRDB:A02850",
+          "framework": "EIVMTQSPATLSVSPGERATLSCRASLAWYQQKPGQAPRLLIYTRATGIP.ARFSGSG..SGTEFTLTISSLQSEDFAVYYC"
+        },
+        {
+          "allele": "IGKV3D-15*03",
+          "id": "OGRDB:A02851",
+          "framework": "EIVMTQSPATLSVSPGERATLSCRASLAWYQQKPGQAPRLLIYIRATGIP.ARFSGSG..SGTEFTLTISILQSEDFAVYYC"
+        },
+        {
+          "allele": "IGKV3D-20*01",
+          "id": "OGRDB:A02852",
+          "framework": "EIVLTQSPATLSLSPGERATLSCGASLAWYQQKPGLAPRLLIYSRATGIP.DRFSGSG..SGTDFTLTISRLEPEDFAVYYC"
+        },
+        {
+          "allele": "IGKV3D-7*01",
+          "id": "OGRDB:A02853",
+          "framework": "EIVMTQSPATLSLSPGERATLSCRASLSWYQQKPGQAPRLLIYTRATGIP.ARFSGSG..SGTDFTLTISSLQPEDFAVYYC"
+        },
+        {
+          "allele": "IGKV4-1*01",
+          "id": "OGRDB:A02854",
+          "framework": "DIVMTQSPDSLAVSLGERATINCKSSLAWYQQKPGQPPKLLIYTRESGVP.DRFSGSG..SGTDFTLTISSLQAEDVAVYYC"
+        },
+        {
+          "allele": "IGKV4-1*02",
+          "id": "OGRDB:A02855",
+          "framework": "DIVMTQSPDSLAVSLGERATINCKSSLAWYQQKPGQPPKLLIYTRESGVP.DRFSGSG..SGTDFTLTISSLQAEDVAVYYC"
+        },
+        {
+          "allele": "IGKV5-2*01",
+          "id": "OGRDB:A02856",
+          "framework": "ETTLTQSPAFMSATPGDKVNISCKASMNWYQQKPGEAAIFIIQTLVPGIP.PRFSGSG..YGTDFTLTINNIESEDAAYYFC"
+        },
+        {
+          "allele": "IGKV5-2*02",
+          "id": "OGRDB:A02857",
+          "framework": "ETTLTQSPAFMSATPGDKVNISCKASMNWYQQKPGEAAIFIIQTLVPGIS.PRFSGSG..YGTDFTLTINNIESEDAAYYFC"
+        },
+        {
+          "allele": "IGKV6-21*02",
+          "id": "OGRDB:A02859",
+          "framework": "EIVLTQSPDFQSVTPKEKVTITCRASLHWYQQKPDQSPKLLIKQSISGVP.SRFSGSG..SGTDFTLTINSLEAEDAATYYC"
+        },
+        {
+          "allele": "IGKV6D-21*01",
+          "id": "OGRDB:A02860",
+          "framework": "EIVLTQSPDFQSVTPKEKVTITCRASLHWYQQKPDQSPKLLIKQSFSGVP.SRFSGSG..SGTDFTLTINSLEAEDAATYYC"
+        },
+        {
+          "allele": "IGKV6D-21*02",
+          "id": "OGRDB:A02861",
+          "framework": "EIVLTQSPDFQSVTPKEKVTITCRASLHWYQQKPDQSPKLLIKQSISGVP.SRFSGSG..SGTDFTLTINSLEAEDAAAYYC"
+        },
+        {
+          "allele": "IGKV6D-41*01",
+          "id": "OGRDB:A02862",
+          "framework": "DVVMTQSPAFLSVTPGEKVTITCQASLYWYQQKPDQAPKLLIKQSISGVP.SRFSGSG..SGTDFTFTISSLEAEDAATYYC"
+        }
+      ]
+    },
+    {
+      "locus": "IGL",
+      "release": "OGRDB:IGLambda_VJ.4",
+      "date": "2026-05-27",
+      "url": "https://ogrdb.airr-community.org/download_germline_set/Homo%20sapiens/IGLambda_VJ/4/airr_ex",
+      "sha256": "62b27be9656d051a11845695c08fc73bae22c3e298e0abb0fab8a2cf31f5b64f",
+      "rows": [
+        {
+          "allele": "IGLV1-36*01",
+          "id": "OGRDB:A02879",
+          "framework": "QSVLTQPPS.VSEAPRQRVTISCSGSVNWYQQLPGKAPKLLIYLLPSGVS.DRFSGSK..SGTSASLAISGLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV1-36*01_c330g",
+          "id": "OGRDB:A02880",
+          "framework": "QSVLTQPPS.VSEAPRQRVTISCSGSVNWYQQLPGKAPKLLIYLLPSGVS.DRFSGSK..SGTSASLAISGLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV1-40*01",
+          "id": "OGRDB:A02881",
+          "framework": "QSVLTQPPS.VSGAPGQRVTISCTGSVHWYQQLPGTAPKLLIYNRPSGVP.DRFSGSK..SGTSASLAITGLQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV1-41*01",
+          "id": "OGRDB:A02882",
+          "framework": "QSVLTQPPS.VSAAPGQKVTISCSGSVSWYQQLPGTAPKLLIYKRPSGIP.DRFSGSK..SGTSATLGITGLWPEDEADYYC"
+        },
+        {
+          "allele": "IGLV1-44*01",
+          "id": "OGRDB:A02884",
+          "framework": "QSVLTQPPS.ASGTPGQRVTISCSGSVNWYQQLPGTAPKLLIYQRPSGVP.DRFSGSK..SGTSASLAISGLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV1-44*02",
+          "id": "OGRDB:A02885",
+          "framework": "QSVLTQPPS.ASGTPGQRVTISCSGSVNWYQQLPGTGPKLLIYQRPSGVP.DRFSGSK..SGTSASLAISGLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV1-44*03",
+          "id": "OGRDB:A02886",
+          "framework": "QSVLTQPPS.ASGTPGQRVTISCSGSVNWYQQLPGTAPKLLIYQRPSGVL.DRFSGSK..SGTSASLAISGLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV1-44*04",
+          "id": "OGRDB:A08746",
+          "framework": "QSVLTQPPS.ASGTPGQRVTISCSGSVNWYQQLPGTAPKLLIYQRPSGVP.DRFSGSK..SGTSASLAISGLQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV1-47*01",
+          "id": "OGRDB:A02887",
+          "framework": "QSVLTQPPS.ASGTPGQRVTISCSGSVYWYQQLPGTAPKLLIYQRPSGVP.DRFSGSK..SGTSASLAISGLRSEDEADYYC"
+        },
+        {
+          "allele": "IGLV1-47*02",
+          "id": "OGRDB:A02888",
+          "framework": "QSVLTQPPS.ASGTPGQRVTISCSGSVYWYQQLPGTAPKLLIYQRPSGVP.DRFSGSK..SGTSASLAISGLRSEDEADYYC"
+        },
+        {
+          "allele": "IGLV1-50*01",
+          "id": "OGRDB:A02889",
+          "framework": "QSVLTQPPS.VSGAPGQRVTISCTGSVHWYQQLPGTAPKLLIYNRPSGVP.DQFSGSK..SGTSASLAITGLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV1-51*01",
+          "id": "OGRDB:A02890",
+          "framework": "QSVLTQPPS.VSAAPGQKVTISCSGSVSWYQQLPGTAPKLLIYKRPSGIP.DRFSGSK..SGTSATLGITGLQTGDEADYYC"
+        },
+        {
+          "allele": "IGLV1-51*02",
+          "id": "OGRDB:A02891",
+          "framework": "QSVLTQPPS.VSAAPGQKVTISCSGSVSWYQQLPGTAPKLLIYKRPSGIP.DRFSGSK..SGTSATLGITGLQTGDEADYYC"
+        },
+        {
+          "allele": "IGLV10-54*01",
+          "id": "OGRDB:A02892",
+          "framework": "QAGLTQPPS.VSKGLRQTATLTCTGNAAWLQQHQGHPPKLLSYNRPSGIS.ERLSASR..SGNTASLTITGLQPEDEADYYC"
+        },
+        {
+          "allele": "IGLV10-54*02",
+          "id": "OGRDB:A02893",
+          "framework": "QAGLTQPPS.VSKGLRQTATLTCTGNAAWLQQHQGHPPKLLSYNRPSGIS.ERFSASR..SGNTASLTITGLQPEDEADYYC"
+        },
+        {
+          "allele": "IGLV10-54*04",
+          "id": "OGRDB:A00055",
+          "framework": "QAGLTQPPS.VSKGLRQTATLTCTGNAAWLQQHQGHPPKLLSYNRPSGIS.ERFSASR..SGNTASLTITGLQPEDEADYYC"
+        },
+        {
+          "allele": "IGLV10-54*05",
+          "id": "OGRDB:A02894",
+          "framework": "QAGLTQPPS.VSKGLRQTATLTCTGNAAWLQQHQGHPPKLLSYNRPSGIS.ERFSASR..SGNTASLTITGLQPEDEADYYC"
+        },
+        {
+          "allele": "IGLV10-54*06",
+          "id": "OGRDB:A08747",
+          "framework": "QAGLTQPPS.VSKGLRQTATLTCTGNAAWLQQHQGHPPKLLSYNRPSGIS.ERFSASR..SGNTASLTITGLQPEDEADYYC"
+        },
+        {
+          "allele": "IGLV11-55*01",
+          "id": "OGRDB:A02895",
+          "framework": "RPVLTQPPS.LSASPGATARLPCTLSMFWYQQKPGSSPRLFLYQLGPGVP.SRVSGSKETSSNTAFLLISGLQPEDEADYYC"
+        },
+        {
+          "allele": "IGLV11-55*02",
+          "id": "OGRDB:A02896",
+          "framework": "RPVLTQPPS.LSASPGATARLPCTLSMFWYQQKLGSSPRLFLYQLGPGVP.SRVSGSKETSSNTAFLLISGLQPEDEADYYC"
+        },
+        {
+          "allele": "IGLV2-11*01",
+          "id": "OGRDB:A02897",
+          "framework": "QSALTQPRS.VSGSPGQSVTISCTGTVSWYQQHPGKAPKLMIYKRPSGVP.DRFSGSK..SGNTASLTISGLQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV2-14*01",
+          "id": "OGRDB:A02953",
+          "framework": "QSALTQPAS.VSGSPGQSITISCTGTVSWYQQHPGKAPKLMIYNRPSGVS.NRFSGSK..SGNTASLTISGLQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV2-14*01_g168t_t198g_c337t",
+          "id": "OGRDB:A02899",
+          "framework": "QSALTQPAS.VSGSPGQSITISCTGTVSWYQQHPGKAPKLMIYKRPSGVS.NRFSGSK..SGNTASLTISGLQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV2-14*03",
+          "id": "OGRDB:A00053",
+          "framework": "QSALTQPAS.VSGSPGQSITISCTGTVSWYQQHPGKAPKLMIYNRPSGVS.NRFSGSK..SGNTASLTISGLQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV2-14*04",
+          "id": "OGRDB:A02900",
+          "framework": "QSALTQPAS.VSGSPGQSITISCTGTVSWYQQHPGKAPKLMIYNRPSGVS.NRFSGSK..SGNTASLTISGLQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV2-14*05",
+          "id": "OGRDB:A02901",
+          "framework": "QSALTQPAS.VSGSPGQSITISCTGTVSWYQQHPGKAPKLMIYNRPSGVP.DRFSGSK..SGNTASLTISGLQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV2-18*01",
+          "id": "OGRDB:A02902",
+          "framework": "QSALTQPPS.VSGSPGQSVTISCTGTVSWYQQPPGTAPKLMIYNRPSGVP.DRFSGSK..SGNTASLTISGLQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV2-18*02",
+          "id": "OGRDB:A02903",
+          "framework": "QSALTQPPS.VSGSPGQSVTISCTGTVSWYQQPPGTAPKLMIYNRPSGVP.DRFSGSK..SGNTASLTISGLQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV2-23*02",
+          "id": "OGRDB:A02904",
+          "framework": "QSALTQPAS.VSGSPGQSITISCTGTVSWYQQHPGKAPKLMIYKRPSGVS.NRFSGSK..SGNTASLTISGLQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV2-23*03",
+          "id": "OGRDB:A02905",
+          "framework": "QSALTQPAS.VSGSPGQSITISCTGTVSWYQQHPGKAPKLMIYKRPSGVS.NRFSGSK..SGNTASLTISGLQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV2-23*04",
+          "id": "OGRDB:A02906",
+          "framework": "QSALTQPAS.VSGSPGQSITISCTGTVSWYQQHPGKAPKLMIYKRPSGVS.NRFSGSK..SGNTASLTISGLQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV2-23*05",
+          "id": "OGRDB:A08752",
+          "framework": "QSALTQPAS.VSGSPGQSITISCTGTVSWYQQHPGKAPKLMIYKRPSGVS.NRFSGSK..SGNTASLTISGLQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV2-33*01",
+          "id": "OGRDB:A02907",
+          "framework": "QSALTQPPF.VSGAPGQSVTISCTGTVFWYQKRLSTTSRLLIYTRPSGIS.DLFSGSK..SGNMASLTISGLKSEVEANYHC"
+        },
+        {
+          "allele": "IGLV2-8*01",
+          "id": "OGRDB:A02908",
+          "framework": "QSALTQPPS.ASGSPGQSVTISCTGTVSWYQQHPGKAPKLMIYKRPSGVP.DRFSGSK..SGNTASLTVSGLQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV2-8*03",
+          "id": "OGRDB:A02909",
+          "framework": "QSALTQPPS.ASGSPGQSVTISCTGTVSWYQQHPGKAPKLMIYKRPSGVP.DRFFGSK..SGNTASLTVSGLQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV3-1*01",
+          "id": "OGRDB:A02910",
+          "framework": "SYELTQPPS.VSVSPGQTASITCSGDACWYQQKPGQSPVLVIYKRPSGIP.ERFSGSN..SGNTATLTISGTQAMDEADYYC"
+        },
+        {
+          "allele": "IGLV3-10*01",
+          "id": "OGRDB:A02911",
+          "framework": "SYELTQPPS.VSVSPGQTARITCSGDAYWYQQKSGQAPVLVIYKRPSGIP.ERFSGSS..SGTMATLTISGAQVEDEADYYC"
+        },
+        {
+          "allele": "IGLV3-10*03",
+          "id": "OGRDB:A08748",
+          "framework": "SYELTQPPS.VSVSPGQTARITCSGDAYWYQQKSGQAPVLVIYKRPSGIP.ERFSGSS..SGTMATLTISGAQVEDEDDYYC"
+        },
+        {
+          "allele": "IGLV3-10*04",
+          "id": "OGRDB:A08753",
+          "framework": "SYELTQPPS.VSVSPGQTARITCSGDPYWYQQKSGQAPVLVIYKRPSGIP.ERFSGSS..SGTMATLTISGAQVEDEADYYC"
+        },
+        {
+          "allele": "IGLV3-12*01",
+          "id": "OGRDB:A02912",
+          "framework": "SYELTQPHS.VSVATAQMARITCGGNVHWYQQKPGQDPVLVIYNRPSGIP.ERFSGSN..PGNTTTLTISRIEAGDEADYYC"
+        },
+        {
+          "allele": "IGLV3-12*02",
+          "id": "OGRDB:A02913",
+          "framework": "SYELTQPHS.VSVATAQMARITCGGNVHWYQQKPGQDPVLVIYNRPSGIP.ERFSGSN..PGNTATLTISRIEAGDEADYYC"
+        },
+        {
+          "allele": "IGLV3-13*01",
+          "id": "OGRDB:A02914",
+          "framework": "SYELTQPPA.VSVSPGQTARISCSGDADWYPQKPGQAPVLVIYERPSGIP.ERFSGST..SGNTTALTISRVLTKGGADYYC"
+        },
+        {
+          "allele": "IGLV3-16*01",
+          "id": "OGRDB:A02915",
+          "framework": "SYELTQPPS.VSVSLGQMARITCSGEAYWYQQKPGQFPVLVIYERPSGIP.ERFSGSS..SGTIVTLTISGVQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV3-16*01_t145g_t146c",
+          "id": "OGRDB:A02916",
+          "framework": "SYELTQPPS.VSVSLGQMARITCSGEAYWYQQKPGQAPVLVIYERPSGIP.ERFSGSS..SGTIVTLTISGVQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV3-19*01",
+          "id": "OGRDB:A02917",
+          "framework": "SSELTQDPA.VSVALGQTVRITCQGDASWYQQKPGQAPVLVIYNRPSGIP.DRFSGSS..SGNTASLTITGAQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV3-19*02",
+          "id": "OGRDB:A02918",
+          "framework": "SSELTQDPA.VSVALGQTVRITCQGDASWYQQKPGQAPVRVIYNRPSGIP.DRFSGSS..SGNTASLTITGAQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV3-2*03",
+          "id": "OGRDB:A02919",
+          "framework": "SSELTQLPA.VSVALGRTARIICQGDTNSYQQKPGQVPVLVIYNQPSVIP.EQFSDCI..SEDMATLIINGAQDGNKAITVA"
+        },
+        {
+          "allele": "IGLV3-21*02",
+          "id": "OGRDB:A02920",
+          "framework": "SYVLTQPPS.VSVAPGQTARITCGGNVHWYQQKPGQAPVLVVYDRPSGIP.ERFSGSN..SGNTATLTISRVEAGDEADYYC"
+        },
+        {
+          "allele": "IGLV3-21*03",
+          "id": "OGRDB:A02921",
+          "framework": "SYVLTQPPS.VSVAPGKTARITCGGNVHWYQQKPGQAPVLVVYDRPSGIP.ERFSGSN..SGNTATLTISRVEAGDEADYYC"
+        },
+        {
+          "allele": "IGLV3-21*04",
+          "id": "OGRDB:A00056",
+          "framework": "SYVLTQPPS.VSVAPGKTARITCGGNVHWYQQKPGQAPVLVIYDRPSGIP.ERFSGSN..SGNTATLTISRVEAGDEADYYC"
+        },
+        {
+          "allele": "IGLV3-22*01",
+          "id": "OGRDB:A02922",
+          "framework": "SYELTQLPS.VSVSPGQTARITCSGDADWYQQKPGQAPELVIYERYPGIP.ERFSGST..SGNTTTLTISRVLTEDEADYYC"
+        },
+        {
+          "allele": "IGLV3-22*03",
+          "id": "OGRDB:A02923",
+          "framework": "SYELTQLPS.VSLSPGQKARITCSGDADWYQQKPGQAPELVIYERYPGIP.ERFSGST..SGNTTTLTISRVLTEDEADYYC"
+        },
+        {
+          "allele": "IGLV3-25*02",
+          "id": "OGRDB:A02924",
+          "framework": "SYELTQPPS.VSVSPGQTARITCSGDAYWYQQKPGQAPVLVIYERPSGIP.ERFSGSS..SGTTVTLTISGVQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV3-25*03",
+          "id": "OGRDB:A00057",
+          "framework": "SYELTQPPS.VSVSPGQTARITCSGDAYWYQQKPGQAPVLVIYERPSGIP.ERFSGSS..SGTTVTLTISGVQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV3-25*03_g74c",
+          "id": "OGRDB:A02925",
+          "framework": "SYELTQPPS.VSVSPGQTARITCSADAYWYQQKPGQAPVLVIYERPSGIP.ERFSGSS..SGTTVTLTISGVQAEDEADYYC"
+        },
+        {
+          "allele": "IGLV3-27*01",
+          "id": "OGRDB:A02926",
+          "framework": "SYELTQPSS.VSVSPGQTARITCSGDARWFQQKPGQAPVLVIYERPSGIP.ERFSGSS..SGTTVTLTISGAQVEDEADYYC"
+        },
+        {
+          "allele": "IGLV3-32*01",
+          "id": "OGRDB:A08749",
+          "framework": "SSGPTQVPA.VSVALGQMARITCQGDEHWYQQKPGQAPVLVIYDRPSRIP.ERFSGSK..SGNTTTLTITGAQAEDEADYYY"
+        },
+        {
+          "allele": "IGLV3-9*01",
+          "id": "OGRDB:A02927",
+          "framework": "SYELTQPLS.VSVALGQTARITCGGNVHWYQQKPGQAPVLVIYNRPSGIP.ERFSGSN..SGNTATLTISRAQAGDEADYYC"
+        },
+        {
+          "allele": "IGLV4-3*01",
+          "id": "OGRDB:A02928",
+          "framework": "LPVLTQPPS.ASALLGASIKLTCTLSIEWYQQRPGRSPQYIMKSKGDGIP.DRFMGSS..SGADRYLTFSNLQSDDEAEYHC"
+        },
+        {
+          "allele": "IGLV4-60*02",
+          "id": "OGRDB:A02929",
+          "framework": "QPVLTQSSS.ASASLGSSVKLTCTLSIAWHQQQPGKAPRYLMKNKGSGVP.DRFSGSS..SGADRYLTISNLQFEDEADYYC"
+        },
+        {
+          "allele": "IGLV4-60*03",
+          "id": "OGRDB:A02930",
+          "framework": "QPVLTQSSS.ASASLGSSVKLTCTLSIAWHQQQPGKAPRYLMKNKGSGVP.DRFSGSS..SGADRYLTISNLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV4-60*03_c259t",
+          "id": "OGRDB:A02931",
+          "framework": "QPVLTQSSS.ASASLGSSVKLTCTLSIAWHQQQPGKAPRYLMKNKGSGVP.DRFSGSS..SGADCYLTISNLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV4-69*01",
+          "id": "OGRDB:A02932",
+          "framework": "QLVLTQSPS.ASASLGASVKLTCTLSIAWHQQQPEKGPRYLMKSKGDGIP.DRFSGSS..SGAERYLTISSLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV5-37*01",
+          "id": "OGRDB:A02933",
+          "framework": "QPVLTQPPS.SSASPGESARLTCTLPIYWYQQKPGSPPRYLLYGQGSGVP.SRFSGSKDASANTGILLISGLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV5-37*02",
+          "id": "OGRDB:A02934",
+          "framework": "QPVLTQPPS.SSASPGESARLTCTLPIYWYQQKPGSPPRYLLYGQGSGVP.SRFSGSKDASANTGILLISGLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV5-37*03",
+          "id": "OGRDB:A02935",
+          "framework": "QPVLTQPPS.SSASPGESARLTCTLPIYWYQQKPGSPPRYLLYGQGSGVP.SRFSGSKDASANTGILLISGLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV5-39*01",
+          "id": "OGRDB:A02936",
+          "framework": "QPVLTQPTS.LSASPGASARFTCTLRIYWYQQKPGSLPRYLLRQQGSGVP.SRFSGSKDASTNAGLLLISGLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV5-45*01",
+          "id": "OGRDB:A02937",
+          "framework": "QAVLTQPAS.LSASPGASASLTCTLRIYWYQQKPGSPPQYLLRQQGSGVP.SRFSGSKDASANAGILLISGLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV5-45*02",
+          "id": "OGRDB:A02938",
+          "framework": "QAVLTQPSS.LSASPGASASLTCTLRIYWYQQKPGSPPQYLLRQQGSGVP.SRFSGSKDASANAGILLISGLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV5-45*03",
+          "id": "OGRDB:A02939",
+          "framework": "QAVLTQPSS.LSASPGASASLTCTLRIYWYQQKPGSPPQYLLRQQGSGVP.SRFSGSKDASANAGILLISGLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV5-45*04",
+          "id": "OGRDB:A02940",
+          "framework": "QAVLTQPSS.LSASPGASASLTCTLCIYWYQQKPGSPPQYLLRQQGSGVP.SRFSGSKDASANAGILLISGLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV5-45*05",
+          "id": "OGRDB:A08750",
+          "framework": "QAVLTQLAS.LSASPGASASLTCTLRIYWYQQKPGSPPQYLLRQQGSGVP.SRFSGSKDASANAGILLISGLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV5-48*01",
+          "id": "OGRDB:A02941",
+          "framework": "QPVLTQPTS.LSASPGASARLTCTLRIFWYQQKPESPPRYLLSHQGSGVP.SRFSGSKDASSNAGILVISGLQSEDEADYYC"
+        },
+        {
+          "allele": "IGLV5-52*01",
+          "id": "OGRDB:A02943",
+          "framework": "QPVLTQPSS.HSASSGASVRLTCMLSIRWYQQKPGNPPRYLLYGQGSGVP.SRFSGSNDASANAGILRISGLQPEDEADYYC"
+        },
+        {
+          "allele": "IGLV6-57*01",
+          "id": "OGRDB:A02944",
+          "framework": "NFMLTQPHS.VSESPGKTVTISCTRSVQWYQQRPGSSPTTVIYQRPSGVP.DRFSGSIDSSSNSASLTISGLKTEDEADYYC"
+        },
+        {
+          "allele": "IGLV6-57*02",
+          "id": "OGRDB:A02945",
+          "framework": "NFMLTQPHS.VSESPGKTVTISCTGSVQWYQQRPGSAPTTVIYQRPSGVP.DRFSGSIDSSSNSASLTISGLKTEDEADYYC"
+        },
+        {
+          "allele": "IGLV6-57*03",
+          "id": "OGRDB:A02946",
+          "framework": "NFMLTQPHS.VSESPGKTVTISCTRSVQWYQQRPGSAPTTVIYQRPSGVP.DRFSGSIDSSSNSASLTISGLKTEDEADYYC"
+        },
+        {
+          "allele": "IGLV6-57*04",
+          "id": "OGRDB:A00059",
+          "framework": "NFMLTQPHS.VSESPGKTVTISCTRSVQWYQQRPGSAPTTVIYQRPSGVP.DRFSGSIDSSSNSASLTISGLKTEDEADYYC"
+        },
+        {
+          "allele": "IGLV7-43*01",
+          "id": "OGRDB:A02947",
+          "framework": "QTVVTQEPS.LTVSPGGTVTLTCASSPNWFQQKPGQAPRALIYNKHSWTP.ARFSGSL..LGGKAALTLSGVQPEDEAEYYC"
+        },
+        {
+          "allele": "IGLV7-46*01",
+          "id": "OGRDB:A02948",
+          "framework": "QAVVTQEPS.LTVSPGGTVTLTCGSSPYWFQQKPGQAPRTLIYNKHSWTP.ARFSGSL..LGGKAALTLSGAQPEDEAEYYC"
+        },
+        {
+          "allele": "IGLV7-46*02",
+          "id": "OGRDB:A02949",
+          "framework": "QAVVTQEPS.LTVSPGGTVTLTCGSSPYWFQQKPGQAPRTLIYNKHSWTP.ARFSGSL..LGGKAALTLLGAQPEDEAEYYC"
+        },
+        {
+          "allele": "IGLV7-46*04",
+          "id": "OGRDB:A00058",
+          "framework": "QAVVTQEPS.LTVSPGGTVTLTCGSSPYWFQQKPGQAPRTLIYNKHSWTP.ARFSGSL..LGGKAALTLSGAQPEDEAEYYC"
+        },
+        {
+          "allele": "IGLV7-46*05",
+          "id": "OGRDB:A08751",
+          "framework": "QAVVTQEPS.LTVSPGGTVTLTCGSSPYWFQQKPGQAPRTLIYNKHSWTP.ARFSGSL..LGGKAALTLSGAQPEDEAEYYC"
+        },
+        {
+          "allele": "IGLV8-61*01",
+          "id": "OGRDB:A02950",
+          "framework": "QTVVTQEPS.FSVSPGGTVTLTCGLSPSWYQQTPGQAPRTLIYTRSSGVP.DRFSGSI..LGNKAALTITGAQADDESDYYC"
+        },
+        {
+          "allele": "IGLV8-61*02",
+          "id": "OGRDB:A02951",
+          "framework": "QTVVTQEPS.FSVSPGGTVTLTCGLSPSWYQQTPGQAPRTLIYTRSSGVP.DCFSGSI..LGNKAALTITGAQADDESDYYC"
+        },
+        {
+          "allele": "IGLV9-49*01",
+          "id": "OGRDB:A02952",
+          "framework": "QPVLTQPPS.ASASLGASVTLTCTLSVDWYQQRPGKGPRFVMRSKGDGIP.DRFSVLG..SGLNRYLTIKNIQEEDESDYHC"
+        }
+      ]
+    }
+  ]
+}

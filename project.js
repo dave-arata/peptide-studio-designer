@@ -9,6 +9,7 @@ import {readBookmarks,remapSelection} from './bookmarks.js'
 import {editState} from './editing.js'
 import {readDocking} from './dock-model.js'
 import {applyLigand} from './ligand.js'
+import {applyLoop,rangeName} from './loop-ensemble.js'
 import {surfaceSettings} from './surface.js'
 
 export const samples={
@@ -101,6 +102,7 @@ export function annotate(model,{chain,role,cdrs=[]}) {
   return attrib(role,ranges)
 }
 function advance({model,roles,reference},edit) {
+  if(edit.action==='loopPrediction')return {model:applyLoop(model,edit),roles,reference:model}
   if(edit.action==='ligand')return {model:applyLigand(model,edit).model,roles,reference:model}
   if(edit.action==='workbench')return editState(model,roles,edit)
   if(edit.action==='number') {
@@ -212,6 +214,9 @@ export function change(doc,edit) {
     pack:site+' · '+(edit.minimize?'Pack and minimize overlap':'Pack side chain'),
     chi1:site+' · χ1 '+edit.degrees+'°'
   }[edit.action]
+  if(edit.action==='loopPrediction'){
+    edit={...edit,summary:'Predicted loop · '+rangeName(doc.model,edit.candidate.sites.map(s=>s.ri))+' · model '+edit.rank+' · seed '+edit.seed}
+  }
   if(summary) edit={...edit,summary}
   if(doc.saved>doc.cursor) doc.saved=-1
   doc.history.splice(doc.cursor,Infinity,structuredClone(edit))

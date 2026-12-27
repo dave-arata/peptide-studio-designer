@@ -191,6 +191,20 @@ function pick(index,event={}) {
 }
 
 async function act(action,payload) {
+  if(action==='loopReview'){
+    if(current()?.preview)throw Error('Apply or cancel the preview before switching projects.')
+    const start=current()
+    for(const tab of [start,...docs.filter(d=>d!==start)]){
+      if(!tab||tab.preview||tab.cursor!==payload.revision)continue
+      const jobs=await toolAPI(tab,io,()=>tab,render).history()
+      if(!jobs.some(j=>j.kind==='loops'&&j.id===payload.id))continue
+      if(current()!==start||current()?.preview||!docs.includes(tab)||document.querySelector('dialog[open]'))
+        throw Error('The active project changed. Reopen the loop review from Scheduler.')
+      show(docs.indexOf(tab))
+      return act('loops',{jobId:payload.id})
+    }
+    throw Error('Open the parent project at revision '+payload.revision+' to review these loop models.')
+  }
   if(action==='playback') return playback.open(payload.id)
   playback.close()
   const d=current(),o=d?.options
@@ -200,7 +214,7 @@ async function act(action,payload) {
   if(['undo','redo','hide','measure','interfaceView','compare','revision'].includes(action)) d.preview=null
   switch(action) {
     case 'investigator':return io.openInvestigator()
-    case 'fab':case 'variantBatch':case 'surfaceArea':case 'workbench':case 'repair':case 'docking':case 'benchmark':case 'partner':case 'pockets':case 'prepare':
+    case 'loops':case 'pairReview':case 'fab':case 'variantBatch':case 'surfaceArea':case 'workbench':case 'repair':case 'docking':case 'benchmark':case 'partner':case 'pockets':case 'prepare':
     case 'numbering':case 'peptideTools':case 'scheduler':case 'relax':case 'differences':
       if(d.preview)throw Error('Apply or cancel the mutation preview first.')
       return openTool(action,d,toolAPI(d,io,current,render,docs,index=>{
@@ -208,7 +222,7 @@ async function act(action,payload) {
         render()
         view.focus(index)
         schedule()
-      },{add,send}))
+      },{add,send}),payload)
     case 'new': {
       const {name,sequence,shape}=payload
       add(makeProject({kind:'sequence',sequence:fromFASTA(sequence),shape},{name}))

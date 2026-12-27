@@ -119,7 +119,15 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Queue the selected single substitutions through Compute Scheduler, read the results on the parent revision, and open a separate undoable combined copy.
 - [x] Connect the Investigator 0.2.0 desktop study library without importing medical records into a molecular project.
 
-**Next engineering priorities.** Validate alternative loop backbone models, simultaneous side-chain packing and heavy/light pairing against withheld structures. Add a curated human germline panel with traceable allele sources. The current graft tool changes sequences on the fixed parent backbone. Docking changes still need a prospective check on unused complexes. Keep flexible packing, energetic benchmarks, ligand parameter validation and replica-level uncertainty on the longer-term checklist.
+## Designer 0.13.0
+
+- [x] Submit masked loop prediction from a CDR shortcut, a selection or an edited antibody copy. Route CPU searches through local or SSH Scheduler workers.
+- [x] Sample anchored backbones, pack mobile side chains jointly, refine and retain distinct alternatives. Verify the worker on changed hidden coordinates and a small exhaustive packing control.
+- [x] Open completed models from Scheduler history with revision checks. Overlay the parent, inspect displacement per residue and export PDB, CSV or PNG. Keep projects reversible.
+- [x] Measure [loop recovery](examples/loop-validation.md) on all six 1JHL CDRs and a separate related-framework control. Review the limitations of longer loop recovery.
+- [x] Inspect heavy/light contacts and verify geometric distances independently on five structures. Compare against 354 release-pinned [human V alleles](examples/germline-panel.md).
+
+**Next engineering priorities.** Benchmark longer CDRs on a larger set split by antibody sequence, report uncertainty across seeds, test additional backbone sampling strategies and improve clash handling. Prospective heavy/light assembly prediction still needs independent validation. Docking changes still need a prospective check on unused complexes. Keep flexible packing, energetic benchmarks, ligand parameter validation and replica-level uncertainty on the longer-term checklist.
 
 ## What we will compare
 

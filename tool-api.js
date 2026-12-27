@@ -148,6 +148,22 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
         label:'Tab '+(i+1)+' · '+tab.name+' · r'+tab.cursor,model:tab.model,roles:tab.roles
       }])
     },
+    forkLoop(edit,label){
+      checked()
+      if(edit.action!=='loopPrediction')throw Error('Choose a loop model.')
+      const target=restore(structuredClone(serialize(doc)))
+      change(target,edit)
+      const marked=edit.candidate.sites.map(s=>s.ri)
+      target.compare=true
+      target.interfaceView=target.measuring=false
+      delete target.options.pocket
+      Object.assign(target.options,{selected:marked.at(-1),marked,atom:-1,distance:[],hidden:[],style:'cartoon'})
+      target.name=(label+' · '+doc.name).slice(0,96)
+      target.saved=-1
+      target.dirty=true
+      workspace.add(target)
+      workspace.send('focus')
+    },
     forkAntibody(changes,label) {
       checked()
       if(!changes.length||new Set(changes.map(c=>c.ri)).size!==changes.length)
@@ -183,7 +199,7 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
       if(!indices.length)throw Error('No protein sites selected.')
       delete doc.options.pocket
       Object.assign(doc.options,{selected:indices.at(-1),marked:indices,atom:-1,hidden:[],distance:[]})
-      render('Selected '+indices.length+' pocket residues')
+      render('Selected '+indices.length+' residues')
       workspace.send('focus')
     },
     editStructure(edit,focusIndex) {

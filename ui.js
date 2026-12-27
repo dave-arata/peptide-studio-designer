@@ -132,6 +132,7 @@ const menus = {
     ['variantBatch','Batch variant design…','compare'],null,
     ['docking','Ligands and docking…','peptide'],['partner','Protein partner docking…','pair'],['benchmark','Experimental pose recovery…','compare'],['surfaceArea','Solvent-accessible area…','focus'],['pockets','Find binding pockets…','focus'],null,
     ['numbering','Number antibody chains','antibody'],['fab','Antibody workbench…','antibody'],
+    ['loops','Predict loop conformations…','ribbon'],['pairReview','Pairing and germline review…','pair'],null,
     ['peptideTools','Peptide chemistry','peptide'],['relax','Minimize in OpenMM','ribbon'],
     ['differences','Compare structures','compare'],null,['queue','Compute Scheduler','queue'],['scheduler','New compute task…','plus']],
   newMenu:[...createItems, ...examples],
@@ -415,6 +416,7 @@ export function createUI(send) {
       case 'torsion': return site+'Set '+(edit.kind==='phi'?'φ':'ψ')+' to '+angle
       case 'chi1': return site+'Set χ₁ to '+angle
       case 'pack': return site+'Pack side chain'+(edit.minimize?' and minimize torsion':'')
+      case 'loopPrediction': return edit.summary || 'Predicted loop · model '+edit.rank
       default: return site+String(edit.action || 'Edit').replace(/([a-z])([A-Z])/g,'$1 $2')
     }
   }
@@ -568,7 +570,15 @@ export function createUI(send) {
       const b=button('select',null,null,range.indices[0],'Select first residue of '+range.name)
       b.append(element('span',range.name),element('span',range.start+' – '+range.end))
       b.className='range'+(range.indices.includes(state.doc.options.selected)?' active':'')
-      roles.append(b)
+      const line=element('div',null,'loopShortcut')
+      const predict=button('loops','Predict',null,range.indices[0],'Predict backbone conformations for '+chainName(currentChain)+' '+range.name)
+      if(roleOf(currentChain).numberingStale){
+        predict.disabled=true
+        predict.title='Repeat numbering after sequence changes or select a range manually in Tools.'
+      }
+      predict.setAttribute('aria-label',predict.title)
+      line.append(b,predict)
+      roles.append(line)
     }
   }
   function showSequence(open) {

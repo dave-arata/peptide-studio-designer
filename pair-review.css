@@ -1,0 +1,33 @@
+#toolDialog[data-tool=pairReview]{width:min(1050px,96vw);max-height:95vh}
+#toolDialog[data-tool=pairReview] #toolBody{font-size:12.5px;line-height:1.45}
+#prReady h3{margin:0 0 5px;font-size:15px;font-weight:600}
+#prReady p{margin:6px 0;color:var(--muted)}
+#prReady .prControls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#prReady .prControls label{display:flex;align-items:center;gap:6px}
+#prReady .prControls select,#prReady .prControls input{min-height:29px;font-size:12.5px}
+#prFilter{min-width:120px;flex:1}
+#prCount{font-weight:600;margin-left:auto;color:var(--green)}
+#prReady .prColumns{display:grid;grid-template-columns:1fr 1.06fr;gap:18px;margin:14px 0;
+  border-block:1px solid var(--line);padding:14px 0}
+#prReady .prColumns section{min-width:0}
+#prReady .prScroll{overflow:auto;border:1px solid var(--line);margin:9px 0;scrollbar-gutter:stable}
+#prContacts{max-height:clamp(180px,41vh,430px)}
+#prPanel{height:clamp(144px,26vh,280px)}
+#prReady table{width:100%;font-size:12px;font-variant-numeric:tabular-nums;border-collapse:collapse;text-align:right}
+#prReady th,#prReady td{padding:4px 7px;border-bottom:1px solid var(--rule);white-space:nowrap}
+#prReady th{position:sticky;top:0;background:#f1f5f8;color:#485f71;font-weight:600}
+#prReady :is(th,td):first-child{text-align:left}
+#prReady tr:hover{background:var(--shade)}
+#prReady tr.prSelected{background:#e3f0f8}
+#prReady td button{font-size:12px;font-weight:600;color:#156889;min-height:19px;padding:0;border:0;background:none}
+#prReady td button:hover{text-decoration:underline}
+#prReady details summary{color:#176985;cursor:pointer}
+#prDetail{font-size:12px;color:var(--muted)}
+#prSites{display:flex;gap:5px;flex-wrap:wrap;overflow:auto;max-height:88px;margin-top:7px}
+#prSites button{font:12px var(--mono);background:var(--shade);border:1px solid var(--line);min-height:24px;padding:3px 5px}
+#prSites button.prInterface{background:#e1f0ff;color:#135d84;border-color:#afcde5}
+#prSites button:hover{border-color:var(--green)}
+@media(max-width:900px){
+  #prReady .prColumns{grid-template-columns:minmax(0,1fr)}
+  #prContacts{max-height:250px}
+}

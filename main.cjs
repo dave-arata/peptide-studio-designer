@@ -113,11 +113,11 @@ handle('pane',async(action,detail={})=>{
     floating=null
     if(child&&!child.isDestroyed())child.close()
     focusDesigner()
-  }else if(action==='new'||action==='play'){
-    if(action==='play'&&!/^[a-f0-9]{32}$/.test(detail?.id))throw Error('Unknown trajectory.')
+  }else if(action==='new'||action==='play'||action==='loopReview'){
+    if(action!=='new'&&!/^[a-f0-9]{32}$/.test(detail?.id))throw Error('Unknown calculation.')
     if(detail?.analysis&&!/^[a-f0-9]{32}$/.test(detail.analysis))throw Error('Unknown analysis.')
     focusDesigner()
-    win.webContents.send('pane-change',{action,id:action==='play'?detail.id:null,analysis:detail?.analysis})
+    win.webContents.send('pane-change',{action,id:action!=='new'?detail.id:null,analysis:detail?.analysis,revision:detail?.revision})
   }else if(action==='show'){
     if(paneMode==='hidden')paneState('docked')
     if(paneMode==='detached') await detach()
@@ -128,8 +128,10 @@ handle('pane',async(action,detail={})=>{
 })
 require('./runtime.cjs')({handle,dialog,window:()=>floating&&!floating.isDestroyed()&&floating.isFocused()?floating:win,userData:app.getPath('userData'),writeSafe})
 handle('example',async kind=>{
+  if(['germline-panel','loop-validation','1JHL-domains','1BVK-domains','loop-validation-1BVK'].includes(kind))
+    return fs.readFile(path.join(__dirname,'examples',kind+'.json'),'utf8')
   if(kind==='fab-domains')return fs.readFile(path.join(__dirname,'examples','fab-domains.json'),'utf8')
-  if(['1FDL','3HFM','1N8Z'].includes(kind))return fs.readFile(path.join(__dirname,'examples',kind+'.pdb'),'utf8')
+  if(['1FDL','3HFM','1N8Z','1JHL','1BVK'].includes(kind))return fs.readFile(path.join(__dirname,'examples',kind+'.pdb'),'utf8')
   if(kind==='diagnostics')return fs.readFile(path.join(__dirname,'examples','cdk2-controls.json'),'utf8')
   if(kind==='benchmark2')return fs.readFile(path.join(__dirname,'examples','pose-recovery-2.json'),'utf8')
   if(kind==='benchmark')return fs.readFile(path.join(__dirname,'examples','pose-recovery.json'),'utf8')
