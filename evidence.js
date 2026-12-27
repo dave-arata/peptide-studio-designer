@@ -1,8 +1,8 @@
-import {freeze,evaluate,saveReview,restoreReview,resultCSV,panelCSV,tutorial,checkReport,methods} from './evidence-model.js'
+import {freeze,evaluate,saveReview,restoreReview,resultCSV,panelCSV,recoveryCSV,tutorial,checkReport,methods} from './evidence-model.js'
 
 let session={panel:null,report:null}
 const types={timed:'analysis_cpu_panel',independent:'analysis_structure_panel'}
-const labels={timed:'Long loops',independent:'Complexes',assays:'Assay comparison'}
+const labels={timed:'Long loops',remote:'SSH repeat',independent:'Complexes',recovery:'Side chains',assays:'Assay comparison'}
 const fmt=(n,k=2)=>Number.isFinite(n)?(+n.toFixed(k)).toLocaleString('en',{maximumFractionDigits:k}):'—'
 const pct=v=>Number.isFinite(v)?fmt(100*v,1)+'%':'—'
 const value=n=>!Number.isFinite(n)?'—':n!==0&&Math.abs(n)<.001?n.toExponential(3):fmt(n,4)
@@ -44,6 +44,33 @@ function select(id,choices,key,callback){
   return n
 }
 function fold(name,...contents){return node('details','',el('summary',name),...contents)}
+function recovery(d,footer,btn,exportData,io){
+  const tests=d.summary.filter(r=>r.partition==='test')
+  const passed=tests.reduce((sum,r)=>sum+r.hits,0)
+  const all=tests.reduce((sum,r)=>sum+r.hits+r.misses+r.failed,0)
+  const detail=stack()
+  function render(id){
+    const subset=d.rows.filter(r=>r.code===id)
+    detail.replaceChildren(table('Sites in '+id+' · χ1 in degrees',
+      ['Residue','Reference','Recovered angle','Absolute error','Result'],
+      subset.map(r=>[r.chain+' · '+r.site,fmt(r.target,1),fmt(r.observed,1),fmt(r.error,1),
+        r.reason?flag(r.reason,'hold'):r.passed?'Within 30°':'Miss'])))
+  }
+  const selector=select('evSiteCode',d.summary.map(r=>[r.code,r.code+' · '+r.group]),tests[0].code,render)
+  render(selector.value)
+  footer.replaceChildren(
+    btn('RecoveryCSV','Export sites',()=>exportData('csv','Side chain results',recoveryCSV(d))),
+    btn('Calibration','Export for Investigator',async()=>exportData('csv','Recovery check',await io.example('calibration'))))
+  const rows=d.summary.map(r=>[r.code,r.group,r.partition==='test'?'Test':'Supplement',r.hits,r.misses,r.failed])
+  return stack(line(flag('Synthetic perturbations','model'),el('b','Side-chain recovery'),hint(d.summary.length+' structures · '+d.rows.length+' sites')),
+    el('p',passed+' / '+all+' test sites recovered within 30°. Giving each of the '+Object.keys(d.byGroup).length+' groups equal weight gives '+pct(d.average)+'.','evFinding'),
+    hint('Each trial starts with one χ1 angle rotated by 120°. The editor attempts to restore it with the other sites fixed. Unscorable sites count as misses and appear separately. Three additional Fab structures are outside the test estimate.'),
+    hint('Leaving out one group at a time gives '+d.leaveOneGroupOut.map(pct).join(' to ')+'. This range describes sensitivity to group choice. The fixed 55% baseline in the Investigator export cannot distinguish individual sites or predict binding.'),
+    line(label('Inspect structure',selector)),detail,
+    fold('All structures and exclusions',table('Results by structure',['PDB','Group','Use','Within 30°','Outside 30°','Unscorable'],rows)),
+    hint('In Investigator, open a project and choose Check predictions to review the calibration export.'),
+    hint('Panel SHA-256   '+d.digest))
+}
 function timed(d){
   const {summary:s,plan:p}=d
   const delta=s.medianDelta
@@ -195,6 +222,16 @@ export async function evidence(io){
     }
     if(page==='assays')return assays()
     const fixture=JSON.parse(await io.example(key))
+    if(key==='remote'){
+      const data=checkReport('timed',fixture,JSON.parse(await io.example('timed')))
+      main.append(hint('Independent run on a second Windows CPU through SSH. The structures and time budget are identical. Hardware and batch counts differ.'),timed(data),hint('Frozen panel SHA-256   '+data.panelSha256))
+      footer.replaceChildren(btn('RepeatCSV','Export all cases',()=>exportData('csv','SSH repeat',panelCSV('timed',data))))
+      return
+    }
+    if(key==='recovery'){
+      main.append(recovery(fixture,footer,btn,exportData,io))
+      return
+    }
     let current=checkReport(page,fixture,fixture)
     const runBox=line(),content=stack()
     main.append(runBox,content)

@@ -1,0 +1,1100 @@
+{
+  "version": 1,
+  "panelSha256": "ab4def84a3fb51c6868764954adb972373d4084e7b9ded4a339b7840a06620ba",
+  "engines": {
+    "studio_loop_model.py": "6c014e23c51c922c645200e6966f2b6c88a27681ed24791f0cfab4489b8363e4",
+    "studio_loop_rank.py": "9dfaf1552537249275f004d3afe00dd434797d42ce761cf4f18214eb0d69473d",
+    "studio_surface.py": "2aeada9f2fa59e2e129b96abb42dda5c44fd32a1b0c526cc0404ae1a56591856",
+    "studio_variants.py": "487eb8b018b3b577d2072ce003e74ea2e167c57504c5c025b453c8e8e3d10dfa"
+  },
+  "environment": {
+    "platform": "Windows",
+    "python": "3.14.0",
+    "machine": "AMD64",
+    "numpy": "2.4.6",
+    "clock": "GetProcessTimes()",
+    "resolution": 1e-07
+  },
+  "smoke": false,
+  "plan": {
+    "secondsPerSeed": 6,
+    "seeds": [
+      13,
+      14,
+      15
+    ],
+    "threshold": 2.0,
+    "batch": 16,
+    "keep": 5,
+    "grouping": {
+      "h3": 0.6,
+      "heavyVariable": 0.75,
+      "pairedVariable": 0.7
+    },
+    "confidence": "leave-group-out-smoothed-closure-v1",
+    "selection": "consensus-v1",
+    "bootstrapSeed": 1800,
+    "bootstrapReplicates": 3000,
+    "methods": {
+      "guided": "anchored-loop-v2",
+      "long": "anchored-loop-v3"
+    }
+  },
+  "results": [
+    {
+      "code": "1FNS",
+      "length": 16,
+      "group": "1FNS",
+      "context": "bound",
+      "sha256": "7889bbd7d4d101f9b40c8e4ed12ed1fe2ce39e1cfe72db3ccda3417887ad6f55",
+      "guided": {
+        "status": "complete",
+        "reason": "",
+        "selected": 2.4700909244831983,
+        "closest": 2.4700909244831983,
+        "confidence": 0.16666666666666666,
+        "agreement": 3.8651859422877335,
+        "cpuSeconds": 18.125,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.4375,
+            "cpuSeconds": 6.0,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.625,
+            "cpuSeconds": 6.0625,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.59375,
+            "cpuSeconds": 6.0625,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 14,
+        "rank": 1,
+        "penalty": 26.651702453986815,
+        "closure": 6.289028023865305e-05,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "2YMX",
+          "5GGT",
+          "5IT2",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      },
+      "long": {
+        "status": "complete",
+        "reason": "",
+        "selected": 3.6790769641296075,
+        "closest": 2.681788158065178,
+        "confidence": 0.16666666666666666,
+        "agreement": 2.4297969358346796,
+        "cpuSeconds": 18.125,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.078125,
+            "cpuSeconds": 6.015625,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.4375,
+            "cpuSeconds": 6.0625,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.046875,
+            "cpuSeconds": 6.046875,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 15,
+        "rank": 1,
+        "penalty": 76.57392187733956,
+        "closure": 0.0003105174650417041,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "2YMX",
+          "5GGT",
+          "5IT2",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      }
+    },
+    {
+      "code": "5IT2",
+      "length": 16,
+      "group": "5IT2",
+      "context": "unbound",
+      "sha256": "0d8043dc28a2bc0c6b0a979256d2366f48fbe3c1430d7b74ec3f98a97a231541",
+      "long": {
+        "status": "complete",
+        "reason": "",
+        "selected": 3.8828985090062753,
+        "closest": 1.7016582108940614,
+        "confidence": 0.16666666666666666,
+        "agreement": 4.118784302644653,
+        "cpuSeconds": 18.15625,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 4,
+            "complete": 3,
+            "noClosure": 0,
+            "acceptedSeconds": 5.703125,
+            "cpuSeconds": 6.0,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 4,
+            "complete": 3,
+            "noClosure": 0,
+            "acceptedSeconds": 5.4375,
+            "cpuSeconds": 6.078125,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 4,
+            "complete": 3,
+            "noClosure": 0,
+            "acceptedSeconds": 5.5625,
+            "cpuSeconds": 6.078125,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 15,
+        "rank": 5,
+        "penalty": 60.44616533704908,
+        "closure": 0.00011992259252783642,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      },
+      "guided": {
+        "status": "complete",
+        "reason": "",
+        "selected": 3.04300025575361,
+        "closest": 2.3705522844914007,
+        "confidence": 0.16666666666666666,
+        "agreement": 2.8010787590229476,
+        "cpuSeconds": 18.171875,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.359375,
+            "cpuSeconds": 6.0625,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.390625,
+            "cpuSeconds": 6.0625,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.296875,
+            "cpuSeconds": 6.046875,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 13,
+        "rank": 4,
+        "penalty": 96.25519698965454,
+        "closure": 0.0007644067646759384,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      }
+    },
+    {
+      "code": "5GGT",
+      "length": 16,
+      "group": "5GGT",
+      "context": "bound",
+      "sha256": "5f85f0ff4d63d6bfc3f81248b4b87c1fee0585a39608ec86f34f52b0120bfcfc",
+      "guided": {
+        "status": "complete",
+        "reason": "",
+        "selected": 5.320676726767769,
+        "closest": 4.750578674156403,
+        "confidence": 0.16666666666666666,
+        "agreement": 5.545690095554442,
+        "cpuSeconds": 18.140625,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.28125,
+            "cpuSeconds": 6.03125,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.25,
+            "cpuSeconds": 6.015625,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.453125,
+            "cpuSeconds": 6.09375,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 13,
+        "rank": 1,
+        "penalty": 47.65914782567734,
+        "closure": 0.0004607904783517788,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5IT2",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      },
+      "long": {
+        "status": "complete",
+        "reason": "",
+        "selected": 6.183467820169907,
+        "closest": 4.018990350494798,
+        "confidence": 0.16666666666666666,
+        "agreement": 2.0196562960611955,
+        "cpuSeconds": 18.21875,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.203125,
+            "cpuSeconds": 6.09375,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.078125,
+            "cpuSeconds": 6.09375,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.125,
+            "cpuSeconds": 6.03125,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 13,
+        "rank": 4,
+        "penalty": 70.31976269742033,
+        "closure": 0.0007622367312569615,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5IT2",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      }
+    },
+    {
+      "code": "8B7H",
+      "length": 17,
+      "group": "8B7H",
+      "context": "bound",
+      "sha256": "32b0942d68526c6cac94013388e5d6aa374e15e363cbd9d61b59f7330a7060d4",
+      "long": {
+        "status": "complete",
+        "reason": "",
+        "selected": 4.93507077094503,
+        "closest": 4.93507077094503,
+        "confidence": 0.16666666666666666,
+        "agreement": 3.2651672549539534,
+        "cpuSeconds": 18.15625,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.390625,
+            "cpuSeconds": 6.0,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.28125,
+            "cpuSeconds": 6.109375,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.65625,
+            "cpuSeconds": 6.046875,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 13,
+        "rank": 1,
+        "penalty": 50.82165114562052,
+        "closure": 1.471649286486859e-05,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5GGT",
+          "5IT2"
+        ],
+        "confidenceFallback": false
+      },
+      "guided": {
+        "status": "complete",
+        "reason": "",
+        "selected": 4.178441625370764,
+        "closest": 4.178441625370764,
+        "confidence": 0.16666666666666666,
+        "agreement": 5.462456885812233,
+        "cpuSeconds": 18.109375,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.984375,
+            "cpuSeconds": 6.015625,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.421875,
+            "cpuSeconds": 6.09375,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.703125,
+            "cpuSeconds": 6.0,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 14,
+        "rank": 2,
+        "penalty": 38.976959212844115,
+        "closure": 0.0015254833662837356,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5GGT",
+          "5IT2"
+        ],
+        "confidenceFallback": false
+      }
+    },
+    {
+      "code": "5ODB",
+      "length": 17,
+      "group": "5IT2",
+      "context": "unbound",
+      "sha256": "9dcfc4438b24935c85872a98bedb02f26fe4c60e8f95494b83b9a7657e8b0b04",
+      "guided": {
+        "status": "complete",
+        "reason": "",
+        "selected": 3.3844367564322275,
+        "closest": 3.3844367564322275,
+        "confidence": 0.16666666666666666,
+        "agreement": 4.75061293538973,
+        "cpuSeconds": 18.28125,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.40625,
+            "cpuSeconds": 6.125,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.328125,
+            "cpuSeconds": 6.046875,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.3125,
+            "cpuSeconds": 6.109375,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 15,
+        "rank": 1,
+        "penalty": 44.770044095132235,
+        "closure": 0.00011063474857641847,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      },
+      "long": {
+        "status": "complete",
+        "reason": "",
+        "selected": 3.6504252646223483,
+        "closest": 3.0034071236970044,
+        "confidence": 0.16666666666666666,
+        "agreement": 2.0859687170787558,
+        "cpuSeconds": 18.046875,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 4,
+            "complete": 3,
+            "noClosure": 0,
+            "acceptedSeconds": 5.40625,
+            "cpuSeconds": 6.046875,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 4,
+            "complete": 3,
+            "noClosure": 0,
+            "acceptedSeconds": 5.421875,
+            "cpuSeconds": 6.0,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 4,
+            "complete": 3,
+            "noClosure": 0,
+            "acceptedSeconds": 5.28125,
+            "cpuSeconds": 6.0,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 14,
+        "rank": 1,
+        "penalty": 24.82292546571235,
+        "closure": 0.0039837910143501395,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      }
+    },
+    {
+      "code": "2YMX",
+      "length": 17,
+      "group": "2YMX",
+      "context": "unbound",
+      "sha256": "63c154ba5a2dc4d5a342bef00ca324118f7539af4da20c2c7cff241626526de7",
+      "long": {
+        "status": "complete",
+        "reason": "",
+        "selected": 3.290577222397492,
+        "closest": 1.7331033348040017,
+        "confidence": 0.16666666666666666,
+        "agreement": 2.7687660075329767,
+        "cpuSeconds": 18.15625,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.140625,
+            "cpuSeconds": 6.078125,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.4375,
+            "cpuSeconds": 6.046875,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.140625,
+            "cpuSeconds": 6.03125,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 14,
+        "rank": 2,
+        "penalty": 53.49460277597589,
+        "closure": 0.00029329600301213174,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "5GGT",
+          "5IT2",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      },
+      "guided": {
+        "status": "complete",
+        "reason": "",
+        "selected": 4.955639502571314,
+        "closest": 4.349727376840725,
+        "confidence": 0.16666666666666666,
+        "agreement": 5.07730155121729,
+        "cpuSeconds": 18.234375,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.90625,
+            "cpuSeconds": 6.109375,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.859375,
+            "cpuSeconds": 6.0625,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 5.046875,
+            "cpuSeconds": 6.0625,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 13,
+        "rank": 2,
+        "penalty": 79.51922820618937,
+        "closure": 0.002340348100802635,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "5GGT",
+          "5IT2",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      }
+    },
+    {
+      "code": "6WGK",
+      "length": 18,
+      "group": "5IT2",
+      "context": "unbound",
+      "sha256": "6f1df74cb0edda6887094c82606b0d03896d67b1568e1eea3b5f7d421646d059",
+      "guided": {
+        "status": "complete",
+        "reason": "",
+        "selected": 3.140243291342197,
+        "closest": 3.140243291342197,
+        "confidence": 0.16666666666666666,
+        "agreement": 5.391864804280076,
+        "cpuSeconds": 18.09375,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.84375,
+            "cpuSeconds": 6.078125,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.9375,
+            "cpuSeconds": 6.0,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 5.109375,
+            "cpuSeconds": 6.015625,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 14,
+        "rank": 1,
+        "penalty": 51.93708622441249,
+        "closure": 0.0009291873421262035,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      },
+      "long": {
+        "status": "complete",
+        "reason": "",
+        "selected": 3.519077149486363,
+        "closest": 2.481264491504748,
+        "confidence": 0.16666666666666666,
+        "agreement": 2.8174571055866187,
+        "cpuSeconds": 18.234375,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.640625,
+            "cpuSeconds": 6.125,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.6875,
+            "cpuSeconds": 6.03125,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.5625,
+            "cpuSeconds": 6.078125,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 14,
+        "rank": 1,
+        "penalty": 46.31342404007593,
+        "closure": 0.0012943531170375932,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      }
+    },
+    {
+      "code": "8U32",
+      "length": 18,
+      "group": "5IT2",
+      "context": "bound",
+      "sha256": "f5ae6fe1ef49304d98f03db0a6d4a1c01ac6bd4333be193ff5a94944d461aeb6",
+      "long": {
+        "status": "complete",
+        "reason": "",
+        "selected": 6.513550713165644,
+        "closest": 3.957395637754621,
+        "confidence": 0.16666666666666666,
+        "agreement": 4.2262069998506355,
+        "cpuSeconds": 18.078125,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.765625,
+            "cpuSeconds": 6.0,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.75,
+            "cpuSeconds": 6.03125,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.796875,
+            "cpuSeconds": 6.046875,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 13,
+        "rank": 1,
+        "penalty": 96.73772726666152,
+        "closure": 0.000839512464987919,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      },
+      "guided": {
+        "status": "complete",
+        "reason": "",
+        "selected": 2.6263839192669347,
+        "closest": 2.6263839192669347,
+        "confidence": 0.16666666666666666,
+        "agreement": 3.9212378243876564,
+        "cpuSeconds": 18.265625,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.96875,
+            "cpuSeconds": 6.0625,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 5.125,
+            "cpuSeconds": 6.078125,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 4.640625,
+            "cpuSeconds": 6.125,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 14,
+        "rank": 1,
+        "penalty": 37.25227908716442,
+        "closure": 0.0014672167418078512,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      }
+    },
+    {
+      "code": "9PIW",
+      "length": 18,
+      "group": "5IT2",
+      "context": "bound",
+      "sha256": "213942e9c58db55db04948e70f0712e6081a39c1249e2e3ef2dd53a223c348b1",
+      "guided": {
+        "status": "complete",
+        "reason": "",
+        "selected": 9.406003980882803,
+        "closest": 3.775085960211252,
+        "confidence": 0.16666666666666666,
+        "agreement": 7.963739430656514,
+        "cpuSeconds": 18.0,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 5.6875,
+            "cpuSeconds": 6.0,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 5.640625,
+            "cpuSeconds": 6.0,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 5.625,
+            "cpuSeconds": 6.0,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 13,
+        "rank": 1,
+        "penalty": 110.50057656605587,
+        "closure": 0.005597578453532813,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      },
+      "long": {
+        "status": "complete",
+        "reason": "",
+        "selected": 3.6504721837213148,
+        "closest": 3.0132451731967858,
+        "confidence": 0.16666666666666666,
+        "agreement": 3.0059478637043022,
+        "cpuSeconds": 18.046875,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 2.96875,
+            "cpuSeconds": 6.0,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 2.96875,
+            "cpuSeconds": 6.03125,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 5.890625,
+            "cpuSeconds": 6.015625,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 15,
+        "rank": 1,
+        "penalty": 155.0252488436448,
+        "closure": 0.00034698467090256554,
+        "clashes": 0,
+        "confidenceBin": "closure ≤ 0.10 Å, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      }
+    }
+  ],
+  "summary": {
+    "total": 9,
+    "paired": 9,
+    "groups": 5,
+    "interval": [
+      -1.6650622801738222,
+      1.2089860396464092
+    ],
+    "medianDelta": 0.7566291455742657,
+    "guided": {
+      "completed": 9,
+      "calibrated": 9,
+      "failed": 0,
+      "partial": 0,
+      "within2": 0,
+      "medianSelected": 3.3844367564322275,
+      "medianClosest": 3.3844367564322275,
+      "medianAgreement": 5.07730155121729,
+      "cpuSeconds": 163.421875,
+      "brier": 0.027777777777777776,
+      "meanConfidence": 0.16666666666666666,
+      "observed": 0
+    },
+    "long": {
+      "completed": 9,
+      "calibrated": 9,
+      "failed": 0,
+      "partial": 0,
+      "within2": 0,
+      "medianSelected": 3.6790769641296075,
+      "medianClosest": 3.0034071236970044,
+      "medianAgreement": 2.8174571055866187,
+      "cpuSeconds": 163.21875,
+      "brier": 0.027777777777777776,
+      "meanConfidence": 0.16666666666666666,
+      "observed": 0
+    }
+  }
+}

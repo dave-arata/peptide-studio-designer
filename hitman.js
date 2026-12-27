@@ -1,0 +1,542 @@
+// The renderer only asks for UI commands already available to the current selection.
+// Chats live in memory, partitioned by project and provider. No transcript enters project files.
+const providers={offline:'Offline guide',ollama:'Ollama',gemini:'Gemini',codex:'Codex'}
+const agentIcon='<svg viewBox="0 0 32 34" width="23" height="25" aria-hidden="true"><path fill="currentColor" d="M16 1C10 1 7.6 5.8 8.4 12l-1.1.4 1.1 4.1 1 .7 2.1 4L16 24l4.5-2.8 2.1-4 1-.7 1.1-4.1-1.1-.4C24.4 5.8 22 1 16 1Zm-6 20.5-7 3.2L0 33h12.8L10 21.5Zm12 0L19.2 33H32l-3-8.3-7-3.2Z"/><path fill="#ef4b41" d="M13.4 25h5.2l-1.5 2.8 1.1 5.2h-4.4l1.1-5.2Z"/></svg>'
+const signs={
+  close:'M6 6 18 18M6 18 18 6',clear:'M12 5v14M5 12h14',
+  settings:'M4 6h4m3 0h9M4 12h9m3 0h4M4 18h3m3 0h10M11 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm5 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm-6 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z'
+}
+function el(tag,text='',className=''){
+  const n=document.createElement(tag)
+  if(text)n.textContent=text
+  if(className)n.className=className
+  return n
+}
+function wrap(tag,cls,...children){
+  const n=el(tag,'',cls)
+  n.append(...children)
+  return n
+}
+const note=s=>el('p',s,'hmNote')
+const line=(...children)=>wrap('div','hmLine',...children)
+const named=(id,n)=>Object.assign(n,{id:'hm'+id})
+const field=(label,input)=>wrap('label','hmField',label,input)
+const button=(id,label,fn,cls='')=>{
+  const b=el('button',label,cls)
+  if(id)named(id,b)
+  b.type='button'
+  b.onclick=fn
+  return b
+}
+function icon(id,label,sign,fn){
+  const b=button(id,'',fn)
+  b.setAttribute('aria-label',label)
+  b.title=label
+  b.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="'+signs[sign]+'"/></svg>'
+  return b
+}
+function text(id,type='text',value=''){
+  const input=named(id,el('input'))
+  Object.assign(input,{type,value,spellcheck:false,autocomplete:'off'})
+  return input
+}
+const shortError=error=>String(error?.message||error).replace(/^Error invoking remote method '[^']+': (Error: )?/,'').slice(0,500)
+
+export function pluginCommands(plugins,ctx){
+  const tools=new Map(ctx.tools.map(t=>[t.id,t]))
+  return (plugins||[]).filter(p=>p.enabled).flatMap(p=>p.commands.filter(c=>
+    (c.when==='any'||c.when===ctx.kind||c.when==='selection'&&ctx.selection)&&
+    c.tools.length&&c.tools.every(id=>tools.has(id))
+  ).map(c=>({
+    id:JSON.stringify([p.id,c.id]),label:c.label,tools:c.tools.slice(),
+    description:p.name+' · '+c.tools.map(id=>tools.get(id).label).join(' → ')
+  })))
+}
+export function messagesForModel(messages){
+  const list=messages.filter(m=>!m.failed).slice(-20)
+  if(list[0]?.role!=='user')list.shift()
+  return list.map(({role,text})=>({role,text:text.slice(0,4000)}))
+}
+export function toolList(mode,actions,ctx){
+  if(mode!=='agent'||!Array.isArray(actions))return []
+  const tools=new Map(ctx.tools.map(t=>[t.id,t]))
+  return [...new Set(actions)].filter(id=>tools.has(id)).map(id=>tools.get(id))
+}
+function identity(doc,ctx){
+  return JSON.stringify([token(doc.model),token(doc.preview),ctx.selection,ctx.kind,ctx.revision,doc.options?.selected,doc.options?.marked])
+}
+// A transcript must not retain every 3D model and preview it has seen.
+const tokens=new WeakMap()
+let lastToken=0
+function token(value){
+  if(!value||typeof value!=='object')return value
+  if(!tokens.has(value))tokens.set(value,++lastToken)
+  return tokens.get(value)
+}
+export function anchor(doc,ctx){
+  return identity(doc,ctx)
+}
+export function matches(stamp,doc,ctx){
+  return !!doc&&stamp===identity(doc,ctx)
+}
+
+export function mountHitman({io,current,context,execute}){
+  const css=el('link')
+  Object.assign(css,{rel:'stylesheet',href:new URL('./hitman.css',import.meta.url).href})
+  document.head.append(css)
+  const call=(op,data={})=>io.assistant(op,data)
+  const toggle=button('Toggle','Cancer Hitman',()=>pane.hidden?open():close())
+  toggle.insertAdjacentHTML('afterbegin',agentIcon)
+  toggle.title='Cancer Hitman (Ctrl+Shift+H)'
+  toggle.setAttribute('aria-controls','hmPane')
+  toggle.setAttribute('aria-expanded','false')
+  toggle.setAttribute('aria-keyshortcuts','Control+Shift+H')
+  document.querySelector('.tabbar').append(toggle)
+
+  const pane=named('Pane',el('aside')),right=document.querySelector('[data-action=right]')
+  const queue=document.getElementById('queuePane')
+  const compact=matchMedia('(max-width:1420px)')
+  const inspector=document.getElementById('inspector')
+  pane.hidden=true
+  pane.setAttribute('aria-label','Cancer Hitman')
+  inspector.after(pane)
+  const setup=icon('Settings','Provider and plugin settings','settings',()=>configuration())
+  const clear=icon('New','Start new conversation','clear',clearChat)
+  const hide=icon('Close','Close Cancer Hitman','close',()=>close())
+  const header=wrap('div','hmHead',el('h2','Cancer Hitman'),clear,setup,hide)
+  header.insertAdjacentHTML('afterbegin',agentIcon)
+  const chat=button('Chat','Chat',()=>setMode('chat'))
+  const agent=button('Agent','Agent',()=>setMode('agent'))
+  const source=button('Source','Offline guide',()=>configuration())
+  const bar=wrap('div','hmMode',chat,agent,source)
+  bar.setAttribute('role','group')
+  bar.setAttribute('aria-label','Conversation mode')
+  const selection=named('Selection',el('b')),meta=named('Meta',el('span'))
+  const site=wrap('div','hmSite',selection,meta)
+  const log=named('Log',el('div'))
+  log.tabIndex=0
+  log.setAttribute('aria-label','Conversation on this project')
+  log.setAttribute('role','log')
+  log.setAttribute('aria-relevant','additions')
+  const guide=named('Guide',el('div')),plugins=named('Shortcuts',el('div'))
+  const status=named('Status',el('div'))
+  status.setAttribute('role','status')
+  const composer=named('Input',el('textarea'))
+  composer.setAttribute('aria-label','Message Cancer Hitman')
+  composer.maxLength=4000
+  composer.rows=3
+  const send=button('Send','Send',submit,'primary')
+  const disclosure=el('details'),privacy=note(''),info=el('summary')
+  disclosure.append(info,privacy)
+  const cancel=button('Stop','Stop',stop,'outline')
+  cancel.hidden=true
+  const bottom=wrap('div','hmCompose',status,composer,line(disclosure,cancel,send))
+  pane.append(header,bar,site,log,bottom)
+  let config={provider:'offline',plugins:[]},loading,mode='chat',sending=null,running=false
+  let shown=null,prior='',configured=false
+  const threads=new WeakMap()
+  function conversation(){
+    const doc=current()
+    if(!threads.has(doc))threads.set(doc,new Map())
+    const key=config.provider+'/'+(config[config.provider+'Model']||'')
+    const set=threads.get(doc)
+    if(!set.has(key))set.set(key,{messages:[],draft:''})
+    return set.get(key)
+  }
+  function report(message='',error=false){
+    status.classList.toggle('hmError',error)
+    status.textContent=message
+  }
+  function refresh(){
+    loading=call('settings').then(result=>{config=result;configured=true;update(true);return result})
+      .catch(e=>{report(shortError(e),true);return null})
+    return loading
+  }
+  function commands(){return current()?pluginCommands(config.plugins,context()):[]}
+  function close(focus=true){
+    pane.hidden=true
+    toggle.setAttribute('aria-expanded','false')
+    right.setAttribute('aria-pressed',String(!inspector.hidden&&(queue.hidden||innerWidth>1280)))
+    if(focus)toggle.focus({preventScroll:true})
+  }
+  function open(prompt){
+    if(!current())return
+    pane.hidden=false
+    toggle.setAttribute('aria-expanded','true')
+    right.setAttribute('aria-pressed','false')
+    update(true)
+    if(typeof prompt==='string'&&prompt.trim())fill(prompt)
+    composer.focus({preventScroll:true})
+  }
+  function fill(prompt){
+    composer.value=shown.draft=prompt.slice(0,4000)
+    composer.focus({preventScroll:true})
+    composer.select()
+    sync()
+  }
+  function setMode(value){
+    mode=value
+    update(true)
+    composer.focus()
+  }
+  function clearChat(){
+    if(!shown||sending)return
+    if((shown.messages.length||composer.value)&&!confirm('Clear this conversation on the current project?'))return
+    shown.messages=[]
+    shown.draft=''
+    composer.value=''
+    report()
+    update(true)
+    composer.focus()
+  }
+  function sync(){
+    send.disabled=!configured||!!sending||running||!composer.value.trim()
+    cancel.hidden=!sending
+    send.hidden=!!sending
+    setup.disabled=source.disabled=clear.disabled=!!sending||running
+    chat.disabled=agent.disabled=!!sending||running
+    for(const b of pane.querySelectorAll('[data-command]'))b.disabled=!!sending||running||b.dataset.current!=='yes'
+  }
+  async function invoke(ids,stamp,owner){
+    if(running||sending)throw Error('Finish the current request first.')
+    running=true
+    sync()
+    try{
+      for(const id of ids){
+        if(owner!==current()||!matches(stamp,current(),context())||!context().tools.some(t=>t.id===id))
+          throw Error('Selection or revision changed. Review the current tools before running this action.')
+        if(document.querySelector('dialog[open]'))throw Error('Close the current dialog first.')
+        if(id==='edit'||(id==='queue'&&compact.matches))close(false)
+        await execute(id)
+      }
+    }finally{running=false;update(true)}
+  }
+  async function runCommand(id){
+    const cmd=commands().find(c=>c.id===id)
+    if(!cmd)throw Error('This command no longer applies to the selection.')
+    const owner=current()
+    return invoke(cmd.tools,anchor(owner,context()),owner)
+  }
+  function actionButton(item,stamp,owner,ctx){
+    const ok=matches(stamp,owner,ctx)&&ctx.tools.some(t=>t.id===item.id)
+    const b=button('',item.label,async()=>{
+      try{
+        report()
+        await invoke([item.id],stamp,owner)
+        if(owner===current())report('Opened '+item.label+'.')
+      }catch(e){report(shortError(e),true)}
+    },'hmAction')
+    b.dataset.command=item.id
+    b.dataset.current=ok?'yes':'no'
+    b.title=ok?item.description:'Selection or revision changed. Ask again.'
+    b.append(el('span',ok?'Run':'Stale'))
+    return b
+  }
+  function renderLog(ctx){
+    const oldPosition=log.scrollTop
+    const atEnd=log.scrollHeight-oldPosition-log.clientHeight<16
+    const doc=current()
+    log.replaceChildren()
+    if(!shown.messages.length){
+      const summary=mode==='chat'?'Ask about the selected site or a tool.':'Ask for an action plan. Run each step when ready.'
+      guide.replaceChildren(el('h3',mode==='agent'?'Plan the next step':'Explore this selection'),note(summary))
+      const choices=ctx.recommended.map(id=>ctx.tools.find(t=>t.id===id)).filter(Boolean).slice(0,3)
+      for(const item of choices){
+        const b=button('',item.label,()=>fill(mode==='chat'?'How do I use '+item.label+' on this selection?':'Use '+item.label+' on this selection.'),'hmPrompt')
+        b.append(el('small',item.description))
+        b.title='Prepare a question about '+item.label
+        guide.append(b)
+      }
+      log.append(guide)
+    }else{
+      for(const msg of shown.messages){
+        const role=msg.role==='user'?'You':providers[msg.provider]
+        const byline=line(el('b',role),el('small',msg.site))
+        const block=wrap('article','hmTurn '+msg.role,byline,el('p',msg.text))
+        if(mode==='agent'&&msg.role==='assistant'&&msg.actions?.length){
+          for(const tool of msg.actions)block.append(actionButton(tool,msg.stamp,doc,ctx))
+        }
+        if(msg.failed)block.classList.add('hmError')
+        log.append(block)
+      }
+    }
+    const enabled=commands()
+    plugins.replaceChildren()
+    if(mode==='agent'&&enabled.length){
+      plugins.append(el('h4','Plugin tools'))
+      for(const cmd of enabled){
+        const b=button('',cmd.label,async()=>{
+          try{report();await runCommand(cmd.id);report(cmd.label+' complete.')}
+          catch(e){report(shortError(e),true)}
+        },'hmAction')
+        b.append(el('span','Run'))
+        b.title=cmd.description
+        b.dataset.command=cmd.id
+        b.dataset.current='yes'
+        plugins.append(b)
+      }
+      log.append(plugins)
+    }
+    log.scrollTop=atEnd?log.scrollHeight:oldPosition
+  }
+  function update(force=false){
+    const doc=current()
+    if(!doc||pane.hidden)return
+    const ctx=context()
+    const next=conversation()
+    const fp=identity(doc,ctx)+'/'+JSON.stringify([ctx.tools.map(t=>t.id),ctx.recommended])
+    if(shown===next&&prior===fp&&force!==true)return
+    if(next!==shown){
+      shown=next
+      composer.value=shown.draft
+      report()
+    }
+    prior=fp
+    selection.textContent=ctx.selection||'Whole structure'
+    meta.textContent='Revision '+ctx.revision
+    site.title=selection.textContent+' · '+meta.textContent
+    chat.setAttribute('aria-pressed',String(mode==='chat'))
+    agent.setAttribute('aria-pressed',String(mode==='agent'))
+    source.textContent=providers[config.provider]
+    source.title='Change provider · '+(config[config.provider+'Model']||source.textContent)
+    composer.placeholder=mode==='chat'?'Ask about this selection…':'What do you want to do?'
+    const where={offline:'Runs on this computer',ollama:'Local Ollama server',gemini:'Sent to Google Gemini',codex:'Sent through Codex CLI'}
+    info.textContent=where[config.provider]
+    privacy.textContent='Includes recent messages, selection label, revision and available tools. No project files. Keep sensitive details out of the prompt.'
+    renderLog(ctx)
+    sync()
+  }
+  async function stop(){
+    if(!sending)return
+    const pending=sending
+    pending.cancelled=true
+    cancel.disabled=true
+    try{
+      await call('cancel')
+    }catch(e){if(sending===pending)report(shortError(e),true)}
+    finally{
+      cancel.disabled=false
+      if(sending===pending)report('Stopping request…')
+    }
+  }
+  async function submit(){
+    const question=composer.value.trim()
+    if(!configured||!question||sending||running||!current())return
+    const doc=current(),ctx=context(),thread=conversation()
+    const stamp=anchor(doc,ctx),siteLabel=(ctx.selection||'Structure')+' · r'+ctx.revision
+    const provider=config.provider
+    const request={cancelled:false}
+    sending=request
+    thread.messages.push({role:'user',site:siteLabel,text:question})
+    composer.value=thread.draft=''
+    report('Waiting for '+providers[provider]+'…')
+    update(true)
+    log.scrollTop=log.scrollHeight
+    try{
+      const result=await call('ask',{mode,messages:messagesForModel(thread.messages),context:ctx})
+      if(request.cancelled)throw Error('Request stopped.')
+      if(typeof result?.text!=='string')throw Error('No response was returned.')
+      thread.messages.push({role:'assistant',site:siteLabel,text:result.text,provider,stamp,actions:toolList(mode,result.actions,ctx)})
+      if(thread===shown)report()
+    }catch(e){
+      thread.messages.at(-1).failed=true
+      thread.messages.push({role:'assistant',site:siteLabel,provider,text:shortError(e),failed:true})
+      if(thread===shown){
+        report('Request stopped. Check settings or try again.',true)
+        if(!composer.value)composer.value=thread.draft=question
+      }else if(!thread.draft)thread.draft=question
+    }finally{
+      sending=null
+      if(thread.messages.length>60)thread.messages.splice(0,thread.messages.length-60)
+      update(true)
+      if(thread===shown&&!pane.hidden)log.scrollTop=log.scrollHeight
+    }
+  }
+
+  async function configuration(){
+    if(document.getElementById('hmConfig')||running||sending)return
+    const dlg=named('Config',el('dialog'))
+    dlg.setAttribute('aria-labelledby','hmConfigTitle')
+    const title=named('ConfigTitle',el('h2','Cancer Hitman settings'))
+    const result=named('ConfigStatus',el('p'))
+    result.setAttribute('role','status')
+    const body=el('div','','hmBody'),actions=el('div','','hmFoot')
+    const header=wrap('header','',title,icon('ConfigClose','Close settings','close',()=>dlg.close()))
+    const providerPage=button('Providers','Provider',()=>tab('provider'))
+    const pluginPage=button('Plugins','Plugins',()=>tab('plugins'))
+    const navigation=wrap('div','hmTabs',providerPage,pluginPage)
+    dlg.append(header,navigation,body,actions)
+    document.body.append(dlg)
+    dlg.onclose=()=>{dlg.remove();update(true);setup.focus()}
+    dlg.showModal()
+    const feedback=(msg='',err=false)=>{
+      result.textContent=msg
+      result.classList.toggle('hmError',err)
+    }
+    let busy=false
+    const attempt=fn=>async()=>{
+      if(busy)return
+      feedback()
+      busy=true
+      body.inert=navigation.inert=actions.inert=true
+      try{await fn()}
+      catch(e){feedback(shortError(e),true)}
+      finally{body.inert=navigation.inert=actions.inert=false;busy=false}
+    }
+    const spinner=note('Loading your settings…')
+    body.append(spinner)
+    await loading
+    if(!dlg.open)return
+    const provider=named('Provider',el('select'))
+    for(const [key,name] of Object.entries(providers))provider.add(new Option(name,key))
+    provider.value=config.provider
+    const controls=el('div','','hmControls')
+    const ollama=text('Ollama','text',config.ollamaModel||'')
+    ollama.placeholder='Choose an installed model'
+    const gemini=text('Gemini','text',config.geminiModel||'gemini-3.5-flash-lite')
+    const codex=text('Codex','text',config.codexModel||'')
+    codex.placeholder='CLI default'
+    const key=text('Key','password')
+    key.placeholder=config.hasKey?'Saved · leave blank to keep':'Google AI Studio API key'
+    key.autocomplete='new-password'
+    const forget=text('Forget','checkbox')
+    const back=button('ConfigCancel','Cancel',()=>dlg.close())
+    const save=button('Save','Save settings',attempt(async()=>{
+      const data={provider:provider.value,ollamaModel:ollama.value.trim(),geminiModel:gemini.value.trim(),codexModel:codex.value.trim()}
+      if(provider.value==='gemini'&&key.value.trim())data.key=key.value.trim()
+      if(provider.value==='offline'&&forget.checked)data.clearKey=true
+      config=await call('save',data)
+      configured=true
+      key.value=''
+      report('Provider set to '+providers[config.provider]+'.')
+      dlg.close()
+    }),'primary')
+    function models(kind,input){
+      const picker=named('Models',el('select'))
+      picker.setAttribute('aria-label','Available models')
+      picker.hidden=true
+      picker.onchange=()=>{if(picker.value)input.value=picker.value}
+      const reload=button('ModelsLoad','Find models',attempt(async()=>{
+        feedback('Looking for available models…')
+        const {models}=await call(kind)
+        picker.replaceChildren(new Option('Choose a model…',''))
+        for(const m of models)picker.add(new Option(m,m))
+        picker.hidden=!models.length
+        feedback(models.length?models.length+' models found. Choose one from the list.':'No models available. Check the provider.')
+      }),'outline')
+      if(kind==='geminiModels')reload.disabled=!config.hasKey
+      return line(reload,picker)
+    }
+    function providerControls(){
+      controls.replaceChildren()
+      feedback()
+      if(provider.value==='offline'){
+        controls.append(el('h3','Built-in tool guide'),
+          note('Matches requests to actions available for the current selection. Try “focus”, “show conformation” or “inspect”. It runs locally without a language model.'))
+        if(config.hasKey)controls.append(wrap('label','',forget,'Remove saved Gemini API key'))
+      }else if(provider.value==='ollama'){
+        controls.append(field('Ollama model',ollama),models('models',ollama),
+          note('Start Ollama on this computer and install a local chat model. Use Find models or type the model name.'))
+      }else if(provider.value==='gemini'){
+        controls.append(field('Google API key',key))
+        if(config.hasKey)controls.append(note('To remove the saved key, select Offline guide.'))
+        controls.append(field('Gemini model',gemini),models('geminiModels',gemini),
+          note('Find models uses your saved key. Google controls free access and limits. Charges may apply on a billed account.'))
+      }else{
+        controls.append(field('Codex model (optional)',codex),
+          button('StatusCheck','Check Codex CLI',attempt(async()=>{
+            const status=await call('codexStatus')
+            feedback(status.message,!status.available)
+          }),'outline'),note('Use the installed Codex CLI and its sign-in. Your account limits apply.'))
+      }
+      if(provider.value!=='offline'){
+        const where={codex:'Codex',ollama:'your local Ollama server',gemini:'Google Gemini'}
+        controls.append(note('On Send, '+where[provider.value]+' receives recent messages, the selection label, revision and available tools. No project files are attached. Avoid confidential information.'))
+      }
+    }
+    provider.onchange=providerControls
+    function listPlugins(){
+      body.replaceChildren(note('Plugins add shortcuts to the selection menu and Agent tab. They call existing Designer tools. Installation and changes take effect immediately.'))
+      function manage(op,data,message){
+        return attempt(async()=>{
+          const settings=await call(op,data)
+          if(!settings)return
+          config=settings
+          listPlugins()
+          update(true)
+          feedback(message)
+        })
+      }
+      const add=button('Install','Install plugin…',manage('installPlugin',{},'Plugin installed.'),'primary')
+      const sample=button('Example','Install example',manage('examplePlugin',{},'Example added.'),'outline')
+      const download=button('Export','Export template',attempt(async()=>{
+        if(await call('exportPlugin',{context:context()}))feedback('Template exported.')
+      }))
+      body.append(line(add,sample,download))
+      if(!config.plugins.length)body.append(el('h3','No installed plugins'),note('Install the example to try a shortcut on the active selection.'))
+      for(const plugin of config.plugins){
+        const enabled=button('',plugin.enabled?'Disable':'Enable',manage('plugin',{id:plugin.id,enabled:!plugin.enabled},plugin.enabled?'Plugin disabled.':'Plugin enabled.'),'outline')
+        enabled.setAttribute('aria-label',enabled.textContent+' '+plugin.name)
+        const remove=button('','Remove',()=>{
+          if(confirm('Remove '+plugin.name+' from Designer?'))manage('plugin',{id:plugin.id,remove:true},'Plugin removed.')()
+        })
+        remove.setAttribute('aria-label','Remove '+plugin.name)
+        const block=wrap('section','hmPlugin',line(el('h3',plugin.name),enabled,remove),note(plugin.description))
+        for(const cmd of plugin.commands){
+          block.append(line(el('b',cmd.label),el('small',cmd.when+' · '+cmd.tools.join(' → '))))
+        }
+        body.append(block)
+      }
+    }
+    function tab(page){
+      const plugins=page==='plugins'
+      providerPage.setAttribute('aria-pressed',String(!plugins))
+      pluginPage.setAttribute('aria-pressed',String(plugins))
+      body.replaceChildren()
+      feedback()
+      if(plugins){
+        listPlugins()
+        actions.replaceChildren(result,button('Done','Done',()=>dlg.close(),'primary'))
+      }else{
+        body.append(field('Provider',provider),controls)
+        providerControls()
+        actions.replaceChildren(result,back,save)
+      }
+      body.scrollTop=0
+    }
+    tab('provider')
+    provider.focus()
+  }
+  // Compact displays share the right column between chat, inspector and queue.
+  right.addEventListener('click',e=>{
+    if(pane.hidden)return
+    close(false)
+    if(!inspector.hidden&&(innerWidth>1280||queue.hidden))e.stopImmediatePropagation()
+  },true)
+  document.getElementById('queueToggle').addEventListener('click',e=>{
+    if(!compact.matches||pane.hidden)return
+    close(false)
+    if(!queue.hidden)e.stopImmediatePropagation()
+  },true)
+  new MutationObserver(()=>{if(compact.matches&&!queue.hidden)close(false)}).observe(queue,{attributes:true,attributeFilter:['hidden']})
+  composer.oninput=()=>{shown.draft=composer.value;sync()}
+  composer.onkeydown=e=>{
+    if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
+      e.preventDefault()
+      submit()
+    }
+    if(e.key==='Escape'){e.preventDefault();close()}
+    e.stopPropagation()
+  }
+  pane.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.preventDefault();close()}
+  })
+  document.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='h'&&!document.querySelector('dialog[open]')){
+      e.preventDefault()
+      toggle.click()
+    }
+  },true)
+  refresh()
+  return {open,close,update,commands,runCommand}
+}

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "site-review",
+  "name": "Site review",
+  "description": "Keep the selected site in view while inspecting nearby contacts or comparing revisions.",
+  "commands": [
+    {
+      "id": "local-view",
+      "label": "Inspect a 5 Å shell",
+      "when": "selection",
+      "tools": [
+        "focus",
+        "shell5"
+      ]
+    },
+    {
+      "id": "motion",
+      "label": "Review conformation",
+      "when": "selection",
+      "tools": [
+        "focus",
+        "conformation"
+      ]
+    },
+    {
+      "id": "validate",
+      "label": "Check experimental results",
+      "when": "any",
+      "tools": [
+        "evidence"
+      ]
+    }
+  ]
+}

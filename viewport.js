@@ -438,7 +438,7 @@ export class Viewport {
     const active = new Set(marked)
     if (this.visible[model.atoms[o.atom]?.ri]) active.add(o.atom)
     const ids = [...new Set([...sites.flatMap(i=>this.visible[i]?model.residues[i].atoms:[]), ...active])]
-    const paint = id => active.has(id) ? 0xff5e09 : model.atoms[id].ri===o.selected ? accent : 0x00acc5
+    const paint = id => active.has(id) ? 0xff5e09 : model.atoms[id].ri===o.selected ? (o.selectionTint??accent) : 0x00acc5
     drawAtoms(this.selection,model,ids,paint,id => {
       const r = radii[element(model.atoms[id])] || 1.6
       if (o.style === 'spheres') return r + (active.has(id) ? .17 : .05)
@@ -699,6 +699,7 @@ export class Viewport {
         const id = this.hit(e.clientX,e.clientY)
         if (id >= 0) this.onPick?.(id,e)
       }
+      if (!d.moved && d.pan && e.button===2) this.onContext?.(this.hit(e.clientX,e.clientY),e)
     })
     on(canvas,'dblclick',e => {
       const id = this.hit(e.clientX,e.clientY)

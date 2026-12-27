@@ -3,6 +3,18 @@ export const gates={verified:'Verify output files',review:'Verify, then wait for
 export function blank(){
   return {version:1,name:'New campaign',computeHours:72,storageMB:8192,targets:['local'],stages:[]}
 }
+// Keep a fresh draft independent of the installed example directory. A fixture
+// test checks this against the portable .pscampaign file shipped with the app.
+export function cpuValidation(){
+  const stage=(id,mode,depends)=>({
+    id,name:id,kind:'analysis_cpu_panel',params:{mode},target:'local',
+    depends,gate:'verified',computeHours:0.2,storageMB:10
+  })
+  return {version:1,name:'CPU validation',computeHours:1,storageMB:50,targets:['local'],stages:[
+    stage('timeMatched','Full frozen panel',[]),
+    stage('routeCheck','Installation check',['timeMatched'])
+  ]}
+}
 export function ordered(stages){
   const done=new Set(),remaining=stages.slice(),sorted=[]
   while(remaining.length){

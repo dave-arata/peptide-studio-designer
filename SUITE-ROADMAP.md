@@ -82,18 +82,26 @@ Checked items describe implemented features. Open items include acceptance tests
 - [x] **Reviewed assays.** Import replicates, detection limits, units and qualifiers in Investigator. Freeze a prediction table in Designer, distinguish simulations from modeled and measured outputs, and show exclusions before interpreting errors. Affinity ranking remains disabled pending a separate validation study.
 - [x] **Desktop acceptance.** Save, reopen and export an eleven-row synthetic assay table. Two of six planned predictions could be compared. Censoring, incompatible units and a below-limit result held three other groups. A failed calculation stayed in the report. A changed input was rejected. Check the validation report returned by an isolated Scheduler job.
 
+### Designer 0.19.0 and Investigator 0.6.0 · Work from the selected site or observation
+
+- [x] **Designer.** Search tools with Ctrl+K or right-click a site to see appropriate commands. Preview and undo a torsion edit. Inspect the original and proposed geometry together. Use available task editors for long calculations.
+- [x] **Cancer Hitman.** Review actions, reject stale selections and keep chats separate by project, model and provider. Exercise the offline guide and workflow plugins. Test provider adapters with simulated replies and check the installed Codex executable.
+- [x] **Investigator.** Open actions for the selected observation, inspect group-level probability errors and restore a verified case package. Keep project records out of the assistant launch.
+- [x] **Editor evaluation.** Check 192 sites across 16 deposited structures, including three supplementary Fab examples. Retain failures. Compare a constant 55% reference with grouped recovery in Investigator. The [protocol](external-study/README.md) excludes ligand coordinates. This is a side-chain check.
+- [x] **Two computers.** Reproduce the synthetic Investigator comparison on a separate computer. Confirm identical exported rows and hashes after saving and reopening. Repeat the nine-structure CPU study on a physical SSH worker and verify both task identities in a two-stage campaign. The [repeat](cpu-study/remote-comparison.json) had nine pairs across five groups and no first pick within 2 Å by either method.
+
 ## Next priorities in order
 
 ### 1. Extend independent evaluation
 
-- [ ] Freeze a larger external panel before evaluation. Use different antibody families and ligand scaffolds. Test unbound structures and report uncertainty by complex.
+- [ ] Expand from site-level checks to independent complex recovery across unfamiliar antibody families and ligand scaffolds. Freeze unbound starting structures and report uncertainty by complex.
 - [ ] Validate probability estimates against enough successful and failed cases to test calibration. Keep exploratory scores separate from independent affinity evidence.
-- [ ] Reproduce the comparison from Investigator exports on a separate computer and repeat a time-matched study on a physical SSH worker.
+- [ ] Check live model choices, provider limits and cancellation with consent on a synthetic project. Repeat on a second Windows installation.
 
 ### 2. Suite release candidate · Reproduce a project on a second computer
 
-- [ ] **Campaign routing.** Rehearse a multi-stage plan on a separate physical SSH worker. Verify the original task identity and outputs on return. Test recovery from loss of contact without duplicate dispatch.
-- [ ] Package selected inputs, software versions, settings, seeds, checksums and reports with a readable manifest. Preview file sizes and exclusions. Exclude credentials, private machine details and unselected records.
+- [ ] **Campaign routing.** Test recovery from loss of contact without duplicate dispatch.
+- [ ] Extend Investigator’s case package across the suite. Package selected inputs, software versions, settings, seeds, checksums and reports with a readable manifest. Preview file sizes and exclusions. Exclude credentials, private machine details and unselected records.
 - [ ] **Acceptance test.** Install from a clean Windows profile, restore a synthetic project without network access, reproduce a local CPU report and verify the original revision. Repeat the main workflow by keyboard at increased display scaling. Check upgrade, rollback and removal without losing saved work.
 
 ## Release checks for every version

@@ -14,11 +14,13 @@ import {toolAPI} from './tool-api.js'
 import {pocketSites} from './neighborhood.js'
 import {importRecords} from './dock-model.js'
 import {extendSelection,saveBookmark,removeBookmark,recallBookmark} from './bookmarks.js'
+import {mountSelection} from './cad.js'
 
 const io=window.studio, host=document.getElementById('viewport')
 const ui=createUI(send), docs=[]
 const playback=mountPlayback(io,()=>docs)
 let active=-1,view,rendered=null,timer,starting=true,closingTab=false
+let cad,hitman
 const current=()=>docs[active]
 function report(error) {
   console.error(error.stack||error)
@@ -30,7 +32,7 @@ function hover(index,x,y) {
   ui.hover(a?describe(model.residues[a.ri])+' · '+a.name+(a.altloc?' ('+a.altloc+')':''):'',x-rect.x,y-rect.y)
 }
 function camera() {
-  if(current()&&view) current().camera=view.getCamera()
+  if(current()&&view) current().camera=cad?.camera()??view.getCamera()
 }
 function snapshot() {
   camera()
@@ -107,6 +109,8 @@ function render(status='',switching=false) {
     rendered=model
     if(prior) view.setCamera(prior)
   } else view.update(options)
+  cad?.update()
+  hitman?.update()
   schedule()
 }
 function show(index) {
@@ -185,6 +189,7 @@ function select(ri,atom=-1) {
   opts.atom=atom
 }
 function pick(index,event={}) {
+  if(cad?.camera())return
   const d=current(),o=d.options,a=rendered?.atoms[index]
   if(!a) return
   if(d.preview) {
@@ -202,6 +207,8 @@ function pick(index,event={}) {
 }
 
 async function act(action,payload) {
+  cad?.cancel()
+  if(action==='hitman')return hitman.open()
   if(action==='loopReview'){
     if(current()?.preview)throw Error('Apply or cancel the preview before switching projects.')
     const start=current()
@@ -453,6 +460,11 @@ async function receiveDrafts() {
   receiving=true
   try{
     for(;;){
+      if(await io.takeHitman?.()){
+        while(current()?.preview||document.querySelector('dialog[open]'))await new Promise(done=>setTimeout(done,400))
+        await act('hitman')
+        continue
+      }
       if(await io.takeCampaigns()){
         while(current()?.preview||document.querySelector('dialog[open]'))await new Promise(done=>setTimeout(done,400))
         await act('campaigns')
@@ -489,10 +501,17 @@ async function start() {
   } catch(err) {report(err)}
   if(!docs.length) docs.push(...await Promise.all(Object.keys(samples).map(example)))
   show(recovered??0)
+  cad=mountSelection({io,current,act,view,host,report,
+    restore:camera=>{rendered=null;view.setCamera(camera);render()},
+    ask:()=>hitman.open('Which tools would you recommend for this selection?'),
+    plugins:()=>hitman?.commands()||[],runPlugin:id=>hitman.runCommand(id),closeChat:()=>hitman?.close()})
+  const {mountHitman}=await import('./hitman.js')
+  hitman=mountHitman({io,current,send,context:cad.context,execute:cad.execute})
+  hitman.update()
   starting=false
   io.onDraft(receiveDrafts)
   await receiveDrafts()
-  if(location.search==='?proof=1') window.proof={docs,current,view,state,send:act,flush,pick,restore,serialize,opened,playback}
+  if(location.search==='?proof=1') window.proof={docs,current,view,state,send:act,flush,pick,restore,serialize,opened,playback,cad,hitman}
 }
 start().catch(err=>{
   const loading=document.getElementById('loading')

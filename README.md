@@ -1,4 +1,4 @@
-# Peptide Studio – Designer 0.18.0
+# Peptide Studio – Designer 0.19.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Suite roadmap](SUITE-ROADMAP.md) · [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
 
@@ -6,7 +6,45 @@ Desktop CAD for peptides, proteins and antibodies. This is a local engineering p
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
 
-## New in 0.18.0 · Evaluate predictions
+## New in 0.19.0 · Work directly from a selection
+
+Right-click a residue in the viewport or sequence. **Ctrl+K** opens the tool finder. **Shift+F10** works from a focused site. The first suggestions depend on the site, chain roles and available angles. Try a ligand, a CDR, a single residue and a multiple selection. Right-drag still pans. Long-running tools open their usual review screens for Compute Scheduler.
+
+Choose **Conformation** to compare a proposed angle with the original. Drag the slider or select a preset for an available χ1, φ, ψ or ω angle. The selected preview is teal and the original is amber. The viewer keeps the original 5 Å neighborhood in view. Statistics cover the full structure, including atoms outside the view. **Apply** records one undoable edit. **Reset** restores the original angle. **Cancel** or Escape discards the preview. This is a geometry edit without energy relaxation.
+
+![Conformation preview with the selected side chain in teal and the original in amber](cad-preview.png)
+
+### Cancer Hitman
+
+Press **Ctrl+Shift+H**, use the head icon at the top right, or choose **Ask Cancer Hitman** from the tool finder. Chat explains a tool. Agent offers steps with a **Run** button. Ask “Show the 5 Å shell” or “Preview this conformation.” Changing the selection or model disables outdated steps. Edits and job submission still use the ordinary application controls.
+
+Use the settings icon to choose a provider. The initial **Offline guide** matches requests to built-in tools without using a language model or internet connection.
+
+| Provider | Setup |
+| --- | --- |
+| [Ollama](https://docs.ollama.com/api/chat) | Start the local server and install a chat model. Use **Find models** to choose a downloaded model on 127.0.0.1 port 11434. Cloud-tagged models and entries with a remote host or model are excluded. |
+| [Gemini](https://ai.google.dev/gemini-api/docs/pricing) | Enter the API key and a model ID, save, then reopen settings to list available models. Free access and quotas depend on the model and account. A billed project can incur charges. Select Offline guide to remove a saved key. |
+| [Codex](https://developers.openai.com/codex/cli/reference) | Install and sign in to the CLI. Use **Check Codex CLI** to verify executable discovery. Leave the model empty to use the CLI default. The adapter uses a temporary directory, ephemeral session and read-only sandbox with shell and plugins disabled. |
+
+Messages stay in memory per document, provider and model. **Send** passes the last 20 messages at most, the current selection label, revision, selection type and compatible command catalog to the selected provider. Prompts may contain anything you type. Keep identifying and confidential information out of them. Designer does not attach coordinates, files, raw study data or local paths. Gemini credentials are encrypted through Electron safeStorage. Investigator opens the tab with a fixed launch flag and supplies no case data.
+
+![Agent mode with an action for the current selection](hitman.png)
+
+### Plugins
+
+Go to **Cancer Hitman → Settings → Plugins** and install the [Site review example](examples/site-review.psplugin). Its commands appear in the tool finder and Agent when the selection supports every step. Export a template to edit the JSON. Version 1 accepts a unique lowercase ID, name, description and up to 20 commands. Give each command an ID, label, condition and 1–5 distinct built-in tool IDs. Conditions are `any`, `selection`, `protein`, `antibody`, `ligand` and `multiple`. See the [catalog](cad-model.js) for tool IDs. Put actions that open a dialog or change selection last. Files under 32 KB are reviewed at import. Commands cannot include executable code or arbitrary parameters. You can disable or remove an installed plugin at any time.
+
+### Check the results
+
+**Tools → Evaluate predictions → Side chains** shows the [192-site editor check](external-study/README.md). Inspect a structure or export the full results. **Export for Investigator** writes the grouped recovery table for **Check predictions** in Investigator 0.6.0. The baseline is fixed at 55%. The test cannot establish case-specific probabilities or therapeutic activity.
+
+![Per-site experimental and recovered side-chain angles](side-chain-recovery.png)
+
+**SSH repeat** shows the [second time-matched run](cpu-study/remote-comparison.json). In **Research Campaigns**, start with an empty plan and choose **CPU check** to prepare a full validation run followed by an installation check. The [portable example](examples/cpu-validation.pscampaign) starts on the local CPU. Allow a configured SSH worker and edit both destinations to move the calculation there. Review before launch.
+
+Run `node external-study/check.mjs` to reproduce the editor check. From source, use `npm run proof -- --cad`, `--hitman`, `--evidence` and `--plans` as separate desktop tests. The latter two use a configured sibling Scheduler. The assistant test uses the offline guide. Provider adapters use mock responses in the unit suite.
+
+## 0.18.0 · Evaluate predictions
 
 Open **Tools → Evaluate predictions** or press **Ctrl+Shift+E**. The two structural studies are available offline. **Run in Scheduler** submits a new CPU task after you review the protocol and destination. Check **Queue** for progress. **Refresh** updates the list of completed reports. Use **Export all cases** to retain misses and failed calculations.
 
@@ -156,7 +194,7 @@ The first eight searches all ranked a nearly reversed ligand first. Increasing s
 
 ### Connect with Investigator
 
-**File → Open Investigator** launches the optional local Investigator 0.5.0 desktop app (older versions can still open peptide drafts) when installed. Its peptide drafts open as new, idealized Designer tabs. Only the standard one-letter sequence crosses over. No case details, images or requests travel with it. The transfer does not submit a calculation.
+**File → Open Investigator** launches the optional local Investigator 0.6.0 desktop app (older versions can still open peptide drafts) when installed. Its peptide drafts open as new, idealized Designer tabs. Only the standard one-letter sequence crosses over. No case details, images or requests travel with it. The transfer does not submit a calculation.
 
 ## Earlier 0.10.0 tools
 
@@ -436,7 +474,7 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.18.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove the Designer and Research Campaigns shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.19.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove the Designer and Research Campaigns shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
 
 Use `npm run proof -- --batch` with the matching Scheduler to test a held variant comparison, result review, CSV export, project creation and recovery. `npm run proof -- --handoff` checks a one-time sequence transfer in a disposable workspace.
 

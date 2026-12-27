@@ -1,0 +1,447 @@
+{
+  "version": 1,
+  "method": "Independent sites, start from deposited ATOM heavy coordinates, rotate chi1 +120 degrees; score Designer packSideChain(minimize=true).",
+  "selection": "In file order select 12 midpoint ranks of residues excluding insertions, CYS, GLY, ALA and PRO. Index floor((2*i+1)*n/24), i=0..11.",
+  "perturbation": 120,
+  "maxError": 30,
+  "angleTolerance": 1e-05,
+  "failedPolicy": "Retain rejected or missing coordinates as non-recoveries.",
+  "groups": "Average sites within structure, structures within group, then each test group equally. Leave one whole group out in turn. Exclude supplemental Fabs from calibration.",
+  "forecast": 0.55,
+  "baseline": [
+    {
+      "id": "1AHW-B7",
+      "passed": false
+    },
+    {
+      "id": "1AHW-B21",
+      "passed": false
+    },
+    {
+      "id": "1AHW-B25",
+      "passed": true
+    },
+    {
+      "id": "1AHW-B27",
+      "passed": true
+    },
+    {
+      "id": "1AHW-B58",
+      "passed": false
+    },
+    {
+      "id": "1AHW-B60",
+      "passed": true
+    },
+    {
+      "id": "1AHW-B64",
+      "passed": true
+    },
+    {
+      "id": "1AHW-B71",
+      "passed": false
+    },
+    {
+      "id": "1AHW-B74",
+      "passed": false
+    },
+    {
+      "id": "1AHW-B80",
+      "passed": true
+    },
+    {
+      "id": "1IQD-B7",
+      "passed": true
+    },
+    {
+      "id": "1IQD-B21",
+      "passed": false
+    },
+    {
+      "id": "1IQD-B25",
+      "passed": false
+    },
+    {
+      "id": "1IQD-B27",
+      "passed": true
+    },
+    {
+      "id": "1IQD-B58",
+      "passed": false
+    },
+    {
+      "id": "1IQD-B60",
+      "passed": true
+    },
+    {
+      "id": "1IQD-B64",
+      "passed": true
+    },
+    {
+      "id": "1IQD-B71",
+      "passed": true
+    },
+    {
+      "id": "1IQD-B74",
+      "passed": false
+    },
+    {
+      "id": "1IQD-B80",
+      "passed": true
+    }
+  ],
+  "entries": [
+    {
+      "code": "1MCP",
+      "group": "MCPC603",
+      "partition": "supplement",
+      "sha256": "7450005208152617cc72fa61476ac9e9e01e42fc92e882bd18b82374f697f834",
+      "atomSha256": "b537dd5cd29487183ea000d1aac755f12c07a974c51d5f81bcdfcf29dc8f56c5",
+      "chain": "H",
+      "sites": [
+        "LEU11",
+        "ASP31",
+        "ILE48",
+        "VAL66",
+        "LEU81",
+        "ARG100",
+        "VAL118",
+        "LEU135",
+        "SER156",
+        "VAL173",
+        "LEU193",
+        "ASN213"
+      ]
+    },
+    {
+      "code": "1BAF",
+      "group": "AN02",
+      "partition": "supplement",
+      "sha256": "ac847663eb3252aa55fa554a90e103033be318a3cb3053ef18ff2f65de8cefda",
+      "atomSha256": "684f79aca3b6aa39d8e3ee8ecb2e3828f77572df4e6b429fcff8f498da0c25fd",
+      "chain": "H",
+      "sites": [
+        "LEU11",
+        "SER28",
+        "LYS45",
+        "ASN61",
+        "LYS76",
+        "ASP90",
+        "VAL113",
+        "SER136",
+        "THR155",
+        "GLN173",
+        "SER188",
+        "VAL208"
+      ]
+    },
+    {
+      "code": "2FBJ",
+      "group": "J539",
+      "partition": "supplement",
+      "sha256": "eaf9070724578c1451cdfcc22e4105a8de35af602568ab816ffba1dbf4173b3e",
+      "atomSha256": "928b13310a79e015a933619664b8947fd9d9270cbda6597e90f8ee5d76255f20",
+      "chain": "H",
+      "sites": [
+        "SER7",
+        "LYS31",
+        "GLU50",
+        "LYS67",
+        "LEU81",
+        "ARG98",
+        "VAL116",
+        "SER137",
+        "MET155",
+        "PHE171",
+        "GLU193",
+        "GLN212"
+      ]
+    },
+    {
+      "code": "3PTB",
+      "group": "Trypsin",
+      "partition": "test",
+      "sha256": "288f7954d4d013fa8eab3808e1037e2958e2dcd12c9eca65a3f1014404a9f9a2",
+      "atomSha256": "457de318e1519235a5b7a3b8da40145500a1eefb0dd1d084ff41ffc10c346c19",
+      "chain": "A",
+      "sites": [
+        "VAL27",
+        "ASN48",
+        "ARG66",
+        "PHE82",
+        "THR98",
+        "LEU114",
+        "GLN135",
+        "VAL154",
+        "GLN175",
+        "GLN192",
+        "GLN221",
+        "ILE238"
+      ]
+    },
+    {
+      "code": "3PTN",
+      "group": "Trypsin",
+      "partition": "test",
+      "sha256": "cc35a14aa69021ff800c8a26491e1571570259c664f01baec9bcb6bdb226fda0",
+      "atomSha256": "ad3f739b18fa06f2608099f7dafc4c8eec5a2975d694f3a6eb723b6caa7a1a7a",
+      "chain": "A",
+      "sites": [
+        "VAL27",
+        "ASN48",
+        "ARG66",
+        "PHE82",
+        "THR98",
+        "LEU114",
+        "GLN135",
+        "VAL154",
+        "GLN175",
+        "GLN192",
+        "GLN221",
+        "ILE238"
+      ]
+    },
+    {
+      "code": "1HEL",
+      "group": "HEWL",
+      "partition": "test",
+      "sha256": "edd7eed84a38099b8df7b80d13b51d0fc6c524e0ed12d5cb74424d5cd1540252",
+      "atomSha256": "a4c6fb41d2afb948334489a2d13c7b5e23e7af75640f0b00fa54e950f69a7d85",
+      "chain": "A",
+      "sites": [
+        "ARG5",
+        "ASP18",
+        "TRP28",
+        "ASN39",
+        "ASP48",
+        "ILE58",
+        "ARG68",
+        "SER81",
+        "SER91",
+        "ASP101",
+        "ASN113",
+        "ILE124"
+      ]
+    },
+    {
+      "code": "1HEW",
+      "group": "HEWL",
+      "partition": "test",
+      "sha256": "297680cf76f0b5ab8342116682078ed5aac87103785ed9e1bca165f31a47ebb9",
+      "atomSha256": "5bb61bbe9ce80e496486ee97b59a8207be6c330323cd9310c40baace9e6b4605",
+      "chain": "A",
+      "sites": [
+        "ARG5",
+        "ASP18",
+        "TRP28",
+        "ASN39",
+        "ASP48",
+        "ILE58",
+        "ARG68",
+        "SER81",
+        "SER91",
+        "ASP101",
+        "ASN113",
+        "ILE124"
+      ]
+    },
+    {
+      "code": "3HS4",
+      "group": "CA2",
+      "partition": "test",
+      "sha256": "318c38f8cac9a06b3a42f9f9b1017421668f895621300b8d20abb3cdb254b6bb",
+      "atomSha256": "09391eb8c1d93bf4fae9fb25e5e8745946e66057bb1f5e75b3ee6b37cd28ce88",
+      "chain": "A",
+      "sites": [
+        "TRP16",
+        "THR37",
+        "ARG58",
+        "VAL78",
+        "LEU100",
+        "VAL121",
+        "ILE146",
+        "ILE167",
+        "LEU189",
+        "VAL211",
+        "LEU229",
+        "LYS252"
+      ]
+    },
+    {
+      "code": "2CBA",
+      "group": "CA2",
+      "partition": "test",
+      "sha256": "7862c050b41ed8a867555699c6a0266c7997c06f7552593febf2af9c92c6e5a8",
+      "atomSha256": "a5e71e698e3bf2bdffb4e0f7b0a80b9b18b7ccf749c4c547d5e1eda0e9a0e1b4",
+      "chain": "A",
+      "sites": [
+        "HIS15",
+        "HIS36",
+        "LEU57",
+        "LYS76",
+        "SER99",
+        "LEU120",
+        "ILE146",
+        "ILE167",
+        "LEU189",
+        "VAL211",
+        "LEU229",
+        "LYS252"
+      ]
+    },
+    {
+      "code": "1MBN",
+      "group": "Myoglobin",
+      "partition": "test",
+      "sha256": "e4635115be5a605e58f449f82824e15182a7000c3677876c33fc44118defef78",
+      "atomSha256": "366e158799e46a2fe7fbfd67e48e9e2c2495d29d5b415a2d3031bd47e599c116",
+      "chain": "A",
+      "sites": [
+        "TRP7",
+        "GLU18",
+        "LEU32",
+        "PHE43",
+        "GLU54",
+        "VAL66",
+        "LYS79",
+        "HIS93",
+        "GLU105",
+        "HIS116",
+        "LYS133",
+        "TYR146"
+      ]
+    },
+    {
+      "code": "7RSA",
+      "group": "RNaseA",
+      "partition": "test",
+      "sha256": "d8d8a22d3260fb1c72a805d9f8a6affcc496ec65c8aadcb4d7ea8dccf6c63b5f",
+      "atomSha256": "130ff9c5a50c30123360b413b7caf750d50af5da25c0c3eaccadba2dff251bd8",
+      "chain": "A",
+      "sites": [
+        "PHE8",
+        "SER16",
+        "ASN27",
+        "LEU35",
+        "THR45",
+        "VAL54",
+        "LYS66",
+        "TYR76",
+        "ARG85",
+        "TYR97",
+        "ILE106",
+        "HIS119"
+      ]
+    },
+    {
+      "code": "1PLC",
+      "group": "Plastocyanin",
+      "partition": "test",
+      "sha256": "0def6a20536c6e2d8117f83e20233d19810ec0d86c1e406b2004320a867bc404",
+      "atomSha256": "8526565cc693f5233b2638877adaf8c76a36c1607e963ef1494c516a013410de",
+      "chain": "A",
+      "sites": [
+        "LEU4",
+        "PHE14",
+        "ILE21",
+        "LYS30",
+        "ILE39",
+        "SER45",
+        "ILE55",
+        "ASP61",
+        "THR69",
+        "LYS77",
+        "SER85",
+        "VAL96"
+      ]
+    },
+    {
+      "code": "1TTA",
+      "group": "TTR",
+      "partition": "test",
+      "sha256": "dd4f8910233e29f6484018cef65b9050891d69165112bff3ea6762c429642099",
+      "atomSha256": "6e71e56d961a39dd6f284ee78674309d194d25a837e9c14d684eb51a3b601e79",
+      "chain": "A",
+      "sites": [
+        "LYS9",
+        "VAL20",
+        "VAL32",
+        "GLU42",
+        "GLU54",
+        "GLU63",
+        "GLU72",
+        "LYS80",
+        "GLU92",
+        "ARG103",
+        "TYR114",
+        "THR123"
+      ]
+    },
+    {
+      "code": "2INS",
+      "group": "Insulin",
+      "partition": "test",
+      "sha256": "4f5a61242c5122e94e6732aa06bda2f6cfc600ff644c9bbf5b7476f5fbf41aff",
+      "atomSha256": "639b741fe142cdc5de3b62971f3c3d2eee8df5a00260381a9ded0c58c6fab3af",
+      "chain": "B",
+      "sites": [
+        "VAL2",
+        "GLN4",
+        "LEU6",
+        "HIS10",
+        "LEU11",
+        "GLU13",
+        "TYR16",
+        "VAL18",
+        "GLU21",
+        "PHE24",
+        "TYR26",
+        "LYS29"
+      ]
+    },
+    {
+      "code": "1CLL",
+      "group": "Calmodulin",
+      "partition": "test",
+      "sha256": "54c094c7c337d7b5829bb9d865cd0042f9e5557478d1528f76c1e7b691f8ce37",
+      "atomSha256": "a265bb3d6d74075e45ca7a694e1b69ccf6db41695eeab75a359153f120f016db",
+      "chain": "A",
+      "sites": [
+        "ILE9",
+        "LYS21",
+        "THR34",
+        "GLU47",
+        "ASP58",
+        "MET71",
+        "GLU82",
+        "ASP93",
+        "HIS107",
+        "ASP118",
+        "ASP129",
+        "PHE141"
+      ]
+    },
+    {
+      "code": "3PGK",
+      "group": "PGK",
+      "partition": "test",
+      "sha256": "32abf08811f5a2e088cc0839a984bfd7cdf638d093dd59d9802de19ced89ba53",
+      "atomSha256": "53631f9708b59cdddf8e173c19cbc906ca1bd79d86137198d07133a36be071ce",
+      "chain": "A",
+      "sites": [
+        "LYS14",
+        "THR45",
+        "VAL79",
+        "LEU116",
+        "GLN145",
+        "LEU178",
+        "LYS217",
+        "THR248",
+        "PHE283",
+        "LEU320",
+        "SER359",
+        "GLU398"
+      ]
+    }
+  ]
+}

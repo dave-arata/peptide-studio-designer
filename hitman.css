@@ -1,0 +1,74 @@
+/* Right dock for conversation and explicit, selection-scoped tool calls. */
+.tabbar:has(#hmToggle) #tabs {max-width:calc(100% - 330px)}
+.tabbar #hmToggle {margin-left:auto;padding-inline:11px;gap:8px;color:#f3fcfc;font-weight:600}
+.tabbar #hmToggle[aria-expanded=true] {background:var(--paper);color:var(--ink);height:100%;margin-bottom:0;border-radius:6px 6px 0 0}
+.tabbar #hmToggle:focus-visible {outline-color:#51dac7}
+main:has(#hmPane:not([hidden])) #inspector {display:none}
+#hmPane {background:var(--paper);width:clamp(325px,26vw,398px);border-left:1px solid var(--line);display:grid;
+  grid-template-rows:auto auto auto minmax(80px,1fr) auto;overflow:auto;flex:none;
+  --hm-pad:15px;font-size:13px;line-height:1.45}
+:is(#hmPane,#hmConfig) * {min-width:0}
+.hmLine,.hmHead,.hmMode,.hmSite,.hmFoot,.hmTabs {display:flex;align-items:center;gap:7px}
+.hmHead {gap:2px;padding:5px 8px 5px 12px;border-bottom:1px solid var(--rule)}
+.hmHead h2 {flex:1;padding-left:5px;letter-spacing:-.1px}
+.hmHead button {color:var(--muted)}
+.hmMode {padding:6px var(--hm-pad);gap:4px}
+.hmMode button[aria-pressed=true] {font-weight:620}
+#hmSource {margin-left:auto;font-size:12px;color:var(--teal);padding:0 4px 0 8px}
+#hmSource::after {content:"";width:6px;height:6px;border:1.5px solid;border-top:0;border-left:0;transform:translateY(-1px) rotate(45deg)}
+.hmSite {padding:8px var(--hm-pad);background:var(--shade);border-block:1px solid var(--rule);font-size:12px;justify-content:space-between}
+#hmSelection {font:600 13px var(--mono);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--green)}
+#hmMeta {color:var(--muted);flex:none}
+#hmLog {overflow:auto;padding:0 var(--hm-pad) 12px;overscroll-behavior:contain;scroll-padding:12px;user-select:text}
+#hmGuide {display:grid;gap:6px;padding:16px 0 8px}
+#hmGuide h3 {font-size:15px;font-weight:620}
+.hmNote {color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+#hmGuide .hmNote {margin-bottom:5px}
+#hmPane .hmPrompt,#hmPane .hmAction {width:100%;text-align:left;white-space:normal;justify-content:space-between;color:var(--green);font-weight:610;overflow-wrap:anywhere}
+#hmPane .hmPrompt {padding:9px 7px;display:grid;gap:3px;border-radius:0;border-top:1px solid var(--rule);grid-template-columns:1fr auto}
+#hmPane .hmPrompt::after {content:'↗';grid-row:1;grid-column:2;font-size:14px}
+#hmPane .hmPrompt small {font-size:12px;font-weight:400;grid-column:1/-1;line-height:1.4}
+#hmPane .hmAction {padding:8px 10px;margin-top:7px;border:1px solid #b7ced2;gap:12px}
+#hmPane .hmAction span {font-size:12px;flex-shrink:0}
+#hmPane .hmAction[data-current=no] {color:var(--muted);background:var(--shade);opacity:1}
+#hmShortcuts {padding-top:13px}
+.hmTurn {padding:12px 0;overflow-wrap:anywhere;border-bottom:1px solid var(--rule)}
+.hmTurn .hmLine {justify-content:space-between;margin-bottom:5px}
+.hmTurn .hmLine small {font-size:11px;color:var(--muted)}
+.hmTurn.assistant b {color:var(--teal)}
+.hmTurn p {white-space:pre-wrap;line-height:1.54}
+.hmCompose {padding:10px var(--hm-pad);border-top:1px solid var(--line);background:var(--shade);display:grid;gap:7px}
+#hmStatus {font-size:12px;overflow-wrap:anywhere;max-height:52px;overflow:auto;color:var(--green)}
+#hmStatus:empty {display:none}
+.hmCompose details {flex:1;color:var(--muted);font-size:12px}
+.hmCompose summary {padding:5px 0}
+.hmCompose details p {max-height:72px;overflow:auto}
+#hmInput {padding:8px 9px;resize:vertical;width:100%;min-height:48px;max-height:min(16vh,140px);font-size:13px;line-height:1.4}
+#hmConfig {width:min(515px,93vw);max-height:90vh}
+#hmConfig[open] {display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+#hmConfig header {border:0;padding-block:11px 6px}
+.hmTabs {border-bottom:1px solid var(--line);padding:0 9px;gap:6px}
+#hmConfig .hmTabs button {border-radius:0;border-bottom:3px solid transparent;min-height:38px}
+#hmConfig .hmTabs button[aria-pressed=true] {background:none;border-bottom-color:var(--teal);color:var(--green);font-weight:620}
+#hmConfig .hmLine {flex-wrap:wrap}
+.hmBody,.hmControls,.hmPlugin {display:grid;gap:13px}
+.hmBody {padding:17px 20px;overflow:auto;user-select:text}
+#hmConfig h3 {font-size:14px;flex:1}
+#hmConfig .hmField {display:grid;gap:5px;font-weight:580}
+#hmConfig select,#hmConfig input:not([type=checkbox]) {height:33px;width:100%;font-weight:400}
+#hmConfig .hmLine select {flex:1 0 140px}
+.hmFoot {padding:10px 17px;border-top:1px solid var(--line);background:var(--shade)}
+#hmConfigStatus {flex:1;font-size:12px;color:var(--green);overflow-wrap:anywhere}
+.hmPlugin {border-top:1px solid var(--line);padding-top:12px;gap:6px;overflow-wrap:anywhere}
+.hmPlugin b {font-weight:560}
+#hmPane .hmError,#hmConfig .hmError {color:#9f3619}
+@media(max-width:1420px){main:has(#hmPane:not([hidden])) #queuePane{display:none}}
+@media(max-width:1080px){#hmPane{width:304px;--hm-pad:11px}}
+@media(max-height:704px){
+  .hmHead{padding-block:3px}
+  .hmMode{padding-block:3px}
+  .hmSite{padding-block:5px}
+  #hmInput{height:53px}
+  .hmCompose{padding-block:6px;gap:4px}
+  #hmGuide{padding-top:11px;gap:4px}
+}

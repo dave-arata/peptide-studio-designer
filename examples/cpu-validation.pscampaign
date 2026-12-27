@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "name": "CPU validation",
+  "computeHours": 1,
+  "storageMB": 50,
+  "targets": ["local"],
+  "stages": [
+    {
+      "id": "timeMatched",
+      "name": "timeMatched",
+      "kind": "analysis_cpu_panel",
+      "params": {"mode": "Full frozen panel"},
+      "target": "local",
+      "depends": [],
+      "gate": "verified",
+      "computeHours": 0.2,
+      "storageMB": 10
+    },
+    {
+      "id": "routeCheck",
+      "name": "routeCheck",
+      "kind": "analysis_cpu_panel",
+      "params": {"mode": "Installation check"},
+      "target": "local",
+      "depends": ["timeMatched"],
+      "gate": "verified",
+      "computeHours": 0.2,
+      "storageMB": 10
+    }
+  ]
+}

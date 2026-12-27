@@ -166,7 +166,16 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Review an independent panel of three complexes. Retain the results for assembly, packing and docking by complex. Route reruns through Scheduler.
 - [x] Freeze grouped predictions and compare against reviewed Investigator 0.5.0 tables. Keep held measurements and failed predictions visible. Verify both source tables on reopening.
 
-**Next engineering priorities.** Increase independent panel size, test unfamiliar structures from unbound starting states, and measure confidence calibration on panels with enough successes. Keep energetic benchmarks, ligand parameter validation and replica-level uncertainty on the checklist.
+## Designer 0.19.0 · Selection tools and assistant
+
+- [x] Recommend tools and presets in the inspector, viewport and sequence. Keep search and keyboard access available.
+- [x] Preview supported torsions against the original coordinates and apply a single undoable change.
+- [x] Load, inspect, disable and remove versioned workflow plugins. Reject unrecognized actions.
+- [x] Separate Chat from reviewed Agent steps. Recheck selection, revision and available tools before each step. Provide an offline guide and adapters for Ollama, Gemini and Codex.
+- [x] Review the [external editor check](external-study/README.md) and the [SSH repeat](cpu-study/remote-comparison.json) offline. Export a grouped test example for Investigator and provide a two-stage CPU campaign.
+- [ ] Exercise live provider replies with consent and a non-sensitive project on each supported provider. Verify abort and quota handling against each live service.
+
+**Next engineering priorities.** Expand blinded structure tests, test unfamiliar structures from unbound starting states, and measure confidence calibration on panels with enough successes. Keep energetic benchmarks, ligand parameter validation and replica-level uncertainty on the checklist.
 
 ## What we will compare
 

@@ -126,6 +126,12 @@ export function checkReport(type,data,fixture){
   }
   return data
 }
+export function recoveryCSV(d){
+  const entries=new Map(d.summary.map(r=>[r.code,r]))
+  return csv([['panel','pdb','group','partition','chain','site','reference_deg','result_deg','absolute_error_deg','within_30','reason'],
+    ...d.rows.map(r=>[d.digest,r.code,entries.get(r.code).group,entries.get(r.code).partition,r.chain,r.site,
+      r.target,r.observed,r.error,r.passed,r.reason])])
+}
 export function panelCSV(kind,d){
   if(kind==='timed')return csv([['panel','installation_check','pdb','group','context','method','cpu_s','selected_A','closest_A',
     'seed_agreement_A','probability_within_2A','training_groups','status','failed_seeds','reason'],

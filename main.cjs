@@ -9,7 +9,7 @@ const formats = {
   png:'Viewport image', csv:'Data table', sdf:'Structure data file', mol:'MDL molecule'
 }
 const userDir = path.join(app.getPath('appData'),'Peptide Studio Designer')
-app.setPath('userData', proof ? path.join(app.getPath('temp'),'designer-test-'+process.pid) : userDir)
+app.setPath('userData', proof ? path.join(app.getPath('temp'),'designer-test-'+Date.now()+process.pid) : userDir)
 app.setAppUserModelId('PeptideStudio.Designer')
 if (proof) app.commandLine.appendSwitch('enable-unsafe-swiftshader')
 const recovery = path.join(app.getPath('userData'),'workspace.json')
@@ -19,6 +19,12 @@ const pendingDrafts=[]
 const links=require('./observation.cjs')
 const transferDir=proof?app.getPath('userData'):app.getPath('appData')
 const pendingRefs=[]
+let pendingHitman=false
+handle('take-hitman',()=>{
+  const requested=pendingHitman
+  pendingHitman=false
+  return requested
+})
 let pendingCampaigns=false
 handle('take-campaigns',()=>{
   const requested=pendingCampaigns
@@ -35,6 +41,10 @@ handle('return-receipt',async value=>{
 })
 async function acceptDraft(args,base=app.getPath('appData')){
   try{
+    if(args.includes('--hitman')){
+      pendingHitman=true
+      if(win&&!win.isDestroyed())win.webContents.send('draft-ready')
+    }
     if(args.includes('--campaigns')){
       pendingCampaigns=true
       if(win&&!win.isDestroyed())win.webContents.send('draft-ready')
@@ -167,7 +177,15 @@ handle('evidence-open',async kind=>{
   if((await fs.stat(file)).size>(review?16000000:2000000))throw Error('File exceeds the evidence import limit.')
   return fs.readFile(file,'utf8')
 })
+const assistant=require('./assistant.cjs').createAssistant({
+  userData:app.getPath('userData'),dialog,window:()=>win,writeSafe,safeStorage:require('electron').safeStorage,
+  proof
+})
+handle('assistant',assistant.request)
+app.on('before-quit',assistant.cancel)
 handle('example',async kind=>{
+  if(kind==='remote')return fs.readFile(path.join(__dirname,'cpu-study','remote-comparison.json'),'utf8')
+  if(kind==='recovery'||kind==='calibration')return fs.readFile(path.join(__dirname,'external-study',kind==='recovery'?'results.json':'calibration.csv'),'utf8')
   if(kind==='assay-example')return fs.readFile(path.join(__dirname,'examples','assay-example.csv'),'utf8')
   if(kind==='timed' || kind==='independent')return fs.readFile(path.join(__dirname,kind==='timed'?'cpu-study/report.json':'independent-study/results.json'),'utf8')
   if(kind==='sampling-domains')return fs.readFile(path.join(__dirname,'examples','sampling-panel','domains.json'),'utf8')

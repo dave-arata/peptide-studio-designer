@@ -1,0 +1,1854 @@
+{
+  "digest": "e57a2641b5bd6286fbef5be71e76780de92409343e056708ee4baa9d3d23853b",
+  "summary": [
+    {
+      "code": "1MCP",
+      "group": "MCPC603",
+      "partition": "supplement",
+      "hits": 7,
+      "misses": 5,
+      "failed": 0
+    },
+    {
+      "code": "1BAF",
+      "group": "AN02",
+      "partition": "supplement",
+      "hits": 6,
+      "misses": 6,
+      "failed": 0
+    },
+    {
+      "code": "2FBJ",
+      "group": "J539",
+      "partition": "supplement",
+      "hits": 7,
+      "misses": 5,
+      "failed": 0
+    },
+    {
+      "code": "3PTB",
+      "group": "Trypsin",
+      "partition": "test",
+      "hits": 7,
+      "misses": 2,
+      "failed": 3
+    },
+    {
+      "code": "3PTN",
+      "group": "Trypsin",
+      "partition": "test",
+      "hits": 7,
+      "misses": 2,
+      "failed": 3
+    },
+    {
+      "code": "1HEL",
+      "group": "HEWL",
+      "partition": "test",
+      "hits": 6,
+      "misses": 6,
+      "failed": 0
+    },
+    {
+      "code": "1HEW",
+      "group": "HEWL",
+      "partition": "test",
+      "hits": 6,
+      "misses": 6,
+      "failed": 0
+    },
+    {
+      "code": "3HS4",
+      "group": "CA2",
+      "partition": "test",
+      "hits": 9,
+      "misses": 3,
+      "failed": 0
+    },
+    {
+      "code": "2CBA",
+      "group": "CA2",
+      "partition": "test",
+      "hits": 10,
+      "misses": 2,
+      "failed": 0
+    },
+    {
+      "code": "1MBN",
+      "group": "Myoglobin",
+      "partition": "test",
+      "hits": 8,
+      "misses": 4,
+      "failed": 0
+    },
+    {
+      "code": "7RSA",
+      "group": "RNaseA",
+      "partition": "test",
+      "hits": 6,
+      "misses": 5,
+      "failed": 1
+    },
+    {
+      "code": "1PLC",
+      "group": "Plastocyanin",
+      "partition": "test",
+      "hits": 5,
+      "misses": 4,
+      "failed": 3
+    },
+    {
+      "code": "1TTA",
+      "group": "TTR",
+      "partition": "test",
+      "hits": 8,
+      "misses": 2,
+      "failed": 2
+    },
+    {
+      "code": "2INS",
+      "group": "Insulin",
+      "partition": "test",
+      "hits": 8,
+      "misses": 4,
+      "failed": 0
+    },
+    {
+      "code": "1CLL",
+      "group": "Calmodulin",
+      "partition": "test",
+      "hits": 6,
+      "misses": 5,
+      "failed": 1
+    },
+    {
+      "code": "3PGK",
+      "group": "PGK",
+      "partition": "test",
+      "hits": 5,
+      "misses": 7,
+      "failed": 0
+    }
+  ],
+  "byGroup": {
+    "Trypsin": 0.583333,
+    "HEWL": 0.5,
+    "CA2": 0.791667,
+    "Myoglobin": 0.666667,
+    "RNaseA": 0.5,
+    "Plastocyanin": 0.416667,
+    "TTR": 0.666667,
+    "Insulin": 0.666667,
+    "Calmodulin": 0.5,
+    "PGK": 0.416667
+  },
+  "average": 0.570833,
+  "leaveOneGroupOut": [
+    0.546296,
+    0.587963
+  ],
+  "rows": [
+    {
+      "code": "1MCP",
+      "chain": "H",
+      "site": "LEU11",
+      "target": -142.649434,
+      "observed": 180,
+      "error": 37.350566,
+      "passed": false
+    },
+    {
+      "code": "1MCP",
+      "chain": "H",
+      "site": "ASP31",
+      "target": 72.614062,
+      "observed": 64.5,
+      "error": 8.114062,
+      "passed": true
+    },
+    {
+      "code": "1MCP",
+      "chain": "H",
+      "site": "ILE48",
+      "target": 73.691001,
+      "observed": 60,
+      "error": 13.691001,
+      "passed": true
+    },
+    {
+      "code": "1MCP",
+      "chain": "H",
+      "site": "VAL66",
+      "target": 144.368348,
+      "observed": -60,
+      "error": 155.631652,
+      "passed": false
+    },
+    {
+      "code": "1MCP",
+      "chain": "H",
+      "site": "LEU81",
+      "target": 170.576335,
+      "observed": 180,
+      "error": 9.423665,
+      "passed": true
+    },
+    {
+      "code": "1MCP",
+      "chain": "H",
+      "site": "ARG100",
+      "target": -148.528801,
+      "observed": -172.5,
+      "error": 23.971199,
+      "passed": true
+    },
+    {
+      "code": "1MCP",
+      "chain": "H",
+      "site": "VAL118",
+      "target": 162.226357,
+      "observed": 180,
+      "error": 17.773643,
+      "passed": true
+    },
+    {
+      "code": "1MCP",
+      "chain": "H",
+      "site": "LEU135",
+      "target": -54.477507,
+      "observed": -60,
+      "error": 5.522493,
+      "passed": true
+    },
+    {
+      "code": "1MCP",
+      "chain": "H",
+      "site": "SER156",
+      "target": 57.536582,
+      "observed": 177.536582,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1MCP",
+      "chain": "H",
+      "site": "VAL173",
+      "target": -170.428858,
+      "observed": -60,
+      "error": 110.428858,
+      "passed": false
+    },
+    {
+      "code": "1MCP",
+      "chain": "H",
+      "site": "LEU193",
+      "target": 92.944328,
+      "observed": 60,
+      "error": 32.944328,
+      "passed": false
+    },
+    {
+      "code": "1MCP",
+      "chain": "H",
+      "site": "ASN213",
+      "target": -40.091782,
+      "observed": -60,
+      "error": 19.908218,
+      "passed": true
+    },
+    {
+      "code": "1BAF",
+      "chain": "H",
+      "site": "LEU11",
+      "target": -137.988967,
+      "observed": 60,
+      "error": 162.011033,
+      "passed": false
+    },
+    {
+      "code": "1BAF",
+      "chain": "H",
+      "site": "SER28",
+      "target": -179.06818,
+      "observed": -59.06818,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1BAF",
+      "chain": "H",
+      "site": "LYS45",
+      "target": -156.445816,
+      "observed": -60,
+      "error": 96.445816,
+      "passed": false
+    },
+    {
+      "code": "1BAF",
+      "chain": "H",
+      "site": "ASN61",
+      "target": -171.446759,
+      "observed": 180,
+      "error": 8.553241,
+      "passed": true
+    },
+    {
+      "code": "1BAF",
+      "chain": "H",
+      "site": "LYS76",
+      "target": -65.22178,
+      "observed": -66,
+      "error": 0.77822,
+      "passed": true
+    },
+    {
+      "code": "1BAF",
+      "chain": "H",
+      "site": "ASP90",
+      "target": -55.667346,
+      "observed": -60,
+      "error": 4.332654,
+      "passed": true
+    },
+    {
+      "code": "1BAF",
+      "chain": "H",
+      "site": "VAL113",
+      "target": -173.415881,
+      "observed": -180,
+      "error": 6.584119,
+      "passed": true
+    },
+    {
+      "code": "1BAF",
+      "chain": "H",
+      "site": "SER136",
+      "target": 51.167759,
+      "observed": -60,
+      "error": 111.167759,
+      "passed": false
+    },
+    {
+      "code": "1BAF",
+      "chain": "H",
+      "site": "THR155",
+      "target": 55.373302,
+      "observed": 175.373302,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1BAF",
+      "chain": "H",
+      "site": "GLN173",
+      "target": 168.194339,
+      "observed": 178.5,
+      "error": 10.305661,
+      "passed": true
+    },
+    {
+      "code": "1BAF",
+      "chain": "H",
+      "site": "SER188",
+      "target": 37.367327,
+      "observed": 157.367327,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1BAF",
+      "chain": "H",
+      "site": "VAL208",
+      "target": -170.380265,
+      "observed": -178.5,
+      "error": 8.119735,
+      "passed": true
+    },
+    {
+      "code": "2FBJ",
+      "chain": "H",
+      "site": "SER7",
+      "target": 67.522028,
+      "observed": -172.477972,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "2FBJ",
+      "chain": "H",
+      "site": "LYS31",
+      "target": -24.390299,
+      "observed": 95.609701,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "2FBJ",
+      "chain": "H",
+      "site": "GLU50",
+      "target": 64.59808,
+      "observed": 60,
+      "error": 4.59808,
+      "passed": true
+    },
+    {
+      "code": "2FBJ",
+      "chain": "H",
+      "site": "LYS67",
+      "target": 70.174636,
+      "observed": -60,
+      "error": 130.174636,
+      "passed": false
+    },
+    {
+      "code": "2FBJ",
+      "chain": "H",
+      "site": "LEU81",
+      "target": -178.159462,
+      "observed": -180,
+      "error": 1.840538,
+      "passed": true
+    },
+    {
+      "code": "2FBJ",
+      "chain": "H",
+      "site": "ARG98",
+      "target": 106.900349,
+      "observed": 82.5,
+      "error": 24.400349,
+      "passed": true
+    },
+    {
+      "code": "2FBJ",
+      "chain": "H",
+      "site": "VAL116",
+      "target": -175.527455,
+      "observed": -180,
+      "error": 4.472545,
+      "passed": true
+    },
+    {
+      "code": "2FBJ",
+      "chain": "H",
+      "site": "SER137",
+      "target": -136.274732,
+      "observed": -60,
+      "error": 76.274732,
+      "passed": false
+    },
+    {
+      "code": "2FBJ",
+      "chain": "H",
+      "site": "MET155",
+      "target": -83.845889,
+      "observed": 60,
+      "error": 143.845889,
+      "passed": false
+    },
+    {
+      "code": "2FBJ",
+      "chain": "H",
+      "site": "PHE171",
+      "target": -69.63585,
+      "observed": -60,
+      "error": 9.63585,
+      "passed": true
+    },
+    {
+      "code": "2FBJ",
+      "chain": "H",
+      "site": "GLU193",
+      "target": -77.250776,
+      "observed": -60,
+      "error": 17.250776,
+      "passed": true
+    },
+    {
+      "code": "2FBJ",
+      "chain": "H",
+      "site": "GLN212",
+      "target": -63.8799,
+      "observed": -60,
+      "error": 3.8799,
+      "passed": true
+    },
+    {
+      "code": "3PTB",
+      "chain": "A",
+      "site": "VAL27",
+      "target": -172.948571,
+      "observed": 180,
+      "error": 7.051429,
+      "passed": true
+    },
+    {
+      "code": "3PTB",
+      "chain": "A",
+      "site": "ASN48",
+      "target": 59.917498,
+      "observed": 60,
+      "error": 0.082502,
+      "passed": true
+    },
+    {
+      "code": "3PTB",
+      "chain": "A",
+      "site": "ARG66",
+      "target": -56.897277,
+      "observed": -60,
+      "error": 3.102723,
+      "passed": true
+    },
+    {
+      "code": "3PTB",
+      "chain": "A",
+      "site": "PHE82",
+      "target": -62.69358,
+      "observed": -60,
+      "error": 2.69358,
+      "passed": true
+    },
+    {
+      "code": "3PTB",
+      "chain": "A",
+      "site": "THR98",
+      "target": 64.51809,
+      "observed": -175.48191,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "3PTB",
+      "chain": "A",
+      "site": "LEU114",
+      "target": -61.298715,
+      "observed": -60,
+      "error": 1.298715,
+      "passed": true
+    },
+    {
+      "code": "3PTB",
+      "chain": "A",
+      "site": "GLN135",
+      "passed": false,
+      "reason": "Editor cannot measure this site."
+    },
+    {
+      "code": "3PTB",
+      "chain": "A",
+      "site": "VAL154",
+      "target": -67.392069,
+      "observed": 52.607931,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "3PTB",
+      "chain": "A",
+      "site": "GLN175",
+      "target": -67.216432,
+      "observed": -60,
+      "error": 7.216432,
+      "passed": true
+    },
+    {
+      "code": "3PTB",
+      "chain": "A",
+      "site": "GLN192",
+      "passed": false,
+      "reason": "Editor cannot measure this site."
+    },
+    {
+      "code": "3PTB",
+      "chain": "A",
+      "site": "GLN221",
+      "passed": false,
+      "reason": "Editor cannot measure this site."
+    },
+    {
+      "code": "3PTB",
+      "chain": "A",
+      "site": "ILE238",
+      "target": -64.507449,
+      "observed": -60,
+      "error": 4.507449,
+      "passed": true
+    },
+    {
+      "code": "3PTN",
+      "chain": "A",
+      "site": "VAL27",
+      "target": -177.607573,
+      "observed": -180,
+      "error": 2.392427,
+      "passed": true
+    },
+    {
+      "code": "3PTN",
+      "chain": "A",
+      "site": "ASN48",
+      "target": 63.154723,
+      "observed": -176.845277,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "3PTN",
+      "chain": "A",
+      "site": "ARG66",
+      "target": -64.16924,
+      "observed": -60,
+      "error": 4.16924,
+      "passed": true
+    },
+    {
+      "code": "3PTN",
+      "chain": "A",
+      "site": "PHE82",
+      "target": -58.583315,
+      "observed": -60,
+      "error": 1.416685,
+      "passed": true
+    },
+    {
+      "code": "3PTN",
+      "chain": "A",
+      "site": "THR98",
+      "target": 63.752045,
+      "observed": -176.247955,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "3PTN",
+      "chain": "A",
+      "site": "LEU114",
+      "target": -57.047108,
+      "observed": -60,
+      "error": 2.952892,
+      "passed": true
+    },
+    {
+      "code": "3PTN",
+      "chain": "A",
+      "site": "GLN135",
+      "passed": false,
+      "reason": "Editor cannot measure this site."
+    },
+    {
+      "code": "3PTN",
+      "chain": "A",
+      "site": "VAL154",
+      "target": -62.231229,
+      "observed": -60,
+      "error": 2.231229,
+      "passed": true
+    },
+    {
+      "code": "3PTN",
+      "chain": "A",
+      "site": "GLN175",
+      "target": -51.262538,
+      "observed": -60,
+      "error": 8.737462,
+      "passed": true
+    },
+    {
+      "code": "3PTN",
+      "chain": "A",
+      "site": "GLN192",
+      "passed": false,
+      "reason": "Editor cannot measure this site."
+    },
+    {
+      "code": "3PTN",
+      "chain": "A",
+      "site": "GLN221",
+      "passed": false,
+      "reason": "Editor cannot measure this site."
+    },
+    {
+      "code": "3PTN",
+      "chain": "A",
+      "site": "ILE238",
+      "target": -67.450816,
+      "observed": -60,
+      "error": 7.450816,
+      "passed": true
+    },
+    {
+      "code": "1HEL",
+      "chain": "A",
+      "site": "ARG5",
+      "target": -172.931318,
+      "observed": 60,
+      "error": 127.068682,
+      "passed": false
+    },
+    {
+      "code": "1HEL",
+      "chain": "A",
+      "site": "ASP18",
+      "target": -171.023679,
+      "observed": -51.023679,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1HEL",
+      "chain": "A",
+      "site": "TRP28",
+      "target": -64.85727,
+      "observed": -60,
+      "error": 4.85727,
+      "passed": true
+    },
+    {
+      "code": "1HEL",
+      "chain": "A",
+      "site": "ASN39",
+      "target": 179.224765,
+      "observed": -60.775235,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1HEL",
+      "chain": "A",
+      "site": "ASP48",
+      "target": 70.10422,
+      "observed": -60,
+      "error": 130.10422,
+      "passed": false
+    },
+    {
+      "code": "1HEL",
+      "chain": "A",
+      "site": "ILE58",
+      "target": -66.282408,
+      "observed": -60,
+      "error": 6.282408,
+      "passed": true
+    },
+    {
+      "code": "1HEL",
+      "chain": "A",
+      "site": "ARG68",
+      "target": 62.045093,
+      "observed": -60,
+      "error": 122.045093,
+      "passed": false
+    },
+    {
+      "code": "1HEL",
+      "chain": "A",
+      "site": "SER81",
+      "target": 65.255089,
+      "observed": -174.744911,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1HEL",
+      "chain": "A",
+      "site": "SER91",
+      "target": -80.774628,
+      "observed": -60,
+      "error": 20.774628,
+      "passed": true
+    },
+    {
+      "code": "1HEL",
+      "chain": "A",
+      "site": "ASP101",
+      "target": -163.192829,
+      "observed": 180,
+      "error": 16.807171,
+      "passed": true
+    },
+    {
+      "code": "1HEL",
+      "chain": "A",
+      "site": "ASN113",
+      "target": -63.326331,
+      "observed": -60,
+      "error": 3.326331,
+      "passed": true
+    },
+    {
+      "code": "1HEL",
+      "chain": "A",
+      "site": "ILE124",
+      "target": 51.144627,
+      "observed": 60,
+      "error": 8.855373,
+      "passed": true
+    },
+    {
+      "code": "1HEW",
+      "chain": "A",
+      "site": "ARG5",
+      "target": -168.915491,
+      "observed": 60,
+      "error": 131.084509,
+      "passed": false
+    },
+    {
+      "code": "1HEW",
+      "chain": "A",
+      "site": "ASP18",
+      "target": -168.504412,
+      "observed": -180,
+      "error": 11.495588,
+      "passed": true
+    },
+    {
+      "code": "1HEW",
+      "chain": "A",
+      "site": "TRP28",
+      "target": -61.182123,
+      "observed": -60,
+      "error": 1.182123,
+      "passed": true
+    },
+    {
+      "code": "1HEW",
+      "chain": "A",
+      "site": "ASN39",
+      "target": -178.016267,
+      "observed": -58.016267,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1HEW",
+      "chain": "A",
+      "site": "ASP48",
+      "target": 70.162094,
+      "observed": -60,
+      "error": 130.162094,
+      "passed": false
+    },
+    {
+      "code": "1HEW",
+      "chain": "A",
+      "site": "ILE58",
+      "target": -72.646822,
+      "observed": -60,
+      "error": 12.646822,
+      "passed": true
+    },
+    {
+      "code": "1HEW",
+      "chain": "A",
+      "site": "ARG68",
+      "target": 134.514302,
+      "observed": -105.485698,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1HEW",
+      "chain": "A",
+      "site": "SER81",
+      "target": 56.521453,
+      "observed": 176.521453,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1HEW",
+      "chain": "A",
+      "site": "SER91",
+      "target": -83.631466,
+      "observed": -60,
+      "error": 23.631466,
+      "passed": true
+    },
+    {
+      "code": "1HEW",
+      "chain": "A",
+      "site": "ASP101",
+      "target": -143.458611,
+      "observed": 64.5,
+      "error": 152.041389,
+      "passed": false
+    },
+    {
+      "code": "1HEW",
+      "chain": "A",
+      "site": "ASN113",
+      "target": -67.017948,
+      "observed": -60,
+      "error": 7.017948,
+      "passed": true
+    },
+    {
+      "code": "1HEW",
+      "chain": "A",
+      "site": "ILE124",
+      "target": 56.456659,
+      "observed": 60,
+      "error": 3.543341,
+      "passed": true
+    },
+    {
+      "code": "3HS4",
+      "chain": "A",
+      "site": "TRP16",
+      "target": -66.31467,
+      "observed": -60,
+      "error": 6.31467,
+      "passed": true
+    },
+    {
+      "code": "3HS4",
+      "chain": "A",
+      "site": "THR37",
+      "target": 45.174991,
+      "observed": -60,
+      "error": 105.174991,
+      "passed": false
+    },
+    {
+      "code": "3HS4",
+      "chain": "A",
+      "site": "ARG58",
+      "target": -169.609067,
+      "observed": -49.609067,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "3HS4",
+      "chain": "A",
+      "site": "VAL78",
+      "target": -57.004407,
+      "observed": -60,
+      "error": 2.995593,
+      "passed": true
+    },
+    {
+      "code": "3HS4",
+      "chain": "A",
+      "site": "LEU100",
+      "target": -59.046723,
+      "observed": -60,
+      "error": 0.953277,
+      "passed": true
+    },
+    {
+      "code": "3HS4",
+      "chain": "A",
+      "site": "VAL121",
+      "target": -179.029816,
+      "observed": -180,
+      "error": 0.970184,
+      "passed": true
+    },
+    {
+      "code": "3HS4",
+      "chain": "A",
+      "site": "ILE146",
+      "target": -53.767372,
+      "observed": -60,
+      "error": 6.232628,
+      "passed": true
+    },
+    {
+      "code": "3HS4",
+      "chain": "A",
+      "site": "ILE167",
+      "target": 57.72038,
+      "observed": 60,
+      "error": 2.27962,
+      "passed": true
+    },
+    {
+      "code": "3HS4",
+      "chain": "A",
+      "site": "LEU189",
+      "target": -65.434409,
+      "observed": -60,
+      "error": 5.434409,
+      "passed": true
+    },
+    {
+      "code": "3HS4",
+      "chain": "A",
+      "site": "VAL211",
+      "target": 176.788923,
+      "observed": -63.211077,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "3HS4",
+      "chain": "A",
+      "site": "LEU229",
+      "target": -69.463586,
+      "observed": -60,
+      "error": 9.463586,
+      "passed": true
+    },
+    {
+      "code": "3HS4",
+      "chain": "A",
+      "site": "LYS252",
+      "target": -58.068599,
+      "observed": -60,
+      "error": 1.931401,
+      "passed": true
+    },
+    {
+      "code": "2CBA",
+      "chain": "A",
+      "site": "HIS15",
+      "target": -75.725344,
+      "observed": -60,
+      "error": 15.725344,
+      "passed": true
+    },
+    {
+      "code": "2CBA",
+      "chain": "A",
+      "site": "HIS36",
+      "target": -62.589816,
+      "observed": -60,
+      "error": 2.589816,
+      "passed": true
+    },
+    {
+      "code": "2CBA",
+      "chain": "A",
+      "site": "LEU57",
+      "target": -69.34185,
+      "observed": -60,
+      "error": 9.34185,
+      "passed": true
+    },
+    {
+      "code": "2CBA",
+      "chain": "A",
+      "site": "LYS76",
+      "target": -77.328218,
+      "observed": -61.5,
+      "error": 15.828218,
+      "passed": true
+    },
+    {
+      "code": "2CBA",
+      "chain": "A",
+      "site": "SER99",
+      "target": 49.64286,
+      "observed": 169.64286,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "2CBA",
+      "chain": "A",
+      "site": "LEU120",
+      "target": -61.402696,
+      "observed": -60,
+      "error": 1.402696,
+      "passed": true
+    },
+    {
+      "code": "2CBA",
+      "chain": "A",
+      "site": "ILE146",
+      "target": -60.07683,
+      "observed": -60,
+      "error": 0.07683,
+      "passed": true
+    },
+    {
+      "code": "2CBA",
+      "chain": "A",
+      "site": "ILE167",
+      "target": 59.361668,
+      "observed": 60,
+      "error": 0.638332,
+      "passed": true
+    },
+    {
+      "code": "2CBA",
+      "chain": "A",
+      "site": "LEU189",
+      "target": -61.533545,
+      "observed": -60,
+      "error": 1.533545,
+      "passed": true
+    },
+    {
+      "code": "2CBA",
+      "chain": "A",
+      "site": "VAL211",
+      "target": 176.598926,
+      "observed": -63.401074,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "2CBA",
+      "chain": "A",
+      "site": "LEU229",
+      "target": -69.31006,
+      "observed": -60,
+      "error": 9.31006,
+      "passed": true
+    },
+    {
+      "code": "2CBA",
+      "chain": "A",
+      "site": "LYS252",
+      "target": -73.326668,
+      "observed": -60,
+      "error": 13.326668,
+      "passed": true
+    },
+    {
+      "code": "1MBN",
+      "chain": "A",
+      "site": "TRP7",
+      "target": -75.995093,
+      "observed": -70.5,
+      "error": 5.495093,
+      "passed": true
+    },
+    {
+      "code": "1MBN",
+      "chain": "A",
+      "site": "GLU18",
+      "target": -127.807769,
+      "observed": 180,
+      "error": 52.192231,
+      "passed": false
+    },
+    {
+      "code": "1MBN",
+      "chain": "A",
+      "site": "LEU32",
+      "target": -169.56631,
+      "observed": -180,
+      "error": 10.43369,
+      "passed": true
+    },
+    {
+      "code": "1MBN",
+      "chain": "A",
+      "site": "PHE43",
+      "target": -99.784527,
+      "observed": -72,
+      "error": 27.784527,
+      "passed": true
+    },
+    {
+      "code": "1MBN",
+      "chain": "A",
+      "site": "GLU54",
+      "target": -54.531444,
+      "observed": -60,
+      "error": 5.468556,
+      "passed": true
+    },
+    {
+      "code": "1MBN",
+      "chain": "A",
+      "site": "VAL66",
+      "target": -178.770062,
+      "observed": -178.5,
+      "error": 0.270062,
+      "passed": true
+    },
+    {
+      "code": "1MBN",
+      "chain": "A",
+      "site": "LYS79",
+      "target": -47.042135,
+      "observed": 72.957865,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1MBN",
+      "chain": "A",
+      "site": "HIS93",
+      "target": -64.102715,
+      "observed": -60,
+      "error": 4.102715,
+      "passed": true
+    },
+    {
+      "code": "1MBN",
+      "chain": "A",
+      "site": "GLU105",
+      "target": 136.22189,
+      "observed": -103.77811,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1MBN",
+      "chain": "A",
+      "site": "HIS116",
+      "target": -173.599163,
+      "observed": -180,
+      "error": 6.400837,
+      "passed": true
+    },
+    {
+      "code": "1MBN",
+      "chain": "A",
+      "site": "LYS133",
+      "target": -77.035028,
+      "observed": -177,
+      "error": 99.964972,
+      "passed": false
+    },
+    {
+      "code": "1MBN",
+      "chain": "A",
+      "site": "TYR146",
+      "target": -94.998257,
+      "observed": -78,
+      "error": 16.998257,
+      "passed": true
+    },
+    {
+      "code": "7RSA",
+      "chain": "A",
+      "site": "PHE8",
+      "target": 175.981248,
+      "observed": -180,
+      "error": 4.018752,
+      "passed": true
+    },
+    {
+      "code": "7RSA",
+      "chain": "A",
+      "site": "SER16",
+      "target": 82.99242,
+      "observed": -157.00758,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "7RSA",
+      "chain": "A",
+      "site": "ASN27",
+      "target": -72.988483,
+      "observed": -60,
+      "error": 12.988483,
+      "passed": true
+    },
+    {
+      "code": "7RSA",
+      "chain": "A",
+      "site": "LEU35",
+      "target": -52.397163,
+      "observed": -60,
+      "error": 7.602837,
+      "passed": true
+    },
+    {
+      "code": "7RSA",
+      "chain": "A",
+      "site": "THR45",
+      "target": -55.349421,
+      "observed": 64.650579,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "7RSA",
+      "chain": "A",
+      "site": "VAL54",
+      "target": 171.608044,
+      "observed": -68.391956,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "7RSA",
+      "chain": "A",
+      "site": "LYS66",
+      "target": -69.75891,
+      "observed": 50.24109,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "7RSA",
+      "chain": "A",
+      "site": "TYR76",
+      "target": -67.609631,
+      "observed": -60,
+      "error": 7.609631,
+      "passed": true
+    },
+    {
+      "code": "7RSA",
+      "chain": "A",
+      "site": "ARG85",
+      "passed": false,
+      "reason": "Missing or ambiguous CB"
+    },
+    {
+      "code": "7RSA",
+      "chain": "A",
+      "site": "TYR97",
+      "target": -62.16874,
+      "observed": -60,
+      "error": 2.16874,
+      "passed": true
+    },
+    {
+      "code": "7RSA",
+      "chain": "A",
+      "site": "ILE106",
+      "target": 63.882302,
+      "observed": 60,
+      "error": 3.882302,
+      "passed": true
+    },
+    {
+      "code": "7RSA",
+      "chain": "A",
+      "site": "HIS119",
+      "target": 158.825645,
+      "observed": -81.174355,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1PLC",
+      "chain": "A",
+      "site": "LEU4",
+      "target": -61.629558,
+      "observed": -60,
+      "error": 1.629558,
+      "passed": true
+    },
+    {
+      "code": "1PLC",
+      "chain": "A",
+      "site": "PHE14",
+      "target": -68.405673,
+      "observed": -60,
+      "error": 8.405673,
+      "passed": true
+    },
+    {
+      "code": "1PLC",
+      "chain": "A",
+      "site": "ILE21",
+      "target": 61.094942,
+      "observed": 60,
+      "error": 1.094942,
+      "passed": true
+    },
+    {
+      "code": "1PLC",
+      "chain": "A",
+      "site": "LYS30",
+      "passed": false,
+      "reason": "Missing or ambiguous CB"
+    },
+    {
+      "code": "1PLC",
+      "chain": "A",
+      "site": "ILE39",
+      "target": -55.233037,
+      "observed": 178.5,
+      "error": 126.266963,
+      "passed": false
+    },
+    {
+      "code": "1PLC",
+      "chain": "A",
+      "site": "SER45",
+      "passed": false,
+      "reason": "Missing or ambiguous N"
+    },
+    {
+      "code": "1PLC",
+      "chain": "A",
+      "site": "ILE55",
+      "target": 57.299301,
+      "observed": 60,
+      "error": 2.700699,
+      "passed": true
+    },
+    {
+      "code": "1PLC",
+      "chain": "A",
+      "site": "ASP61",
+      "passed": false,
+      "reason": "Missing or ambiguous N"
+    },
+    {
+      "code": "1PLC",
+      "chain": "A",
+      "site": "THR69",
+      "target": 59.811147,
+      "observed": -60,
+      "error": 119.811147,
+      "passed": false
+    },
+    {
+      "code": "1PLC",
+      "chain": "A",
+      "site": "LYS77",
+      "target": -66.473439,
+      "observed": 53.526561,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1PLC",
+      "chain": "A",
+      "site": "SER85",
+      "target": 73.542788,
+      "observed": -166.457212,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1PLC",
+      "chain": "A",
+      "site": "VAL96",
+      "target": 51.759875,
+      "observed": 60,
+      "error": 8.240125,
+      "passed": true
+    },
+    {
+      "code": "1TTA",
+      "chain": "A",
+      "site": "LYS9",
+      "target": -64.022431,
+      "observed": -69,
+      "error": 4.977569,
+      "passed": true
+    },
+    {
+      "code": "1TTA",
+      "chain": "A",
+      "site": "VAL20",
+      "target": 176.623586,
+      "observed": -180,
+      "error": 3.376414,
+      "passed": true
+    },
+    {
+      "code": "1TTA",
+      "chain": "A",
+      "site": "VAL32",
+      "target": -173.683033,
+      "observed": -180,
+      "error": 6.316967,
+      "passed": true
+    },
+    {
+      "code": "1TTA",
+      "chain": "A",
+      "site": "GLU42",
+      "target": -63.838163,
+      "observed": 56.161837,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1TTA",
+      "chain": "A",
+      "site": "GLU54",
+      "target": -50.445752,
+      "observed": -60,
+      "error": 9.554248,
+      "passed": true
+    },
+    {
+      "code": "1TTA",
+      "chain": "A",
+      "site": "GLU63",
+      "passed": false,
+      "reason": "Missing or ambiguous CG"
+    },
+    {
+      "code": "1TTA",
+      "chain": "A",
+      "site": "GLU72",
+      "target": 163.440273,
+      "observed": -180,
+      "error": 16.559727,
+      "passed": true
+    },
+    {
+      "code": "1TTA",
+      "chain": "A",
+      "site": "LYS80",
+      "passed": false,
+      "reason": "Editor cannot measure this site."
+    },
+    {
+      "code": "1TTA",
+      "chain": "A",
+      "site": "GLU92",
+      "target": -26.495843,
+      "observed": 63,
+      "error": 89.495843,
+      "passed": false
+    },
+    {
+      "code": "1TTA",
+      "chain": "A",
+      "site": "ARG103",
+      "target": -65.33008,
+      "observed": -60,
+      "error": 5.33008,
+      "passed": true
+    },
+    {
+      "code": "1TTA",
+      "chain": "A",
+      "site": "TYR114",
+      "target": -83.053353,
+      "observed": -60,
+      "error": 23.053353,
+      "passed": true
+    },
+    {
+      "code": "1TTA",
+      "chain": "A",
+      "site": "THR123",
+      "target": -79.039057,
+      "observed": -60,
+      "error": 19.039057,
+      "passed": true
+    },
+    {
+      "code": "2INS",
+      "chain": "B",
+      "site": "VAL2",
+      "target": -94.813576,
+      "observed": -61.5,
+      "error": 33.313576,
+      "passed": false
+    },
+    {
+      "code": "2INS",
+      "chain": "B",
+      "site": "GLN4",
+      "target": -80.99314,
+      "observed": -60,
+      "error": 20.99314,
+      "passed": true
+    },
+    {
+      "code": "2INS",
+      "chain": "B",
+      "site": "LEU6",
+      "target": -70.346365,
+      "observed": -60,
+      "error": 10.346365,
+      "passed": true
+    },
+    {
+      "code": "2INS",
+      "chain": "B",
+      "site": "HIS10",
+      "target": -53.966075,
+      "observed": -60,
+      "error": 6.033925,
+      "passed": true
+    },
+    {
+      "code": "2INS",
+      "chain": "B",
+      "site": "LEU11",
+      "target": -178.087082,
+      "observed": 180,
+      "error": 1.912918,
+      "passed": true
+    },
+    {
+      "code": "2INS",
+      "chain": "B",
+      "site": "GLU13",
+      "target": -67.832565,
+      "observed": -180,
+      "error": 112.167435,
+      "passed": false
+    },
+    {
+      "code": "2INS",
+      "chain": "B",
+      "site": "TYR16",
+      "target": 171.325343,
+      "observed": -178.5,
+      "error": 10.174657,
+      "passed": true
+    },
+    {
+      "code": "2INS",
+      "chain": "B",
+      "site": "VAL18",
+      "target": 167.294593,
+      "observed": -72.705407,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "2INS",
+      "chain": "B",
+      "site": "GLU21",
+      "target": -81.916385,
+      "observed": -66,
+      "error": 15.916385,
+      "passed": true
+    },
+    {
+      "code": "2INS",
+      "chain": "B",
+      "site": "PHE24",
+      "target": 63.706114,
+      "observed": 60,
+      "error": 3.706114,
+      "passed": true
+    },
+    {
+      "code": "2INS",
+      "chain": "B",
+      "site": "TYR26",
+      "target": 170.867212,
+      "observed": 180,
+      "error": 9.132788,
+      "passed": true
+    },
+    {
+      "code": "2INS",
+      "chain": "B",
+      "site": "LYS29",
+      "target": -145.739047,
+      "observed": 180,
+      "error": 34.260953,
+      "passed": false
+    },
+    {
+      "code": "1CLL",
+      "chain": "A",
+      "site": "ILE9",
+      "target": 93.179246,
+      "observed": -146.820754,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1CLL",
+      "chain": "A",
+      "site": "LYS21",
+      "target": -68.234982,
+      "observed": -64.5,
+      "error": 3.734982,
+      "passed": true
+    },
+    {
+      "code": "1CLL",
+      "chain": "A",
+      "site": "THR34",
+      "target": 126.894345,
+      "observed": -113.105655,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1CLL",
+      "chain": "A",
+      "site": "GLU47",
+      "target": -75.090006,
+      "observed": 180,
+      "error": 104.909994,
+      "passed": false
+    },
+    {
+      "code": "1CLL",
+      "chain": "A",
+      "site": "ASP58",
+      "target": 65.400775,
+      "observed": -60,
+      "error": 125.400775,
+      "passed": false
+    },
+    {
+      "code": "1CLL",
+      "chain": "A",
+      "site": "MET71",
+      "target": 163.622608,
+      "observed": -76.377392,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "1CLL",
+      "chain": "A",
+      "site": "GLU82",
+      "target": -168.614124,
+      "observed": -163.5,
+      "error": 5.114124,
+      "passed": true
+    },
+    {
+      "code": "1CLL",
+      "chain": "A",
+      "site": "ASP93",
+      "target": 176.389989,
+      "observed": 180,
+      "error": 3.610011,
+      "passed": true
+    },
+    {
+      "code": "1CLL",
+      "chain": "A",
+      "site": "HIS107",
+      "target": -174.891843,
+      "observed": -180,
+      "error": 5.108157,
+      "passed": true
+    },
+    {
+      "code": "1CLL",
+      "chain": "A",
+      "site": "ASP118",
+      "passed": false,
+      "reason": "Missing or ambiguous CG"
+    },
+    {
+      "code": "1CLL",
+      "chain": "A",
+      "site": "ASP129",
+      "target": -169.380109,
+      "observed": -180,
+      "error": 10.619891,
+      "passed": true
+    },
+    {
+      "code": "1CLL",
+      "chain": "A",
+      "site": "PHE141",
+      "target": -179.19482,
+      "observed": -180,
+      "error": 0.80518,
+      "passed": true
+    },
+    {
+      "code": "3PGK",
+      "chain": "A",
+      "site": "LYS14",
+      "target": -44.897454,
+      "observed": -60,
+      "error": 15.102546,
+      "passed": true
+    },
+    {
+      "code": "3PGK",
+      "chain": "A",
+      "site": "THR45",
+      "target": 121.759326,
+      "observed": -60,
+      "error": 178.240674,
+      "passed": false
+    },
+    {
+      "code": "3PGK",
+      "chain": "A",
+      "site": "VAL79",
+      "target": 60.6418,
+      "observed": -179.3582,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "3PGK",
+      "chain": "A",
+      "site": "LEU116",
+      "target": 63.035945,
+      "observed": 52.5,
+      "error": 10.535945,
+      "passed": true
+    },
+    {
+      "code": "3PGK",
+      "chain": "A",
+      "site": "GLN145",
+      "target": -177.480654,
+      "observed": 180,
+      "error": 2.519346,
+      "passed": true
+    },
+    {
+      "code": "3PGK",
+      "chain": "A",
+      "site": "LEU178",
+      "target": 109.99201,
+      "observed": -130.00799,
+      "error": 120,
+      "passed": false
+    },
+    {
+      "code": "3PGK",
+      "chain": "A",
+      "site": "LYS217",
+      "target": 149.91671,
+      "observed": -114.08329,
+      "error": 96,
+      "passed": false
+    },
+    {
+      "code": "3PGK",
+      "chain": "A",
+      "site": "THR248",
+      "target": 172.719764,
+      "observed": -168,
+      "error": 19.280236,
+      "passed": true
+    },
+    {
+      "code": "3PGK",
+      "chain": "A",
+      "site": "PHE283",
+      "target": -37.353482,
+      "observed": 60,
+      "error": 97.353482,
+      "passed": false
+    },
+    {
+      "code": "3PGK",
+      "chain": "A",
+      "site": "LEU320",
+      "target": 175.951808,
+      "observed": -174,
+      "error": 10.048192,
+      "passed": true
+    },
+    {
+      "code": "3PGK",
+      "chain": "A",
+      "site": "SER359",
+      "target": -80.466707,
+      "observed": 180,
+      "error": 99.533293,
+      "passed": false
+    },
+    {
+      "code": "3PGK",
+      "chain": "A",
+      "site": "GLU398",
+      "target": 130.21117,
+      "observed": -109.78883,
+      "error": 120,
+      "passed": false
+    }
+  ]
+}

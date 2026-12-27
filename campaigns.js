@@ -1,5 +1,5 @@
 import {openTask} from './task-editor.js'
-import {addTask,blank,gates,readPlan,references,totals} from './campaign-plan.js'
+import {addTask,blank,cpuValidation,gates,readPlan,references,totals} from './campaign-plan.js'
 
 function el(tag,text='',cls=''){
   const n=document.createElement(tag)
@@ -242,6 +242,15 @@ export async function openCampaigns(io,{monitor=false}={}){
     }else{
       detail.append(el('h3','Build your workflow'),note('Add a Scheduler task and choose a computer. Later stages can run independently, wait for earlier work, or use its output as input.'),
         note('For example, start with molecular dynamics. Add a distance analysis and select the dynamics stage as its input folder.'))
+      const example=cpuValidation()
+      const mode=spec(example.stages[0])?.fields.find(f=>f.key==='mode')
+      if(mode&&example.stages.every(s=>!mode.options||mode.options.includes(s.params.mode))){
+        detail.append(line(button('cpCpuCheck','CPU check',()=>{
+          if(!discard())return
+          load({plan:example})
+          report('Both stages use this computer. To switch, allow a destination and use Edit task. Review both destinations before starting.')
+        },'outline'),note('Load a local example with a full panel followed by an installation check.')))
+      }
     }
     const save=button('cpSave','Save draft',async()=>{
       readPlan(plan,catalog.types)
