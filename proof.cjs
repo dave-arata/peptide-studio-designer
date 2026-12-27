@@ -98,6 +98,7 @@ module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
     throw Error('Timed out waiting for '+expression+' '+await run('document.body.innerText.slice(-560)'))
   }
   const choose=async(id,value)=>run(`(()=>{const x=document.getElementById(${JSON.stringify(id)});x.value=${JSON.stringify(value)}; x.dispatchEvent(new Event('change'));return x.value})()`)
+  if(process.argv.includes('--scaffold'))return require('./scaffold-proof.cjs')({win,action,run,capture,waitFor,idClick,choose})
   if(process.argv.includes('--hitman')){
     const ask=async()=>{
       await run("(()=>{const f=document.getElementById('hmInput');f.value='Focus on this selection';f.dispatchEvent(new Event('input'))})()")
@@ -127,6 +128,14 @@ module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
     assert.ok(await run("!!document.getElementById('hmOllama')"))
     await choose('hmProvider','codex')
     assert.ok(await run("!!document.getElementById('hmStatusCheck')"))
+    await choose('hmProvider','antigravity')
+    await waitFor("document.getElementById('hmAccount')?.dataset.state==='pending'")
+    assert.ok(await run("document.getElementById('hmSave').disabled && !document.getElementById('hmGoogle').hidden"))
+    await wait(1100)
+    await capture('hitman-antigravity')
+    await idClick('hmGoogle')
+    await waitFor("document.getElementById('hmAccount')?.dataset.state==='error'")
+    assert.match(await run("document.getElementById('hmAccount').innerText"),/disabled in the test profile/)
     await choose('hmProvider','gemini')
     assert.equal(await run("document.getElementById('hmKey').type"),'password')
     assert.ok(await run("document.getElementById('hmConfig').matches(':modal') && document.getElementById('hmKey').getBoundingClientRect().width > 100"))

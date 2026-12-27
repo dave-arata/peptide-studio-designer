@@ -1,0 +1,61 @@
+{
+  "panelSha256": "a574e11c403a8f77f0e9a606235b285dc71f1210493c34cf2e3bd6b9a776e7c9",
+  "pairs": [
+    {
+      "unbound": "3PTN",
+      "bound": "3PTB",
+      "ligand": "BEN",
+      "fit": 206,
+      "excluded": [],
+      "heldOut": 17,
+      "scored": 17,
+      "missing": [],
+      "rmsd": 0.206912,
+      "range": [
+        0.204203,
+        0.223155
+      ],
+      "withinThreshold": 17,
+      "misses": [],
+      "roundTrip": "<1e-8 Å"
+    },
+    {
+      "unbound": "1HEL",
+      "bound": "1HEW",
+      "ligand": "NAG",
+      "fit": 114,
+      "excluded": [],
+      "heldOut": 15,
+      "scored": 15,
+      "missing": [],
+      "rmsd": 0.232777,
+      "range": [
+        0.226703,
+        0.241327
+      ],
+      "withinThreshold": 15,
+      "misses": [],
+      "roundTrip": "<1e-8 Å"
+    },
+    {
+      "unbound": "2CBA",
+      "bound": "3HS4",
+      "ligand": "AZM",
+      "fit": 243,
+      "excluded": [
+        "A:239"
+      ],
+      "heldOut": 13,
+      "scored": 13,
+      "missing": [],
+      "rmsd": 0.146144,
+      "range": [
+        0.142458,
+        0.150499
+      ],
+      "withinThreshold": 13,
+      "misses": [],
+      "roundTrip": "<1e-8 Å"
+    }
+  ]
+}

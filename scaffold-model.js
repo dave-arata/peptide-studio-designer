@@ -1,0 +1,126 @@
+// Å Cartesian coordinates in the structure's original frame. A voxel with
+// index i occupies [i*grid,(i+1)*grid), including to the left of the origin.
+export const gridSizes=[1,5,10,30]
+export const kinds={
+  flexible:['Flexible','#5a73ed'],donor:['H-bond donor','#bc57a5'],
+  acceptor:['H-bond acceptor','#169c99'],nonpolar:['Nonpolar','#e58c30'],
+  anchor:['Anchor','#399153'],avoid:['Keep clear','#de4b54']
+}
+export const amino={
+  ALA:'#5f9ad9',ARG:'#3763b7',ASN:'#64b897',ASP:'#df515e',CYS:'#e7ad31',
+  GLN:'#35a5ac',GLU:'#e47753',GLY:'#a1afbd',HIS:'#9562b3',ILE:'#669d56',
+  LEU:'#8daf54',LYS:'#664ec4',MET:'#c3994b',PHE:'#db7997',PRO:'#a87056',
+  SER:'#90c5bb',THR:'#4387a1',TRP:'#b15084',TYR:'#ad88b7',VAL:'#519081'
+}
+export function voxels(model,grid){
+  if(!gridSizes.includes(grid))throw Error('Invalid grid size.')
+  const sites=new Map()
+  // At 1 Å, show the cell centers within 1.4 Å of a heavy atom. For coarse
+  // steps use the containing cell. Closest-center assignment resolves ties
+  // between different residues, with input order breaking exact ties.
+  for(const a of model.atoms){
+    const r=model.residues[a.ri]
+    if(/^(H|D|T)$/i.test(a.element)||/^(HOH|WAT|DOD|H2O)$/i.test(r.name))continue
+    const c=[a.x,a.y,a.z]
+    if(!c.every(x=>Number.isFinite(x)&&Math.abs(x)<1e6))throw Error('Coordinates are outside the supported range.')
+    const lo=c.map(x=>Math.floor(x/grid))
+    const pad=grid===1?1:0
+    for(let x=lo[0]-pad;x<=lo[0]+pad;x++)
+      for(let y=lo[1]-pad;y<=lo[1]+pad;y++)
+        for(let z=lo[2]-pad;z<=lo[2]+pad;z++){
+          const d2=((x+.5)*grid-a.x)**2+((y+.5)*grid-a.y)**2+((z+.5)*grid-a.z)**2
+          if(pad&&d2>1.4**2)continue
+          const key=x+','+y+','+z
+          if(sites.get(key)?.d2<=d2)continue
+          sites.set(key,{cell:[x,y,z],ri:a.ri,d2})
+          if(sites.size>200000)throw Error('More than 200,000 occupied cells. Choose a coarser grid.')
+        }
+  }
+  if(!sites.size)throw Error('Choose a structure with non-water heavy atoms.')
+  const min=[Infinity,Infinity,Infinity],max=min.map(()=>-Infinity)
+  for(const {cell} of sites.values()){
+    for(let k=0;k<3;k++){
+      min[k]=Math.min(min[k],cell[k]*grid)
+      max[k]=Math.max(max[k],(cell[k]+1)*grid)
+    }
+  }
+  return {sites,min,max,grid}
+}
+
+export async function identity(model){
+  const text=JSON.stringify([model.residues.map(r=>[r.name,r.chain,r.number,r.icode]),
+    model.atoms.map(a=>[a.ri,a.name,a.element,a.x,a.y,a.z])])
+  const bytes=new TextEncoder().encode(text)
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')
+}
+function check(value,message){if(!value)throw Error(message)}
+const triple=(v,min,max)=>Array.isArray(v)&&v.length===3&&v.every(x=>Number.isSafeInteger(x)&&x>=min&&x<=max)
+export function region(r){
+  check(r&&typeof r.kind==='string'&&Object.hasOwn(kinds,r.kind),'Choose a known region type.')
+  check(triple(r.min,-1e6,1e6)&&triple(r.size,1,10000),'Use whole Å coordinates and positive sizes up to 10,000 Å.')
+  return {kind:r.kind,min:r.min.slice(),size:r.size.slice()}
+}
+export function parseScaffold(text,digest){
+  let data
+  try{data=JSON.parse(text)}catch{throw Error('Choose a valid Easy-Scaffold file.')}
+  check(data?.format==='Easy-Scaffold'&&data.version===1&&gridSizes.includes(data.grid),'Choose a version 1 Easy-Scaffold file.')
+  check(data.structureSha256===digest,'The structure or coordinates differ. Reopen the original revision first.')
+  check(Array.isArray(data.regions)&&data.regions.length<=64,'Use up to 64 regions.')
+  check(Number.isInteger(data.seed)&&data.seed>=1&&data.seed<=999999,'Choose a seed from 1 to 999999.')
+  return {grid:data.grid,regions:data.regions.map(region),seed:data.seed}
+}
+export function serializeScaffold(state,digest){
+  return JSON.stringify({format:'Easy-Scaffold',version:1,structureSha256:digest,
+    grid:state.grid,seed:state.seed,regions:state.regions.map(region)},null,2)
+}
+export function resizeBox(original,axis,direction,steps,grid){
+  const box=region(original)
+  const delta=Math.max(1-box.size[axis],Math.min(10000-box.size[axis],steps*grid))
+  box.size[axis]+=delta
+  if(direction<0)box.min[axis]-=delta
+  return region(box)
+}
+export function addToFace(point,normal,grid,kind){
+  const min=point.map((v,i)=>grid*Math.floor((v+normal[i]*.0001)/grid))
+  // Along the normal, start flush with the face. Keep this true even
+  // when the user has entered an exact dimension smaller than one step.
+  for(let i=0;i<3;i++)if(normal[i])min[i]=Math.round(point[i])-(normal[i]<0?grid:0)
+  return region({kind,min,size:[grid,grid,grid]})
+}
+// Start a small editable example on the highest occupied layer. Even if the
+// structure sits well away from the origin, the demo follows the reference.
+export function exampleRegions(ref){
+  const g=ref.grid
+  let top=null,best=Infinity
+  const xy=ref.max.slice(0,2).map((x,i)=>(x+ref.min[i])/(2*g)-.5)
+  for(const {cell} of ref.sites.values()){
+    if((cell[2]+1)*g!==ref.max[2])continue
+    const d=Math.hypot(cell[0]-xy[0],cell[1]-xy[1])
+    if(d<best){top=cell;best=d}
+  }
+  const n=Math.max(1,Math.round(4/g))
+  const block=(kind,offset,size)=>region({
+    kind,min:offset.map((x,i)=>(top[i]+x*n+(i===2?1:0))*g),
+    size:size.map(x=>x*n*g)
+  })
+  return [block('anchor',[0,0,0],[1,1,1]),block('flexible',[1,-4,1],[2,2,1]),
+    block('donor',[-3,-5,2],[1,2,1]),block('nonpolar',[5,-3,2],[2,2,1])]
+}
+export function history(initial){
+  let past=[],future=[],current=structuredClone(initial)
+  return {
+    get current(){return current},
+    get canUndo(){return past.length>0},
+    get canRedo(){return future.length>0},
+    set(next){
+      if(JSON.stringify(next)===JSON.stringify(current))return false
+      past.push(current)
+      if(past.length>80)past.shift()
+      current=structuredClone(next)
+      future=[]
+      return true
+    },
+    undo(){if(past.length){future.push(current);current=past.pop()}},
+    redo(){if(future.length){past.push(current);current=future.pop()}}
+  }
+}

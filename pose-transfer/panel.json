@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "holdout": "Any bound chain A residue with any protein heavy atom within 5 A of a listed ligand atom.",
+  "distance": 5,
+  "threshold": 0.5,
+  "metric": "RMS distance of held-out alpha carbons. No ligand or held-out site in the fit. Require identical residue type and author ID, unique nonalternative CA with positive occupancy. Include missing sites in counts.",
+  "roundTripTolerance": 1e-07,
+  "folds": 10,
+  "resampling": "Leave out one contiguous block of fit residues in file order. Keep held-out sites fixed.",
+  "pairs": [
+    {
+      "unbound": "3PTN",
+      "bound": "3PTB",
+      "chain": "A",
+      "unboundSHA256": "ad3f739b18fa06f2608099f7dafc4c8eec5a2975d694f3a6eb723b6caa7a1a7a",
+      "boundSHA256": "457de318e1519235a5b7a3b8da40145500a1eefb0dd1d084ff41ffc10c346c19",
+      "boundPDBSHA256": "288f7954d4d013fa8eab3808e1037e2958e2dcd12c9eca65a3f1014404a9f9a2",
+      "ligand": "BEN",
+      "indices": [
+        1
+      ],
+      "ligandAtoms": [
+        "HETATM 1632  C1  BEN A   1      -1.853  14.311  16.658  1.00 19.86           C",
+        "HETATM 1633  C2  BEN A   1      -2.107  15.653  16.758  1.00 19.86           C",
+        "HETATM 1634  C3  BEN A   1      -1.774  16.341  17.932  1.00 19.86           C",
+        "HETATM 1635  C4  BEN A   1      -1.175  15.662  19.005  1.00 19.86           C",
+        "HETATM 1636  C5  BEN A   1      -0.914  14.295  18.885  1.00 19.86           C",
+        "HETATM 1637  C6  BEN A   1      -1.257  13.634  17.708  1.00 19.86           C",
+        "HETATM 1638  C   BEN A   1      -2.193  13.627  15.496  1.00 19.86           C",
+        "HETATM 1639  N1  BEN A   1      -2.797  14.235  14.491  1.00 19.86           N",
+        "HETATM 1640  N2  BEN A   1      -1.762  12.391  15.309  1.00 19.86           N"
+      ]
+    },
+    {
+      "unbound": "1HEL",
+      "bound": "1HEW",
+      "chain": "A",
+      "unboundSHA256": "a4c6fb41d2afb948334489a2d13c7b5e23e7af75640f0b00fa54e950f69a7d85",
+      "boundSHA256": "5bb61bbe9ce80e496486ee97b59a8207be6c330323cd9310c40baace9e6b4605",
+      "boundPDBSHA256": "297680cf76f0b5ab8342116682078ed5aac87103785ed9e1bca165f31a47ebb9",
+      "ligand": "NAG",
+      "indices": [
+        1,
+        2,
+        3
+      ],
+      "ligandAtoms": [
+        "HETATM 1003  C1  NAG B   1       5.991  25.237  25.980  1.00 32.10           C",
+        "HETATM 1004  C2  NAG B   1       4.850  24.302  26.455  1.00 29.05           C",
+        "HETATM 1005  C3  NAG B   1       4.046  24.991  27.538  1.00 14.31           C",
+        "HETATM 1006  C4  NAG B   1       5.038  25.548  28.618  1.00 41.63           C",
+        "HETATM 1007  C5  NAG B   1       6.314  26.233  28.108  1.00 38.82           C",
+        "HETATM 1008  C6  NAG B   1       7.340  26.466  29.190  1.00 50.43           C",
+        "HETATM 1009  C7  NAG B   1       3.635  22.668  25.008  1.00 19.61           C",
+        "HETATM 1010  C8  NAG B   1       2.737  22.563  23.828  1.00 14.43           C",
+        "HETATM 1011  N2  NAG B   1       4.007  23.939  25.299  1.00 30.31           N",
+        "HETATM 1012  O1  NAG B   1       6.692  24.491  24.991  1.00 46.64           O",
+        "HETATM 1013  O3  NAG B   1       3.150  24.098  28.216  1.00 28.14           O",
+        "HETATM 1014  O4  NAG B   1       4.196  26.571  29.463  1.00 46.30           O",
+        "HETATM 1015  O5  NAG B   1       6.936  25.335  27.116  1.00 32.95           O",
+        "HETATM 1016  O6  NAG B   1       7.944  25.194  29.718  1.00 38.95           O",
+        "HETATM 1017  O7  NAG B   1       3.999  21.786  25.641  1.00 24.37           O",
+        "HETATM 1018  C1  NAG B   2       3.885  26.427  30.899  1.00 24.54           C",
+        "HETATM 1019  C2  NAG B   2       3.803  27.923  31.574  1.00 38.18           C",
+        "HETATM 1020  C3  NAG B   2       3.501  27.760  33.097  1.00 40.28           C",
+        "HETATM 1021  C4  NAG B   2       2.221  26.848  33.126  1.00 31.56           C",
+        "HETATM 1022  C5  NAG B   2       2.479  25.410  32.459  1.00 25.00           C",
+        "HETATM 1023  C6  NAG B   2       1.289  24.518  32.681  1.00 41.21           C",
+        "HETATM 1024  C7  NAG B   2       5.120  29.996  31.136  1.00 36.27           C",
+        "HETATM 1025  C8  NAG B   2       6.500  30.566  31.143  1.00 25.48           C",
+        "HETATM 1026  N2  NAG B   2       5.055  28.671  31.420  1.00 47.13           N",
+        "HETATM 1027  O3  NAG B   2       3.281  29.063  33.664  1.00 44.52           O",
+        "HETATM 1028  O4  NAG B   2       1.717  26.573  34.467  1.00 37.56           O",
+        "HETATM 1029  O5  NAG B   2       2.607  25.693  31.010  1.00 56.77           O",
+        "HETATM 1030  O6  NAG B   2       0.147  25.114  31.890  1.00 29.51           O",
+        "HETATM 1031  O7  NAG B   2       4.177  30.616  30.914  1.00 77.29           O",
+        "HETATM 1032  C1  NAG B   3       0.550  26.901  35.270  1.00 31.25           C",
+        "HETATM 1033  C2  NAG B   3       0.590  26.520  36.747  1.00 50.86           C",
+        "HETATM 1034  C3  NAG B   3      -0.756  26.737  37.362  1.00 27.28           C",
+        "HETATM 1035  C4  NAG B   3      -1.366  28.109  36.946  1.00 62.31           C",
+        "HETATM 1036  C5  NAG B   3      -1.210  28.461  35.452  1.00 37.66           C",
+        "HETATM 1037  C6  NAG B   3      -1.512  29.931  35.193  1.00 49.19           C",
+        "HETATM 1038  C7  NAG B   3       2.074  24.558  37.356  1.00 64.76           C",
+        "HETATM 1039  C8  NAG B   3       2.050  23.092  37.620  1.00 56.03           C",
+        "HETATM 1040  N2  NAG B   3       0.971  25.033  36.747  1.00 55.71           N",
+        "HETATM 1041  O3  NAG B   3      -0.603  26.737  38.795  1.00 49.98           O",
+        "HETATM 1042  O4  NAG B   3      -2.807  28.096  37.222  1.00 75.30           O",
+        "HETATM 1043  O5  NAG B   3       0.146  28.266  35.043  1.00 55.96           O",
+        "HETATM 1044  O6  NAG B   3      -0.695  30.486  34.118  1.00 68.92           O",
+        "HETATM 1045  O7  NAG B   3       2.947  25.248  37.653  1.00 66.12           O"
+      ]
+    },
+    {
+      "unbound": "2CBA",
+      "bound": "3HS4",
+      "chain": "A",
+      "unboundSHA256": "a5e71e698e3bf2bdffb4e0f7b0a80b9b18b7ccf749c4c547d5e1eda0e9a0e1b4",
+      "boundSHA256": "09391eb8c1d93bf4fae9fb25e5e8745946e66057bb1f5e75b3ee6b37cd28ce88",
+      "boundPDBSHA256": "318c38f8cac9a06b3a42f9f9b1017421668f895621300b8d20abb3cdb254b6bb",
+      "ligand": "AZM",
+      "indices": [
+        701
+      ],
+      "ligandAtoms": [
+        "HETATM 2095  C1  AZM A 701      -5.095   2.081  15.800  1.00  8.15           C",
+        "HETATM 2096  C2  AZM A 701      -4.692   3.959  14.342  1.00 11.90           C",
+        "HETATM 2097  C3  AZM A 701      -5.842   5.662  13.147  1.00 13.10           C",
+        "HETATM 2098  C4  AZM A 701      -5.697   6.765  12.120  1.00 17.31           C",
+        "HETATM 2099  N1  AZM A 701      -5.424  -0.555  16.188  1.00  5.85           N",
+        "HETATM 2100  N2  AZM A 701      -3.597   3.326  14.709  1.00 10.39           N",
+        "HETATM 2101  N3  AZM A 701      -3.820   2.185  15.542  1.00 10.13           N",
+        "HETATM 2102  N4  AZM A 701      -4.685   5.076  13.508  1.00 12.91           N",
+        "HETATM 2103  O1  AZM A 701      -5.327   1.056  18.082  1.00  7.16           O",
+        "HETATM 2104  O2  AZM A 701      -7.246   1.049  16.567  1.00  6.12           O",
+        "HETATM 2105  O3  AZM A 701      -6.936   5.292  13.550  1.00 14.63           O",
+        "HETATM 2106  S1  AZM A 701      -5.854   0.821  16.793  1.00  5.97           S",
+        "HETATM 2107  S2  AZM A 701      -6.073   3.304  15.033  1.00  9.47           S"
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 // The renderer only asks for UI commands already available to the current selection.
 // Chats live in memory, partitioned by project and provider. No transcript enters project files.
-const providers={offline:'Offline guide',ollama:'Ollama',gemini:'Gemini',codex:'Codex'}
+const providers={offline:'Offline guide',antigravity:'Antigravity',ollama:'Ollama',gemini:'Gemini API',codex:'Codex'}
 const agentIcon='<svg viewBox="0 0 32 34" width="23" height="25" aria-hidden="true"><path fill="currentColor" d="M16 1C10 1 7.6 5.8 8.4 12l-1.1.4 1.1 4.1 1 .7 2.1 4L16 24l4.5-2.8 2.1-4 1-.7 1.1-4.1-1.1-.4C24.4 5.8 22 1 16 1Zm-6 20.5-7 3.2L0 33h12.8L10 21.5Zm12 0L19.2 33H32l-3-8.3-7-3.2Z"/><path fill="#ef4b41" d="M13.4 25h5.2l-1.5 2.8 1.1 5.2h-4.4l1.1-5.2Z"/></svg>'
 const signs={
   close:'M6 6 18 18M6 18 18 6',clear:'M12 5v14M5 12h14',
@@ -300,7 +300,7 @@ export function mountHitman({io,current,context,execute}){
     source.textContent=providers[config.provider]
     source.title='Change provider · '+(config[config.provider+'Model']||source.textContent)
     composer.placeholder=mode==='chat'?'Ask about this selection…':'What do you want to do?'
-    const where={offline:'Runs on this computer',ollama:'Local Ollama server',gemini:'Sent to Google Gemini',codex:'Sent through Codex CLI'}
+    const where={offline:'Runs on this computer',antigravity:'Sent via Google Antigravity',ollama:'Local Ollama server',gemini:'Sent to Google Gemini',codex:'Sent through Codex CLI'}
     info.textContent=where[config.provider]
     privacy.textContent='Includes recent messages, selection label, revision and available tools. No project files. Keep sensitive details out of the prompt.'
     renderLog(ctx)
@@ -367,7 +367,11 @@ export function mountHitman({io,current,context,execute}){
     const navigation=wrap('div','hmTabs',providerPage,pluginPage)
     dlg.append(header,navigation,body,actions)
     document.body.append(dlg)
-    dlg.onclose=()=>{dlg.remove();update(true);setup.focus()}
+    let checking=false
+    dlg.onclose=()=>{
+      if(checking)call('cancel').catch(()=>{})
+      dlg.remove();update(true);setup.focus()
+    }
     dlg.showModal()
     const feedback=(msg='',err=false)=>{
       result.textContent=msg
@@ -388,7 +392,7 @@ export function mountHitman({io,current,context,execute}){
     await loading
     if(!dlg.open)return
     const provider=named('Provider',el('select'))
-    for(const [key,name] of Object.entries(providers))provider.add(new Option(name,key))
+    for(const [key,name] of Object.entries(providers))provider.add(new Option(key==='antigravity'?'Google Antigravity · Google account':name,key))
     provider.value=config.provider
     const controls=el('div','','hmControls')
     const ollama=text('Ollama','text',config.ollamaModel||'')
@@ -396,13 +400,15 @@ export function mountHitman({io,current,context,execute}){
     const gemini=text('Gemini','text',config.geminiModel||'gemini-3.5-flash-lite')
     const codex=text('Codex','text',config.codexModel||'')
     codex.placeholder='CLI default'
+    const agy=text('Antigravity','text',config.antigravityModel||'')
+    agy.placeholder='Use the Antigravity default'
     const key=text('Key','password')
     key.placeholder=config.hasKey?'Saved · leave blank to keep':'Google AI Studio API key'
     key.autocomplete='new-password'
     const forget=text('Forget','checkbox')
     const back=button('ConfigCancel','Cancel',()=>dlg.close())
     const save=button('Save','Save settings',attempt(async()=>{
-      const data={provider:provider.value,ollamaModel:ollama.value.trim(),geminiModel:gemini.value.trim(),codexModel:codex.value.trim()}
+      const data={provider:provider.value,antigravityModel:agy.value.trim(),ollamaModel:ollama.value.trim(),geminiModel:gemini.value.trim(),codexModel:codex.value.trim()}
       if(provider.value==='gemini'&&key.value.trim())data.key=key.value.trim()
       if(provider.value==='offline'&&forget.checked)data.clearKey=true
       config=await call('save',data)
@@ -427,13 +433,60 @@ export function mountHitman({io,current,context,execute}){
       if(kind==='geminiModels')reload.disabled=!config.hasKey
       return line(reload,picker)
     }
+    function googleAccount(){
+      const state=named('Account',el('div','','hmAccount'))
+      state.setAttribute('role','status')
+      const check=button('CheckGoogle','Check sign-in',()=>connect(false),'outline')
+      const login=button('Google','Sign in with Google',()=>connect(true),'primary')
+      const install=wrap('div','hmInstall',note('In Windows PowerShell, run this command. Then choose Check sign-in.'),
+        el('code','winget install --id Google.AntigravityCLI --exact'))
+      install.hidden=true
+      const help=note('Your default browser will open. Choose your Google account and personal plan, then return here. Google sets usage limits. Paid plans may incur charges.')
+      const extra=el('details')
+      extra.append(el('summary','Model and account details'),field('Model ID (optional)',agy),
+        note('The Antigravity CLI manages sign-in, models and conversation history. To switch accounts, run agy logout in a terminal, then sign in again here. This also signs you out of other sessions using that CLI.'))
+      controls.append(state,line(login,check),install,help,extra)
+      async function connect(signIn){
+        if(checking||!dlg.open)return
+        checking=true
+        state.textContent=signIn?'Waiting for Google in your browser…':'Checking Antigravity CLI…'
+        state.dataset.state='waiting'
+        save.disabled=check.disabled=login.disabled=provider.disabled=pluginPage.disabled=providerPage.disabled=true
+        feedback()
+        try{
+          const result=await call(signIn?'antigravityLogin':'antigravityStatus')
+          state.textContent=result.message
+          state.dataset.state=result.signedIn?'ready':'pending'
+          login.hidden=result.signedIn||!result.installed
+          install.hidden=result.installed
+          save.disabled=!result.signedIn
+          if(result.signedIn){
+            help.textContent='Choose Save settings to use this account for Chat and Agent. Google sets usage limits. Paid plans may incur charges.'
+            if(signIn)save.focus()
+          }else if(result.installed){
+            help.textContent='Your default browser will open. Choose your Google account and personal plan, then return here. Google sets usage limits. Paid plans may incur charges.'
+          }
+          help.hidden=!result.installed
+        }catch(e){
+          state.textContent=shortError(e)
+          state.dataset.state='error'
+          login.hidden=false
+        }finally{
+          checking=check.disabled=login.disabled=provider.disabled=pluginPage.disabled=providerPage.disabled=false
+        }
+      }
+      connect(false)
+    }
     function providerControls(){
       controls.replaceChildren()
+      save.disabled=false
       feedback()
       if(provider.value==='offline'){
         controls.append(el('h3','Built-in tool guide'),
           note('Matches requests to actions available for the current selection. Try “focus”, “show conformation” or “inspect”. It runs locally without a language model.'))
         if(config.hasKey)controls.append(wrap('label','',forget,'Remove saved Gemini API key'))
+      }else if(provider.value==='antigravity'){
+        googleAccount()
       }else if(provider.value==='ollama'){
         controls.append(field('Ollama model',ollama),models('models',ollama),
           note('Start Ollama on this computer and install a local chat model. Use Find models or type the model name.'))
@@ -450,7 +503,7 @@ export function mountHitman({io,current,context,execute}){
           }),'outline'),note('Use the installed Codex CLI and its sign-in. Your account limits apply.'))
       }
       if(provider.value!=='offline'){
-        const where={codex:'Codex',ollama:'your local Ollama server',gemini:'Google Gemini'}
+        const where={codex:'Codex',antigravity:'Google Antigravity',ollama:'your local Ollama server',gemini:'Google Gemini'}
         controls.append(note('On Send, '+where[provider.value]+' receives recent messages, the selection label, revision and available tools. No project files are attached. Avoid confidential information.'))
       }
     }

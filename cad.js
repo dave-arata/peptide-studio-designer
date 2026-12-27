@@ -251,7 +251,7 @@ export function mountSelection({io,current,act,view,host,restore,report,ask,plug
       }
     }
     const source=localTarget(e.target)
-    const hotkey=(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'
+    const hotkey=(e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='k'
     const contextual=e.key==='ContextMenu'||(e.key==='F10'&&e.shiftKey)
     if(hotkey||contextual&&(source||host.contains(e.target))){
       stop()

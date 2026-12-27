@@ -32,6 +32,7 @@ const catalog={
   compare:['Compare revision','Overlay the previous geometry.'],
   surfaceArea:['Surface area','Review surface analysis settings.'],
   campaigns:['Research Campaigns','Open reusable workflows in Scheduler.'],
+  scaffold:['Easy-Scaffold','Design a block layout over a colored Å grid.'],
   evidence:['Evidence','Browse linked study records and results.'],
   queue:['Compute Scheduler','Show tasks and available compute devices.']
 }
@@ -105,7 +106,7 @@ export function selectionContext(d){
     if(chains>1)add('interfaceView','partner')
     if(antibody)add('loops','fab','pairReview','numbering')
     if(r&&!r.hetero)add('edit','variantBatch')
-    add('pockets','docking','prepare','surfaceArea','workbench','repair','review','fit','measure','campaigns','queue','evidence')
+    add('pockets','docking','prepare','surfaceArea','workbench','repair','review','fit','measure','campaigns','queue','evidence','scaffold')
     recommended.push(...[...ids].slice(0,3))
   }
   const tools=[...ids].map(id=>{

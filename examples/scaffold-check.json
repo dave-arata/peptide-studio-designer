@@ -1,0 +1,85 @@
+{
+  "format": "peptide-studio/design-check/1",
+  "designer": "0.20.0",
+  "revision": 3,
+  "inputSha256": "ef98c12c5099e75e9dd53b364eb5ed24b1f4ada3e10655385dd10815ccdd1fb4",
+  "settings": {
+    "grid": 5,
+    "seed": 17
+  },
+  "results": [
+    {
+      "index": 1,
+      "blocks": 10,
+      "overlap": 0,
+      "score": 0.963855
+    },
+    {
+      "index": 2,
+      "blocks": 11,
+      "overlap": 0,
+      "score": 0.961749
+    },
+    {
+      "index": 3,
+      "blocks": 11,
+      "overlap": 0,
+      "score": 0.961749
+    },
+    {
+      "index": 4,
+      "blocks": 11,
+      "overlap": 0,
+      "score": 0.961749
+    },
+    {
+      "index": 5,
+      "blocks": 12,
+      "overlap": 0,
+      "score": 0.96
+    },
+    {
+      "index": 6,
+      "blocks": 12,
+      "overlap": 0,
+      "score": 0.96
+    },
+    {
+      "index": 7,
+      "blocks": 12,
+      "overlap": 0,
+      "score": 0.96
+    },
+    {
+      "index": 8,
+      "blocks": 12,
+      "overlap": 0,
+      "score": 0.96
+    },
+    {
+      "index": 9,
+      "blocks": 13,
+      "overlap": 0,
+      "score": 0.958525
+    },
+    {
+      "index": 10,
+      "blocks": 13,
+      "overlap": 0,
+      "score": 0.958525
+    },
+    {
+      "index": 11,
+      "blocks": 13,
+      "overlap": 0,
+      "score": 0.958525
+    },
+    {
+      "index": 12,
+      "blocks": 13,
+      "overlap": 0,
+      "score": 0.958525
+    }
+  ],
+  "sha256": "27b170b93d94391178e53622b2dd6c28c93eee85ac275d943ce03c90a4ea155b"
+}

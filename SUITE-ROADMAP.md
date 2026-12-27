@@ -90,7 +90,21 @@ Checked items describe implemented features. Open items include acceptance tests
 - [x] **Editor evaluation.** Check 192 sites across 16 deposited structures, including three supplementary Fab examples. Retain failures. Compare a constant 55% reference with grouped recovery in Investigator. The [protocol](external-study/README.md) excludes ligand coordinates. This is a side-chain check.
 - [x] **Two computers.** Reproduce the synthetic Investigator comparison on a separate computer. Confirm identical exported rows and hashes after saving and reopening. Repeat the nine-structure CPU study on a physical SSH worker and verify both task identities in a two-stage campaign. The [repeat](cpu-study/remote-comparison.json) had nine pairs across five groups and no first pick within 2 Å by either method.
 
+### Designer 0.20.0 and Investigator 0.7.0 · Sketch and reproduce
+
+- [x] **Easy-Scaffold.** Select a site and press Ctrl+Shift+K. Use 30, 10, 5 or 1 Å cells. Paint target regions, edit exact dimensions, compare connected geometric layouts and review which targets are missing. See [controls and scoring](EASY-SCAFFOLD.md).
+- [x] **Google account.** Add the official Antigravity browser sign-in and status controls. Verify CLI installation, signed-out detection, and simulated Chat and Agent responses. Keep login and cloud tests separate from offline desktop tests.
+- [x] **Portable results.** Reproduce a twelve-layout example on a second Windows computer. Replay a project and sketch offline, detect a changed report and show the source hash, seed, grid, revision and scores in Investigator. Restore a selected check from a version 2 case and read a version 1 case.
+- [x] **Group sensitivity.** Compare case and group weighting in probability ranges. Report resampled uncertainty, missing ranges and the effect of omitting each family. The unequal-groups example is synthetic.
+- [x] **Overlay checks.** Compare three unbound and bound structures with the binding-site coordinates held out of alignment. Report error and refit sensitivity [by complex](pose-transfer/README.md). This tests coordinate transfer, with no de novo prediction.
+- [x] **Campaign routing.** Close the test SSH session during each stage of an isolated two-stage CPU campaign. Verify one launch, a second connection and original task identity for each stage. Test damaged results and interrupted downloads separately with simulated transport.
+
 ## Next priorities in order
+
+### Easy-Scaffold · From a sketch to a testable proposal
+
+- [ ] Add orientation, tolerances and mandatory or optional regions with an explanation for each miss. Compare coverage across grid scales.
+- [ ] Introduce atom-level review against known structures and measure false matches before considering any molecular design method. Keep expensive jobs in Scheduler.
 
 ### 1. Extend independent evaluation
 
@@ -100,8 +114,8 @@ Checked items describe implemented features. Open items include acceptance tests
 
 ### 2. Suite release candidate · Reproduce a project on a second computer
 
-- [ ] **Campaign routing.** Test recovery from loss of contact without duplicate dispatch.
-- [ ] Extend Investigator’s case package across the suite. Package selected inputs, software versions, settings, seeds, checksums and reports with a readable manifest. Preview file sizes and exclusions. Exclude credentials, private machine details and unselected records.
+- [ ] Test a coordinator restart during an unreachable SSH job and reconnect after a longer outage. Keep recovery of an unavailable worker distinct from a dropped monitor connection.
+- [ ] Extend the check package to include opt-in source projects, sketches and verified Scheduler archives. Keep machine details and unrelated records out. Reproduce the entire project on another installation.
 - [ ] **Acceptance test.** Install from a clean Windows profile, restore a synthetic project without network access, reproduce a local CPU report and verify the original revision. Repeat the main workflow by keyboard at increased display scaling. Check upgrade, rollback and removal without losing saved work.
 
 ## Release checks for every version

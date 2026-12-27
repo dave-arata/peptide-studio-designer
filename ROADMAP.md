@@ -175,6 +175,14 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Review the [external editor check](external-study/README.md) and the [SSH repeat](cpu-study/remote-comparison.json) offline. Export a grouped test example for Investigator and provide a two-stage CPU campaign.
 - [ ] Exercise live provider replies with consent and a non-sensitive project on each supported provider. Verify abort and quota handling against each live service.
 
+## Designer 0.20.0 · Easy-Scaffold
+
+- [x] Inspect an amino-acid grid, mark and resize spatial requirements, generate and compare block layouts, verify a saved sketch against its structure, and export a summary. [Feature roadmap](EASY-SCAFFOLD.md)
+- [x] Add Google account sign-in through Antigravity CLI with a status check and keep the existing Gemini API integration available separately.
+- [x] Verify the geometric report in Investigator 0.7.0 and repeat its synthetic sample independently on a second Windows computer.
+- [x] Record coordinate-transfer regression checks and refit ranges for three pairs of structures.
+- [ ] Verify sign-in and a real Agent response with the user’s Google account. Measure individual account usage limits only with permission.
+
 **Next engineering priorities.** Expand blinded structure tests, test unfamiliar structures from unbound starting states, and measure confidence calibration on panels with enough successes. Keep energetic benchmarks, ligand parameter validation and replica-level uncertainty on the checklist.
 
 ## What we will compare

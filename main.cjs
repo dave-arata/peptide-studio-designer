@@ -5,7 +5,7 @@ const crypto = require('node:crypto')
 const proof = !app.isPackaged && process.argv.includes('--proof')
 const examples = {antibody:'1FDL',protein:'1UBQ',peptide:'1L2Y'}
 const formats = {
-  psevidence:'Frozen evidence review',psdesign:'Designer project',pslink:'Investigator structure link', pdb:'Protein Data Bank coordinates',
+  psscaffold:'Easy-Scaffold sketch',json:'Designer check report',psevidence:'Frozen evidence review',psdesign:'Designer project',pslink:'Investigator structure link', pdb:'Protein Data Bank coordinates',
   png:'Viewport image', csv:'Data table', sdf:'Structure data file', mol:'MDL molecule'
 }
 const userDir = path.join(app.getPath('appData'),'Peptide Studio Designer')
@@ -165,6 +165,14 @@ handle('pane',async(action,detail={})=>{
   return paneMode
 })
 require('./runtime.cjs')({handle,dialog,window:()=>floating&&!floating.isDestroyed()&&floating.isFocused()?floating:win,userData:app.getPath('userData'),writeSafe})
+handle('read-scaffold',async()=>{
+  const choice=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:formats.psscaffold,extensions:['psscaffold']}]})
+  if(choice.canceled)return null
+  const file=choice.filePaths[0]
+  if(path.extname(file).toLowerCase()!=='.psscaffold'||(await fs.stat(file)).size>2000000)
+    throw Error('Choose a .psscaffold file up to 2 MB.')
+  return fs.readFile(file,'utf8')
+})
 handle('evidence-open',async kind=>{
   const review=kind==='review'
   if(!review&&kind!=='assay'&&kind!=='results')throw Error('Choose an evidence table or review.')

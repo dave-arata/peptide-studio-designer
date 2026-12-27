@@ -11,7 +11,7 @@ contextBridge.exposeInMainWorld('studio',location.pathname.endsWith('/pane.html'
   roadmap:call('suite-roadmap'),openInvestigator:call('open-investigator'),takeDraft:call('take-draft'),
   onDraft:fn=>ipcRenderer.on('draft-ready',()=>fn()),
   scheduler:call('scheduler'),
-  evidenceOpen:call('evidence-open'),example:call('example'),fetchID:call('fetch-id'),open:call('open'),write:call('write'),
+  readScaffold:call('read-scaffold'),evidenceOpen:call('evidence-open'),example:call('example'),fetchID:call('fetch-id'),open:call('open'),write:call('write'),
   confirmClose:call('confirm-close'),restore:call('restore'),recover:call('recover'),
   onExit:fn=>ipcRenderer.once('leaving',()=>Promise.resolve().then(fn)
     .then(()=>ipcRenderer.invoke('done',true)).catch(()=>ipcRenderer.invoke('done',false)))

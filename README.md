@@ -1,4 +1,4 @@
-# Peptide Studio – Designer 0.19.0
+# Peptide Studio – Designer 0.20.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Suite roadmap](SUITE-ROADMAP.md) · [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
 
@@ -6,7 +6,17 @@ Desktop CAD for peptides, proteins and antibodies. This is a local engineering p
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
 
-## New in 0.19.0 · Work directly from a selection
+## New in 0.20.0 · Easy-Scaffold and Google sign-in
+
+Open **Tools → Easy-Scaffold** or press **Ctrl+Shift+K**. Try the example on Ubiquitin. Edit the target volumes over the amino-acid grid, generate connected layouts and inspect which targets each layout reaches. Save the sketch next to the matching project. **Export check** creates a small report for Investigator 0.7.0. The editor checks spatial requirements. The requested chemistry and flexibility are annotations. [Controls, scoring, reproducibility and development stages](EASY-SCAFFOLD.md)
+
+![A four-region Easy-Scaffold layout above a locked model of ubiquitin](scaffold-example.png)
+
+**Google account setup.** Open **Cancer Hitman → Settings → Provider**. Choose **Google Antigravity · Google account**, click **Sign in with Google**, finish in your browser and return to **Save settings**. The [official CLI](https://antigravity.google/docs/install/) handles authentication. If needed, use `winget install --id Google.AntigravityCLI --exact --source winget --scope user`. The Windows release was checked against CLI 1.6.4. Choose a personal plan for the [individual free allowance](https://antigravity.google/pricing). Quotas and account eligibility are controlled by Google.
+
+**Release checks.** Run `node check-layout.mjs` for the portable example. Use `npm run proof -- --scaffold` to exercise the editor in a disposable profile. The [overlay regression](pose-transfer/README.md) measures alignment error in three pairs of structures using known coordinates. The study does not test pose prediction.
+
+## 0.19.0 · Work directly from a selection
 
 Right-click a residue in the viewport or sequence. **Ctrl+K** opens the tool finder. **Shift+F10** works from a focused site. The first suggestions depend on the site, chain roles and available angles. Try a ligand, a CDR, a single residue and a multiple selection. Right-drag still pans. Long-running tools open their usual review screens for Compute Scheduler.
 
@@ -22,11 +32,12 @@ Use the settings icon to choose a provider. The initial **Offline guide** matche
 
 | Provider | Setup |
 | --- | --- |
+| [Antigravity](https://antigravity.google/docs/cli/headless/) | Google account sign-in through the CLI. Model ID is optional. The adapter uses a temporary folder and plan mode, requests a sandbox and denies tool access. Antigravity may retain service history under your account. |
 | [Ollama](https://docs.ollama.com/api/chat) | Start the local server and install a chat model. Use **Find models** to choose a downloaded model on 127.0.0.1 port 11434. Cloud-tagged models and entries with a remote host or model are excluded. |
 | [Gemini](https://ai.google.dev/gemini-api/docs/pricing) | Enter the API key and a model ID, save, then reopen settings to list available models. Free access and quotas depend on the model and account. A billed project can incur charges. Select Offline guide to remove a saved key. |
 | [Codex](https://developers.openai.com/codex/cli/reference) | Install and sign in to the CLI. Use **Check Codex CLI** to verify executable discovery. Leave the model empty to use the CLI default. The adapter uses a temporary directory, ephemeral session and read-only sandbox with shell and plugins disabled. |
 
-Messages stay in memory per document, provider and model. **Send** passes the last 20 messages at most, the current selection label, revision, selection type and compatible command catalog to the selected provider. Prompts may contain anything you type. Keep identifying and confidential information out of them. Designer does not attach coordinates, files, raw study data or local paths. Gemini credentials are encrypted through Electron safeStorage. Investigator opens the tab with a fixed launch flag and supplies no case data.
+Designer keeps messages in memory per document, provider and model. External services may have their own retention policies. **Send** passes the last 20 messages at most, the current selection label, revision, selection type and compatible command catalog to the selected provider. Prompts may contain anything you type. Keep identifying and confidential information out of them. Designer does not attach coordinates, files, raw study data or local paths. Gemini credentials are encrypted through Electron safeStorage. Investigator opens the tab with a fixed launch flag and supplies no case data.
 
 ![Agent mode with an action for the current selection](hitman.png)
 
@@ -194,7 +205,7 @@ The first eight searches all ranked a nearly reversed ligand first. Increasing s
 
 ### Connect with Investigator
 
-**File → Open Investigator** launches the optional local Investigator 0.6.0 desktop app (older versions can still open peptide drafts) when installed. Its peptide drafts open as new, idealized Designer tabs. Only the standard one-letter sequence crosses over. No case details, images or requests travel with it. The transfer does not submit a calculation.
+**File → Open Investigator** launches the optional local Investigator 0.7.0 desktop app (older versions can still open peptide drafts) when installed. Its peptide drafts open as new, idealized Designer tabs. Only the standard one-letter sequence crosses over. No case details, images or requests travel with it. The transfer does not submit a calculation.
 
 ## Earlier 0.10.0 tools
 
@@ -474,7 +485,7 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.19.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove the Designer and Research Campaigns shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.20.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove the Designer and Research Campaigns shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
 
 Use `npm run proof -- --batch` with the matching Scheduler to test a held variant comparison, result review, CSV export, project creation and recovery. `npm run proof -- --handoff` checks a one-time sequence transfer in a disposable workspace.
 

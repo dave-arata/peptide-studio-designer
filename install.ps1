@@ -39,6 +39,8 @@ foreach ($item in @('package.json','index.html','app.js','project.js','model.js'
     'antibody-regions.js','fab.js','fab-workbench.js','fab.css',
     'variant-batch.js','variant-batch.css','investigator.cjs','diagnosis.js',
     'pane.js','pane.html','pane.css','pane-state.js','playback.js','playback.css','playback.png','trajectory.js','ensemble.js',
+    'scaffold.js','scaffold-model.js','scaffold-scene.js','scaffold.css','layout-engine.js','layout-core.js','layout-worker.js',
+    'antigravity.cjs','check-layout.mjs','EASY-SCAFFOLD.md','scaffold-example.png','pose-transfer',
     'main.cjs','preload.cjs','cad-preview.png','hitman.png','side-chain-recovery.png','assistant.cjs','hitman.js','hitman.css','cad-model.js','cad.js','cad.css','ui.css','ui.js','peptide.ico','examples','LICENSE','README.md','ROADMAP.md','SUITE-ROADMAP.md','suite-roadmap.js','cpu-study','independent-study','external-study','cpu_study.py','independent_study.py','independent_study.mjs','evidence.js','evidence-model.js','assays.js','evidence.css','evidence-review.png','assay-comparison.png','campaigns.js','campaign-plan.js','campaigns.css','research-campaigns.png','molecule-browser.png','reference-map.js','observation.cjs','observation.js','observation-link.js','observation.css','observation-review.png',
     'antibody-workbench.png','batch-variants.png','surface.png','receptor-comparison.png','workspace.png','replica-table.png','fluctuation-map.png','edit-sequence.png','variants.png','pockets.png','dock-results.png')) {
   Copy-Item -LiteralPath (Join-Path $source $item) -Destination $code -Recurse -Force

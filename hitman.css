@@ -57,6 +57,16 @@ main:has(#hmPane:not([hidden])) #inspector {display:none}
 #hmConfig .hmField {display:grid;gap:5px;font-weight:580}
 #hmConfig select,#hmConfig input:not([type=checkbox]) {height:33px;width:100%;font-weight:400}
 #hmConfig .hmLine select {flex:1 0 140px}
+#hmConfig .hmAccount {font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+#hmConfig .hmAccount::before {content:"";width:8px;height:8px;border-radius:50%;background:#728596;flex:none}
+#hmConfig .hmAccount[data-state=ready]::before {background:var(--teal)}
+#hmConfig .hmAccount[data-state=error]::before {background:#9f3619}
+#hmConfig .hmInstall {display:grid;gap:6px}
+#hmConfig .hmInstall code {background:var(--shade);font:12px var(--mono);padding:8px;overflow-wrap:anywhere}
+#hmConfig .hmControls details {display:block;border-block:1px solid var(--rule);padding:8px 0;color:var(--ink)}
+#hmConfig .hmControls details>*+* {margin-top:8px}
+#hmConfig .hmControls summary {font-weight:550;color:var(--green);cursor:pointer}
+#hmConfig .hmControls [hidden] {display:none}
 .hmFoot {padding:10px 17px;border-top:1px solid var(--line);background:var(--shade)}
 #hmConfigStatus {flex:1;font-size:12px;color:var(--green);overflow-wrap:anywhere}
 .hmPlugin {border-top:1px solid var(--line);padding-top:12px;gap:6px;overflow-wrap:anywhere}

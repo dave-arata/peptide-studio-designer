@@ -6,11 +6,12 @@ const path=require('node:path')
 const {execFile}=require('node:child_process')
 const {promisify}=require('node:util')
 const run=promisify(execFile)
+const {createAntigravity}=require('./antigravity.cjs')
 const COMMANDS=new Set(('focus fit shell5 shell8 isolate conformation edit loops variantBatch interfaceView pairReview fab pockets '+
   'partner docking prepare workbench repair numbering review compare measure saveSelection surfaceArea campaigns evidence queue '+
-  'contacts5 chiMinus60 phiHelix').split(' '))
+  'contacts5 chiMinus60 phiHelix scaffold').split(' '))
 const kinds=['any','selection','multiple','ligand','protein','antibody']
-const defaults={provider:'offline',ollamaModel:'',geminiModel:'gemini-3.5-flash-lite',codexModel:'',plugins:[]}
+const defaults={provider:'offline',antigravityModel:'',ollamaModel:'',geminiModel:'gemini-3.5-flash-lite',codexModel:'',plugins:[]}
 const limit=(v,n)=>typeof v==='string'&&v.length<=n&&!/[\x00-\x08\x0b-\x1f\x7f]/.test(v)
 const nonblank=(v,n)=>limit(v,n)&&!!v.trim()
 const plain=(v,n)=>nonblank(v,n)&&!v.includes('\n')
@@ -75,6 +76,7 @@ function decode(reply,request){
 function offline({context:c,mode,messages}){
   const q=messages.at(-1).text.toLowerCase()
   const intents=[
+    [/scaffold|block model|voxel/,['scaffold'],'Open Easy-Scaffold to mark regions on the grid and compare block layouts. These layouts describe geometry only.'],
     [/dock.*partner|partner.*dock/,['partner'],'Review the two chain roles and the proposed interface.'],
     [/dock/,['docking'],'Check the receptor, ligand and search region before opening the task settings.'],
     [/conform|torsion|rotamer|side.?chain|dihedral|rotate|motion|angles?|\b(?:chi|phi|psi)\d?\b/,['focus','conformation'],'Compare the current geometry with the preview. Check nearby contacts before applying a change.'],
@@ -121,14 +123,15 @@ function instructions({mode,context}){
 }
 function models(input){
   const out={}
-  for(const k of ['ollamaModel','geminiModel','codexModel']){
+  for(const k of ['ollamaModel','geminiModel','codexModel','antigravityModel']){
     const model=input[k]??defaults[k]
     expect(typeof model==='string'&&(!model||/^[a-z0-9][a-z0-9._:-]{0,100}(?:\/[a-z0-9][a-z0-9._:-]{0,100})?$/i.test(model)),
       'Enter a model ID, without spaces or command-line options.')
     if(k!=='ollamaModel')expect(!model.includes('/'),'Use just the model ID, without a provider prefix.')
+    if(k==='antigravityModel')expect(!model.includes(':'),'Use the Antigravity model ID without a provider prefix.')
     out[k]=model
   }
-  expect(['offline','gemini','ollama','codex'].includes(input.provider),'Choose an available provider.')
+  expect(['offline','gemini','ollama','codex','antigravity'].includes(input.provider),'Choose an available provider.')
   return {...out,provider:input.provider}
 }
 const local='http://127.0.0.1:11434/api/'
@@ -185,7 +188,7 @@ async function codex(prompt,model,signal){
   }catch{throw Error('Codex did not return a response. Check CLI version, sign-in, model and quota.')}
   finally{await fs.rmdir(work).catch(()=>{})}
 }
-function createAssistant({userData,safeStorage,dialog,window,writeSafe,proof=false,fetcher=fetch,cli=codex}){
+function createAssistant({userData,safeStorage,dialog,window,writeSafe,proof=false,fetcher=fetch,cli=codex,antigravity=createAntigravity()}){
   const settingsFile=path.join(userData,'assistant-v1.json')
   let busy=false,active=null
   const cancel=()=>active?.abort()
@@ -263,6 +266,7 @@ function createAssistant({userData,safeStorage,dialog,window,writeSafe,proof=fal
     if(op==='cancel'){cancel();return true}
     if(op==='settings')return publicState(await load())
     if(op==='codexStatus'){
+      expect(!proof,'External providers are disabled in the test profile.')
       try{
         const {stdout}=await run(await cliPath(),['--version'],{timeout:5000,windowsHide:true})
         return {available:true,message:stdout.trim().slice(0,100)+' available. Sign in through Codex before use.'}
@@ -272,12 +276,15 @@ function createAssistant({userData,safeStorage,dialog,window,writeSafe,proof=fal
     busy=true
     const controller=new AbortController(),signal=controller.signal
     active=controller
-    const timeout=setTimeout(cancel,op==='ask'?155000:20000)
+    const timeout=setTimeout(cancel,op==='ask'?170000:op==='antigravityLogin'?195000:20000)
     try{
       const s=await load()
       if(['save','plugin','installPlugin','examplePlugin','exportPlugin'].includes(op))return await manage(op,input,s)
       if(op==='ask'&&s.provider==='offline')return offline(conversation(input))
+      if(proof&&op==='antigravityStatus')return {installed:true,signedIn:false,message:'Test profile · Sign-in disabled'}
       expect(!proof,'External providers are disabled in the test profile.')
+      if(op==='antigravityStatus')return await antigravity.status(signal)
+      if(op==='antigravityLogin')return await antigravity.login(signal)
       const get=async(url,body,key)=>json(fetcher,url,signal,body,key)
       if(op==='models'){
         const result=await get(local+'tags')
@@ -305,7 +312,8 @@ function createAssistant({userData,safeStorage,dialog,window,writeSafe,proof=fal
           {systemInstruction:{parts:[{text:system}]},contents,generationConfig:{responseMimeType:'application/json'}},secret(s))
         answer=result.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text).join('')
       }else{
-        answer=await cli(system+'\nConversation:\n'+JSON.stringify(q.messages),s.codexModel,signal)
+        const text=system+'\nConversation:\n'+JSON.stringify(q.messages)
+        answer=s.provider==='antigravity'?await antigravity.ask(text,s.antigravityModel,signal):await cli(text,s.codexModel,signal)
       }
       expect(!signal.aborted,'Request stopped.')
       return decode(answer,q)
