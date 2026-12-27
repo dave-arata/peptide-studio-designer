@@ -1,6 +1,7 @@
 const {contextBridge,ipcRenderer} = require('electron')
 const call=channel=>(...args)=>ipcRenderer.invoke(channel,...args)
 const shared={
+  pdbArchive:call('pdb-archive'),
   campaignFile:call('campaign-file'),compute:call('compute'),pane:call('pane'),connect:call('connect-scheduler'),
   onPane:fn=>ipcRenderer.on('pane-change',(_,data)=>fn(data))
 }

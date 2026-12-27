@@ -14,6 +14,7 @@ const AA = {
   T:'Thr', W:'Trp', Y:'Tyr', V:'Val'
 }
 const icons = {
+  projectTable:'M3 4h18v16H3zM3 9h18M3 14h18M10 4v16',
   queue:'M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h8',
   bookmark:'M6 3h12v18l-6-4-6 4V3Z',
   remove:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
@@ -138,7 +139,7 @@ const menus = {
     ['differences','Compare structures','compare'],null,['campaigns','Research Campaigns…','queue'],['queue','Compute Scheduler','queue'],['scheduler','New compute task…','plus']],
   newMenu:[...createItems, ...examples],
   exportMenu:exportsList,
-  fileMenu:[...createItems, ['molecules','Browse peptide database…','database',null,'Browse structures (Ctrl+Shift+B)'], ['campaigns','Research Campaigns…','queue',null,'Open Research Campaigns (Ctrl+Shift+G)'], ['investigator','Open Investigator','open'], ['evidence','Evaluate predictions…','compare',null,'Evidence review (Ctrl+Shift+E)'], ['observation','Observation link…','review',null,'Review a linked structure (Ctrl+Shift+O)'], ['roadmap','Suite roadmap…','review'], null, ['save','Save project','save'], ['saveAs','Save as…','save'],
+  fileMenu:[...createItems, ['project-table','Project table…','projectTable'], ['molecules','Browse peptide database…','database',null,'Browse structures (Ctrl+Shift+B)'], ['campaigns','Research Campaigns…','queue',null,'Open Research Campaigns (Ctrl+Shift+G)'], ['investigator','Open Investigator','open'], ['evidence','Evaluate predictions…','compare',null,'Evidence review (Ctrl+Shift+E)'], ['observation','Observation link…','review',null,'Review a linked structure (Ctrl+Shift+O)'], ['roadmap','Suite roadmap…','review'], null, ['save','Save project','save'], ['saveAs','Save as…','save'],
     ['duplicate','Duplicate project','duplicate'], ...examples, 'Export', ...exportsList]
 }
 
@@ -349,17 +350,6 @@ export function createUI(send) {
       if (!seq || [...seq].some(letter=>!AA[letter])) throw Error('Use the 20 standard one-letter amino acid codes.')
       if (seq.length>9999) throw Error('A PDB chain supports up to 9,999 residues.')
       return ['new',{name:name.value.trim() || header?.[1].trim().slice(0,80) || 'Untitled peptide',sequence:seq,shape:shape.value}]
-    })
-  }
-  function fetchPdb() {
-    const id = input('pdb','e.g. 1UBQ',4)
-    id.required = true
-    showDialog('Fetch from PDB','Fetch structure',[
-      field('PDB identifier',id),element('small','Download a four-character entry from the RCSB Protein Data Bank in PDB format. Requires an internet connection.')
-    ],()=>{
-      const key = id.value.trim().toUpperCase()
-      if (!/^[0-9][A-Z0-9]{3}$/.test(key)) throw Error('Enter a four-character PDB ID beginning with a digit.')
-      return ['fetch',key]
     })
   }
   function annotation(chain) {
@@ -939,7 +929,7 @@ export function createUI(send) {
     switch (name) {
       case 'queue':return queue.show()
       case 'new': return newPeptide()
-      case 'fetch': return fetchPdb()
+      case 'fetch': return send('fetch')
       case 'annotate': return annotation(value)
       case 'cancel': return dialog.close()
       case 'review': return review()

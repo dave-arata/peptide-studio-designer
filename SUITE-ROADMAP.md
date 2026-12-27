@@ -20,11 +20,11 @@ Checked items describe implemented features. Open items include acceptance tests
 
 ## Proposed releases in order
 
-Designer 0.20.0 and Investigator 0.7.0 are the baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
+Designer 0.20.1 and Investigator 0.7.0 are the current builds. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
 
 ### Designer 0.21.0 and Investigator 0.8.0 · Compare structures in one workspace
 
-- [ ] **Maestro project table (p. 9).** Bring several structures into a single project. Sort, group, plot, import and export their properties. Keep the original entry, revision, task and observations linked when rows move.
+- [ ] **Maestro project table (p. 9).** Extend the 0.20.1 open-tab preview to a persistent multi-entry project and import properties. Keep the original entry, revision, task and observations linked when rows move.
 - [ ] **Scene layers (BioLuminate, pp. 10–24).** Give entries and named atom sets independent visibility, labels, colors and representations. Separate hiding, removing from the scene and deleting. Combine selections, expand by bond steps and limit the scope to visible atoms. Add Maestro clipping planes (pp. 8–9).
 - [ ] **Easy-Scaffold.** Mark required, optional and excluded regions. Set orientations and tolerances. Explain each miss and compare the same sketch across grid sizes.
 - [ ] **Investigator.** Open a pinned observation at the matching entry and revision. Show which entry a comparison uses and flag ambiguous links.
@@ -170,6 +170,13 @@ Designer 0.20.0 and Investigator 0.7.0 are the baseline. These are proposed mile
 - [x] **Group sensitivity.** Compare case and group weighting in probability ranges. Report resampled uncertainty, missing ranges and the effect of omitting each family. The unequal-groups example is synthetic.
 - [x] **Overlay checks.** Compare three unbound and bound structures with the binding-site coordinates held out of alignment. Report error and refit sensitivity [by complex](pose-transfer/README.md). This tests coordinate transfer, with no de novo prediction.
 - [x] **Campaign routing.** Close the test SSH session during each stage of an isolated two-stage CPU campaign. Verify one launch, a second connection and original task identity for each stage. Test damaged results and interrupted downloads separately with simulated transport.
+
+### Designer 0.20.1 · Agent actions and archive search
+
+- [x] **Agent.** Run a sequence of actions and adjust fields in an open dialog. Check the review switch, stale selections, stop handling and command coverage for File and Tools. Use mock responses for external providers.
+- [x] **PDB.** Open the shared archive from the new-tab menu. Verify live pagination, a search, coordinates in a new tab and a cached import through Scheduler.
+- [x] **Project table preview.** Filter, group and plot properties of open tabs. Export filtered rows, switch tabs and compare with the right reference after reordering the table.
+- [ ] **Live provider checks.** Confirm multi-step control with each configured service on a non-sensitive test project with consent.
 
 ## Release checks for every version
 

@@ -147,7 +147,7 @@ async function opened(file) {
     add(doc)
   } else if(['.fa','.faa','.fasta'].includes(ext)) {
     add(makeProject({kind:'sequence',sequence:fromFASTA(text),shape:'extended'},{name}))
-  } else add(makeProject({kind:['.cif','.mmcif'].includes(ext)?'cif':'pdb',text},{name}))
+  } else add(makeProject({kind:['.cif','.mmcif'].includes(ext)?'cif':'pdb',text},{name,source:file.source}))
 }
 async function save(doc,as=false) {
   camera()
@@ -231,6 +231,12 @@ async function act(action,payload) {
     throw Error('Apply or cancel the mutation preview first.')
   if(['undo','redo','hide','measure','interfaceView','compare','revision'].includes(action)) d.preview=null
   switch(action) {
+    case 'project-table': {
+      if(d.preview)throw Error('Apply or cancel the mutation preview first.')
+      const {projectTable}=await import('./project-table.js')
+      if(current()!==d||d.preview||document.querySelector('dialog[open]'))return
+      return projectTable({docs,current,act,io})
+    }
     case 'scaffold': {
       if(d.preview)throw Error('Apply or cancel the mutation preview first.')
       const {openScaffold}=await import('./scaffold.js')
@@ -246,11 +252,11 @@ async function act(action,payload) {
       const {openCampaigns}=await import('./campaigns.js')
       return openCampaigns(io)
     }
-    case 'molecules': {
-      if(!await io.scheduler('location')&&!await io.connect())return
-      const {browse}=await import('./task-editor.js')
-      const path=await browse(data=>io.compute('request',data))
-      if(path)await opened(await io.cachedProtein(path))
+    case 'molecules':case 'fetch': {
+      if(d.preview)throw Error('Finish the mutation preview before opening another project.')
+      const {browseProject}=await import('./task-editor.js')
+      const file=await browseProject(io,d,{archive:action==='fetch'||!!payload,query:typeof payload==='string'?payload:''})
+      if(file)await opened(file)
       return
     }
     case 'observation':return observationReview({io,docs,current,add,render,focus:ri=>{
@@ -276,13 +282,6 @@ async function act(action,payload) {
       return
     }
     case 'open':return opened(await io.open())
-    case 'fetch': {
-      const id=payload.trim().toUpperCase()
-      ui.toast('Loading '+id+' from RCSB PDB…')
-      const text=await io.fetchID(id)
-      add(makeProject({kind:'pdb',text},{name:id,source:'RCSB PDB '+id}))
-      return
-    }
     case 'example':return add(await example(payload))
     case 'save':case 'saveAs':return save(d,action==='saveAs')
     case 'qualityCSV':case 'changesCSV': {
@@ -512,7 +511,9 @@ async function start() {
     ask:()=>hitman.open('Which tools would you recommend for this selection?'),
     plugins:()=>hitman?.commands()||[],runPlugin:id=>hitman.runCommand(id),closeChat:()=>hitman?.close()})
   const {mountHitman}=await import('./hitman.js')
-  hitman=mountHitman({io,current,send,context:cad.context,execute:cad.execute})
+  const {commandBridge,agentContext}=await import('./agent-bridge.js')
+  hitman=mountHitman({io,current,context:()=>agentContext(cad.context(),current(),docs),
+    execute:commandBridge({docs,current,act,cad,close:()=>hitman.close(false)})})
   hitman.update()
   starting=false
   io.onDraft(receiveDrafts)

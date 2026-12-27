@@ -232,7 +232,7 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
         options.push({model:doc.reference,label:doc.name+' · previous geometry (r'+i+')'})
       }
       docs.forEach((other,i)=>{
-        if(other!==doc)options.push({model:other.model,label:'Tab '+(i+1)+' · '+other.name+' (r'+other.cursor+')',
+        if(other!==doc)options.push({tabIndex:i,model:other.model,label:'Tab '+(i+1)+' · '+other.name+' (r'+other.cursor+')',
           selections:other.bookmarks?.selections})
       })
       return options

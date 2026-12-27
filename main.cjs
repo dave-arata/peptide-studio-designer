@@ -88,7 +88,7 @@ function log(message) {
 function handle(channel,fn) {
   ipcMain.handle(channel,(event,...args)=>{
     const detached=floating&&!floating.isDestroyed()&&event.sender===floating.webContents
-    const shared=detached&&['compute','pane','connect-scheduler','campaign-file'].includes(channel)
+    const shared=detached&&['compute','pane','connect-scheduler','campaign-file','pdb-archive'].includes(channel)
     if ((!shared && (!win||win.isDestroyed()||event.sender!==win.webContents)) ||
         event.senderFrame!==event.sender.mainFrame)
       throw Error('This request is outside the Designer window.')
@@ -216,6 +216,7 @@ handle('example',async kind=>{
   if (!Object.hasOwn(examples,kind)) throw Error('Unknown example.')
   return fs.readFile(path.join(__dirname,'examples',examples[kind]+'.pdb'),'utf8')
 })
+handle('pdb-archive',data=>require('./pdb-archive.cjs').request(data))
 handle('fetch-id',async id=>{
   if (typeof id!=='string'||!/^[0-9][a-zA-Z0-9]{3}$/.test(id)) throw Error('Enter a four-character PDB ID.')
   const response = await fetch('https://files.rcsb.org/download/'+id.toUpperCase()+'.pdb',

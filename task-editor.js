@@ -1,4 +1,5 @@
 import {groupOf,visibleValues,valuesFor,eligibleOutputs,structureOptions,repairModel,routes,destinationFor,supportsFastest,submission} from './task-fields.js'
+import {projectTerms,relatedTerms,localExamples,coordinateTrace} from './pdb-context.js'
 
 function node(tag,text='',props={}) {
   return Object.assign(document.createElement(tag),{textContent:text},props)
@@ -110,43 +111,94 @@ function drawTrace(canvas,data,angle) {
   canvas.setAttribute('aria-label',points.length+' alpha carbons in model 1. Chains '+legend.slice(0,20).join(', ')+'.')
 }
 
-export async function browse(request) {
+async function previewFile(file){
+  const model=file.ext==='.cif'?(await import('./cif.js')).parseCIF(file.text):(await import('./model.js')).parsePDB(file.text)
+  return coordinateTrace(model)
+}
+
+// Fetch from PDB and the project browser share this path. Only Scheduler tasks
+// require an immutable cached path. Opening the archive works independently.
+export async function browseProject(io,doc,options={}) {
+  let connected=false
+  try{connected=!!await io.scheduler('location')}catch{}
+  const bundled=async hit=>({name:hit.code,ext:'.pdb',source:'PDB '+hit.code,text:await io.example(hit.example)})
+  const local=async data=>{
+    if(connected){
+      try{return await io.compute('request',data)}
+      catch(e){if(data.action!=='search')throw e;connected=false}
+    }
+    if(data.action==='search')return localExamples(data)
+    const hit=localExamples().hits.find(row=>row.code===data.code)
+    if(!hit)throw Error('Choose an available example.')
+    const file=await bundled(hit)
+    if(data.action==='structurePreview')return previewFile(file)
+    return {file}
+  }
+  return browse(local,{...options,project:true,archiveRequest:io.pdbArchive,terms:projectTerms(doc),
+    cachedProtein:io.cachedProtein})
+}
+
+export async function browse(request,{archiveRequest,cachedProtein,project=false,archive=false,query:initial='',terms=[]}={}) {
   if(document.getElementById('taskDatabase'))return null
   if(!document.getElementById('taskEditorStyles'))
     document.head.append(node('link','',{id:'taskEditorStyles',rel:'stylesheet',href:new URL('./task-editor.css',import.meta.url).href}))
   const m=modal('taskDatabase','Browse Peptide Database')
   const query=node('input','',{id:'taskQuery',type:'search',maxLength:150,placeholder:'Search names, features or PDB IDs'})
   query.setAttribute('aria-label','Search protein name, gene or PDB ID')
-  const source=select('taskSource',[['suggested','Suggested molecules'],['archive','RCSB archive · online']])
+  const source=select('taskSource',[['suggested','Suggested molecules'],['archive','RCSB archive · online']],archive?'archive':'suggested')
+  query.value=initial
+  const field=select('taskSearchField',[['','All fields'],['id','PDB ID'],['gene','Gene'],['accession','UniProt'],['component','Component ID'],['organism','Organism']])
+  field.setAttribute('aria-label','Search field')
   source.setAttribute('aria-label','Molecule source')
   const search=button('Search',()=>find(0),'taskSearch','primary')
-  const online=button('Search RCSB',()=>{source.value='archive';source.onchange();find(0)},'taskOnline')
+  const online=button('Search RCSB',()=>{source.value='archive';void find(0)},'taskOnline')
   const family=select('taskFamily',[['','All types'],...['Peptide','Protein','Antibody','Kinase'].map(x=>[x,x])])
   const method=select('taskMethod',[['','All methods'],['xray','X-ray'],['nmr','Solution NMR'],['em','Electron microscopy']])
   const chains=select('taskChains',[['','Any count'],['single','One'],['multiple','Two or more']])
   const resolution=select('taskResolution',[['','Any'],...['1.5','2','2.5','3','4'].map(x=>[x,'≤ '+x+' Å'])])
-  const sort=select('taskSort',[['','Default order'],['resolution','Resolution ↑']])
-  const reset=button('Reset',()=>{for(const el of [family,method,chains,resolution,sort,query])el.value=''
-    source.value='suggested';source.onchange();query.focus()},'taskReset')
+  const limit=select('taskLimit',[['','No restriction'],['human','Human source'],['components','Nonpolymer present'],['small','≤ 100k atoms']])
+  const sort=select('taskSort',[['','Default order'],['resolution','Resolution ↑'],['newest','Newest first']])
+  const reset=button('Reset',()=>{for(const el of [family,method,chains,resolution,sort,query,field,limit])el.value=''
+    void find(0);query.focus()},'taskReset')
   function control(name,el) {
     const label=node('label',name,{htmlFor:el.id})
     label.append(el)
     return label
   }
   const familyBox=control('Molecule',family)
+  const limitBox=control('Include',limit)
   const filters=box('teFilters',familyBox,control('Method',method),control('Polymer chains',chains),
-    control('Resolution',resolution),control('Sort by',sort),reset)
-  const controls=box('teInline',source,query,search,online)
+    control('Resolution',resolution),limitBox,control('Sort by',sort),reset)
+  const controls=box('teInline',source,field,query,search,online)
   const hint=node('p','',{className:'teFilterHint'})
+  function explore(item){
+    source.value='archive'
+    field.value=item.field||''
+    query.value=item.query||''
+    for(const el of [family,method,chains,resolution,sort,limit])el.value=''
+    if(item.family)family.value=item.family
+    if(item.limit)limit.value=item.limit
+    if(item.chains)chains.value=item.chains
+    void find(0)
+  }
+  const shortcut=item=>button(item.label,()=>explore(item),'','outline')
+  const routes=terms.length?terms:[{label:'Short chains',family:'Peptide'},{label:'Antibodies',family:'Antibody'},
+    {label:'Kinases',family:'Kinase'},{label:'Complexes',chains:'multiple'}]
+  const shortcuts=box('teExplore',node('strong',terms.length?'From this project':'Explore RCSB'),...routes.map(shortcut))
   const results=box('teResults')
   results.id='taskResults'
   results.setAttribute('role','group')
   results.setAttribute('aria-label','Molecule search results')
   const previous=button('Previous',()=>find(start-15),'taskPrev')
   const next=button('Next',()=>find(start+15),'taskNext')
-  const pager=box('tePager',previous,next)
+  const page=node('input','',{id:'taskPage',type:'number',min:1,step:1})
+  page.setAttribute('aria-label','Page number, press Enter to load')
+  const pages=node('span')
+  const jump=()=>{if(page.checkValidity()&&page.valueAsNumber>=1)void find((page.valueAsNumber-1)*15);else page.reportValidity()}
+  page.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();jump()}}
+  const pager=box('tePager',previous,page,pages,button('Go',jump,'taskGo'),next)
   m.actions.prepend(pager)
-  const use=button('Use structure',download,'taskFetch','primary')
+  const use=button(project?'Open in new tab':'Use structure',download,'taskFetch','primary')
   m.actions.append(use)
   const title=node('h3'),name=node('p'),reason=node('p')
   const canvas=node('canvas','',{id:'taskTrace',width:720,height:425,hidden:true})
@@ -157,35 +209,45 @@ export async function browse(request) {
   const load=button('Load preview',()=>preview(selected),'taskLoad')
   const left=button('Turn left',()=>drawTrace(canvas,trace,angle-=Math.PI/6),'taskLeft')
   const right=button('Turn right',()=>drawTrace(canvas,trace,angle+=Math.PI/6),'taskRight')
-  const info=node('dl')
-  const details=box('teDetails',title,name,canvas,legend,caption,box('teInline',load,left,right),reason,info)
+  const info=node('dl'),related=box('teExplore')
+  const details=box('teDetails',title,name,canvas,legend,caption,box('teInline',load,left,right),reason,related,info)
   details.id='taskDetails'
   details.tabIndex=0
   details.setAttribute('role','region')
   details.setAttribute('aria-label','Selected molecule')
   details.hidden=true
-  m.body.before(controls,filters,hint)
+  m.body.before(controls,filters,shortcuts,hint)
   m.body.append(results,details)
   let start=0,total=0,selected=null,busy=false,path=null,trace=null,angle=0,revision=0
-  let responseToken=0
+  let responseToken=0,imageTimer,loadingTrace=false
   const previews=new Map()
   const suggested=()=>source.value==='suggested'
   function sync() {
     pager.hidden=suggested()||total<=15
+    pager.inert=busy
+    page.max=Math.max(1,Math.ceil(total/15))
+    page.value=start/15+1
+    pages.textContent='of '+Number(page.max).toLocaleString()
     previous.disabled=busy||start<=0
     next.disabled=busy||start+15>=total
-    use.disabled=busy||!selected?.protein
+    const large=Number(selected?.atoms)>100000
+    use.disabled=busy||!selected?.protein||large
+    use.title=large?'This entry exceeds the 100,000 atom import limit. Use the size filter to find smaller entries.':''
     search.disabled=online.disabled=busy
     left.hidden=right.hidden=!trace
-    load.hidden=!!trace||!selected?.protein
-    familyBox.hidden=!suggested()
+    load.hidden=!!trace||!selected?.protein||large
+    field.hidden=limitBox.hidden=suggested()
+    sort.options[2].hidden=suggested()
     online.hidden=!suggested()
-    query.placeholder=suggested()?'Filter examples by name or PDB ID':'Protein name, gene or PDB ID'
-    hint.textContent=suggested()?'Curated teaching examples. Search RCSB sends your query to the public archive.':
-      'Search sends your terms and filters to RCSB. Resolution filters omit entries without a reported value.'
+    query.placeholder=suggested()?'Filter examples by name or PDB ID':
+      ({id:'e.g. 1UBQ',gene:'Gene symbol',component:'e.g. ATP',accession:'e.g. P0CG48',organism:'Scientific name'})[field.value]||'Search any PDB ID or topic, or leave blank for all entries'
+    hint.textContent=suggested()?'Examples work offline. Search RCSB and the shortcuts above send the selected terms to the public archive.':
+      'RCSB · '+(family.value==='Peptide'?'Protein chains up to 50 residues. ':['Antibody','Kinase'].includes(family.value)?'Molecule class uses keyword matching. ':'')+
+      'Search sends only terms and filters. Browse all experimental entries. Open supported proteins up to 100,000 atoms.'
     m.body.setAttribute('aria-busy',String(busy))
   }
   function empty(){
+    clearTimeout(imageTimer)
     revision++
     selected=null
     results.replaceChildren()
@@ -198,13 +260,16 @@ export async function browse(request) {
   async function preview(hit){
     if(!hit?.protein)return
     const id=revision
+    clearTimeout(imageTimer)
+    loadingTrace=true
     load.disabled=true
     caption.textContent='Reading '+hit.code+' coordinates…'
     const valid=()=>m.dialog.open&&id===revision&&selected===hit
     try{
       let data=previews.get(hit.code)
       if(!data){
-        data=await request({action:'structurePreview',code:hit.code})
+        data=project&&!hit.bundled?await previewFile(await archiveRequest({action:'coordinates',code:hit.code})):
+          await request({action:'structurePreview',code:hit.code})
         if(!valid())return
         if(previews.size>=12)previews.delete(previews.keys().next().value)
         previews.set(hit.code,data)
@@ -225,11 +290,32 @@ export async function browse(request) {
     }catch(e){
       if(valid())caption.textContent='Preview unavailable. '+e.message
     }finally{
-      if(valid()){load.disabled=false;sync()}
+      if(valid()){load.disabled=false;loadingTrace=false;sync()}
     }
   }
+  async function thumbnail(hit,id){
+    const valid=()=>m.dialog.open&&revision===id&&selected===hit&&!loadingTrace&&!trace
+    try{
+      const image=await archiveRequest({action:'image',code:hit.code})
+      if(!valid()||!image)return
+      const bitmap=await createImageBitmap(new Blob([image],{type:'image/jpeg'}))
+      try{
+        if(!valid())return
+        const ctx=canvas.getContext('2d')
+        const scale=Math.min(canvas.width/bitmap.width,canvas.height/bitmap.height)
+        const width=bitmap.width*scale,height=bitmap.height*scale
+        ctx.clearRect(0,0,canvas.width,canvas.height)
+        ctx.drawImage(bitmap,(canvas.width-width)/2,(canvas.height-height)/2,width,height)
+        canvas.setAttribute('aria-label','RCSB PDB '+hit.code+' · assembly 1')
+        canvas.hidden=false
+        caption.textContent='RCSB PDB · assembly 1 image'+(hit.protein?' · load preview for the deposited model':' · no protein chains')
+      }finally{bitmap.close()}
+    }catch{/* A missing external image must not prevent coordinate import. */}
+  }
   function choose(hit,entry) {
+    clearTimeout(imageTimer)
     revision++
+    loadingTrace=false
     selected=hit
     trace=null
     details.hidden=false
@@ -238,10 +324,14 @@ export async function browse(request) {
     load.disabled=false
     title.textContent=hit.code+' · '+hit.detail
     name.textContent=hit.title
-    reason.textContent=hit.reason||''
+    reason.textContent=Number(hit.atoms)>100000?'Metadata only · over 100,000 atoms. Choose ≤ 100k atoms under Include for smaller entries.':hit.reason||''
     reason.hidden=!reason.textContent
     info.replaceChildren()
-    const rows=[['Protein chains · lengths',hit.chains],['Source organisms',hit.organisms],
+    const links=relatedTerms(hit)
+    related.hidden=!links.length
+    related.replaceChildren(node('strong','Find related entries'),...links.map(shortcut))
+    const rows=[['Molecules',hit.names],['Protein chains · lengths',hit.chains],['Source organisms',hit.organisms],
+      ['Released',hit.date],['Deposited atoms',hit.atoms?.toLocaleString()],
       ['Other components',hit.components],['Coordinates',hit.bundled?'Bundled example':'RCSB · downloaded on request']]
     for(const [key,value] of rows)if(value)info.append(node('dt',key),node('dd',value))
     caption.textContent=hit.protein?'Load the first model from the PDB to see a trace.':'No protein chains available.'
@@ -249,20 +339,22 @@ export async function browse(request) {
     sync()
     details.scrollTop=0
     if(hit.bundled||previews.has(hit.code))void preview(hit)
+    else if(archiveRequest)imageTimer=setTimeout(thumbnail,160,hit,revision)
     if(window.innerWidth<=630)m.body.scrollTop=0
   }
   async function find(offset) {
     const term=query.value.trim()
-    if(!suggested()&&term.length<2){m.report('Enter at least two characters to search RCSB.',true);query.focus();return}
     const ticket=++responseToken
     busy=true
     empty()
     sync()
     m.report(suggested()?'Finding suggestions…':'Searching the RCSB Protein Data Bank…')
     const settings={source:source.value,method:method.value,chains:chains.value,sort:sort.value,
-      family:suggested()?family.value:'',resolution:resolution.value}
+      family:family.value,resolution:resolution.value}
+    const send=suggested()?request:archiveRequest
+    if(!suggested())Object.assign(settings,{field:field.value,limit:limit.value})
     try {
-      const response=await request({action:'search',start:offset,query:term,filters:settings})
+      const response=await send({action:'search',start:offset,query:term,filters:settings})
       if(!m.dialog.open||ticket!==responseToken)return
       start=offset
       total=response.total
@@ -287,21 +379,26 @@ export async function browse(request) {
       if(!total)results.append(node('p',suggested()?'No suggestions match. Clear filters or search RCSB.':'No matches. Try another term or clear filters.'))
       m.report(!total?'No matching structures.':total===1?'One matching structure.':
         (start+1)+'–'+(start+response.hits.length)+' of '+total.toLocaleString()+' entries. Use ↑ or ↓ to compare molecules.')
-    }catch(e){if(ticket===responseToken)m.report(e.message,true)}
+    }catch(e){if(ticket===responseToken)m.report(e.message.replace(/^Error invoking remote method '[^']+': Error: /,''),true)}
     finally{if(ticket===responseToken){busy=false;sync()}}
   }
   async function download() {
-    if(!selected?.protein||busy)return
+    if(!selected?.protein||busy||Number(selected.atoms)>100000)return
     busy=true
     const hit=selected
     sync()
-    controls.inert=filters.inert=m.body.inert=true
+    controls.inert=filters.inert=shortcuts.inert=m.body.inert=true
     m.report('Checking '+hit.code+' coordinates…')
     try {
-      const result=await request({action:'fetch',code:hit.code})
-      if(m.dialog.open){path=result.path;m.dialog.close()}
+      if(project&&!hit.bundled)path=await archiveRequest({action:'coordinates',code:hit.code})
+      else{
+        const result=await request({action:'fetch',code:hit.code})
+        path=project?result.file||await cachedProtein(result.path):result.path
+      }
+      if(m.dialog.open)m.dialog.close()
+      else path=null
     }catch(error){m.report(error.message,true)}
-    finally{busy=false;controls.inert=filters.inert=m.body.inert=false;sync()}
+    finally{busy=false;controls.inert=filters.inert=shortcuts.inert=m.body.inert=false;sync()}
   }
   function edited(){
     responseToken++
@@ -310,9 +407,10 @@ export async function browse(request) {
     sync()
     m.report('Select Search to apply the new filters.')
   }
-  for(const input of [source,family,method,resolution,chains,sort])input.onchange=()=>{
+  for(const input of [source,field,family,method,resolution,chains,sort,limit])input.onchange=()=>{
+    if(suggested()&&sort.value==='newest')sort.value=''
     edited()
-    if(suggested())void find(0)
+    if(suggested()||input===source)void find(0)
   }
   query.oninput=edited
   query.onkeydown=event=>{
@@ -324,6 +422,7 @@ export async function browse(request) {
   query.focus()
   void find(0)
   await m.closed
+  clearTimeout(imageTimer)
   return path
 }
 
@@ -540,7 +639,7 @@ export async function openTask(io,options={}) {
       const {input,field}=controls.get(key)
       try {
         let path
-        if(online)path=await browse(request)
+        if(online)path=await browse(request,{archiveRequest:io.pdbArchive})
         else {
           const file=await io.compute('pick',{kind:'pdb',title:'Select a protein',extensions:['pdb']})
           if(!file||!input.isConnected)return

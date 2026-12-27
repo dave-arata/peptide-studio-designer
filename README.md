@@ -1,10 +1,32 @@
-# Peptide Studio – Designer 0.20.0
+# Peptide Studio – Designer 0.20.1
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Suite roadmap](SUITE-ROADMAP.md) · [Roadmap and acceptance tests](ROADMAP.md) · [BioLuminate manual comparison](BIOLUMINATE-GAPS.md) · [Example sources and CDR mappings](examples/README.md)
 
 ![D1.3 Fab bound to lysozyme, with heavy chain residue 100 selected in the 3D view, sequence and inspector](workspace.png)
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
+
+## New in 0.20.1 · Agent actions, archive search and a project table preview
+
+Click **Agent** in the top bar to open Cancer Hitman, then choose **Agent** in the panel. **Run steps automatically** starts checked. The offline guide accepts short, explicit instructions. On the bundled Fab example, try the following.
+
+- “Select H:100 then focus then sticks then color by residue”
+- “Show 5 Å shell”
+- “Open the project table then set Plot to Atoms then set Order to Highest first”
+
+**Chat** only explains. In Agent mode each run displays its steps and can be stopped with **Stop** or **Esc**. Uncheck automatic execution to review each suggested command. Designer sends the configured provider a catalog of available commands, their arguments, the current selection and a limited view of the workspace. Providers can request another decision after a step. A single request allows up to eight decisions or sixteen actions. The offline guide recognizes specific command names and short sequences. Free-form planning requires a configured model.
+
+File and account operations, committing edits, job submission and unsupported controls need user interaction. Changing projects ends the run. A model cannot supply program code, filesystem paths or arbitrary selectors. Review what the agent did in its step list and check the actual results in the relevant tool. Stopping a run leaves completed steps in place and does not cancel calculations already running in Scheduler.
+
+**PDB browser.** Open **+ → Fetch from PDB** to browse the experimental archive directly. **PDB** and **File → Browse peptide database** open the same browser on suggestions. Use **From this project** and **Find related entries** to follow available UniProt accessions, genes or component IDs. The archive uses the [RCSB Search API](https://search.rcsb.org/) and [RCSB Data API](https://data.rcsb.org/). Click Search with an empty query for the full list. Filter by method, resolution, organism, chain count or entry size.
+
+Archive browsing works without Scheduler. Public searches send the chosen terms and filters to RCSB. Assembly thumbnails and coordinate previews request an entry by ID. Metadata may be available for structures that Designer cannot open. Direct coordinate import supports compatible proteins up to 100,000 atoms and a 12 MB download limit. When a legacy PDB file is unavailable the browser can try mmCIF. An archive assembly image and a trace of the first deposited model can show different structures.
+
+**Projects** opens the first 0.21 workspace feature. Filter, group and plot entries from the current tabs, switch to an entry, compare it with the active tab or export the visible rows as CSV. Bars are relative to the largest displayed value. The table leaves the tab order and original coordinates intact. Persistent multi-entry projects, property import and independent scene layers are still in development.
+
+The Easy-Scaffold layout engine and its report contract remain at 0.20.0 for compatibility with Investigator 0.7.0.
+
+Desktop checks from source use `npm run proof -- --auto-agent`, `--hitman`, `--project-table`, `--pdb-live` and `--molecules` as separate runs. Only the archive check requires internet access among the new tests. The Scheduler check uses an isolated copy of a configured installation. Model adapter tests use simulated responses.
 
 ## New in 0.20.0 · Easy-Scaffold and Google sign-in
 
@@ -26,7 +48,7 @@ Choose **Conformation** to compare a proposed angle with the original. Drag the 
 
 ### Cancer Hitman
 
-Press **Ctrl+Shift+H**, use the head icon at the top right, or choose **Ask Cancer Hitman** from the tool finder. Chat explains a tool. Agent offers steps with a **Run** button. Ask “Show the 5 Å shell” or “Preview this conformation.” Changing the selection or model disables outdated steps. Edits and job submission still use the ordinary application controls.
+Click **Agent** in the upper right, press **Ctrl+Shift+H** or choose **Ask Cancer Hitman** in the tool finder. Choose Chat for explanations or Agent to perform steps. A changed selection or revision invalidates older commands.
 
 Use the settings icon to choose a provider. The initial **Offline guide** matches requests to built-in tools without using a language model or internet connection.
 
@@ -37,7 +59,7 @@ Use the settings icon to choose a provider. The initial **Offline guide** matche
 | [Gemini](https://ai.google.dev/gemini-api/docs/pricing) | Enter the API key and a model ID, save, then reopen settings to list available models. Free access and quotas depend on the model and account. A billed project can incur charges. Select Offline guide to remove a saved key. |
 | [Codex](https://developers.openai.com/codex/cli/reference) | Install and sign in to the CLI. Use **Check Codex CLI** to verify executable discovery. Leave the model empty to use the CLI default. The adapter uses a temporary directory, ephemeral session and read-only sandbox with shell and plugins disabled. |
 
-Designer keeps messages in memory per document, provider and model. External services may have their own retention policies. **Send** passes the last 20 messages at most, the current selection label, revision, selection type and compatible command catalog to the selected provider. Prompts may contain anything you type. Keep identifying and confidential information out of them. Designer does not attach coordinates, files, raw study data or local paths. Gemini credentials are encrypted through Electron safeStorage. Investigator opens the tab with a fixed launch flag and supplies no case data.
+Designer keeps messages in memory per document, provider and model. External services may have their own retention policies. **Send** passes the last 20 messages at most, the current selection, revision, chain identifiers, counts, view state and compatible commands to the selected provider. In Agent mode it also shares eligible control labels, options, numeric or selected values and step results. Prompts may contain anything you type. Keep identifying and confidential information out of them. Designer does not attach coordinates, files, raw study data or local paths. Gemini credentials are encrypted through Electron safeStorage. Investigator opens the tab with a fixed launch flag and supplies no case data.
 
 ![Agent mode with an action for the current selection](hitman.png)
 
@@ -93,11 +115,11 @@ Open **File → Research Campaigns** (Ctrl+Shift+G) or the desktop shortcut. Con
 
 ## Browse peptide and protein structures
 
-Open **File → Browse peptide database** (Ctrl+Shift+B), use the PDB toolbar button or browse from a task input. Seven suggestions work offline with the updated Scheduler. Filter by molecule type, experiment, polymer chain count or resolution. Use the arrow keys to compare entries. **Search RCSB** sends a query to the public Protein Data Bank. Use **Load preview** for an archive result.
+Open **File → Browse peptide database** (Ctrl+Shift+B), use the PDB toolbar button or browse from a task input. Seven suggestions work offline with the updated Scheduler. Standalone Designer includes four offline examples. Filter by molecule type, experiment, polymer chain count or resolution. Use the arrow keys to compare entries. **Search RCSB** sends a query to the public Protein Data Bank. Use **Load preview** for an archive result.
 
 ![Antibody examples filtered in the peptide browser with a rotatable chain preview](molecule-browser.png)
 
-The preview traces the first model’s alpha carbons. **Use structure** imports the complete PDB file. Check ligands, missing residues and the assembly before preparing a calculation. See [example sources and citations](https://github.com/dave-arata/peptide-studio-compute-scheduler/blob/main/molecule-examples/README.md).
+The preview traces the first model’s alpha carbons. **Open in new tab** opens a supported structure in Designer. **Use structure** selects it for a Scheduler task. Check ligands, missing residues and the assembly before preparing a calculation. See [example sources and citations](https://github.com/dave-arata/peptide-studio-compute-scheduler/blob/main/molecule-examples/README.md).
 
 For an isolated desktop check, run `npm run proof -- --plans` and `npm run proof -- --molecules`. Both use a configured sibling Scheduler folder named `scheduler-public`, or the path in `DESIGNER_TEST_SCHEDULER`.
 

@@ -137,7 +137,7 @@ export function openTool(action,doc,api,preset) {
   if (start) start()
 }
 
-function differences({body,actions,api,run,apply,clearError,doc}) {
+function differences({body,actions,api,run,apply,clearError,doc,preset}) {
   const refs=api.references()
   const ref=identified('select','compareSource')
   refs.forEach((r,i)=>ref.add(new Option(r.label,String(i))))
@@ -302,6 +302,10 @@ function differences({body,actions,api,run,apply,clearError,doc}) {
     input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();refresh()}}
   }
   order.onchange=filter
+  if(Number.isInteger(preset?.referenceTab)){
+    const index=refs.findIndex(r=>r.tabIndex===preset.referenceTab)
+    if(index>=0)ref.selectedIndex=index
+  }
   loadDomains()
   return refresh
 }

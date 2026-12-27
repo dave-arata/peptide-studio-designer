@@ -9,6 +9,12 @@ Designer is a free, open-source desktop CAD application for **peptides, proteins
 
 The boxes below are acceptance criteria. Check a box only when the complete item passes a repeatable test. Partial implementations belong in release notes. The first milestone below records the original design goal.
 
+## Designer 0.20.1 · Workspace update
+
+- [x] Make Agent accessible in the tab bar. Execute supported steps automatically with a review option, a visible record and a Stop action.
+- [x] Use the same browser for new-tab PDB imports, catalog suggestions and Scheduler task inputs. Include full archive search, related entries, previews and paging.
+- [x] Start 0.21 with a sortable project table over the open tabs, a relative bar plot, CSV export and a reference comparison.
+
 ## Proposed releases after 0.20.0
 
 Start with the project table. A model, a variant and an experimental reference should be easy to inspect together. If a user clicks a point on a plot, Designer should find the right residue even after rows move or a structure gets renumbered. The same entry and residue identifiers will support template comparisons, antibody libraries and reports.

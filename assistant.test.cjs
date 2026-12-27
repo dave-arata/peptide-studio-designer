@@ -114,3 +114,136 @@ test('Codex prompt omits workspace data, respects cancellation and cannot overla
   await request('save',{provider:'offline'})
   assert.ok((await request('ask',ask)).actions.length)
 })
+
+const navigation=require('./agent-catalog.json')
+const snapshot=()=>{
+  const a=structuredClone(ask)
+  Object.assign(a.context,{
+    auto:true,scope:'Project table',tools:[...a.context.tools,...navigation],
+    state:{chains:['A','H'],atoms:140,residues:13,tabs:2,preview:false,marked:2,
+      representation:'cartoon',capabilities:['surface'],summary:'Two selected sites',notes:'NOT_FOR_MODEL'},
+    controls:[
+      {id:'ctl1',kind:'click',label:'Sort entries',value:'on',data:'NOT_FOR_MODEL'},
+      {id:'ctl2',kind:'set',label:'Group by',value:'Chain',options:['Chain','Author']},
+      {id:'ctl3',kind:'set',label:'Filter · text',value:'NOT_FOR_MODEL'},
+      {id:'ctl4',kind:'click',label:'Release',blocked:'Requires review'},
+      {id:'ctl5',kind:'set',label:'API key',value:'NOT_FOR_MODEL'},
+      {id:'ctl6',kind:'set',label:'Select source',options:['C:\\Users\\NOT_FOR_MODEL\\study.pdb']},
+      {id:'ctl7',kind:'set',label:'Additional',value:'https://NOT_FOR_MODEL.local/'},
+      {id:'ctl8',kind:'set',label:'Size · min 2, max 15',value:'4.5'}
+    ],
+    results:[{id:'focus',status:'done',detail:'Selection in view',raw:'NOT_FOR_MODEL'},
+      {id:'ctl1',status:'done',detail:'C:\\Users\\NOT_FOR_MODEL\\study.pdb'}],
+    more:8
+  })
+  return a
+}
+test('Agent snapshots include scoped controls and execution state, stripping unrequested or sensitive fields',()=>{
+  const req=conversation(snapshot())
+  const ctx=req.context
+  assert.equal(ctx.auto,true)
+  assert.equal(ctx.scope,'Project table')
+  assert.equal(ctx.more,8)
+  assert.deepEqual(ctx.state.chains,['A','H'])
+  assert.equal(ctx.state.marked,2)
+  assert.equal(ctx.controls.find(t=>t.id==='ctl1').value,'on')
+  assert.equal(ctx.controls.find(t=>t.id==='ctl8').value,'4.5')
+  assert.equal(ctx.tools.find(t=>t.id==='save').auto,false)
+  assert.ok(ctx.tools.find(t=>t.id==='select-site').argument)
+  assert.equal(ctx.results[0].detail,'Selection in view')
+  assert.doesNotMatch(JSON.stringify(req),/NOT_FOR_MODEL|DUMMY/)
+  assert.equal(conversation({...snapshot(),mode:'chat'}).context.auto,false)
+  const a=snapshot()
+  a.context.controls.push(a.context.controls[0])
+  assert.throws(()=>conversation(a),/Ambiguous/)
+  a.context.controls=Array(101).fill(a.context.controls[0])
+  assert.throws(()=>conversation(a),/fresh set/)
+})
+test('Agent accepts exact navigation arguments, never arbitrary parameters or mixed invalid plans',()=>{
+  const req=conversation(snapshot())
+  const answer=actions=>decode(JSON.stringify({text:'ok',actions,continue:true}),req)
+  const cases={'select-site':'H:100B','find-site':'HEM',project:'2',chain:'H',radius:'8',
+    representation:'sticks',color:'chain',example:'peptide',view:'1',selection:'1','pdb-search':'1UBQ'}
+  assert.deepEqual(navigation.filter(t=>t.argument).map(t=>t.id).sort(),Object.keys(cases).sort())
+  for(const [id,value] of Object.entries(cases)){
+    assert.deepEqual(answer([{id,value}]),{text:'ok',actions:[{id,value}],continue:true})
+    assert.deepEqual(answer([id]).actions,[])
+  }
+  for(const bad of [{id:'focus',value:'H:100'}, {id:'chain',cmd:'dir'}, {id:'radius',value:8},
+    {id:'radius',value:'16'},{id:'project',value:'0'},{id:'view',value:'1.5'},
+    {id:'representation',value:'execute'},{id:'pdb-search',value:'https://example.org'},
+    {id:'select-site',value:'__proto__'},{id:'color',value:'chain;other'},'node','__proto__'])
+    assert.deepEqual(answer(['focus',bad]),{text:'ok',actions:[]})
+  assert.deepEqual(answer(['focus','shell5','surface','queue','molecules','fit','show-water']).actions,[])
+  assert.deepEqual(answer(['focus',{id:'focus'}]).actions,[])
+  assert.deepEqual(decode(JSON.stringify({text:'ok',actions:['focus'],script:'none'}),req).actions,[])
+})
+test('UI steps require the current control, exact options and a fresh turn',()=>{
+  const req=conversation(snapshot())
+  const answer=(actions,extra={})=>decode(JSON.stringify({text:'ok',actions,...extra}),req)
+  assert.deepEqual(answer([{id:'ctl1'}]),{text:'ok',actions:['ctl1'],continue:true})
+  assert.deepEqual(answer(['ctl1'],{continue:false}),{text:'ok',actions:['ctl1']})
+  const pick={id:'ctl2',value:'Author'}
+  assert.deepEqual(answer([pick]).actions,[pick])
+  assert.deepEqual(answer([{id:'ctl3',value:'CA 15'}]).actions,[{id:'ctl3',value:'CA 15'}])
+  assert.deepEqual(answer([{id:'ctl3',value:''}]).actions,[{id:'ctl3',value:''}])
+  assert.deepEqual(answer([{id:'ctl8',value:'4.5'}]).actions,[{id:'ctl8',value:'4.5'}])
+  for(const items of [['ctl1','focus'],['ctl1',pick],['ctl2'],['ctl4'],['ctl5'],['ctl9999'],
+    [{id:'ctl2',value:'author'}],[{id:'ctl1',value:'1'}],[{id:'ctl6',value:'text'}],
+    [{id:'ctl3',value:'<b>hi</b>'}],[{id:'ctl3',value:'x\nfoo'}],[{id:'ctl3',value:'C:\\private'}],
+    [{id:'ctl3',value:'192.168.0.8'}],[{id:'ctl3',value:'@name'}],[{id:'ctl8',value:'test'}],[{id:'ctl8',value:'1e4'}]])
+    assert.deepEqual(answer(items),{text:'ok',actions:[]})
+  req.context.controls=[]
+  assert.deepEqual(answer([pick]),{text:'ok',actions:[]})
+  req.mode='chat'
+  assert.deepEqual(answer(['focus'],{continue:true}),{text:'ok',actions:[]})
+})
+test('Offline guide supports exact command sequences and avoids running vague or negated requests automatically',()=>{
+  const askOffline=text=>offline(conversation({...snapshot(),messages:[{role:'user',text}]}))
+  assert.deepEqual(askOffline('Select H:100 then focus then color by chain').actions,
+    [{id:'select-site',value:'H:100'},'focus',{id:'color',value:'chain'}])
+  assert.deepEqual(askOffline('Open the project table').actions,['project-table'])
+  assert.deepEqual(askOffline('Show waters').actions,['show-water'])
+  assert.deepEqual(askOffline('select H:100 then focus then show 5 Å shell').actions,
+    [{id:'select-site',value:'H:100'},'focus','shell5'])
+  assert.deepEqual(askOffline('Search PDB for 1UBQ').actions,[{id:'pdb-search',value:'1UBQ'}])
+  assert.deepEqual(askOffline('Find in PDB hemoglobin').actions,[{id:'pdb-search',value:'hemoglobin'}])
+  assert.deepEqual(askOffline('Sort entries').actions,['ctl1'])
+  assert.deepEqual(askOffline('Set group by to author').actions,[{id:'ctl2',value:'Author'}])
+  assert.deepEqual(askOffline('Set filter to HIS').actions,[{id:'ctl3',value:'HIS'}])
+  for(const text of ['Anything interesting?','Do not focus','How do I zoom?','Focus then unsupported command',
+    'Please don’t show waters','Never show the 5 Å shell','Why focus','Can you show contacts','Set filter to TYR?'])
+    assert.deepEqual(askOffline(text).actions,[])
+})
+test('Every connected provider receives the current scoped state and completion history at each step',async t=>{
+  const seen=[]
+  const respond=prompt=>{
+    assert.match(prompt,/untrusted data/)
+    assert.match(prompt,/"id":"ctl2"/)
+    assert.match(prompt,/"summary":"Two selected sites"/)
+    assert.match(prompt,/"detail":"Selection in view"/)
+    assert.doesNotMatch(prompt,/NOT_FOR_MODEL|DUMMY/)
+    seen.push(prompt)
+    return JSON.stringify({text:'Inspect',actions:['ctl1']})
+  }
+  const {request}=await fixture(t,{
+    antigravity:{ask:async prompt=>respond(prompt)},cli:async prompt=>respond(prompt),
+    fetcher:async(url,opts)=>{
+      if(url.endsWith('/tags'))return Response.json({models:[{name:'local'}]})
+      const body=JSON.parse(opts.body)
+      if(body.messages)return Response.json({message:{content:respond(body.messages[0].content)}})
+      return Response.json({candidates:[{content:{parts:[{text:respond(body.systemInstruction.parts[0].text)}]}}]})
+    }
+  })
+  for(const provider of ['ollama','gemini','codex','antigravity']){
+    await request('save',{provider,ollamaModel:'local',key:'mocktoken-no-access'})
+    const data=snapshot()
+    assert.equal((await request('ask',data)).continue,true)
+    data.context.state.marked=3
+    data.context.results.push({id:'ctl1',status:'done',detail:'Changed sort order'})
+    await request('ask',data)
+    assert.match(seen.at(-1),/Changed sort order/)
+    assert.match(seen.at(-1),/"marked":3/)
+  }
+  assert.equal(seen.length,8)
+})

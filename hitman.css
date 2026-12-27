@@ -1,6 +1,6 @@
 /* Right dock for conversation and explicit, selection-scoped tool calls. */
-.tabbar:has(#hmToggle) #tabs {max-width:calc(100% - 330px)}
-.tabbar #hmToggle {margin-left:auto;padding-inline:11px;gap:8px;color:#f3fcfc;font-weight:600}
+.tabbar:has(#hmToggle) #tabs {max-width:calc(100% - 382px)}
+.tabbar #hmToggle {margin-left:0;padding-inline:11px;gap:8px;color:#f3fcfc;font-weight:600}
 .tabbar #hmToggle[aria-expanded=true] {background:var(--paper);color:var(--ink);height:100%;margin-bottom:0;border-radius:6px 6px 0 0}
 .tabbar #hmToggle:focus-visible {outline-color:#51dac7}
 main:has(#hmPane:not([hidden])) #inspector {display:none}
@@ -82,3 +82,16 @@ main:has(#hmPane:not([hidden])) #inspector {display:none}
   .hmCompose{padding-block:6px;gap:4px}
   #hmGuide{padding-top:11px;gap:4px}
 }
+.hmPortrait {height:28px;width:28px;object-fit:contain;flex:none}
+#hmToggle .hmPortrait {height:29px;width:29px}
+.tabbar #hmToggle {flex:none;min-width:max-content}
+#hmPane .hmAuto {padding:1px var(--hm-pad) 8px;display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}
+#hmPane .hmAuto input {margin:0;accent-color:var(--green)}
+#hmPane .hmTop {min-width:0}
+#hmPane .hmReceipt {display:flex;gap:7px;align-items:baseline;margin:6px 0;overflow-wrap:anywhere}
+#hmPane .hmReceipt b {color:var(--green);font-weight:600;font-size:12px;flex:none}
+#hmPane .hmReceipt.failed b {color:var(--danger,#912a2a)}
+#hmPane .hmReceipt small {font-size:12px}
+#hmRunStop {position:absolute;top:4px;right:44px;z-index:1000;display:flex;align-items:center;gap:6px;padding:6px 10px;color:#fff;background:#912623;border:1px solid #fff;border-radius:5px;font-size:12px;font-weight:600}
+#hmPane .hmMode {min-width:0}
+#hmPane .hmAuto[hidden],#hmPane .hmAction[hidden] {display:none}
