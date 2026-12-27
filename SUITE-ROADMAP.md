@@ -11,6 +11,7 @@ Checked items describe implemented features. Open items include acceptance tests
 | I want to… | Start here | What I need |
 | --- | --- | --- |
 | Review an image, expression measurement or variant | **Investigator** → Study library or local projects | The bundled study library works offline. Use de-identified research excerpts for local imports. |
+| Connect a pin to a structure | **Investigator** → Pinned observations → Link to Designer | A verified reference sequence, accession, isoform and residue position. Review and open a copy, then use the Investigator link button in Designer to return. |
 | Build or edit a peptide, protein or antibody | **Designer** → open a structure or start from a sequence | Local editing works offline. An Investigator peptide draft opens as an idealized model in a new tab. |
 | Run a calculation from a design | **Designer** → Tools → Compute Scheduler | Select a local Scheduler installation. Review the frozen revision, settings and destination, then release the held job. |
 | Manage devices, jobs and checkpoints | **Compute Scheduler** → Tasks, Queue, History or Settings | The standalone app, docked pane and detached window share the selected installation's queue. |
@@ -59,27 +60,28 @@ Checked items describe implemented features. Open items include acceptance tests
 - [x] **MRI and reporting.** Measure a line on a study slice, save its endpoints in a local project and reopen it in the viewer. Prepare a printable report with molecular measurements, MRI views and source details. Recover the previous save as a separate project.
 - [x] **Input safeguards.** Try mismatched units, unnormalized read counts, different reference builds and a malformed project. Confirm that incompatible comparisons are blocked and the last good project remains accessible.
 
+### Designer 0.17.0 and Investigator 0.4.0 · Connect observations to revisions
+
+- [x] **Portable links.** Review outgoing fields and save a versioned reference, exact site, structure revision and optional Scheduler ID. Keep notes, source records and computer configuration out of the link.
+- [x] **Reviewed mapping.** Match the supplied sequence, require isoform confirmation and an explicit chain, author number and insertion choice. Show repeated matches. Open a copy and preserve the source.
+- [x] **Acceptance test.** Two synthetic chains carried the same author number and insertion. The desktop test selected B:42:A, completed an isolated inspection, reopened it from task history and returned to the original pin and sample pair. A changed reference was rejected. With both source tabs removed, the portable link requested a matching project and reconnected it. A separate disposable Investigator profile verified restoring a missing project from backup.
+- [ ] **Cross-machine check.** Repeat the portable link transfer on a separate physical computer with a newly configured queue. Confirm that a missing task stays unavailable until its original queue is reconnected.
+
 ## Next priorities in order
 
-### 1. Designer 0.17 and Investigator 0.4 · Connect observations to revisions
-
-- [ ] Define a portable reference for a project, observation, sequence version, structure revision and task ID. Let the researcher review exactly which fields leave each application. Keep notes, device configuration and source records local by default.
-- [ ] Add a reviewed residue mapping that checks sequence, isoform, chain, author number and insertion code before opening an edit. Preserve ambiguous matches for review.
-- [ ] **Acceptance test.** Use two chains with the same residue number. Require an explicit choice, open a copy in Designer, queue a structure inspection and return to the original observation. Reject a changed reference sequence. Reopen the link on a computer missing the source file and offer a way to reconnect it.
-
-### 2. Scheduler and Research Campaigns · Make plans reusable
+### 1. Scheduler and Research Campaigns · Make plans reusable
 
 - [ ] Build a general campaign editor on the versioned task catalog. Preview dependencies, validation rules, storage estimates, compute budgets and permitted destinations before launch. Keep existing fixed studies isolated.
 - [ ] Add a read-only campaign view in Scheduler with the worker, latest verified checkpoint, analysis progress and the reason each waiting stage is blocked.
 - [ ] **Acceptance test.** In a disposable installation, stop a worker during a short run and restart the coordinator. Confirm one continuation, continuous frame times and no duplicate analysis. Damage a copied archive block and verify that dependent jobs wait. Restore the block and repeat with an intentional pause.
 
-### 3. Designer 0.18 and Investigator 0.5 · Evaluate predictions against observations
+### 2. Designer 0.18 and Investigator 0.5 · Evaluate predictions against observations
 
 - [ ] Compare long-loop searches at equal CPU time. Test confidence estimates separately from agreement between seeds. Extend independent checks to antibody assembly, flexible packing and docking on previously unused complexes.
 - [ ] Import assay replicates, units, qualifiers and detection limits. Keep observed measurements, generated models and simulation summaries visually distinct. Require separate evidence before enabling affinity ranking.
 - [ ] **Acceptance test.** Freeze a panel before evaluation, keep related examples together and retain failed cases in the report. Verify that incompatible units and censored measurements cannot silently enter a numeric comparison.
 
-### 4. Suite release candidate · Reproduce a project on a second computer
+### 3. Suite release candidate · Reproduce a project on a second computer
 
 - [ ] Package selected inputs, software versions, settings, seeds, checksums and reports with a readable manifest. Preview file sizes and exclusions. Exclude credentials, private machine details and unselected records.
 - [ ] **Acceptance test.** Install from a clean Windows profile, restore a synthetic project without network access, reproduce a local CPU report and verify the original revision. Repeat the main workflow by keyboard at increased display scaling. Check upgrade, rollback and removal without losing saved work.

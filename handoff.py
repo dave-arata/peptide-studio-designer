@@ -12,6 +12,8 @@ import uuid
 
 
 def inspector(q, req):
+    if 'site' in req or 'taskId' in req or 'site' in req.get('settings',{}):
+        raise ValueError('Exact sites and linked task IDs require the version 2 Scheduler bridge.')
     raw = req['pdb'].encode('utf-8')
     digest = hashlib.sha256(raw).hexdigest()
     key = req['key']
@@ -102,6 +104,8 @@ if __name__=='__main__':
                 import studio_link
             except ImportError:
                 raise ValueError('Update Peptide Studio Compute Scheduler to a version supporting Designer 0.4.') from None
+            if ('taskId' in req or 'site' in req.get('settings',{})) and not hasattr(studio_link,'verify_inspection'):
+                raise ValueError('Update Compute Scheduler to the Designer 0.17 release before reviewing a linked site.')
             result=studio_link.execute(studio_queue,req)
         else:
             result=inspector(studio_queue,req)

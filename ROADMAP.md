@@ -149,6 +149,12 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] [Compare both searches on a fresh 16–18 residue H3 panel](examples/sampling-validation.md) with equal starts and unchanged ranking. Publish retained models, failures, reference errors, CPU time and uncertainty.
 - [x] Show separate closest and selected errors by structure, filter by bound state and open a test case with the same seeds from the prediction window.
 
+## Designer 0.17.0
+
+- [x] Review versioned Investigator references. Resolve repeated sequence matches and author insertion codes explicitly. Focus the selected residue in an independent copy.
+- [x] Keep the link in project and recovery files. Verify the reference, structure and revision before export or reconnect. Support portable .pslink files and return receipts.
+- [x] Queue exact-site inspections on a local or SSH CPU and select the original task ID from revision history. Check chain, site, radius and coordinate digest before displaying results.
+
 **Next engineering priorities.** Reduce large errors on bound structures. Test whether independent checks of the ranking would catch cases like 9PIW without using the reference to select a model. The equal-start comparisons above leave equal-CPU-time comparisons open. Measure how often the retained set includes a near-native loop, independently of how often the ranker selects it. Test calibration separately from between-seed agreement. Prospective heavy/light assembly prediction still needs independent validation. Docking changes still need a prospective check on unused complexes. Keep flexible packing, energetic benchmarks, ligand parameter validation and replica-level uncertainty on the longer-term checklist.
 
 ## What we will compare

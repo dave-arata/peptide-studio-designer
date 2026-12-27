@@ -692,13 +692,17 @@ const jobNames={
 const retryable=job=>['Failed','Cancelled','Interrupted'].includes(job?.state)
 
 function jobFields(doc,api,run) {
-  const positions=textField('jobPositions')
+  const positions=textField('jobPositions'),site=textField('jobSite')
+  site.placeholder='B:42: or B:42:A'
+  site.addEventListener('input',()=>{if(site.value.trim())positions.value=''})
+  positions.addEventListener('input',()=>{if(positions.value.trim())site.value=''})
   const radius=textField('jobRadius','number')
   Object.assign(radius,{min:'1',max:'10',step:'any',required:true})
   positions.placeholder='e.g. 12, 36, 81'
   const inspect=group('section','jobForm',
     group('div','jobSettings',label('Residue numbers · all chains',positions),label('Radius (Å)',radius)),
-    note('Inspect up to 32 comma-separated PDB numbers. Leave blank for chain coverage.'))
+    label('Exact site · chain:number:insertion',site),
+    note('Enter either an exact site or up to 32 numbers across all chains. Leave both blank for chain coverage.'))
   const chain=identified('select','jobChain')
   chain.add(new Option('First eligible chain',''))
   chain.add(new Option('All protein chains · intact complex','*'))
@@ -753,6 +757,7 @@ function jobFields(doc,api,run) {
   const short=el('p','Equilibration below 80 ps shortens restraint phases. Use 0 ps only for technical checks.','jobWarning')
   const md=group('section','jobForm',grid,details,short)
   function fill(settings={}) {
+    site.value=settings.site??''
     positions.value=settings.positions??doc.model.residues[doc.options.selected]?.number??''
     radius.value=settings.radius??4
     chain.value=settings.chain??''
@@ -764,7 +769,7 @@ function jobFields(doc,api,run) {
   function read(kind) {
     if (kind==='inspect') {
       if (!radius.checkValidity()) throw Error('Choose an inspection radius from 1 to 10 Å.')
-      return {positions:positions.value.trim(),radius:radius.valueAsNumber}
+      return {positions:positions.value.trim(),site:site.value.trim(),radius:radius.valueAsNumber}
     }
     if (kind!=='prepare' && kind!=='dynamics') return {}
     if (chain.selectedIndex<0) throw Error('Select an available chain.')
@@ -795,7 +800,7 @@ function jobFields(doc,api,run) {
     warning.textContent=!cofactor.hidden?'Use the nucleotide preset only when its fixed charge state and nonbonded magnesium model fit your structure.':complex?
       'Keep standard protein chains together. Add fresh solvent and hydrogens. Only explicitly charged, nonbonded Na⁺ and Cl⁻ can be retained as input ions. Playback shows protein atoms.':
       'Preparation uses one chain. Other chains, ligands and original solvent can be removed.'
-    pre.panel.hidden=complex || !cofactor.hidden || (inspect.hidden && !preparing)
+    pre.panel.hidden=(kind==='inspect'&&!!site.value.trim()) || complex || !cofactor.hidden || (inspect.hidden && !preparing)
     if (!pre.panel.hidden) pre.update(kind)
   }
   return {inspect,prep,md,pre,chain,ph,fields,fill,display,read}
@@ -960,7 +965,7 @@ function historyTitle(job,doc) {
   const p=job.settings
   let description=jobNames[job.kind]
   if (job.kind==='relax') description='Minimize · '+residueName(doc.model.residues[p.ri])
-  if (job.kind==='inspect') description='Inspect · '+(p.positions || 'Coverage')+' · '+p.radius+' Å'
+  if (job.kind==='inspect') description='Inspect · '+(p.site || p.positions || 'Coverage')+' · '+p.radius+' Å'
   const chain=['@ADP','@ATP'].includes(p.chain)?'CHARMM36 · '+p.chain.slice(1):p.chain==='*'?'All protein chains':p.chain || 'Auto'
   if (job.kind==='prepare') description='Prepare · '+chain+' · pH '+p.ph
   if (job.kind==='dynamics') description='Dynamics · '+chain+' · '+p.replicas+' × '+p.production_ns+' ns · '+p.platform+' · Seed '+p.seed
@@ -1130,8 +1135,8 @@ function scheduler(ctx) {
     const task=kind.value
     if (action==='submit') route.apply()
     if (task==='inspect') {
-      const {positions,radius}=fields.read(task)
-      return {job:await api.ticket(action,positions,radius)}
+      const {positions,radius,site}=fields.read(task)
+      return {job:await api.ticket(action,positions,radius,site,site?history.value:'')}
     }
     if (forms[task]) return {job:await api.job(task,action)}
     const inputs=fields.read('prepare')
@@ -1193,7 +1198,7 @@ function scheduler(ctx) {
     run(pick?'Choose the local Scheduler installation…':'Checking connection…',async()=>{
       const folder=await query()
       if (!folder) return null
-      try {return {folder,entries:await api.history(),devices:await api.devices?.()}}
+      try {return {folder,entries:await api.history(true),devices:await api.devices?.()}}
       catch(err) {return {folder,entries:[],error:err.message}}
     },data=>{
       if (pick && !data) return scheduleRefresh()

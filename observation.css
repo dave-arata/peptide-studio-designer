@@ -1,0 +1,19 @@
+#obsDialog[open] { display:flex; flex-direction:column; width:min(710px,94vw); max-height:90vh }
+#obsDialog header { flex-shrink:0 }
+#obsDialog .obsBody { overflow:auto; padding:0 21px 20px; user-select:text; line-height:1.5 }
+#obsDialog h3 { font-size:15px; margin:15px 0 9px; color:var(--bar) }
+#obsDialog p { font-size:13px; margin:9px 0; color:var(--muted) }
+#obsDialog #obsStatus,#obsDialog #obsError { padding:9px 12px; border-left:3px solid var(--teal); background:var(--light); color:var(--bar); margin-block:12px }
+#obsDialog #obsError { background:#fff1e6; border-color:#b75719; color:#882f00 }
+#obsDialog .obsBar { display:flex; gap:9px; align-items:end; flex-wrap:wrap; margin:10px 0 }
+#obsDialog label { min-width:0; display:grid; gap:4px; font-weight:600; margin-top:8px }
+#obsDialog :is(input,select) { min-width:0; min-height:34px; width:100%; font-weight:400 }
+#obsDialog .obsBar label { flex:1 }
+#obsDialog .obsBar label:first-child { flex:0 1 155px }
+#obsDialog details { margin-top:8px; padding-block:8px; border-block-end:1px solid var(--rule) }
+#obsDialog summary { color:var(--green); font-weight:600 }
+#obsDialog pre,#obsSequence { padding:10px 13px; background:var(--shade); font:13px/1.5 var(--mono); max-height:172px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere }
+#obsSequence { letter-spacing:2px; color:var(--muted) }
+#obsSequence mark { padding:2px 4px; color:white; background:var(--green); font-weight:bold }
+#obsDialog #obsJob { font-weight:600; color:var(--green) }
+#obsBadge { margin:6px 0 0; color:var(--teal); background:var(--light); max-width:100%; font-size:12px }

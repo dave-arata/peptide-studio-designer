@@ -17,17 +17,19 @@ async function readDraft(base,args,now=Date.now()) {
   return record.sequence
 }
 
-async function openInvestigator() {
+async function openInvestigator(receipt) {
   let exe
-  for(const version of ['0.3.0','0.2.0']){
+  for(const version of receipt?['0.4.0']:['0.4.0','0.3.0','0.2.0']){
     const candidate=path.join(process.env.LOCALAPPDATA,'Programs','Peptide Studio Investigator',version,'Peptide Studio - Investigator.exe')
     if(await fs.access(candidate).then(()=>true,()=>false)){exe=candidate;break}
   }
   if(!exe)throw Error('Install Peptide Studio Investigator on this computer first.')
-  await new Promise((resolve,reject)=>{
-    const child=spawn(exe,[],{cwd:path.dirname(exe),detached:true,stdio:'ignore',windowsHide:true})
+  const launch=arg=>new Promise((resolve,reject)=>{
+    const child=spawn(exe,arg?[arg]:[],{cwd:path.dirname(exe),detached:true,stdio:'ignore',windowsHide:true})
     child.once('error',reject)
     child.once('spawn',()=>{child.unref();resolve()})
   })
+  if(receipt)return require('./observation.cjs').send(receipt.base,'receipt',receipt.value,launch)
+  await launch()
 }
 module.exports={readDraft,openInvestigator}

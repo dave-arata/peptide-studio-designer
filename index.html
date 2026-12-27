@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Peptide Studio – Designer</title>
 <link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="observation.css">
 <link rel="stylesheet" href="pane.css">
 <link rel="stylesheet" href="docking.css">
 <link rel="stylesheet" href="benchmark.css">
@@ -53,6 +54,7 @@
       <h3 id="modelName"></h3>
       <p id="description"></p>
       <small id="source"></small>
+      <button id="obsBadge" aria-keyshortcuts="Control+Shift+O" data-action="observation" aria-haspopup="dialog" hidden>Investigator link</button>
       <details id="warnings" hidden><summary></summary><ul></ul></details>
     </div>
     <div class="sectionHead"><h4>Chains</h4><span id="chainCount"></span></div>
@@ -233,6 +235,62 @@
     </div>
   </form>
 </dialog>
+<dialog id="obsDialog" aria-labelledby="obsTitle">
+  <header><h2 id="obsTitle">Investigator observation</h2><button id="obsClose" data-icon="x" aria-label="Close observation"></button></header>
+  <div class="obsBody">
+    <p id="obsStatus" role="status" aria-live="polite"></p>
+    <div id="obsError" role="alert" hidden></div>
+    <div class="obsBar" id="obsSource">
+      <button class="outline" id="obsImport">Open link…</button>
+      <button class="outline" id="obsLocate">Locate structure or project…</button>
+    </div>
+    <section id="obsRef" hidden>
+      <h3 id="obsLabel"></h3>
+      <div id="obsSequence" aria-label="Reference sequence context"></div>
+      <details><summary>Reference fields received</summary><pre id="obsRaw" tabindex="0"></pre></details>
+    </section>
+    <section id="obsMapping" hidden>
+      <h3>Match a structure</h3>
+      <label>Source tab<select id="obsTab"></select></label>
+      <p id="obsMatches"></p>
+      <div id="obsChoice" hidden>
+        <label>Chain and author residue<select id="obsSite"></select></label>
+        <p id="obsAlignment" role="status"></p>
+        <label>Confirm the reference isoform<input type="text" spellcheck="false" autocomplete="off" id="obsIsoform" maxlength="40" aria-describedby="obsReview"></label>
+        <p id="obsReview"></p>
+        <button class="primary" id="obsCopy" disabled>Open mapped copy</button>
+      </div>
+    </section>
+    <section id="obsLinked" hidden>
+      <h3 id="obsMapped"></h3>
+      <p id="obsRevision"></p>
+      <div class="obsBar">
+        <button class="outline" id="obsFocus">View residue</button>
+        <button class="outline" id="obsExport">Export link…</button>
+      </div>
+      <details><summary>Portable file contents</summary><p>The link includes the complete reference sequence and the identifiers below. Keep the matching structure project separately.</p><pre id="obsPortable" tabindex="0"></pre></details>
+      <h3>Structure inspection</h3>
+      <div class="obsBar">
+        <label>Contact radius (Å)<input type="number" id="obsRadius" min="1" max="10" step="any" value="4"></label>
+        <label>CPU worker<select id="obsDevice"><option value="local">Local CPU</option></select></label>
+      </div>
+      <p id="obsNotice">Scheduler receives a coordinate snapshot, atom map, site, radius and revision identifiers. The job stays held until you release it. Choosing SSH or automatic routing can copy coordinates to another computer.</p>
+      <details id="obsPayload"><summary>Review Scheduler inputs</summary><pre id="obsPayloadText" tabindex="0"></pre></details>
+      <div class="obsBar">
+        <button class="primary" id="obsQueue">Queue held inspection</button>
+        <button class="outline" id="obsRefresh">Refresh</button>
+        <button id="obsShow">Show Scheduler</button>
+        <button id="obsConnect">Connect…</button>
+      </div>
+      <p id="obsJob" role="status"></p>
+      <pre id="obsReport" tabindex="0" hidden></pre>
+      <h3>Return to the original pin</h3>
+      <p>Only the fields below go back to Investigator. The full report stays in Scheduler.</p>
+      <details id="obsPreview"><summary>Review the return fields</summary><pre id="obsReceipt" tabindex="0"></pre>
+      <button id="obsSend" class="primary">Send to Investigator</button></details>
+    </section>
+  </div>
+</dialog>
 <dialog id="suiteRoadmap" aria-labelledby="suiteTitle">
   <header><h2 id="suiteTitle">Peptide Studio suite roadmap</h2><button id="suiteClose" data-icon="x" aria-label="Close roadmap"></button></header>
   <div class="suiteControls">
@@ -243,7 +301,7 @@
     <span id="suiteCount" role="status"></span>
   </div>
   <div id="suiteItems" tabindex="0" aria-label="Development checklist"></div>
-  <div class="suiteNote">Designer 0.16.0 · Project milestones as of this release. Future versions are provisional.</div>
+  <div class="suiteNote">Designer 0.17.0 · Project milestones as of this release. Future versions are provisional.</div>
 </dialog>
 </body>
 </html>

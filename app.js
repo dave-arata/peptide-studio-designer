@@ -1,3 +1,4 @@
+import {observationReview} from './observation.js'
 import {suiteRoadmap} from './suite-roadmap.js'
 import {mountSurface} from './surface-controls.js'
 import {createUI} from './ui.js'
@@ -92,6 +93,14 @@ function render(status='',switching=false) {
   const options=d.preview?{...d.options,ghost:d.model,atom:-1,distance:[]}:{...d.options,ghost:d.compare?d.reference:null}
   options.isolate=neighborhood(d,model)
   ui.render(state(status))
+  const badge=document.getElementById('obsBadge')
+  badge.hidden=!d.observation
+  if(d.observation){
+    const revision=d.observation.revision
+    badge.textContent='Investigator link'+(Number.isInteger(revision)?' · r'+revision:'')
+    badge.title='Review the linked observation (Ctrl+Shift+O)'
+    badge.disabled=!!d.preview
+  }
   if(switching||rendered!==model) {
     const prior=switching?d.camera:view.getCamera()
     view.setModel(model,options)
@@ -127,6 +136,7 @@ async function opened(file) {
     d.ligandIndex=first
     return act('docking')
   }
+  if(ext==='.pslink')return act('observation',{link:JSON.parse(text)})
   if(ext==='.psdesign') {
     const doc=restore(JSON.parse(text))
     doc.token=token
@@ -214,6 +224,12 @@ async function act(action,payload) {
     throw Error('Apply or cancel the mutation preview first.')
   if(['undo','redo','hide','measure','interfaceView','compare','revision'].includes(action)) d.preview=null
   switch(action) {
+    case 'observation':return observationReview({io,docs,current,add,render,focus:ri=>{
+      select(ri)
+      render('Investigator · mapped residue')
+      view.focus(ri)
+      schedule()
+    }},payload)
     case 'roadmap':return suiteRoadmap(io)
     case 'investigator':return io.openInvestigator()
     case 'loops':case 'pairReview':case 'fab':case 'variantBatch':case 'surfaceArea':case 'workbench':case 'repair':case 'docking':case 'benchmark':case 'partner':case 'pockets':case 'prepare':
@@ -408,7 +424,7 @@ document.addEventListener('keydown',e=>{
   if(!(e.ctrlKey||e.metaKey)||e.altKey) return
   const key=e.key.toLowerCase()
   if(e.target.closest('input,textarea,select,[contenteditable="true"]')&&['z','y','a','l'].includes(key)) return
-  const action={l:e.shiftKey?'loops':null,o:'open',s:e.shiftKey?'saveAs':'save',z:e.shiftKey?'redo':'undo',y:'redo',w:'close',tab:'tab'}[key]
+  const action={l:e.shiftKey?'loops':null,o:e.shiftKey?'observation':'open',s:e.shiftKey?'saveAs':'save',z:e.shiftKey?'redo':'undo',y:'redo',w:'close',tab:'tab'}[key]
   if(!action) return
   e.preventDefault()
   send(action,key==='tab'?(active+(e.shiftKey?-1:1)+docs.length)%docs.length:undefined)
@@ -421,6 +437,12 @@ async function receiveDrafts() {
   receiving=true
   try{
     for(;;){
+      const reference=await io.takeReference()
+      if(reference){
+        while(current()?.preview||document.querySelector('dialog[open]'))await new Promise(done=>setTimeout(done,400))
+        await act('observation',{reference})
+        continue
+      }
       const sequence=await io.takeDraft()
       if(!sequence)break
       while(current()?.preview||document.querySelector('dialog[open]'))await new Promise(done=>setTimeout(done,400))

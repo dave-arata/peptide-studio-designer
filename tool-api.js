@@ -1,5 +1,6 @@
 import {mapNumbering,numberingCSV,sequences} from './engineering.js'
 import {toPDB} from './model.js'
+import {inspectionPDB,revisionLineage} from './observation-link.js'
 import {siteMap} from './reports.js'
 import {change,serialize,restore,makeProject} from './project.js'
 import {readDocking,importRecords} from './dock-model.js'
@@ -23,11 +24,9 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
   // distinguishes metadata-only edits and same-number revisions on other branches.
   let frozen,target='local',fastest=false
   async function freeze(target) {
-    const {input,history,cursor,roles,model,name}=target
+    const {cursor,model,name}=target
     const pdb=toPDB(model)
-    const bytes=new TextEncoder().encode(JSON.stringify([input,history.slice(0,cursor),roles]))
-    const hash=await crypto.subtle.digest('SHA-256',bytes)
-    const lineage=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
+    const lineage=await revisionLineage(target)
     if(cursor!==target.cursor||model!==target.model)throw Error('The submitted receptor changed. Review it again.')
     return {pdb,revision:cursor,lineage,title:name}
   }
@@ -37,7 +36,7 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
     checked()
     return frozen
   }
-  async function job(kind,action,settings={}) {
+  async function job(kind,action,settings={},taskId,exactHistory=false) {
     await snapshot()
     if(kind==='relax'){
       if(!model.residues[ri]||model.residues[ri].hetero)throw Error('Select a protein residue first.')
@@ -45,6 +44,11 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
       settings={ri}
     }
     const params={...frozen,kind,settings}
+    if(kind==='inspect'&&settings.site){
+      params.title='Site inspection'
+      params.pdb=inspectionPDB(model)
+    }
+    if(taskId&&action==='status')params.taskId=taskId
     if(action==='submit'){
       params.atoms=siteMap(model)
       params.target=target
@@ -53,8 +57,15 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
     }
     const result=await io.scheduler(action,params)
     checked()
-    if(action==='history')return result
-    if(result.revision!==cursor||result.kind!==kind)throw Error('Unexpected task result. Reopen the tool.')
+    if(action==='history'&&!exactHistory)return result
+    if(action==='history'){
+      const filtered=inspectionPDB(model)
+      if(filtered===params.pdb)return result
+      const extra=await io.scheduler('history',{...params,pdb:filtered,title:'Site inspection'})
+      checked()
+      return [...extra.filter(job=>job.kind==='inspect'&&job.settings?.site),...result]
+    }
+    if(result.revision!==cursor||result.kind!==kind||(taskId&&action==='status'&&result.id!==taskId))throw Error('Unexpected task result. Reopen the tool.')
     if(kind==='numbering'&&result.payload)result.payload=mapNumbering(model,result.payload)
     return result
   }
@@ -211,7 +222,7 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
       doc.compare=doc.interfaceView=false
       render('Structure updated · unrelaxed · review geometry')
     },
-    history:()=>job(null,'history'),
+    history:(exact=false)=>job(null,'history',{},null,exact),
     async devices(){return (await io.compute('queue',{})).devices},
     route(device,auto=false){target=device||'local';fastest=!!auto},
     references(){
@@ -259,12 +270,14 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
     },
     async location(){return io.scheduler('location')},
     async connect(){return io.connect()},
-    async ticket(action,positions,radius){
+    async ticket(action,positions,radius,site='',taskId=''){
       checked()
       const entries=String(positions).trim().split(',').map(s=>s.trim()).filter(Boolean)
       if(entries.length>32||entries.some(n=>! /^-?\d{1,4}$/.test(n))) throw Error('Enter up to 32 comma-separated PDB numbers.')
       if(!Number.isFinite(+radius)||radius<1||radius>10) throw Error('Choose a radius between 1 and 10 Å.')
-      return job('inspect',action,{positions:entries.join(','),radius:+radius})
+      if(site&&!/^[!-9;-~]?:-?\d{1,4}:[!-9;-~]?$/.test(site))throw Error('Use chain:number:insertion, for example B:42: or B:42:A.')
+      if(site&&entries.length)throw Error('Choose one exact site or a list of numbers.')
+      return job('inspect',action,{positions:entries.join(','),radius:+radius,...(site?{site}:{})},taskId)
     }
   }
 }

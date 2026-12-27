@@ -256,6 +256,7 @@ export function highlights(doc) {
 export function serialize(doc,forRecovery=false) {
   const {name,example,input,description,source,options,history,cursor,camera,interfaceView,compare,measuring}=doc
   return {format:'peptide-studio-designer',version:1,name,description,source,example,input,options,
+    ...(doc.observation?{observation:structuredClone(doc.observation)}:{}),
     bookmarks:doc.bookmarks,docking:doc.docking,partnerGroups:doc.partnerGroups,history,cursor,camera,interfaceView,compare,measuring,saved:forRecovery?doc.saved:cursor}
 }
 export function restore(data,forRecovery=false) {
@@ -263,6 +264,7 @@ export function restore(data,forRecovery=false) {
      !Number.isInteger(data.cursor)||data.cursor<0||data.cursor>data.history.length)
     throw Error('Unsupported or damaged Designer project.')
   const doc=makeProject(data.input,data)
+  if(data.observation)doc.observation=structuredClone(data.observation)
   doc.bookmarks=readBookmarks(data.bookmarks)
   doc.docking=readDocking(data.docking)
   if(data.partnerGroups!=null) {

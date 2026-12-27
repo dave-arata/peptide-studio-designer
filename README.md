@@ -1,4 +1,4 @@
-# Peptide Studio – Designer 0.16.0
+# Peptide Studio – Designer 0.17.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Suite roadmap](SUITE-ROADMAP.md) · [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
 
@@ -6,7 +6,33 @@ Desktop CAD for peptides, proteins and antibodies. This is a local engineering p
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
 
-## New in 0.16.0 · Reconstruct long CDR-H3 loops
+## New in 0.17.0 · Follow an observation to a residue
+
+1. In **Investigator 0.4 → Projects**, pin an observation and select **Link to Designer**. Supply the accession and version, isoform, protein sequence and one-based position from a verified source. Review the transfer. A gene name or genomic allele by itself is insufficient to infer a protein site.
+2. In Designer choose an open tab or **Locate structure or project**. Select the chain, author number and insertion code explicitly. Check the source annotation, type the isoform and choose **Open mapped copy**. The original stays unchanged. **View residue** focuses the copy.
+3. To calculate contacts, choose the radius and CPU worker. Inspect **Review Scheduler inputs** before **Queue held inspection**. Local CPU is the default. Automatic and SSH routing can send coordinates to a configured worker. Choose **Show Scheduler**, release the job, then use the **Investigator link** button in the structure panel and **Refresh**. The report retains contacts on neighboring chains. Exact-site history uses the recorded task ID.
+4. **Review the return fields → Send to Investigator** transfers only the displayed identifiers, digests, site and optional task ID. Investigator reopens the pin for review. An ID can point to a held or incomplete task. The calculation and status stay in Scheduler.
+
+![Choosing a residue when two chains match the same sequence](observation-review.png)
+
+### Mapping limits and portability
+
+The shorter of the supplied protein and a continuous observed chain segment must match exactly within the longer. Short and repeated matches may be ambiguous. The selected site needs a complete backbone and a unique PDB-compatible address. Sequence identity alone cannot distinguish isoforms with identical segments. The operator verifies the source accession and isoform. No transcript inference, gapped alignment or automatic mutation is performed.
+
+Save the mapped copy as a Designer project. **File → Observation link** (Ctrl+Shift+O) can export a .pslink containing the full reference sequence, site, lineage digest, revision, radius and optional task ID. The link excludes coordinates, paths, notes and sample tables. Use **Open** to reopen the link, then locate the saved project if necessary. Edited coordinates or an unrelated project revision require the original saved revision. The task ID will only resolve against its original Scheduler database. Back up the Investigator project after sending the reference.
+
+Reference and return transfers use short-lived files in the local user profile. The launch argument contains a random one-time ID. Checksums detect changed content. They do not authenticate a file's author. Use trusted, deidentified research inputs.
+
+### Reproduce the desktop check
+
+Run the following in the Designer checkout with its dependencies and a configured sibling Scheduler. Set DESIGNER_TEST_SCHEDULER to the checkout path if necessary. The test creates a disposable local queue, reviews an ambiguous two-chain fixture and checks the site, contacts, task identity, changed-sequence rejection and reconnection.
+
+~~~powershell
+npm.cmd test
+.\node_modules\.bin\electron.cmd . --proof --observation
+~~~
+
+## 0.16.0 · Reconstruct long CDR-H3 loops
 
 **Tools → Predict loop conformations** now selects **Long-loop** for eligible 12–18 residue loops. It uses the fixed anchors to guide part of the search and keeps a more varied set of backbones. The method needs Cys and Trp anchor atoms with a Cα separation of 4.5–7.5 Å and a defined orientation. The setup window explains why Guided is used if an anchor fails these checks. Choose the earlier methods to repeat older jobs.
 
@@ -84,7 +110,7 @@ The first eight searches all ranked a nearly reversed ligand first. Increasing s
 
 ### Connect with Investigator
 
-**File → Open Investigator** launches the optional local Investigator 0.3.0 desktop app (with 0.2.0 fallback) when installed. Its peptide drafts open as new, idealized Designer tabs. Only the standard one-letter sequence crosses over. No case details, images or requests travel with it. The transfer does not submit a calculation.
+**File → Open Investigator** launches the optional local Investigator 0.4.0 desktop app (older versions can still open peptide drafts) when installed. Its peptide drafts open as new, idealized Designer tabs. Only the standard one-letter sequence crosses over. No case details, images or requests travel with it. The transfer does not submit a calculation.
 
 ## Earlier 0.10.0 tools
 
@@ -364,7 +390,7 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.16.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.17.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
 
 Use `npm run proof -- --batch` with the matching Scheduler to test a held variant comparison, result review, CSV export, project creation and recovery. `npm run proof -- --handoff` checks a one-time sequence transfer in a disposable workspace.
 

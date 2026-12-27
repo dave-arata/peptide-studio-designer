@@ -5,7 +5,7 @@ const crypto = require('node:crypto')
 const proof = !app.isPackaged && process.argv.includes('--proof')
 const examples = {antibody:'1FDL',protein:'1UBQ',peptide:'1L2Y'}
 const formats = {
-  psdesign:'Designer project', pdb:'Protein Data Bank coordinates',
+  psdesign:'Designer project',pslink:'Investigator structure link', pdb:'Protein Data Bank coordinates',
   png:'Viewport image', csv:'Data table', sdf:'Structure data file', mol:'MDL molecule'
 }
 const userDir = path.join(app.getPath('appData'),'Peptide Studio Designer')
@@ -16,8 +16,25 @@ const recovery = path.join(app.getPath('userData'),'workspace.json')
 const grants = new Map()
 const {readDraft,openInvestigator}=require('./investigator.cjs')
 const pendingDrafts=[]
+const links=require('./observation.cjs')
+const transferDir=proof?app.getPath('userData'):app.getPath('appData')
+const pendingRefs=[]
+let proofReceipt
+handle('take-reference',()=>pendingRefs.shift()||null)
+handle('return-receipt',async value=>{
+  if(!proof)return openInvestigator({base:transferDir,value})
+  await links.send(transferDir,'receipt',value,async arg=>{
+    proofReceipt=await links.receive(transferDir,'receipt',[arg])
+  })
+})
 async function acceptDraft(args,base=app.getPath('appData')){
   try{
+    const ref=await links.receive(base,'reference',args)
+    if(ref){
+      pendingRefs.push(ref)
+      if(win&&!win.isDestroyed())win.webContents.send('draft-ready')
+      return
+    }
     const sequence=await readDraft(base,args)
     if(sequence){
       pendingDrafts.push(sequence)
@@ -26,7 +43,7 @@ async function acceptDraft(args,base=app.getPath('appData')){
   }catch(error){if(proof)throw error;dialog.showErrorBox('Investigator draft','The draft is missing, invalid or expired. Send it from Investigator again.')}
 }
 handle('suite-roadmap',()=>fs.readFile(path.join(__dirname,'SUITE-ROADMAP.md'),'utf8'))
-handle('open-investigator',openInvestigator)
+handle('open-investigator',()=>openInvestigator())
 handle('take-draft',()=>pendingDrafts.shift()||null)
 let win, closing = false, saved = false, writing = Promise.resolve()
 let floating=null, paneMode=proof?'hidden':'docked', paneWrite=Promise.resolve()
@@ -164,13 +181,15 @@ handle('fetch-id',async id=>{
 })
 handle('open',async(kind)=>{
   const ligands={name:'Ligands (V2000)',extensions:['mol','sdf']}
-  const choice = await dialog.showOpenDialog(win,{properties:['openFile'],filters:kind==='ligand'?[ligands]:[
-    {name:'Structures and projects',extensions:['psdesign','pdb','ent','cif','mmcif','fasta','fa','faa','mol','sdf']},ligands,
+  const choice = await dialog.showOpenDialog(win,{properties:['openFile'],filters:kind==='reference'?[{name:formats.pslink,extensions:['pslink']}]:kind==='ligand'?[ligands]:[
+    {name:'Structures and projects',extensions:['psdesign','pslink','pdb','ent','cif','mmcif','fasta','fa','faa','mol','sdf']},ligands,
     {name:formats.psdesign,extensions:['psdesign']},
     {name:'Coordinates',extensions:['pdb','ent','cif','mmcif']},{name:'FASTA',extensions:['fa','fasta','faa']}
   ]})
   if(choice.canceled) return null
   const file=choice.filePaths[0],ext=path.extname(file).toLowerCase()
+  if(kind==='reference'&&ext!=='.pslink')throw Error('Choose a .pslink file.')
+  if(ext==='.pslink'&&(await fs.stat(file)).size>64000)throw Error('Invalid link size.')
   if(kind==='ligand'&&!['.mol','.sdf'].includes(ext))throw Error('Choose an SDF or MOL file.')
   if ((await fs.stat(file)).size>(ext==='.psdesign'?96000000:12000000)) throw Error('File too large for this release.')
   return {ext,name:path.basename(file,path.extname(file)),text:await fs.readFile(file,'utf8'),
@@ -251,7 +270,7 @@ async function start() {
   await win.loadFile('index.html',{query:proof?{proof:'1'}:{}})
   if(paneMode==='detached')await detach().catch(error=>{log(error.message);paneState('docked')})
   if(proof) {
-    await require('./proof.cjs')(win, {writeSafe, recovery, deliver:args=>acceptDraft(args,app.getPath('userData'))})
+    await require('./proof.cjs')(win, {writeSafe, recovery, receipt:()=>proofReceipt, deliver:args=>acceptDraft(args,app.getPath('userData'))})
     app.exit(0)
   }
 }
@@ -262,5 +281,11 @@ else {
     acceptDraft(args)
   })
   app.on('window-all-closed',()=>app.quit())
-  app.whenReady().then(async()=>{if(!proof)await acceptDraft(process.argv);await start()}).catch(error=>{log(error.stack);app.exit(1)})
+  app.whenReady().then(async()=>{if(!proof){
+    const expire=()=>links.expire(transferDir,'receipt').catch(()=>{})
+    await expire()
+    setInterval(expire,300000).unref()
+    await acceptDraft(process.argv)
+  }
+  await start()}).catch(error=>{log(error.stack);app.exit(1)})
 }

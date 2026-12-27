@@ -39,7 +39,7 @@ foreach ($item in @('package.json','index.html','app.js','project.js','model.js'
     'antibody-regions.js','fab.js','fab-workbench.js','fab.css',
     'variant-batch.js','variant-batch.css','investigator.cjs','diagnosis.js',
     'pane.js','pane.html','pane.css','pane-state.js','playback.js','playback.css','playback.png','trajectory.js','ensemble.js',
-    'main.cjs','preload.cjs','ui.css','ui.js','peptide.ico','examples','LICENSE','README.md','ROADMAP.md','SUITE-ROADMAP.md','suite-roadmap.js',
+    'main.cjs','preload.cjs','ui.css','ui.js','peptide.ico','examples','LICENSE','README.md','ROADMAP.md','SUITE-ROADMAP.md','suite-roadmap.js','reference-map.js','observation.cjs','observation.js','observation-link.js','observation.css','observation-review.png',
     'antibody-workbench.png','batch-variants.png','surface.png','receptor-comparison.png','workspace.png','replica-table.png','fluctuation-map.png','edit-sequence.png','variants.png','pockets.png','dock-results.png')) {
   Copy-Item -LiteralPath (Join-Path $source $item) -Destination $code -Recurse -Force
 }
