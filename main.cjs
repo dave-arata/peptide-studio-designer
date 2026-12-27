@@ -128,7 +128,10 @@ handle('pane',async(action,detail={})=>{
 })
 require('./runtime.cjs')({handle,dialog,window:()=>floating&&!floating.isDestroyed()&&floating.isFocused()?floating:win,userData:app.getPath('userData'),writeSafe})
 handle('example',async kind=>{
-  if(['germline-panel','loop-validation','1JHL-domains','1BVK-domains','loop-validation-1BVK'].includes(kind))
+  if(kind==='h3-domains')return fs.readFile(path.join(__dirname,'examples','loop-panel','domains.json'),'utf8')
+  if(typeof kind==='string'&&/^h3-[0-9A-Z]{4}$/.test(kind))
+    return fs.readFile(path.join(__dirname,'examples','loop-panel',kind.slice(3)+'.pdb'),'utf8')
+  if(['h3-validation','germline-panel','loop-validation','1JHL-domains','1BVK-domains','loop-validation-1BVK'].includes(kind))
     return fs.readFile(path.join(__dirname,'examples',kind+'.json'),'utf8')
   if(kind==='fab-domains')return fs.readFile(path.join(__dirname,'examples','fab-domains.json'),'utf8')
   if(['1FDL','3HFM','1N8Z','1JHL','1BVK'].includes(kind))return fs.readFile(path.join(__dirname,'examples',kind+'.pdb'),'utf8')

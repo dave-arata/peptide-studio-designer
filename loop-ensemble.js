@@ -53,10 +53,16 @@ export function loopRegions(doc,maps={},preset={}){
   return regions
 }
 
-export function loopSettings(m,ids,attempts=128,keep=5,seed=13){
+export const enhanced='anchored-loop-v2'
+export const classic='anchored-loop-v1'
+export function loopSettings(m,ids,attempts=128,keep=5,seed=13,options={}){
+  const {method=classic,repeats=1}=options
+  if(![classic,enhanced].includes(method)||![1,3,5].includes(repeats)||(method===classic&&repeats!==1))
+    throw Error('Choose one classic run or one, three or five enhanced runs.')
   if(!Array.isArray(ids)||!integer(ids.length,2,18))throw Error('Select 2–18 consecutive residues between two fixed anchors.')
   if(!integer(seed,0,2147483647)||!integer(attempts,16,4096)||!integer(keep,1,Math.min(attempts,20)))
     throw Error('Use 16–4,096 starts, 1–20 models (no more than starts) and a whole seed from 0 to 2,147,483,647.')
+  if(attempts*repeats>4096)throw Error('This job exceeds 4,096 starts. Choose up to '+Math.floor(4096/repeats)+' starts per run.')
   const start=ids[0],end=ids.at(-1)
   if(ids.some((ri,k)=>!integer(ri,1,m.residues.length-2)||ri!==start+k))
     throw Error('Select a continuous internal segment with a residue on both sides.')
@@ -82,7 +88,8 @@ export function loopSettings(m,ids,attempts=128,keep=5,seed=13){
       throw Error('Use complete heavy atoms only. Remove hydrogens and extra atoms at '+author(r)+'.')
     return {ri,atoms}
   })
-  return {sites,attempts,keep,seed}
+  const settings={sites,attempts,keep,seed}
+  return method===enhanced?{...settings,method,repeats}:settings
 }
 function identical(a,b){
   if(a===b)return true
@@ -102,7 +109,7 @@ function distances(m,sites,other=null){
 
 // Same topology and atom identity throughout. Revalidate after loading a saved edit.
 function checkModel(m,ids,model){
-  if(!model||!Number.isFinite(model.score)||!Number.isFinite(model.closure)||model.closure<0||model.closure>.040001||
+  if(!model||!Number.isFinite(model.score)||model.score<0||!Number.isFinite(model.closure)||model.closure<0||model.closure>.040001||
       !integer(model.clashes,0,1e7)||!Array.isArray(model.sites)||model.sites.length!==ids.length)
     throw Error('Incomplete model or invalid closure report.')
   const coords=new Map()
@@ -125,24 +132,60 @@ function checkModel(m,ids,model){
   }
   return coords
 }
-export function checkedLoops(job,m){
+export function checkedRuns(job,m){
   const {payload,settings}=job
-  if(job.kind!=='loops'||job.state!=='Complete'||!job.digest||payload?.method!=='anchored-loop-v1'||
+  const method=settings?.method??classic
+  if(job.kind!=='loops'||job.state!=='Complete'||!job.digest||payload?.method!==method||
      payload.units!=='angstrom'||payload.digest!==job.digest||!identical(payload.settings,settings)||!Array.isArray(settings?.sites)||
      !Array.isArray(payload.models)||!integer(payload.models.length,1,settings.keep))
     throw Error('These loop results do not match the submitted job.')
   const ids=settings.sites.map(s=>s.ri)
-  if(!identical(settings,loopSettings(m,ids,settings.attempts,settings.keep,settings.seed)))
+  if(!identical(settings,loopSettings(m,ids,settings.attempts,settings.keep,settings.seed,settings)))
     throw Error('The parent sequence or template changed.')
-  return payload.models.map((model,i)=>{
-    checkModel(m,ids,model)
-    if(i&&model.score<payload.models[i-1].score)throw Error('The results are out of score order.')
-    return {rank:i+1,model,...distances(m,model.sites),fromFirst:distances(m,model.sites,payload.models[0].sites).ca}
+  const runs=method===enhanced?payload.runs:[{seed:settings.seed,models:payload.models,error:''}]
+  if(!Array.isArray(runs)||runs.length!==(settings.repeats??1)||
+     !identical(payload.models,runs.find(r=>r?.models?.length)?.models))
+    throw Error('Missing runs or inconsistent lead models.')
+  return runs.map((run,index)=>{
+    if(!run||run.seed!==(settings.seed+index)%2147483648||typeof run.error!=='string'||
+      run.error.length>180||run.error.trim()!==run.error||/[\p{C}\p{Z}]/u.test(run.error.replaceAll(' ',''))||
+      !Array.isArray(run.models)||run.models.length>settings.keep||Boolean(run.error)===Boolean(run.models.length))
+      throw Error('Unexpected seed, model count or error record.')
+    const rows=run.models.map((model,i)=>{
+      checkModel(m,ids,model)
+      if(i&&model.score<run.models[i-1].score)throw Error('The results are out of score order.')
+      return {seed:run.seed,rank:i+1,model,...distances(m,model.sites),fromFirst:distances(m,model.sites,run.models[0].sites).ca}
+    })
+    return {seed:run.seed,error:run.error,rows}
   })
+}
+export function checkedLoops(job,m){
+  return checkedRuns(job,m).find(r=>r.rows.length).rows
+}
+
+// Compare the first rank of each successful run in the fixed framework frame.
+// Dispersion describes reproducibility and does not require a crystal loop.
+export function seedSpread(runs){
+  const top=runs.flatMap(r=>r.rows.length?[r.rows[0]]:[])
+  if(top.length<2)return null
+  const pairs=[]
+  const sites=top[0].model.sites.map(({ri})=>({ri,ms:0}))
+  for(let i=0;i<top.length;i++)for(let j=0;j<i;j++){
+    const d=distances(null,top[i].model.sites,top[j].model.sites)
+    pairs.push({a:top[j].seed,b:top[i].seed,ca:d.ca})
+    d.perSite.forEach(({ca,ri},k)=>{
+      if(ri!==sites[k].ri||ri!==top[j].model.sites[k].ri)throw Error('Mismatched residue indices.')
+      sites[k].ms+=ca**2
+    })
+  }
+  return {pairs,maximum:Math.max(...pairs.map(p=>p.ca)),
+    rms:Math.sqrt(pairs.reduce((s,p)=>s+p.ca*p.ca,0)/pairs.length),
+    perSite:sites.map(({ri,ms})=>({ri,ca:Math.sqrt(ms/pairs.length)}))}
 }
 export function predictionEdit(job,row){
   return {action:'loopPrediction',candidate:structuredClone(row.model),rank:row.rank,
-    digest:job.digest,jobId:job.id,seed:job.settings.seed,attempts:job.settings.attempts,keep:job.settings.keep}
+    digest:job.digest,jobId:job.id,seed:row.seed??job.settings.seed,attempts:job.settings.attempts,keep:job.settings.keep,
+    ...(job.settings.method?{method:job.settings.method,baseSeed:job.settings.seed,repeats:job.settings.repeats}:{})}
 }
 export function applyLoop(m,edit){
   const {candidate,rank,seed,attempts,keep}=edit
@@ -150,7 +193,11 @@ export function applyLoop(m,edit){
       !integer(seed,0,2147483647)||!integer(keep,1,20)||!integer(attempts,16,4096))
     throw Error('Missing loop prediction provenance.')
   const ids=candidate.sites.map(s=>s.ri)
-  loopSettings(m,ids,attempts,keep,seed)
+  if(edit.method!==undefined){
+    if(edit.method!==enhanced||!integer(edit.baseSeed,0,2147483647)||![1,3,5].includes(edit.repeats)||
+       (seed-edit.baseSeed+2147483648)%2147483648>=edit.repeats)throw Error('Invalid loop seed provenance.')
+  }
+  loopSettings(m,ids,attempts,keep,seed,edit)
   const coords=checkModel(m,ids,candidate)
   const atoms=m.atoms.map((a,i)=>{
     if(!coords.has(i))return a
@@ -158,18 +205,25 @@ export function applyLoop(m,edit){
     return {...a,x,y,z,anisou:null,occupancy:1,bfactor:0}
   })
   const label='REMARK 999 PREDICTED LOOP '+rangeName(m,ids).replace('–','-')+' MODEL '+rank+' SEED '+seed
-  const out={...m,atoms,residues:m.residues.slice(),edited:true,header:[...m.header,label]}
+  const header=[...m.header,label]
+  if(edit.method)header.push('REMARK 999 ANCHORED-LOOP-V2 STARTS '+attempts+' BASE SEED '+edit.baseSeed+' RUNS '+edit.repeats)
+  const out={...m,atoms,residues:m.residues.slice(),edited:true,header}
   for(const ri of ids)out.residues[ri]={...m.residues[ri],ss:'coil',rotamer:null,chi1:chi1Angle(out,ri)}
   return out
 }
-export function loopCSV(job,m,rows){
+export function loopCSV(job,m,rows,runs=null){
+  const spread=runs?seedSpread(runs):null
+  const data=runs||[{seed:job.settings.seed,rows}]
   return csv([['job','parent_pdb_sha256','revision','method','seed','starts','max_models','rank','penalty',
     'closure_A','clash_pairs','CA_RMSD_to_parent_A','backbone_RMSD_to_parent_A','CA_RMSD_to_first_A',
-    'chain','author_position','amino_acid','CA_shift_A','backbone_shift_A'],
-    ...rows.flatMap(r=>r.perSite.map(d=>{
+    'chain','author_position','amino_acid','CA_shift_A','backbone_shift_A','error','rank1_seed_spread_A','rank1_site_spread_A'],
+    ...data.flatMap(run=>{
+      const meta=[job.id,job.digest,job.revision,job.payload.method,run.seed,job.settings.attempts,job.settings.keep]
+      if(run.error)return [[...meta,...Array(12).fill(''),run.error,'','']]
+      return run.rows.flatMap(r=>r.perSite.map((d,k)=>{
       const a=m.residues[d.ri]
-      return [job.id,job.digest,job.revision,job.payload.method,job.settings.seed,job.settings.attempts,job.settings.keep,
-        r.rank,r.model.score,r.model.closure,r.model.clashes,r.ca,r.backbone,r.fromFirst,
-        a.chain,author(a),a.letter,d.ca,d.backbone]
-    }))])
+      return [...meta,r.rank,r.model.score,r.model.closure,r.model.clashes,r.ca,r.backbone,r.fromFirst,
+        a.chain,author(a),a.letter,d.ca,d.backbone,'',spread?.rms??'',spread?.perSite[k].ca??'']
+      }))
+    })])
 }

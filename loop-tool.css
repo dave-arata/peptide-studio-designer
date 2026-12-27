@@ -14,13 +14,19 @@
 .lpBar b{margin-right:auto;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lpView button,#lpSide button{min-height:26px;font-size:12px;padding:4px 8px;white-space:nowrap}
 #lpSide input,#lpSide select{min-height:31px;font-size:13px;width:100%;min-width:0}
-#lpSide .lpBar select{flex:1}
+#lpSide .lpBar select{flex:1;text-overflow:ellipsis}
 #lpSide label{font-weight:600;align-items:stretch}
 #lpSide .lpFields{display:grid;gap:12px;grid-template-columns:1fr 1fr 1.3fr}
 #lpSide .lpField,#lpSide .lpFields label{display:grid;gap:5px;min-width:0}
 #lpSide p,#lpRange,#lpHint{font-size:12.5px;color:var(--muted);line-height:1.48;margin:0}
 #lpSide #lpHint{font-variant-numeric:tabular-nums;letter-spacing:.4px;margin-top:-8px}
-#lpSide #lpRisk.warning{color:#964609;font-weight:600}
+#lpSide .lpMethods{display:grid;grid-template-columns:1.15fr 1fr;gap:12px}
+#lpCompare{max-width:150px;font-size:12px;padding:3px;min-height:25px}
+#lpView :focus-visible,#lpSide :focus-visible,#toolDialog[data-tool=loops] #toolActions :focus-visible{outline:2px solid #126b91;outline-offset:2px}
+#lpView button[aria-pressed=true],#lpSide #lpH3[aria-pressed=true]{background:#185d73;color:white;border-color:#185d73}
+#lpDispersion{font-weight:600;font-variant-numeric:tabular-nums;color:#175c68}
+#lpSide #lpStudy button{color:#145b7b;font-weight:600}
+#lpSide #lpFailures,#lpSide #lpRisk.warning{color:#964609;font-weight:600}
 #lpStatus{line-height:1.45;background:#ecf5f6;color:#154f56;padding:9px 11px;border-left:3px solid #23928e}
 #lpStatus:empty{display:none}
 #lpProgress{width:100%;accent-color:var(--teal)}
@@ -53,6 +59,9 @@
 #fabReview .fabTools button{color:#116875;background:#ecf5f6;flex:1}
 @media(max-width:1000px){
  #lpSide{padding:12px}
+ #lpView #lpRange{font-size:11px}
+ #lpView #lpSites .lpBar{flex-wrap:wrap}
+ #lpView .lpLegend{justify-content:flex-start}
  #lpView .lpBar{padding:7px 9px}
  #lpSide :is(td,th){padding:5px}
  #toolDialog[data-tool=loops] #toolActions{flex-wrap:wrap}

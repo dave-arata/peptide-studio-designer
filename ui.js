@@ -72,6 +72,7 @@ function button(name, text, symbol, value, title) {
   const b = element('button',text)
   b.type = 'button'
   b.dataset.action = name
+  if(name==='loops')b.setAttribute('aria-keyshortcuts','Control+Shift+L')
   if (value != null) b.dataset.value = value
   if (title) b.title = title
   if (symbol) b.prepend(icon(symbol, symbol==='x' ? 14 : 16))
@@ -132,7 +133,7 @@ const menus = {
     ['variantBatch','Batch variant design…','compare'],null,
     ['docking','Ligands and docking…','peptide'],['partner','Protein partner docking…','pair'],['benchmark','Experimental pose recovery…','compare'],['surfaceArea','Solvent-accessible area…','focus'],['pockets','Find binding pockets…','focus'],null,
     ['numbering','Number antibody chains','antibody'],['fab','Antibody workbench…','antibody'],
-    ['loops','Predict loop conformations…','ribbon'],['pairReview','Pairing and germline review…','pair'],null,
+    ['loops','Predict loop conformations…','ribbon',null,'Predict loop conformations (Ctrl+Shift+L)'],['pairReview','Pairing and germline review…','pair'],null,
     ['peptideTools','Peptide chemistry','peptide'],['relax','Minimize in OpenMM','ribbon'],
     ['differences','Compare structures','compare'],null,['queue','Compute Scheduler','queue'],['scheduler','New compute task…','plus']],
   newMenu:[...createItems, ...examples],

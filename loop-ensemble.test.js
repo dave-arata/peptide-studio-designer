@@ -4,7 +4,8 @@ import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {buildPeptide,toPDB} from './model.js'
 import {makeProject,change,goTo,serialize,restore} from './project.js'
-import {loopRegions,rangeName,loopSettings,checkedLoops,predictionEdit,applyLoop,loopCSV} from './loop-ensemble.js'
+import {loopRegions,rangeName,loopSettings,checkedLoops,checkedRuns,seedSpread,enhanced,classic,
+  predictionEdit,applyLoop,loopCSV} from './loop-ensemble.js'
 
 const sequence='GASLGTFG',ids=[1,2,3,4]
 const xyz=a=>[a.x,a.y,a.z]
@@ -33,6 +34,23 @@ function jobFor(m){
     sites:ids.map(ri=>({ri,positions:Object.fromEntries(atoms(m,ri).map(a=>[a.name,position(a,angle)]))}))}))
   return {id:'test-queue-job',kind:'loops',revision:0,state:'Complete',digest,settings,
     payload:{method:'anchored-loop-v1',units:'angstrom',digest,settings:structuredClone(settings),models}}
+}
+
+// Three successful runs with rank-1 geometries A, B, A and two failed
+// searches. Starting at the largest seed also exercises a run with seed zero.
+function multiJobFor(m){
+  const job=jobFor(m),p=job.payload
+  job.settings=loopSettings(m,ids,128,5,2147483647,{method:enhanced,repeats:5})
+  p.settings=structuredClone(job.settings)
+  p.method=enhanced
+  p.runs=structuredClone([
+    {seed:2147483647,models:[],error:'No closure.'},
+    {seed:0,models:p.models,error:''},
+    {seed:1,models:[p.models[1]],error:''},
+    {seed:2,models:[],error:'No closure.'},
+    {seed:3,models:[p.models[0]],error:''}
+  ])
+  return job
 }
 
 test('region picker prioritizes the workbench, deduplicates selections and labels all six Fab loops',()=>{
@@ -157,4 +175,102 @@ test('prediction is an independent reversible project edit with fixed neighbors 
     damage(bad.history[0])
     assert.throws(()=>restore(bad))
   }
+})
+
+test('enhanced plans share a start budget and preserve classic single-seed readback',()=>{
+  const m=buildPeptide(sequence),classicJob=jobFor(m)
+  assert.deepEqual(loopSettings(m,ids,128,5,13,{method:classic,repeats:1}),classicJob.settings)
+  const legacy=checkedRuns(classicJob,m)
+  assert.deepEqual(legacy,[{seed:13,error:'',rows:checkedLoops(classicJob,m)}])
+  assert.equal(seedSpread(legacy),null)
+  for(const [repeats,attempts] of [[1,4096],[3,1365],[5,819]]){
+    const settings=loopSettings(m,ids,attempts,20,0,{method:enhanced,repeats})
+    assert.equal(settings.repeats,repeats)
+    assert.equal(settings.method,'anchored-loop-v2')
+    assert.throws(()=>loopSettings(m,ids,attempts+1,20,0,{method:enhanced,repeats}))
+  }
+  for(const [method,repeats] of [[classic,3],[enhanced,0],[enhanced,2],[enhanced,'3'],['unknown',1]])
+    assert.throws(()=>loopSettings(m,ids,128,5,13,{method,repeats}))
+})
+
+test('seed spread uses every pair of successful rank-1 models in the fixed parent frame',()=>{
+  const m=buildPeptide(sequence),job=multiJobFor(m),runs=checkedRuns(job,m)
+  assert.deepEqual(runs.map(r=>[r.seed,r.rows.length]),[[2147483647,0],[0,2],[1,1],[2,0],[3,1]])
+  assert.deepEqual(checkedLoops(job,m),runs[1].rows)
+  assert.equal(seedSpread(runs.slice(0,2)),null)
+  const spread=seedSpread(runs)
+  assert.deepEqual(spread.pairs.map(p=>[p.a,p.b]),[[0,1],[0,3],[1,3]])
+  const [a,b]=job.payload.models
+  const distances=ids.map((_,i)=>Math.hypot(...a.sites[i].positions.CA.map((x,k)=>x-b.sites[i].positions.CA[k])))
+  const between=Math.hypot(...distances)/Math.sqrt(ids.length)
+  const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-10)
+  spread.pairs.forEach(({ca},i)=>near(ca,[between,0,between][i]))
+  near(spread.maximum,between)
+  near(spread.rms,between*Math.sqrt(2/3))
+  assert.deepEqual(spread.perSite.map(s=>s.ri),ids)
+  spread.perSite.forEach(({ca},i)=>near(ca,distances[i]*Math.sqrt(2/3)))
+  const bad=structuredClone(runs)
+  bad.at(-1).rows[0].model.sites[0].ri++
+  assert.throws(()=>seedSpread(bad),/indices/)
+})
+
+test('multi-seed readback rejects missing runs, corrupt later models and inconsistent failures',()=>{
+  const m=buildPeptide(sequence),source=multiJobFor(m)
+  for(const damage of [
+    p=>{delete p.runs},p=>p.runs.pop(),p=>p.runs.reverse(),
+    p=>{p.runs[2].seed=0},p=>{p.runs[4].error='Failed.'},
+    p=>{p.runs[3].error=''},p=>{p.runs[0].error=1},
+    p=>{p.runs[3].error=' Failed. '},p=>{p.runs[0].error='Failed.\nRetry.'},
+    p=>{p.runs[3].error='x'.repeat(181)},p=>{p.runs[2].models[0].score=-1},
+    p=>{p.runs[4].models[0].sites[1].positions.CA[0]=Infinity},
+    p=>{p.runs[2].models[0].closure=1},
+    p=>{p.runs[2].models=Array(6).fill(p.models[0])},
+    p=>{p.models=p.runs[2].models},
+    p=>{for(const run of p.runs){run.models=[];run.error='Failed.'}}
+  ]){
+    const job=structuredClone(source)
+    damage(job.payload)
+    assert.throws(()=>checkedRuns(job,m))
+    assert.throws(()=>checkedLoops(job,m))
+  }
+})
+
+test('a model from a wrapped seed keeps its actual seed and base plan through project replay',()=>{
+  const doc=makeProject({kind:'sequence',sequence,shape:'helix'}),m=doc.model
+  const job=multiJobFor(m),edit=predictionEdit(job,checkedRuns(job,m)[1].rows[1])
+  assert.equal(edit.seed,0)
+  assert.equal(edit.method,enhanced)
+  assert.equal(edit.baseSeed,2147483647)
+  assert.equal(edit.repeats,5)
+  change(doc,edit)
+  const pdb=toPDB(doc.model)
+  assert.match(pdb,/PREDICTED LOOP A 2-5 MODEL 2 SEED 0/)
+  assert.match(pdb,/ANCHORED-LOOP-V2 STARTS 128 BASE SEED 2147483647 RUNS 5/)
+  const saved=JSON.parse(JSON.stringify(serialize(doc)))
+  const reopened=restore(saved)
+  assert.equal(toPDB(reopened.model),pdb)
+  goTo(reopened,0)
+  assert.equal(toPDB(reopened.model),toPDB(m))
+  for(const change of [{seed:4},{baseSeed:-1},{repeats:1},{method:classic},{attempts:820}]){
+    const bad=structuredClone(saved)
+    Object.assign(bad.history[0],change)
+    assert.throws(()=>restore(bad))
+  }
+})
+
+test('multi-seed CSV records one row per failure and per-site values for each retained rank',()=>{
+  const m=buildPeptide(sequence),job=multiJobFor(m),runs=checkedRuns(job,m),spread=seedSpread(runs)
+  const [header,...rows]=loopCSV(job,m,runs[1].rows,runs).trim().split(/\r?\n/).map(s=>s.slice(1,-1).split('","'))
+  assert.ok(rows.every(row=>row.length===header.length))
+  const records=rows.map(row=>Object.fromEntries(header.map((key,i)=>[key,row[i]])))
+  assert.ok(records.every(r=>r.method===enhanced&&r.parent_pdb_sha256===job.digest&&r.job===job.id))
+  const failures=records.filter(r=>r.error),models=records.filter(r=>!r.error)
+  assert.deepEqual(failures.map(r=>r.seed),['2147483647','2'])
+  assert.ok(failures.every(r=>r.error==='No closure.'&&!r.rank&&!r.rank1_seed_spread_A&&!r.rank1_site_spread_A))
+  assert.deepEqual([...new Set(models.map(r=>[r.seed,r.rank].join('/')))],['0/1','0/2','1/1','3/1'])
+  assert.equal(models.length,ids.length*4)
+  models.forEach((r,i)=>{
+    assert.equal(+r.rank1_seed_spread_A,spread.rms)
+    assert.equal(+r.rank1_site_spread_A,spread.perSite[i%ids.length].ca)
+  })
 })

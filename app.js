@@ -405,8 +405,8 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&current().measuring) return send('measure',false)
   if(!(e.ctrlKey||e.metaKey)||e.altKey) return
   const key=e.key.toLowerCase()
-  if(e.target.closest('input,textarea,select,[contenteditable="true"]')&&['z','y','a'].includes(key)) return
-  const action={o:'open',s:e.shiftKey?'saveAs':'save',z:e.shiftKey?'redo':'undo',y:'redo',w:'close',tab:'tab'}[key]
+  if(e.target.closest('input,textarea,select,[contenteditable="true"]')&&['z','y','a','l'].includes(key)) return
+  const action={l:e.shiftKey?'loops':null,o:'open',s:e.shiftKey?'saveAs':'save',z:e.shiftKey?'redo':'undo',y:'redo',w:'close',tab:'tab'}[key]
   if(!action) return
   e.preventDefault()
   send(action,key==='tab'?(active+(e.shiftKey?-1:1)+docs.length)%docs.length:undefined)

@@ -127,7 +127,14 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Measure [loop recovery](examples/loop-validation.md) on all six 1JHL CDRs and a separate related-framework control. Review the limitations of longer loop recovery.
 - [x] Inspect heavy/light contacts and verify geometric distances independently on five structures. Compare against 354 release-pinned [human V alleles](examples/germline-panel.md).
 
-**Next engineering priorities.** Benchmark longer CDRs on a larger set split by antibody sequence, report uncertainty across seeds, test additional backbone sampling strategies and improve clash handling. Prospective heavy/light assembly prediction still needs independent validation. Docking changes still need a prospective check on unused complexes. Keep flexible packing, energetic benchmarks, ligand parameter validation and replica-level uncertainty on the longer-term checklist.
+## Designer 0.14.0
+
+- [x] Add guided backbone sampling for close anchors, soft H3 geometry preferences and a second refinement and repacking pass when severe clashes remain. Preserve the Classic search and saved revisions.
+- [x] Compare first-ranked and closest retained models on [seven held-out H3 sequences](examples/h3-validation.md) with matched start counts, three seeds and a paired bootstrap interval. Include the 16-residue regression and separate the development control.
+- [x] Run one, three or five seeds through a single local or SSH CPU task. Validate each result against its frozen input, expose failed seeds and retain seed provenance in projects and exports.
+- [x] Open CDR-H3 directly, switch runs with keyboard controls, overlay their top models, inspect per-residue spread, repeat with new seeds and reopen experimental examples from the comparison table.
+
+**Next engineering priorities.** Improve ranking for long loops and test on new sequence families, especially loops of 15 or more residues. Compare with a baseline at equal CPU time and evaluate on unbound frameworks. Test calibration separately from between-seed agreement. Prospective heavy/light assembly prediction still needs independent validation. Docking changes still need a prospective check on unused complexes. Keep flexible packing, energetic benchmarks, ligand parameter validation and replica-level uncertainty on the longer-term checklist.
 
 ## What we will compare
 

@@ -1,32 +1,37 @@
 import {Viewport} from './viewport.js'
-import {applyLoop,checkedLoops,loopCSV,loopRegions,loopSettings,predictionEdit,rangeName} from './loop-ensemble.js'
+import {applyLoop,checkedRuns,enhanced,classic,seedSpread,loopCSV,loopRegions,loopSettings,predictionEdit,rangeName} from './loop-ensemble.js'
 import {deviceLabel} from './pane-state.js'
 import {toPDB} from './model.js'
 
 const fields=[
   '<div class="lpBar"><b id="lpLabel">Select a loop</b><button id="lpFit">Fit loop</button><button id="lpSave">PNG</button></div>',
   '<div id="lpCanvas" class="dkViewport" aria-label="3D loop preview. Drag to rotate and scroll to zoom."></div>',
-  '<div class="lpBar lpLegend"><span id="lpKey">Selected loop</span><label><input id="lpParent" type="checkbox" checked> Parent</label><label><input id="lpWhole" type="checkbox"> Full complex</label><label><input id="lpAtoms" type="checkbox"> Atoms</label></div>',
-  '<div id="lpSites"><div class="lpBar"><b id="lpAxis">Sequence</b><span id="lpRange"></span></div><div id="lpBars" aria-label="Click a residue to focus it"></div></div>'
+  '<div class="lpBar lpLegend"><span id="lpKey">Selected loop</span><label><input id="lpParent" type="checkbox" checked> Overlay</label><select id="lpCompare" aria-label="Overlay reference" hidden></select><label><input id="lpWhole" type="checkbox"> Full complex</label><label><input id="lpAtoms" type="checkbox"> Atoms</label></div>',
+  '<div id="lpSites"><div class="lpBar"><b id="lpAxis">Sequence</b><button id="lpSpread" aria-pressed="false" hidden>Seed spread</button><span id="lpRange"></span></div><div id="lpBars" aria-label="Click a residue to focus it"></div></div>'
 ]
 const controls=[
   '<div class="lpBar"><select id="lpJobs" aria-label="Saved predictions for this revision"><option value="">New prediction</option></select><button id="lpRefresh">Refresh</button></div>',
   '<div id="lpEmpty" hidden><h3>Choose a loop</h3><p>Number the antibody chains, or select 2–18 consecutive residues in a sequence using Shift and click. Leave one fixed residue at each end.</p>',
   '<button id="lpExample">Open D1.3 Fab</button> <button id="lpNumber">Number chains…</button></div>',
-  '<div id="lpSetup" hidden><label class="lpField">Loop or selection<select id="lpLoop"></select></label><p id="lpHint"></p>',
-  '<div class="lpFields"><label>Starts<input type="number" id="lpStarts" min="16" max="4096" value="128"></label>',
-  '<label>Keep up to<input type="number" id="lpKeep" min="1" max="20" value="5"></label>',
-  '<label>Seed<input type="number" id="lpSeed" min="0" max="2147483647" value="13"></label></div>',
+  '<div id="lpSetup" hidden><div class="lpBar"><label for="lpLoop">Loop</label><select id="lpLoop"></select><button id="lpH3" hidden>CDR-H3</button></div><p id="lpHint"></p>',
+  '<div class="lpMethods"><label class="lpField">Backbone search<select id="lpMethod"><option value="'+enhanced+'">Guided · 0.14</option><option value="'+classic+'">Classic · 0.13</option></select></label>',
+  '<label class="lpField">Independent runs<select id="lpRepeats"><option value="1">1 seed</option><option value="3" selected>3 seeds</option><option value="5">5 seeds</option></select></label></div>',
+  '<div class="lpFields"><label>Starts / run<input type="number" id="lpStarts" min="16" max="4096" value="128"></label>',
+  '<label>Keep / run<input type="number" id="lpKeep" min="1" max="20" value="5"></label>',
+  '<label>First seed<input type="number" id="lpSeed" min="0" max="2147483647" value="13"></label></div>',
   '<div class="lpBar"><button id="lpQuick">Quick · 32</button><button id="lpDefault">Standard · 128</button><button id="lpDeep">Extended · 512</button></div>',
-  '<p>Each start samples a new backbone between fixed anchors. Side chains are packed together. Similar shapes are merged, so fewer models may return.</p>',
+  '<p><span id="lpBudget"></span></p>',
   '<div class="lpBar"><label for="lpDevice">CPU</label><select id="lpDevice"></select><button id="lpConnect">Connect…</button></div></div>',
-  '<div id="lpStatus" role="status"></div><progress id="lpProgress" max="100" hidden></progress>',
-  '<div id="lpReport" hidden><div class="lpBar"><b id="lpIndex"></b><button id="lpPrev" aria-label="Previous model">←</button><button id="lpPlay">Play</button><button id="lpNext" aria-label="Next model">→</button></div>',
+  '<div id="lpStatus" role="status"></div><progress aria-label="Loop search progress" id="lpProgress" max="100" hidden></progress>',
+  '<div id="lpReport" hidden><div class="lpBar" id="lpChooser"><label for="lpRun">Run</label><select id="lpRun"></select><span id="lpDispersion"></span></div>',
+  '<p id="lpFailures" hidden></p><div class="lpBar"><b id="lpIndex" aria-live="polite"></b><button id="lpPrev" aria-label="Previous model">←</button><button id="lpPlay">Play</button><button id="lpNext" aria-label="Next model">→</button></div>',
   '<div id="lpGrid"><table><thead><tr><th>Model</th><th>Penalty</th><th>Clashes</th><th title="Closure error at the fixed right anchor">End (Å)</th><th title="Cα RMSD to parent">Cα (Å)</th><th title="Backbone RMSD to parent">Backbone (Å)</th></tr></thead><tbody></tbody></table></div>',
-  '<p id="lpRisk"></p><p>Lower penalties favor geometry and fewer overlaps. Distances compare each model to the parent after ranking. Play cycles through independent models. Closure does not establish accuracy.</p></div>',
-  '<details id="lpDetails"><summary>How predictions are ranked</summary><p>The search omits the original loop coordinates. It uses the sequence, two anchors and the surrounding structure. The penalty combines backbone angle preferences, closure error and steric overlap. Models differ by at least 0.5 Å in Cα RMSD.</p>',
-  '<p>End error measures the fit at the right N and Cα. Clashes count nonlocal heavy-atom pairs under 2 Å. Backbone RMSD includes N, Cα, C and O in the fixed parent frame. The score has no energy units.</p></details>',
-  '<details id="lpValidation"><summary>Experimental checks · 1JHL and 1BVK</summary><label class="lpField">Test structure<select id="lpTest"><option value="1JHL">1JHL · D11.15</option><option value="1BVK">1BVK · HuLys11</option></select></label><p id="lpBenchmark"></p><table><thead><tr><th>Loop</th><th>Length</th><th>Rank 1 (Å)</th><th>Closest (Å)</th></tr></thead><tbody></tbody></table>',
+  '<div class="lpBar"><p id="lpRisk"></p><button id="lpMore" title="Reuse these settings with the next seeds. Review before queuing.">Try new seeds</button></div><p>Distances compare each model with the parent. A small spread means the runs agree, even if they predict the wrong shape. Use Alt + ← / → for models and Alt + ↑ / ↓ for runs.</p></div>',
+  '<details id="lpDetails"><summary>How predictions are ranked</summary><p>The search omits the original loop coordinates. It uses the sequence, two anchors and the surrounding structure. The penalty combines backbone angle preferences, closure error and steric overlap. Guided search also samples hairpin shapes for longer loops with close anchors and scores the shape near the anchors. Within a run, similar shapes are merged at 0.5 Å Cα RMSD. Compare penalties within a run only.</p>',
+  '<p>End error measures the fit at the right N and Cα. Clashes count nonlocal heavy-atom pairs under 2 Å. Backbone RMSD includes N, Cα, C and O in the fixed parent frame. The score has no energy units. Seed spread is the root mean square of the pairwise Cα differences between first-ranked models in the same fixed frame. Failed runs are excluded.</p></details>',
+  '<details id="lpStudy"><summary>CDR-H3 accuracy · compare both methods</summary><p id="lpSummary"></p>',
+  '<table aria-label="Rank 1 Cα error in angstroms"><thead><tr><th>Open PDB</th><th>Length</th><th>Classic (Å)</th><th>Guided (Å)</th></tr></thead><tbody></tbody></table><p id="lpInterval"></p></details>',
+  '<details id="lpValidation"><summary>Classic checks · 1JHL and 1BVK</summary><label class="lpField">Test structure<select id="lpTest"><option value="1JHL">1JHL · D11.15</option><option value="1BVK">1BVK · HuLys11</option></select></label><p id="lpBenchmark"></p><table><thead><tr><th>Loop</th><th>Length</th><th>Rank 1 (Å)</th><th>Closest (Å)</th></tr></thead><tbody></tbody></table>',
   '<p>The closest model can only be identified after revealing the experimental coordinates. These six loops come from one structure.</p><button id="lpReference">Open 1JHL in a new tab</button></details>'
 ]
 const two=x=>x.toFixed(2)
@@ -38,6 +43,7 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
   cancel.textContent='Close'
   const get=id=>dialog.querySelector('#lp'+id)
   const m=doc.model,io=window.studio
+  let runs=[],spread=null,explicitMethod=false,repeatCount=3,h3=-1
   let view,regions=[],ids=[],settings,job,rows=[],selected=0,model=m,poll,playing,devices=[]
   const safe=fn=>()=>{clearError();try{fn()}catch(e){stop();fail(e.message)}}
   function stop(){
@@ -54,10 +60,12 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     view.setModel(model,{style,color:'chain',highlight:ids,isolate,ligands:whole})
     const backbone=[]
     if(model!==m&&get('Parent').checked){
+      const compare=runs.find(r=>String(r.seed)===get('Compare').value)?.rows[0]
       let last
       for(const ri of [ids[0]-1,...ids,ids.at(-1)+1]){
         for(const key of ['N','CA','C']){
-          const point=m.atoms[m.residues[ri].atoms.find(i=>m.atoms[i].name===key)]
+          const p=compare?.model.sites.find(site=>site.ri===ri)?.positions[key]
+          const point=p?{x:p[0],y:p[1],z:p[2]}:m.atoms[m.residues[ri].atoms.find(i=>m.atoms[i].name===key)]
           if(last&&point)backbone.push({a:last,b:point})
           last=point
         }
@@ -71,10 +79,12 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     const bars=get('Bars')
     bars.replaceChildren()
     get('Range').textContent=ids.length?rangeName(m,ids)+' · '+ids.length+' residues':''
-    get('Axis').textContent=row?'Cα movement from parent (Å)':'Loop sequence'
-    const max=row?Math.max(.01,...rows.flatMap(r=>r.perSite.map(s=>s.ca))):1
+    const showSpread=row&&spread&&get('Spread').getAttribute('aria-pressed')==='true'
+    const sites=showSpread?spread.perSite:row?.perSite
+    get('Axis').textContent=showSpread?'Cα spread (Å)':row?'Cα shift (Å)':'Loop sequence'
+    const max=showSpread?Math.max(.01,...sites.map(s=>s.ca)):row?Math.max(.01,...rows.flatMap(r=>r.perSite.map(s=>s.ca))):1
     for(const [i,ri] of ids.entries()){
-      const r=m.residues[ri],b=document.createElement('button'),d=row?.perSite[i].ca
+      const r=m.residues[ri],b=document.createElement('button'),d=sites?.[i].ca
       const tag=r.letter+r.number+(r.icode||'')
       b.title='Focus '+tag+(row?' · '+two(d)+' Å':'')
       b.setAttribute('aria-label',b.title)
@@ -95,7 +105,7 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     model=applyLoop(m,predictionEdit(job,row))
     stage(reset)
     sequence(row)
-    get('Label').textContent=(regionTitle(ids)||rangeName(m,ids))+' · model '+row.rank
+    get('Label').textContent=(regionTitle(ids)||rangeName(m,ids))+' · seed '+row.seed+' · model '+row.rank
     get('Key').textContent='Prediction '+row.rank
     get('Index').textContent='Model '+row.rank+' of '+rows.length
     for(const [i,tr] of [...get('Grid').querySelectorAll('tbody tr')].entries()){
@@ -110,7 +120,7 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     get('Risk').textContent=(n?n+' close atom pair'+(n>1?'s':'')+' under 2 Å. Check overlaps.':'No counted clashes under 2 Å.')+
       (selected?' Cα RMSD to model 1 is '+two(row.fromFirst)+' Å.':' Inspect the predicted loop before use.')
   }
-  function table(){
+  function table(reset=true){
     const target=get('Grid').querySelector('tbody')
     target.replaceChildren()
     rows.forEach((r,i)=>{
@@ -122,22 +132,65 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
       tr.onclick=safe(()=>{stop();review(i)})
     })
     for(const key of ['Prev','Next','Play'])get(key).disabled=rows.length<2
-    review(0,true)
+    review(0,reset)
   }
-
+  function chooseRun(reset=false){
+    stop()
+    const previous=rows[0]?.seed
+    const active=runs.find(r=>String(r.seed)===get('Run').value)
+    rows=active.rows
+    const compare=get('Compare'),old=compare.value
+    compare.replaceChildren(new Option('Parent',''))
+    for(const r of runs)if(r!==active&&r.rows.length)
+      compare.add(new Option('Seed '+r.seed+' · #1',String(r.seed)))
+    if(old&&compare.options.length>1)compare.value=old===String(active.seed)?String(previous):old
+    table(reset)
+  }
+  function showRuns(){
+    runs=checkedRuns(job,m)
+    spread=seedSpread(runs)
+    const choices=get('Run')
+    choices.replaceChildren()
+    get('Compare').replaceChildren()
+    for(const r of runs){
+      const o=new Option('Seed '+r.seed+(r.error?' · failed':''),String(r.seed))
+      o.disabled=!!r.error
+      o.title=r.error
+      choices.add(o)
+    }
+    choices.value=String(runs.find(r=>r.rows.length).seed)
+    const errors=runs.filter(r=>r.error).map(r=>'Seed '+r.seed+' failed. '+r.error)
+    get('Failures').hidden=!errors.length
+    get('Failures').textContent=errors.join(' ')
+    get('Chooser').hidden=runs.length===1
+    get('Dispersion').textContent=spread?'Cα spread '+two(spread.rms)+' Å':'Spread unavailable'
+    get('Dispersion').title=spread?.pairs.map(p=>p.a+' vs '+p.b+' · '+two(p.ca)+' Å').join('\n')||'Requires two successful seeds.'
+    reportMode(true)
+    chooseRun(true)
+  }
   function plan(){
     settings=null
     get('Queue').disabled=true
+    const method=get('Method').value
+    const repeats=method===classic?1:repeatCount
+    get('Repeats').value=String(repeats)
+    get('Repeats').disabled=method===classic
+    get('Budget').textContent=''
     try{
       const values=['Starts','Keep','Seed'].map(key=>get(key).valueAsNumber)
-      settings=loopSettings(m,ids,...values)
-      get('Status').textContent=get('Device').value?'Release the held job in Scheduler. Select Review loop models there when it finishes.':'Connect a Scheduler with loop prediction support.'
+      settings=loopSettings(m,ids,...values,{method,repeats})
+      get('Budget').textContent=(settings.attempts*repeats).toLocaleString()+' starts in total. '+(repeats>1?'Each seed starts a new search. Compare their top models to see how much the shape varies.':'Similar shapes are merged. You may see fewer models than requested.')
+      get('Status').textContent=get('Device').value?'Release the job in Scheduler, then select Review loop models when it finishes.':'Connect a Scheduler with loop prediction support.'
       get('Queue').disabled=!get('Device').value
     }catch(e){get('Status').textContent=e.message}
   }
   function reportMode(complete){
     for(const key of ['Report','CSV','Fork','PDB'])get(key).hidden=!complete
     get('Parent').disabled=!complete
+    get('Compare').hidden=!complete
+    get('Compare').disabled=!get('Parent').checked
+    get('Spread').hidden=!complete||!spread
+    get('Spread').setAttribute('aria-pressed','false')
     get('Key').textContent='Selected loop'
   }
   function setup(){
@@ -151,20 +204,28 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     get('Queue').textContent='Queue held prediction'
     get('Open').hidden=get('Progress').hidden=true
     get('Jobs').value=''
+    get('Jobs').title='Saved jobs for this structure revision'
     const reg=regions[get('Loop').selectedIndex]
     ids=reg?.ids||[]
     get('Label').textContent=reg?.label||'No loop selected'
     get('Status').textContent=''
     if(reg){
+      if(!explicitMethod)get('Method').value=ids.length>=9?enhanced:classic
+      get('H3').setAttribute('aria-pressed',String(get('Loop').selectedIndex===h3))
       get('Hint').textContent=ids.length+' residues · '+ids.map(i=>m.residues[i].letter).join('')+
-        (ids.length>8?' · longer loops need extra scrutiny':' · fixed flanks')
+        (ids.length>=15?' · high uncertainty at this length':ids.length>8?' · compare several seeds':' · fixed flanks')
       plan()
     }
     sequence()
     stage(true)
   }
   const regionTitle=indices=>regions.find(r=>r.ids.length===indices.length&&r.ids.every((v,i)=>v===indices[i]))?.label
-  const caption=j=>(regionTitle(idsOf(j))||rangeName(m,idsOf(j)))+' · '+j.state+' · seed '+j.settings.seed+' · '+j.id.slice(0,7)
+  const caption=j=>{
+    const {seed,method,repeats}=j.settings
+    const seeds=repeats>1?'seeds '+seed+'–'+((seed+repeats-1)%2147483648):'seed '+seed
+    const interval=rangeName(m,idsOf(j))
+    return interval+' · '+(method===enhanced?'Guided':'Classic')+' · '+seeds+' · '+j.state+' · '+j.id.slice(0,6)
+  }
   function present(next){
     clearTimeout(poll)
     stop()
@@ -186,15 +247,14 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     o.value=job.id
     o.textContent=caption(job)
     get('Jobs').value=job.id
+    get('Jobs').title=caption(job)+' · '+job.id
     get('Progress').hidden=done||job.state==='Held'
     get('Progress').value=job.progress||0
-    const desc=settings.attempts+' starts · seed '+settings.seed
+    const desc=(settings.method===enhanced?'Guided':'Classic')+' · '+(settings.repeats||1)+' × '+settings.attempts+' starts'+(settings.repeats>1?'':' · seed '+settings.seed)
     get('Status').textContent=job.state+' · '+desc+' · '+(job.state==='Held'?'Release this CPU job in Scheduler to start.':complete?
       'Ranked by geometry':job.message||'Waiting for worker')
     if(complete){
-      rows=checkedLoops(job,m)
-      reportMode(true)
-      table()
+      showRuns()
     }else{
       model=m
       sequence()
@@ -213,7 +273,9 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
       const history=(await api.history()).filter(j=>j.kind==='loops')
       const previous=history.find(j=>j.id===id)
       if(requested&&!previous)throw Error('This result is unavailable on the current revision.')
-      return {list,history,current:previous&&await api.job('loops','status',previous.settings)}
+      const current=previous&&await api.job('loops','status',previous.settings)
+      if(previous&&current?.id!==previous.id)throw Error('A different job now uses this plan. Refresh and select the newer job.')
+      return {list,history,current}
     },({list,history,current})=>{
       devices=list
       get('Device').replaceChildren()
@@ -234,11 +296,54 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
       else setup()
     })
   }
-  get('Jobs').onchange=()=>get('Jobs').value?refresh():setup()
+  get('Jobs').onchange=()=>{
+    const requested=get('Jobs').value
+    if(!requested)return setup()
+    get('Jobs').value=job?.id||''
+    refresh(false,requested)
+  }
   get('Connect').onclick=()=>refresh(true)
   get('Refresh').onclick=()=>refresh()
   get('Device').onchange=plan
   get('Loop').onchange=safe(setup)
+  get('H3').onclick=safe(()=>{get('Loop').selectedIndex=h3;setup()})
+  get('Method').onchange=()=>{explicitMethod=true;plan()}
+  get('Repeats').onchange=()=>{repeatCount=Number(get('Repeats').value);plan()}
+  get('More').onclick=safe(()=>{
+    const match=regions.findIndex(r=>r.ids.length===ids.length&&r.ids.every((ri,k)=>ids[k]===ri))
+    if(match<0){
+      regions.push({label:'Saved selection · '+rangeName(m,ids),ids:ids.slice()})
+      get('Loop').add(new Option(regions.at(-1).label,regions.length-1))
+    }
+    get('Loop').selectedIndex=match<0?regions.length-1:match
+    explicitMethod=true
+    get('Method').value=settings.method||classic
+    repeatCount=settings.repeats||3
+    get('Starts').value=settings.attempts
+    get('Keep').value=settings.keep
+    get('Seed').value=(settings.seed+(settings.repeats||1))%2147483648
+    setup()
+    get('Seed').focus()
+  })
+  get('Run').onchange=safe(()=>chooseRun())
+  get('Compare').onchange=safe(()=>{get('Parent').checked=true;stage(false)})
+  get('Spread').onclick=safe(()=>{
+    const button=get('Spread')
+    button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'))
+    sequence(rows[selected])
+  })
+  dialog.addEventListener('keydown',e=>{
+    if(!e.altKey||e.shiftKey||e.ctrlKey||e.metaKey||get('Report').hidden||
+       dialog.getAttribute('aria-busy')==='true'||e.target.closest('input,textarea,select'))return
+    const key=e.key
+    if(!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(key))return
+    e.preventDefault()
+    if(['ArrowLeft','ArrowRight'].includes(key))return get(key==='ArrowLeft'?'Prev':'Next').click()
+    const valid=runs.filter(r=>r.rows.length)
+    const index=valid.findIndex(r=>r.rows===rows)
+    get('Run').value=String(valid[(index+(key==='ArrowUp'?-1:1)+valid.length)%valid.length].seed)
+    safe(()=>chooseRun())()
+  })
   for(const key of ['Starts','Keep','Seed'])get(key).oninput=plan
   for(const [key,n] of Object.entries({Quick:32,Default:128,Deep:512}))
     get(key).onclick=()=>{get('Starts').value=n;plan()}
@@ -259,17 +364,20 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     playing=setInterval(safe(()=>review(selected+1)),1550)
   }
   get('Fit').onclick=()=>ids.length?view.focus(undefined,ids):view.fit()
-  for(const key of ['Whole','Atoms','Parent'])get(key).onchange=safe(()=>stage(key==='Whole'))
+  for(const key of ['Whole','Atoms','Parent'])get(key).onchange=safe(()=>{
+    get('Compare').disabled=!get('Parent').checked
+    stage(key==='Whole')
+  })
   function save(type,name,data){
     stop()
     run('Exporting…',()=>io.write(type,doc.name+' '+name,data(),null),()=>{})
   }
   get('Save').onclick=()=>save('png',get('Label').textContent,()=>view.snapshot())
-  get('CSV').onclick=()=>save('csv','loop ensemble',()=>loopCSV(job,m,rows))
-  get('PDB').onclick=()=>save('pdb','predicted loop '+(selected+1),()=>toPDB(model))
+  get('CSV').onclick=()=>save('csv','loop ensemble',()=>loopCSV(job,m,rows,runs))
+  get('PDB').onclick=()=>save('pdb','loop seed '+rows[selected].seed+' model '+(selected+1),()=>toPDB(model))
   get('Fork').onclick=()=>{
     stop()
-    apply('Opening prediction…',()=>api.forkLoop(predictionEdit(job,rows[selected]),'Loop '+rangeName(m,ids)+' · model '+(selected+1)))
+    apply('Opening prediction…',()=>api.forkLoop(predictionEdit(job,rows[selected]),'Loop '+rangeName(m,ids)+' · seed '+rows[selected].seed+' · model '+(selected+1)))
   }
   get('Example').onclick=()=>apply('Opening Fab…',()=>api.showTool('example','antibody'))
   get('Number').onclick=()=>apply('Opening numbering…',()=>setTimeout(()=>api.showTool('numbering'),0))
@@ -280,9 +388,9 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
   })
   dialog.addEventListener('close',()=>{clearTimeout(poll);stop();view?.dispose()},{once:true})
   return ()=>run('Finding loop boundaries…',async()=>{
-    const [map,extra,second,one,two]=await Promise.all(['fab-domains','1JHL-domains','1BVK-domains','loop-validation','loop-validation-1BVK'].map(k=>io.example(k).then(JSON.parse)))
-    regions=loopRegions(doc,{...map,...extra,...second},preset)
-    return {one,two}
+    const [map,extra,second,one,two,panel,report]=await Promise.all(['fab-domains','1JHL-domains','1BVK-domains','loop-validation','loop-validation-1BVK','h3-domains','h3-validation'].map(k=>io.example(k).then(JSON.parse)))
+    regions=loopRegions(doc,{...map,...extra,...second,...panel},preset)
+    return {one,two,report}
   },controls=>{
     view=new Viewport(get('Canvas'))
     for(const [i,r] of regions.entries())get('Loop').add(new Option(r.label,i))
@@ -291,11 +399,38 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     const marked=doc.options.marked||[]
     const selection=regions.findIndex(r=>r.ids.length===marked.length&&r.ids.every((ri,i)=>marked.includes(ri)&&ri===r.ids[0]+i&&m.residues[ri].chain===m.residues[r.ids[0]].chain))
     if(!preset?.ids)get('Loop').selectedIndex=preset==null&&selection>=0?selection:Math.max(0,hit)
+    h3=regions.findIndex(r=>r.label.startsWith('Heavy CDR3'))
+    get('H3').hidden=h3<0
+    if(preset?.h3&&h3>=0)get('Loop').selectedIndex=h3
+    study(controls.report)
     get('Test').onchange=()=>benchmark(get('Test').value==='1JHL'?controls.one:controls.two)
     benchmark(controls.one)
     setup()
     setTimeout(()=>{if(dialog.open)refresh(false,preset?.jobId)},0)
   })
+  function study({plan,results,summary:s}){
+    const score=group=>{
+      const values=group.runs.flatMap(r=>r.models.length?[r.models[0].ca]:[]).sort((a,b)=>a-b)
+      return values.length===plan.seeds.length?two(values[Math.floor(values.length/2)]):'—'
+    }
+    get('Summary').textContent='Guided search had lower error on '+s.improved+' of '+s.paired+
+      ' structures. Overall median error fell from '+two(s.classic)+' to '+two(s.enhanced)+' Å. Each row shows the median Cα RMSD of the top model across '+plan.seeds.length+
+      ' seeds with '+plan.attempts+' starts each. The surrounding complex stayed fixed.'
+    const table=get('Study').querySelector('tbody')
+    for(const row of results){
+      const tr=table.insertRow(),button=document.createElement('button')
+      button.textContent=row.code
+      button.setAttribute('aria-label','Open '+row.code+' in a new tab and select CDR-H3')
+      button.onclick=()=>apply('Opening experimental structure…',async()=>{
+        api.openComplex(await io.example('h3-'+row.code),row.code+' · CDR-H3','PDB '+row.code+' · experimental reference')
+        setTimeout(()=>api.showTool('loops',{h3:true}),0)
+      })
+      tr.insertCell().append(button)
+      for(const v of [row.length,score(row.classic),score(row.enhanced)])tr.insertCell().textContent=v
+    }
+    get('Interval').textContent='Median paired change (guided minus classic) '+two(s.pairedDelta)+' Å. The 95% bootstrap interval runs from '+
+      two(s.interval[0])+' to '+two(s.interval[1])+' Å. Negative values favor guided search. The longest loop (1BJ1) had higher error with this method.'
+  }
   function benchmark(data){
     get('Reference').textContent='Open '+data.code+' in a new tab'
     get('Validation').querySelector('tbody').replaceChildren()
