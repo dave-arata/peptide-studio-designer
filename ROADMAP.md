@@ -134,7 +134,14 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Run one, three or five seeds through a single local or SSH CPU task. Validate each result against its frozen input, expose failed seeds and retain seed provenance in projects and exports.
 - [x] Open CDR-H3 directly, switch runs with keyboard controls, overlay their top models, inspect per-residue spread, repeat with new seeds and reopen experimental examples from the comparison table.
 
-**Next engineering priorities.** Improve ranking for long loops and test on new sequence families, especially loops of 15 or more residues. Compare with a baseline at equal CPU time and evaluate on unbound frameworks. Test calibration separately from between-seed agreement. Prospective heavy/light assembly prediction still needs independent validation. Docking changes still need a prospective check on unused complexes. Keep flexible packing, energetic benchmarks, ligand parameter validation and replica-level uncertainty on the longer-term checklist.
+## Designer 0.15.0
+
+- [x] Rank all retained models from three or five Guided runs using other seeds and the fixed protein environment. Retain the original order, seed, model number and geometry score.
+- [x] Run the new scoring pass in Scheduler on local or SSH CPUs. Validate the returned ranking against the candidate pool and preserve the original search when ranking is disabled.
+- [x] Compare the new pick with the first model from 0.14 and the minimum geometry penalty on [nine unused H3 sequences](examples/rank-validation.md), including three unbound Fabs. Check identical model pools, publish the primary results and repeat twice with new seeds.
+- [x] Pin a model, isolate the loop, compare choices with keyboard shortcuts and review seed support, primary results and sensitivity checks in the prediction window.
+
+**Next engineering priorities.** Improve the candidate pool and ranking on 16–18 residue loops, especially unbound structures. The equal-start comparisons above leave equal-CPU-time comparisons open. Measure how often the retained set includes a near-native loop, independently of how often the ranker selects it. Test calibration separately from between-seed agreement. Prospective heavy/light assembly prediction still needs independent validation. Docking changes still need a prospective check on unused complexes. Keep flexible packing, energetic benchmarks, ligand parameter validation and replica-level uncertainty on the longer-term checklist.
 
 ## What we will compare
 

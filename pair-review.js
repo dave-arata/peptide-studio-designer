@@ -215,8 +215,8 @@ export function pairReview({body,actions,doc,api,run,apply,fail,clearError,dialo
   get('CSV').onclick=()=>run('Saving review…',()=>io.write('csv',doc.name+' pairing r'+doc.cursor,
     pairCSV(doc,heavy,light,cutoff,contacts,comparisons),null),()=>{})
   return ()=>run('Reading numbered domains and references…',async()=>{
-    const [maps,extra,second,panelMaps,data]=await Promise.all(['fab-domains','1JHL-domains','1BVK-domains','h3-domains','germline-panel'].map(key=>io.example(key)))
-    domains=fabDomains(doc,{...JSON.parse(maps),...JSON.parse(extra),...JSON.parse(second),...JSON.parse(panelMaps)})
+    const [maps,extra,second,panelMaps,rankMaps,data]=await Promise.all(['fab-domains','1JHL-domains','1BVK-domains','h3-domains','rank-domains','germline-panel'].map(key=>io.example(key)))
+    domains=fabDomains(doc,{...JSON.parse(maps),...JSON.parse(extra),...JSON.parse(second),...JSON.parse(panelMaps),...JSON.parse(rankMaps)})
     panel=JSON.parse(data)
   },()=>{
     if(!domains.length){get('Setup').hidden=false;return}

@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 import {buildPeptide,toPDB} from './model.js'
 import {makeProject,change,goTo,serialize,restore} from './project.js'
 import {loopRegions,rangeName,loopSettings,checkedLoops,checkedRuns,seedSpread,enhanced,classic,
-  predictionEdit,applyLoop,loopCSV} from './loop-ensemble.js'
+  predictionEdit,applyLoop,loopCSV,consensus,rankedRows} from './loop-ensemble.js'
 
 const sequence='GASLGTFG',ids=[1,2,3,4]
 const xyz=a=>[a.x,a.y,a.z]
@@ -15,7 +15,7 @@ const atoms=(m,i)=>m.residues[i].atoms.map(a=>m.atoms[a])
 // Two synthetic geometries for testing result readback, independent of the
 // prediction worker. Rotate the internal sites about the line between the
 // first N and last C, keeping both terminal peptide bond lengths unchanged.
-function jobFor(m){
+function jobFor(m,angles=[.15,-.6]){
   const settings=loopSettings(m,ids)
   const digest=createHash('sha256').update(toPDB(m)).digest('hex')
   const first=xyz(atoms(m,ids[0]).find(a=>a.name==='N'))
@@ -30,7 +30,7 @@ function jobFor(m){
       return first[i]+Math.cos(angle)*x+Math.sin(angle)*(u[j]*v[k]-u[k]*v[j])+(1-Math.cos(angle))*dot*u[i]
     })
   }
-  const models=[.15,-.6].map((angle,i)=>({closure:.002,clashes:i,score:i+1,
+  const models=angles.map((angle,i)=>({closure:.002,clashes:i,score:i+1,
     sites:ids.map(ri=>({ri,positions:Object.fromEntries(atoms(m,ri).map(a=>[a.name,position(a,angle)]))}))}))
   return {id:'test-queue-job',kind:'loops',revision:0,state:'Complete',digest,settings,
     payload:{method:'anchored-loop-v1',units:'angstrom',digest,settings:structuredClone(settings),models}}
@@ -38,8 +38,8 @@ function jobFor(m){
 
 // Three successful runs with rank-1 geometries A, B, A and two failed
 // searches. Starting at the largest seed also exercises a run with seed zero.
-function multiJobFor(m){
-  const job=jobFor(m),p=job.payload
+function multiJobFor(m,angles){
+  const job=jobFor(m,angles),p=job.payload
   job.settings=loopSettings(m,ids,128,5,2147483647,{method:enhanced,repeats:5})
   p.settings=structuredClone(job.settings)
   p.method=enhanced
@@ -50,6 +50,22 @@ function multiJobFor(m){
     {seed:2,models:[],error:'No closure.'},
     {seed:3,models:[p.models[0]],error:''}
   ])
+  return job
+}
+
+// Seed 0 contains A and B, seed 1 has B, seed 3 has A. Each model thus has
+// one exact match and one distant match in the other successful runs.
+function rankedJobFor(m){
+  const job=multiJobFor(m,[.15,-2.4])
+  job.settings.ranking=job.payload.settings.ranking=consensus
+  const [a,b]=job.payload.models
+  const delta=a.sites.flatMap((s,i)=>s.positions.CA.map((x,k)=>x-b.sites[i].positions.CA[k]))
+  const between=Math.hypot(...delta)/Math.sqrt(ids.length)
+  assert.ok(between>2)
+  const distance=between/Math.SQRT2
+  // Deliberately choose a second-ranked model and tie the two trailing scores.
+  job.payload.ranking=[[0,2,1],[3,1,2],[0,1,3],[1,1,3]].map(([seed,rank,score])=>
+    ({seed,rank,score,support:1,distance}))
   return job
 }
 
@@ -273,4 +289,125 @@ test('multi-seed CSV records one row per failure and per-site values for each re
     assert.equal(+r.rank1_seed_spread_A,spread.rms)
     assert.equal(+r.rank1_site_spread_A,spread.perSite[i%ids.length].ca)
   })
+})
+
+test('consensus requires an explicit three- or five-seed guided plan and retains baseline settings',()=>{
+  const m=buildPeptide(sequence,'helix')
+  for(const repeats of [3,5]){
+    const plan={method:enhanced,repeats}
+    const old=loopSettings(m,ids,128,5,13,plan)
+    assert.equal(Object.hasOwn(old,'ranking'),false)
+    assert.deepEqual(loopSettings(m,ids,128,5,13,{...plan,ranking:consensus}),{...old,ranking:'consensus-v1'})
+  }
+  for(const [method,repeats,ranking] of [[classic,1,consensus],[classic,3,consensus],[enhanced,1,consensus],
+    [enhanced,3,'unknown'],[enhanced,5,null],[enhanced,3,true]])
+    assert.throws(()=>loopSettings(m,ids,128,5,13,{method,repeats,ranking}),/Consensus/)
+  for(const job of [jobFor(m),multiJobFor(m)]){
+    assert.deepEqual(rankedRows(checkedRuns(job,m)),[])
+    job.payload.ranking=[]
+    assert.throws(()=>checkedRuns(job,m),/Unexpected ranking/)
+  }
+})
+
+test('consensus shows every retained model once while preserving the original geometry order and spread',()=>{
+  const m=buildPeptide(sequence,'helix'),job=rankedJobFor(m)
+  const before=structuredClone(job),runs=checkedRuns(job,m)
+  const pooled=rankedRows(runs)
+  assert.deepEqual(pooled.map(r=>[r.seed,r.rank,r.consensus.position]),[[0,2,1],[3,1,2],[0,1,3],[1,1,4]])
+  assert.ok(pooled.every(r=>r.consensus.otherSeeds===2&&r.consensus.support===1))
+  assert.equal(pooled[0],runs[1].rows[1])
+  assert.deepEqual(checkedLoops(job,m).map(r=>r.rank),[1,2])
+  const baseline=multiJobFor(m,[.15,-2.4])
+  assert.deepEqual(seedSpread(runs),seedSpread(checkedRuns(baseline,m)))
+  assert.deepEqual(job,before)
+  // Total ties use ascending seed, then ascending original rank.
+  job.payload.ranking.sort((a,b)=>a.seed-b.seed||a.rank-b.rank).forEach(e=>{e.score=2})
+  assert.deepEqual(rankedRows(checkedRuns(job,m)).map(r=>[r.seed,r.rank]),[[0,1],[0,2],[1,1],[3,1]])
+  const r=job.payload.ranking
+  ;[r[0],r[1]]=[r[1],r[0]]
+  assert.throws(()=>checkedRuns(job,m),/consensus/)
+})
+
+test('consensus rejects missing candidates, ties in the wrong order, invalid references and inconsistent metrics',()=>{
+  const m=buildPeptide(sequence,'helix'),source=rankedJobFor(m)
+  for(const tamper of [
+    p=>{delete p.ranking},p=>p.ranking.pop(),p=>p.ranking.push(p.ranking[0]),
+    p=>{p.ranking[1]=p.ranking[0]},p=>{p.ranking[0]=null},
+    p=>{p.ranking[0].seed=2},p=>{p.ranking[0].seed='0'},p=>{p.ranking[0].rank='2'},
+    p=>{p.ranking[0].rank=0},p=>{p.ranking[2].score=4},
+    p=>{[p.ranking[2],p.ranking[3]]=[p.ranking[3],p.ranking[2]]},
+    p=>{p.ranking[0].score=-1},p=>{p.ranking[0].score=NaN},
+    p=>{p.ranking[0].support=0},p=>{p.ranking[1].support=1.5},p=>{p.ranking[0].support=2},
+    p=>{p.ranking[0].distance+=.1},p=>{p.ranking[0].distance=Infinity},
+    p=>{p.ranking[0].distance=-1},p=>{p.runs[4].models=[p.models[1]]}
+  ]){
+    const job=structuredClone(source)
+    tamper(job.payload)
+    assert.throws(()=>checkedRuns(job,m))
+  }
+})
+
+test('only one successful run allows ordinary model review, without a fabricated consensus',()=>{
+  const m=buildPeptide(sequence,'helix'),job=rankedJobFor(m)
+  for(const i of [2,4])Object.assign(job.payload.runs[i],{models:[],error:'No closure.'})
+  assert.throws(()=>checkedRuns(job,m),/consensus/)
+  job.payload.ranking=[]
+  const runs=checkedRuns(job,m)
+  assert.deepEqual(rankedRows(runs),[])
+  assert.equal(seedSpread(runs),null)
+  const row=runs[1].rows[1]
+  assert.equal(row.consensus,undefined)
+  const pdb=toPDB(applyLoop(m,predictionEdit(job,row)))
+  assert.match(pdb,/MODEL 2 SEED 0/)
+  assert.doesNotMatch(pdb,/CONSENSUS-V1/)
+})
+
+test('a consensus selection records the original seed and geometry rank separately through save, undo and replay',()=>{
+  const doc=makeProject({kind:'sequence',sequence,shape:'helix'}),m=doc.model,job=rankedJobFor(m)
+  const [pick]=rankedRows(checkedRuns(job,m)),edit=predictionEdit(job,pick)
+  assert.equal(edit.rank,2)
+  assert.equal(edit.seed,0)
+  assert.equal(edit.ranking,consensus)
+  assert.deepEqual(edit.selection,pick.consensus)
+  pick.consensus.position=100
+  assert.equal(edit.selection.position,1)
+  change(doc,edit)
+  const pdb=toPDB(doc.model)
+  assert.match(pdb,/PREDICTED LOOP A 2-5 MODEL 2 SEED 0/)
+  assert.match(pdb,/ANCHORED-LOOP-V2 STARTS 128 BASE SEED 2147483647 RUNS 5/)
+  assert.ok(pdb.includes('REMARK 999 CONSENSUS-V1 RANK 1 SUPPORT 1/2 NEAREST RMS '+edit.selection.distance.toFixed(3)+' A'))
+  const saved=JSON.parse(JSON.stringify(serialize(doc))),reopened=restore(saved)
+  assert.deepEqual(reopened.history[0].selection,edit.selection)
+  assert.equal(toPDB(reopened.model),pdb)
+  goTo(reopened,0)
+  assert.equal(toPDB(reopened.model),toPDB(m))
+  goTo(reopened,1)
+  assert.equal(toPDB(reopened.model),pdb)
+  for(const damage of [
+    e=>{delete e.selection},e=>{delete e.ranking},e=>{e.ranking='unknown'},
+    e=>{e.selection.position=0},e=>{e.selection.position=16},e=>{e.selection.position=1.1},
+    e=>{e.selection.score=-.01},e=>{e.selection.score=NaN},e=>{e.selection.distance=-.1},
+    e=>{e.selection.otherSeeds=0},e=>{e.selection.otherSeeds=5},e=>{e.selection.support=3}
+  ]){
+    const bad=structuredClone(saved)
+    damage(bad.history[0])
+    assert.throws(()=>restore(bad))
+  }
+})
+
+test('consensus CSV links per-residue rows to both ranks and leaves failed seeds unscored',()=>{
+  const m=buildPeptide(sequence,'helix'),job=rankedJobFor(m),runs=checkedRuns(job,m)
+  const [header,...rows]=loopCSV(job,m,rankedRows(runs),runs).trim().split(/\r?\n/).map(s=>s.slice(1,-1).split('","'))
+  assert.ok(rows.every(row=>row.length===header.length))
+  const records=rows.map(row=>Object.fromEntries(header.map((key,i)=>[key,row[i]])))
+  assert.ok(records.every(r=>r.ranking===consensus))
+  const failed=records.filter(r=>r.error)
+  assert.equal(failed.length,2)
+  assert.ok(failed.every(r=>!r.overall_rank&&!r.consensus_score&&!r.other_seeds_within_2A&&!r.other_seeds&&!r.nearest_seed_rms_A))
+  for(const [i,item] of job.payload.ranking.entries()){
+    const selected=records.filter(r=>+r.overall_rank===i+1)
+    assert.equal(selected.length,ids.length)
+    assert.ok(selected.every(r=>+r.seed===item.seed&&+r.rank===item.rank&&+r.consensus_score===item.score&&
+      +r.other_seeds===2&&+r.other_seeds_within_2A===item.support&&+r.nearest_seed_rms_A===item.distance))
+  }
 })

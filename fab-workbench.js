@@ -243,7 +243,7 @@ export function fabWorkbench({body,actions,doc,api,run,apply,fail,clearError,dia
   get('Open').onclick=()=>apply('Opening Scheduler…',()=>io.pane('show',{id:job.id}))
   dialog.addEventListener('close',()=>view?.dispose(),{once:true})
   return ()=>run('Reading antibody maps…',async()=>{
-    const cache={...JSON.parse(await io.example('fab-domains')),...JSON.parse(await io.example('1JHL-domains')),...JSON.parse(await io.example('1BVK-domains')),...JSON.parse(await io.example('h3-domains'))}
+    const cache={...JSON.parse(await io.example('fab-domains')),...JSON.parse(await io.example('1JHL-domains')),...JSON.parse(await io.example('1BVK-domains')),...JSON.parse(await io.example('h3-domains')),...JSON.parse(await io.example('rank-domains'))}
     parents=fabDomains(doc,cache).sort((a,b)=>a.role.localeCompare(b.role))
     if(!parents.length)return []
     for(const [key,name] of Object.entries(refs)){

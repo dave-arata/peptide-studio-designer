@@ -54,9 +54,12 @@ export function loopRegions(doc,maps={},preset={}){
 }
 
 export const enhanced='anchored-loop-v2'
+export const consensus='consensus-v1'
 export const classic='anchored-loop-v1'
 export function loopSettings(m,ids,attempts=128,keep=5,seed=13,options={}){
-  const {method=classic,repeats=1}=options
+  const {method=classic,repeats=1,ranking}=options
+  if(ranking!==undefined&&(ranking!==consensus||method!==enhanced||![3,5].includes(repeats)))
+    throw Error('Consensus ranking requires three or five guided runs.')
   if(![classic,enhanced].includes(method)||![1,3,5].includes(repeats)||(method===classic&&repeats!==1))
     throw Error('Choose one classic run or one, three or five enhanced runs.')
   if(!Array.isArray(ids)||!integer(ids.length,2,18))throw Error('Select 2–18 consecutive residues between two fixed anchors.')
@@ -89,7 +92,7 @@ export function loopSettings(m,ids,attempts=128,keep=5,seed=13,options={}){
     return {ri,atoms}
   })
   const settings={sites,attempts,keep,seed}
-  return method===enhanced?{...settings,method,repeats}:settings
+  return method===enhanced?{...settings,method,repeats,...(ranking?{ranking}:{})}:settings
 }
 function identical(a,b){
   if(a===b)return true
@@ -146,7 +149,7 @@ export function checkedRuns(job,m){
   if(!Array.isArray(runs)||runs.length!==(settings.repeats??1)||
      !identical(payload.models,runs.find(r=>r?.models?.length)?.models))
     throw Error('Missing runs or inconsistent lead models.')
-  return runs.map((run,index)=>{
+  const confirmed=runs.map((run,index)=>{
     if(!run||run.seed!==(settings.seed+index)%2147483648||typeof run.error!=='string'||
       run.error.length>180||run.error.trim()!==run.error||/[\p{C}\p{Z}]/u.test(run.error.replaceAll(' ',''))||
       !Array.isArray(run.models)||run.models.length>settings.keep||Boolean(run.error)===Boolean(run.models.length))
@@ -158,6 +161,41 @@ export function checkedRuns(job,m){
     })
     return {seed:run.seed,error:run.error,rows}
   })
+  if(settings.ranking)attachRanking(confirmed,payload.ranking)
+  else if(Object.hasOwn(payload,'ranking'))throw Error('Unexpected ranking on an unranked search.')
+  return confirmed
+}
+
+// Keep the original seed lists and rank numbers intact for comparisons and exports.
+// The Scheduler owns scoring. Check the cross-run references before displaying them.
+function attachRanking(runs,ranking){
+  const valid=runs.filter(r=>r.rows.length)
+  const byKey=new Map(valid.flatMap(r=>r.rows.map(row=>[row.seed+'/'+row.rank,row])))
+  if(!Array.isArray(ranking)||ranking.length!==(valid.length>=2?byKey.size:0))
+    throw Error('Incomplete consensus ranking.')
+  let last
+  for(const [i,item] of ranking.entries()){
+    const {seed,rank,score,support,distance:nearest}=item||{}
+    const key=seed+'/'+rank,row=byKey.get(key)
+    if(!row||Object.keys(item).length!==5||seed!==row.seed||rank!==row.rank||!Number.isFinite(score)||score<0||
+       !integer(support,0,valid.length-1)||!Number.isFinite(nearest)||nearest<0||
+       last&&(score<last.score||score===last.score&&(seed<last.seed||seed===last.seed&&rank<=last.rank)))
+      throw Error('Invalid or duplicate consensus rank.')
+    const distances=valid.filter(run=>run.seed!==seed).map(run=>Math.min(...run.rows.map(other=>{
+      const sites=row.model.sites
+      const sum=sites.reduce((s,a,j)=>s+distance(a.positions.CA,other.model.sites[j].positions.CA)**2,0)
+      return Math.sqrt(sum/sites.length)
+    })))
+    if(Math.abs(Math.hypot(...distances)/Math.sqrt(distances.length)-nearest)>1e-6||
+       support<distances.filter(x=>x<2-1e-9).length||support>distances.filter(x=>x<=2+1e-9).length)
+      throw Error('Consensus distances or supporting runs do not match the coordinates.')
+    row.consensus={position:i+1,score,support,distance:nearest,otherSeeds:valid.length-1}
+    byKey.delete(key)
+    last=item
+  }
+}
+export function rankedRows(runs){
+  return runs.flatMap(run=>run.rows.filter(row=>row.consensus)).sort((a,b)=>a.consensus.position-b.consensus.position)
 }
 export function checkedLoops(job,m){
   return checkedRuns(job,m).find(r=>r.rows.length).rows
@@ -184,6 +222,7 @@ export function seedSpread(runs){
 }
 export function predictionEdit(job,row){
   return {action:'loopPrediction',candidate:structuredClone(row.model),rank:row.rank,
+    ...(row.consensus?{ranking:consensus,selection:{...row.consensus}}:{}),
     digest:job.digest,jobId:job.id,seed:row.seed??job.settings.seed,attempts:job.settings.attempts,keep:job.settings.keep,
     ...(job.settings.method?{method:job.settings.method,baseSeed:job.settings.seed,repeats:job.settings.repeats}:{})}
 }
@@ -197,6 +236,13 @@ export function applyLoop(m,edit){
     if(edit.method!==enhanced||!integer(edit.baseSeed,0,2147483647)||![1,3,5].includes(edit.repeats)||
        (seed-edit.baseSeed+2147483648)%2147483648>=edit.repeats)throw Error('Invalid loop seed provenance.')
   }
+  if(edit.ranking!==undefined||edit.selection!==undefined){
+    const x=edit.selection
+    if(edit.ranking!==consensus||!x||!integer(x.otherSeeds,1,edit.repeats-1)||
+       !integer(x.position,1,keep*(x.otherSeeds+1))||!integer(x.support,0,x.otherSeeds)||
+       !Number.isFinite(x.score)||x.score<0||!Number.isFinite(x.distance)||x.distance<0)
+      throw Error('Invalid consensus provenance.')
+  }
   loopSettings(m,ids,attempts,keep,seed,edit)
   const coords=checkModel(m,ids,candidate)
   const atoms=m.atoms.map((a,i)=>{
@@ -207,6 +253,10 @@ export function applyLoop(m,edit){
   const label='REMARK 999 PREDICTED LOOP '+rangeName(m,ids).replace('–','-')+' MODEL '+rank+' SEED '+seed
   const header=[...m.header,label]
   if(edit.method)header.push('REMARK 999 ANCHORED-LOOP-V2 STARTS '+attempts+' BASE SEED '+edit.baseSeed+' RUNS '+edit.repeats)
+  if(edit.selection){
+    const {position,support,otherSeeds,distance}=edit.selection
+    header.push('REMARK 999 CONSENSUS-V1 RANK '+position+' SUPPORT '+support+'/'+otherSeeds+' NEAREST RMS '+distance.toFixed(3)+' A')
+  }
   const out={...m,atoms,residues:m.residues.slice(),edited:true,header}
   for(const ri of ids)out.residues[ri]={...m.residues[ri],ss:'coil',rotamer:null,chi1:chi1Angle(out,ri)}
   return out
@@ -214,16 +264,19 @@ export function applyLoop(m,edit){
 export function loopCSV(job,m,rows,runs=null){
   const spread=runs?seedSpread(runs):null
   const data=runs||[{seed:job.settings.seed,rows}]
+  const ranking=job.settings.ranking||''
   return csv([['job','parent_pdb_sha256','revision','method','seed','starts','max_models','rank','penalty',
     'closure_A','clash_pairs','CA_RMSD_to_parent_A','backbone_RMSD_to_parent_A','CA_RMSD_to_first_A',
-    'chain','author_position','amino_acid','CA_shift_A','backbone_shift_A','error','rank1_seed_spread_A','rank1_site_spread_A'],
+    'chain','author_position','amino_acid','CA_shift_A','backbone_shift_A','error','rank1_seed_spread_A','rank1_site_spread_A',
+    'ranking','overall_rank','consensus_score','other_seeds_within_2A','other_seeds','nearest_seed_rms_A'],
     ...data.flatMap(run=>{
       const meta=[job.id,job.digest,job.revision,job.payload.method,run.seed,job.settings.attempts,job.settings.keep]
-      if(run.error)return [[...meta,...Array(12).fill(''),run.error,'','']]
+      if(run.error)return [[...meta,...Array(12).fill(''),run.error,'','',ranking,'','','','','']]
       return run.rows.flatMap(r=>r.perSite.map((d,k)=>{
-      const a=m.residues[d.ri]
-      return [...meta,r.rank,r.model.score,r.model.closure,r.model.clashes,r.ca,r.backbone,r.fromFirst,
-        a.chain,author(a),a.letter,d.ca,d.backbone,'',spread?.rms??'',spread?.perSite[k].ca??'']
+        const a=m.residues[d.ri],pick=r.consensus
+        return [...meta,r.rank,r.model.score,r.model.closure,r.model.clashes,r.ca,r.backbone,r.fromFirst,
+          a.chain,author(a),a.letter,d.ca,d.backbone,'',spread?.rms??'',spread?.perSite[k].ca??'',
+          ranking,pick?.position??'',pick?.score??'',pick?.support??'',pick?.otherSeeds??'',pick?.distance??'']
       }))
     })])
 }

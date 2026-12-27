@@ -1,0 +1,2248 @@
+{
+  "plan": {
+    "seeds": [
+      19,
+      20,
+      21
+    ],
+    "attempts": 128,
+    "keep": 5,
+    "ranking": "consensus-v1"
+  },
+  "engines": {
+    "studio_loop_model.py": "506b1dd63af819e63f183cdc3fbdedda1e2841cfab264965339f287c7adb0e8e",
+    "studio_loop_rank.py": "9dfaf1552537249275f004d3afe00dd434797d42ce761cf4f18214eb0d69473d"
+  },
+  "summary": {
+    "total": 9,
+    "paired": 9,
+    "improved": 5,
+    "tied": 0,
+    "pairedDelta": -0.6969918125949564,
+    "interval": [
+      -4.957298713464846,
+      1.0659390209362938
+    ],
+    "first": 4.683798939305759,
+    "geometry": 5.0452555512862265,
+    "typical": 4.683798939305759,
+    "selected": 3.866375858145897,
+    "closest": 2.5569409035740343
+  },
+  "results": [
+    {
+      "code": "3GIZ",
+      "length": 15,
+      "sha256": "8a37f467f455b19762d485156ffcf48b1646a0ead053e8b6603b773611f43718",
+      "models": [
+        {
+          "seed": 19,
+          "rank": 1,
+          "penalty": 63.5422267392483,
+          "clashes": 0,
+          "ca": 3.5479868370062215,
+          "backbone": 3.4428726249475576,
+          "consensus": {
+            "position": 5,
+            "score": 11.009761692880708,
+            "support": 0,
+            "distance": 2.3868066217987445,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 2,
+          "penalty": 65.81043183522534,
+          "clashes": 0,
+          "ca": 6.085424745276015,
+          "backbone": 5.920503487119501,
+          "consensus": {
+            "position": 12,
+            "score": 21.202648968446304,
+            "support": 0,
+            "distance": 3.907643423048973,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 3,
+          "penalty": 66.43731739686184,
+          "clashes": 0,
+          "ca": 9.282203152204586,
+          "backbone": 9.21583426456354,
+          "consensus": {
+            "position": 15,
+            "score": 33.44653750146548,
+            "support": 0,
+            "distance": 6.5086915041706765,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 4,
+          "penalty": 70.86043943280345,
+          "clashes": 0,
+          "ca": 3.169693588629684,
+          "backbone": 3.062508869745828,
+          "consensus": {
+            "position": 6,
+            "score": 12.021401522140597,
+            "support": 1,
+            "distance": 2.148686113310184,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 5,
+          "penalty": 81.05068456133593,
+          "clashes": 0,
+          "ca": 4.539279351981512,
+          "backbone": 4.560556406917258,
+          "consensus": {
+            "position": 11,
+            "score": 19.62463137292515,
+            "support": 0,
+            "distance": 4.110626201084711,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 1,
+          "penalty": 28.232609612176624,
+          "clashes": 0,
+          "ca": 2.3580000490943775,
+          "backbone": 2.322758122464287,
+          "consensus": {
+            "position": 4,
+            "score": 9.971198466228312,
+            "support": 0,
+            "distance": 2.544512246041602,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 2,
+          "penalty": 33.74552792585684,
+          "clashes": 0,
+          "ca": 3.9654333063263625,
+          "backbone": 3.8984068977160113,
+          "consensus": {
+            "position": 8,
+            "score": 14.234565200454538,
+            "support": 1,
+            "distance": 2.4924316693653745,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 3,
+          "penalty": 43.1048459241662,
+          "clashes": 0,
+          "ca": 7.662246173448667,
+          "backbone": 7.569981967930175,
+          "consensus": {
+            "position": 14,
+            "score": 23.656508847642456,
+            "support": 0,
+            "distance": 4.8914262263490205,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 4,
+          "penalty": 50.098919779004326,
+          "clashes": 0,
+          "ca": 4.374550578427338,
+          "backbone": 4.25441364387589,
+          "consensus": {
+            "position": 10,
+            "score": 17.213856888524695,
+            "support": 0,
+            "distance": 4.43696445162887,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 5,
+          "penalty": 52.96160374018919,
+          "clashes": 0,
+          "ca": 3.5148408782429987,
+          "backbone": 3.4894198894663995,
+          "consensus": {
+            "position": 9,
+            "score": 14.633554887463024,
+            "support": 0,
+            "distance": 2.551390652391872,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 1,
+          "penalty": 11.84186115456778,
+          "clashes": 0,
+          "ca": 3.1635779564114723,
+          "backbone": 2.9412338466598844,
+          "consensus": {
+            "position": 2,
+            "score": 9.840760328891271,
+            "support": 0,
+            "distance": 2.5256514592933765,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 2,
+          "penalty": 24.834561397897936,
+          "clashes": 0,
+          "ca": 2.98784909115746,
+          "backbone": 2.7973789924091954,
+          "consensus": {
+            "position": 7,
+            "score": 13.537570713214349,
+            "support": 0,
+            "distance": 2.44096664334391,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 3,
+          "penalty": 39.48683652801991,
+          "clashes": 0,
+          "ca": 4.820123302505641,
+          "backbone": 4.578206789799649,
+          "consensus": {
+            "position": 13,
+            "score": 22.496777141475704,
+            "support": 0,
+            "distance": 4.432160686470523,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 4,
+          "penalty": 44.94008941010446,
+          "clashes": 0,
+          "ca": 4.942095320005903,
+          "backbone": 4.9177144430278865,
+          "consensus": {
+            "position": 1,
+            "score": 9.462159702770293,
+            "support": 0,
+            "distance": 3.233076871048331,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 5,
+          "penalty": 48.11838477482546,
+          "clashes": 0,
+          "ca": 2.1625264095959325,
+          "backbone": 2.07700431472722,
+          "consensus": {
+            "position": 3,
+            "score": 9.842815256072328,
+            "support": 0,
+            "distance": 2.8174614688753152,
+            "otherSeeds": 2
+          }
+        }
+      ],
+      "pool": "70e8d4ab74dc4f61caa5b1c9c0581bdc8683a8a436ce9af9f2ffb5e110ff45ff",
+      "failed": [],
+      "context": "unbound",
+      "selection": {
+        "first": 3.5479868370062215,
+        "geometry": 3.1635779564114723,
+        "typical": 3.1635779564114723,
+        "selected": 4.942095320005903,
+        "closest": 2.1625264095959325,
+        "seed": 21,
+        "rank": 4,
+        "support": 0,
+        "nearest": 3.233076871048331
+      }
+    },
+    {
+      "code": "6YIO",
+      "length": 15,
+      "sha256": "de4e5547ef474043331c654e42e0056e67d1c9bbc7ba6ac997f7889ba3b28b02",
+      "models": [
+        {
+          "seed": 19,
+          "rank": 1,
+          "penalty": 34.063121873730694,
+          "clashes": 0,
+          "ca": 4.410058986125812,
+          "backbone": 4.354913907102666,
+          "consensus": {
+            "position": 6,
+            "score": 21.133428760310924,
+            "support": 0,
+            "distance": 2.431276984364439,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 2,
+          "penalty": 77.4341115641149,
+          "clashes": 0,
+          "ca": 5.361713441988499,
+          "backbone": 5.19902228389686,
+          "consensus": {
+            "position": 3,
+            "score": 16.160431839721397,
+            "support": 0,
+            "distance": 2.999078867723535,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 3,
+          "penalty": 263.7517037867764,
+          "clashes": 1,
+          "ca": 9.36717048473452,
+          "backbone": 9.188323396453956,
+          "consensus": {
+            "position": 13,
+            "score": 141.96585881184967,
+            "support": 0,
+            "distance": 6.691205946365626,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 4,
+          "penalty": 445.98422382346655,
+          "clashes": 2,
+          "ca": 9.216657883996271,
+          "backbone": 9.048065086482854,
+          "consensus": {
+            "position": 14,
+            "score": 257.1152714151276,
+            "support": 0,
+            "distance": 6.691494913448268,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 5,
+          "penalty": 582.3418200607285,
+          "clashes": 4,
+          "ca": 3.319673167935219,
+          "backbone": 3.1792063957564243,
+          "consensus": {
+            "position": 15,
+            "score": 451.9643729341806,
+            "support": 0,
+            "distance": 3.0707924650660003,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 1,
+          "penalty": 31.867104009767445,
+          "clashes": 0,
+          "ca": 2.962217172179686,
+          "backbone": 2.7057215278658484,
+          "consensus": {
+            "position": 7,
+            "score": 23.710083581515278,
+            "support": 0,
+            "distance": 2.7928049904320558,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 2,
+          "penalty": 87.39503369958635,
+          "clashes": 0,
+          "ca": 3.315703446403335,
+          "backbone": 3.2263502411130323,
+          "consensus": {
+            "position": 4,
+            "score": 16.677050010567378,
+            "support": 0,
+            "distance": 3.4253572152974776,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 3,
+          "penalty": 130.66367104596105,
+          "clashes": 0,
+          "ca": 5.0165925464443655,
+          "backbone": 4.747937868679517,
+          "consensus": {
+            "position": 8,
+            "score": 24.35550826191869,
+            "support": 0,
+            "distance": 2.8222984294273092,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 4,
+          "penalty": 153.72338975741286,
+          "clashes": 1,
+          "ca": 2.5569409035740343,
+          "backbone": 2.4265544473717138,
+          "consensus": {
+            "position": 12,
+            "score": 117.07584026136625,
+            "support": 0,
+            "distance": 2.9138071387693656,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 5,
+          "penalty": 162.69928541845158,
+          "clashes": 0,
+          "ca": 4.395350911690009,
+          "backbone": 4.252669074519832,
+          "consensus": {
+            "position": 9,
+            "score": 27.308092322509992,
+            "support": 0,
+            "distance": 3.7307366473066113,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 1,
+          "penalty": 44.83604028128957,
+          "clashes": 0,
+          "ca": 5.013754778073809,
+          "backbone": 4.945325567556194,
+          "consensus": {
+            "position": 1,
+            "score": 11.908856456113073,
+            "support": 0,
+            "distance": 4.4598935520135505,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 2,
+          "penalty": 65.98897373520322,
+          "clashes": 0,
+          "ca": 3.073419123667216,
+          "backbone": 3.0114819235202193,
+          "consensus": {
+            "position": 2,
+            "score": 15.559674850281198,
+            "support": 0,
+            "distance": 2.580204967300492,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 3,
+          "penalty": 110.26386482068907,
+          "clashes": 0,
+          "ca": 4.380876131277155,
+          "backbone": 4.119245146923384,
+          "consensus": {
+            "position": 5,
+            "score": 20.649997458147816,
+            "support": 0,
+            "distance": 4.1495365683842715,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 4,
+          "penalty": 114.05492979901055,
+          "clashes": 0,
+          "ca": 4.150639402336013,
+          "backbone": 4.096877451650379,
+          "consensus": {
+            "position": 10,
+            "score": 28.399281843325067,
+            "support": 0,
+            "distance": 3.8978099283621823,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 5,
+          "penalty": 114.58610538509913,
+          "clashes": 0,
+          "ca": 11.914304670424821,
+          "backbone": 11.771781052433187,
+          "consensus": {
+            "position": 11,
+            "score": 44.856645243897,
+            "support": 0,
+            "distance": 8.608785775778529,
+            "otherSeeds": 2
+          }
+        }
+      ],
+      "pool": "7d5d4d04fe0d3768dc4e388d908c3f6f9bfaea774f3d13bc7ededa40be636fa0",
+      "failed": [],
+      "context": "bound",
+      "selection": {
+        "first": 4.410058986125812,
+        "geometry": 2.962217172179686,
+        "typical": 4.410058986125812,
+        "selected": 5.013754778073809,
+        "closest": 2.5569409035740343,
+        "seed": 21,
+        "rank": 1,
+        "support": 0,
+        "nearest": 4.4598935520135505
+      }
+    },
+    {
+      "code": "4UV7",
+      "length": 15,
+      "sha256": "ab3fd9595f591856b8ca445480684e9b14aa0432743b12ba27623bda223aaa2a",
+      "models": [
+        {
+          "seed": 19,
+          "rank": 1,
+          "penalty": 51.25468722208142,
+          "clashes": 0,
+          "ca": 8.541344057567994,
+          "backbone": 8.567558896396333,
+          "consensus": {
+            "position": 14,
+            "score": 32.72671044217354,
+            "support": 0,
+            "distance": 5.15486564701739,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 2,
+          "penalty": 51.82611299829374,
+          "clashes": 0,
+          "ca": 6.738036434412328,
+          "backbone": 6.7491213384779645,
+          "consensus": {
+            "position": 11,
+            "score": 30.729987796225064,
+            "support": 0,
+            "distance": 4.137456798169408,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 3,
+          "penalty": 54.4962054322579,
+          "clashes": 0,
+          "ca": 7.333478840373941,
+          "backbone": 7.305057065932003,
+          "consensus": {
+            "position": 12,
+            "score": 31.45265300572816,
+            "support": 0,
+            "distance": 4.4097863217888165,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 4,
+          "penalty": 64.24529681070032,
+          "clashes": 0,
+          "ca": 4.375005126410757,
+          "backbone": 4.297512732676386,
+          "consensus": {
+            "position": 3,
+            "score": 13.282010522330964,
+            "support": 0,
+            "distance": 2.9994953674754714,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 5,
+          "penalty": 65.79502033743313,
+          "clashes": 0,
+          "ca": 4.51165274629936,
+          "backbone": 4.553852720462584,
+          "consensus": {
+            "position": 8,
+            "score": 23.795733267802728,
+            "support": 0,
+            "distance": 2.70469928932026,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 1,
+          "penalty": 77.11318437472619,
+          "clashes": 0,
+          "ca": 8.107121973062405,
+          "backbone": 8.142709667546958,
+          "consensus": {
+            "position": 15,
+            "score": 35.05943060482133,
+            "support": 0,
+            "distance": 4.959275823253126,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 2,
+          "penalty": 78.91878311196305,
+          "clashes": 0,
+          "ca": 5.379742892955624,
+          "backbone": 5.374858184081093,
+          "consensus": {
+            "position": 9,
+            "score": 24.708335053466293,
+            "support": 0,
+            "distance": 3.223541423001045,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 3,
+          "penalty": 79.27579357384886,
+          "clashes": 0,
+          "ca": 6.6283355818727285,
+          "backbone": 6.602735380762213,
+          "consensus": {
+            "position": 13,
+            "score": 32.43974025005346,
+            "support": 0,
+            "distance": 4.5773436725650996,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 4,
+          "penalty": 91.06148410809416,
+          "clashes": 0,
+          "ca": 4.583451250098808,
+          "backbone": 4.612064117478269,
+          "consensus": {
+            "position": 6,
+            "score": 20.033106996764836,
+            "support": 0,
+            "distance": 3.4811706947792795,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 5,
+          "penalty": 93.95830292789455,
+          "clashes": 0,
+          "ca": 4.964256757954883,
+          "backbone": 4.744238319207819,
+          "consensus": {
+            "position": 5,
+            "score": 17.898370986602334,
+            "support": 0,
+            "distance": 2.817242062371349,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 1,
+          "penalty": 35.53270220619433,
+          "clashes": 0,
+          "ca": 5.0452555512862265,
+          "backbone": 4.853205015100106,
+          "consensus": {
+            "position": 2,
+            "score": 12.62403507845233,
+            "support": 0,
+            "distance": 3.6275941323530208,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 2,
+          "penalty": 59.63162329359898,
+          "clashes": 0,
+          "ca": 6.706429142608542,
+          "backbone": 6.673392193633525,
+          "consensus": {
+            "position": 10,
+            "score": 27.74553864028986,
+            "support": 0,
+            "distance": 5.385048543691629,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 3,
+          "penalty": 62.270792067239725,
+          "clashes": 0,
+          "ca": 4.371501303293539,
+          "backbone": 4.377935482422332,
+          "consensus": {
+            "position": 4,
+            "score": 17.18127558520121,
+            "support": 0,
+            "distance": 4.014944723692614,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 4,
+          "penalty": 70.52784641422762,
+          "clashes": 0,
+          "ca": 2.290349570054041,
+          "backbone": 2.093542667324092,
+          "consensus": {
+            "position": 7,
+            "score": 20.88079009577444,
+            "support": 0,
+            "distance": 4.089466834079633,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 5,
+          "penalty": 73.59833527786162,
+          "clashes": 0,
+          "ca": 3.584045344103148,
+          "backbone": 3.4127984334281485,
+          "consensus": {
+            "position": 1,
+            "score": 11.064281430388382,
+            "support": 0,
+            "distance": 3.0788628725988034,
+            "otherSeeds": 2
+          }
+        }
+      ],
+      "pool": "b8b7dc62998904258a4c9cefcdb07a19c1db4ab3b7b72161f400e47eff3b2b28",
+      "failed": [],
+      "context": "bound",
+      "selection": {
+        "first": 8.541344057567994,
+        "geometry": 5.0452555512862265,
+        "typical": 8.107121973062405,
+        "selected": 3.584045344103148,
+        "closest": 2.290349570054041,
+        "seed": 21,
+        "rank": 5,
+        "support": 0,
+        "nearest": 3.0788628725988034
+      }
+    },
+    {
+      "code": "1DQD",
+      "length": 16,
+      "sha256": "b5083bd52bf11fa8c6012d8ff5ebbc4c61d73dffc82d63cd469654b5780ecc78",
+      "models": [
+        {
+          "seed": 19,
+          "rank": 1,
+          "penalty": 35.284076143435314,
+          "clashes": 0,
+          "ca": 9.507375711186908,
+          "backbone": 9.242425504966244,
+          "consensus": {
+            "position": 3,
+            "score": 14.273407823424932,
+            "support": 0,
+            "distance": 3.534076532230113,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 2,
+          "penalty": 58.161066496516376,
+          "clashes": 0,
+          "ca": 7.543547420110602,
+          "backbone": 7.319859675850787,
+          "consensus": {
+            "position": 8,
+            "score": 17.04630777600811,
+            "support": 0,
+            "distance": 3.205620559987918,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 3,
+          "penalty": 58.95440018009806,
+          "clashes": 0,
+          "ca": 6.395990503559976,
+          "backbone": 6.219338599864478,
+          "consensus": {
+            "position": 11,
+            "score": 20.367045979086836,
+            "support": 0,
+            "distance": 3.3411979839153534,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 4,
+          "penalty": 60.306964142649306,
+          "clashes": 0,
+          "ca": 8.618425732213618,
+          "backbone": 8.437007989433337,
+          "consensus": {
+            "position": 10,
+            "score": 20.07924389700917,
+            "support": 0,
+            "distance": 5.155029319046795,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 5,
+          "penalty": 61.35935303440761,
+          "clashes": 0,
+          "ca": 6.286034607114463,
+          "backbone": 6.046742371715398,
+          "consensus": {
+            "position": 13,
+            "score": 22.201453345171863,
+            "support": 0,
+            "distance": 3.683246890260694,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 1,
+          "penalty": 20.505843628379182,
+          "clashes": 0,
+          "ca": 9.187501508818288,
+          "backbone": 8.94221116824053,
+          "consensus": {
+            "position": 2,
+            "score": 14.066049288073774,
+            "support": 0,
+            "distance": 2.892217030650038,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 2,
+          "penalty": 27.53013755141235,
+          "clashes": 0,
+          "ca": 7.323732728617909,
+          "backbone": 7.134276769516225,
+          "consensus": {
+            "position": 7,
+            "score": 16.564530469875486,
+            "support": 0,
+            "distance": 2.921948436456107,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 3,
+          "penalty": 32.91728382856357,
+          "clashes": 0,
+          "ca": 5.658426152584379,
+          "backbone": 5.594948655582398,
+          "consensus": {
+            "position": 4,
+            "score": 15.345806030131033,
+            "support": 0,
+            "distance": 6.644237895422905,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 4,
+          "penalty": 36.84138469704218,
+          "clashes": 0,
+          "ca": 8.395672557746977,
+          "backbone": 8.364881643386866,
+          "consensus": {
+            "position": 9,
+            "score": 17.25970271314346,
+            "support": 0,
+            "distance": 2.9785580847891637,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 5,
+          "penalty": 57.5286778496766,
+          "clashes": 0,
+          "ca": 3.8114006437188537,
+          "backbone": 3.7175687047104264,
+          "consensus": {
+            "position": 15,
+            "score": 25.702193443865752,
+            "support": 0,
+            "distance": 6.053325539130483,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 1,
+          "penalty": 29.163507504743748,
+          "clashes": 0,
+          "ca": 8.626311799862588,
+          "backbone": 8.499632032170945,
+          "consensus": {
+            "position": 6,
+            "score": 16.369295374629928,
+            "support": 0,
+            "distance": 2.7732880777917233,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 2,
+          "penalty": 31.226238436752496,
+          "clashes": 0,
+          "ca": 7.046665866402437,
+          "backbone": 7.010775592346866,
+          "consensus": {
+            "position": 5,
+            "score": 15.551680532331655,
+            "support": 0,
+            "distance": 2.8000203150173117,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 3,
+          "penalty": 35.77394830133622,
+          "clashes": 0,
+          "ca": 10.096164298509816,
+          "backbone": 9.866267378198687,
+          "consensus": {
+            "position": 1,
+            "score": 11.13849292593509,
+            "support": 0,
+            "distance": 3.451310578550788,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 4,
+          "penalty": 36.39495560341307,
+          "clashes": 0,
+          "ca": 6.873706636817153,
+          "backbone": 6.544982828837702,
+          "consensus": {
+            "position": 14,
+            "score": 24.570790828805713,
+            "support": 0,
+            "distance": 5.6480530517961975,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 5,
+          "penalty": 41.97060577623129,
+          "clashes": 0,
+          "ca": 8.513524199262392,
+          "backbone": 8.3444912569434,
+          "consensus": {
+            "position": 12,
+            "score": 20.920193546482288,
+            "support": 0,
+            "distance": 6.148515342733917,
+            "otherSeeds": 2
+          }
+        }
+      ],
+      "pool": "d7cf8fef6b1b07d0d9ff053203f4d2d5f1e9dcea746b776ee9cf2e10fa442f3c",
+      "failed": [],
+      "context": "unbound",
+      "selection": {
+        "first": 9.507375711186908,
+        "geometry": 9.187501508818288,
+        "typical": 9.187501508818288,
+        "selected": 10.096164298509816,
+        "closest": 3.8114006437188537,
+        "seed": 21,
+        "rank": 3,
+        "support": 0,
+        "nearest": 3.451310578550788
+      }
+    },
+    {
+      "code": "5E94",
+      "length": 16,
+      "sha256": "6dbd084f42792f7b46c0e3a5f84bfcc3fd135cddac0311a9c997b17d3b6154b3",
+      "models": [
+        {
+          "seed": 19,
+          "rank": 1,
+          "penalty": 395.6900312608282,
+          "clashes": 2,
+          "ca": 4.683798939305759,
+          "backbone": 4.592369245217165,
+          "consensus": {
+            "position": 7,
+            "score": 238.95380415081723,
+            "support": 0,
+            "distance": 4.111588598507733,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 2,
+          "penalty": 418.87433716767373,
+          "clashes": 2,
+          "ca": 4.935683669198699,
+          "backbone": 5.089063516950722,
+          "consensus": {
+            "position": 6,
+            "score": 235.21799767153917,
+            "support": 0,
+            "distance": 4.519175799279776,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 3,
+          "penalty": 466.24269474730846,
+          "clashes": 3,
+          "ca": 6.023644122012354,
+          "backbone": 6.030739712186435,
+          "consensus": {
+            "position": 9,
+            "score": 343.1506733049624,
+            "support": 0,
+            "distance": 5.0052524416278255,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 4,
+          "penalty": 835.8849654353937,
+          "clashes": 6,
+          "ca": 6.024649584270986,
+          "backbone": 6.024792570080692,
+          "consensus": {
+            "position": 12,
+            "score": 662.2710481159611,
+            "support": 0,
+            "distance": 5.01411888812449,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 5,
+          "penalty": 952.9950174033831,
+          "clashes": 7,
+          "ca": 5.08019470287048,
+          "backbone": 5.219337351309353,
+          "consensus": {
+            "position": 13,
+            "score": 770.6761909528054,
+            "support": 0,
+            "distance": 4.557001182546992,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 1,
+          "penalty": 246.14955770848024,
+          "clashes": 1,
+          "ca": 1.9906368187082486,
+          "backbone": 2.0677830036770803,
+          "consensus": {
+            "position": 3,
+            "score": 133.20015908581541,
+            "support": 0,
+            "distance": 4.407905864517705,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 2,
+          "penalty": 398.0016435489374,
+          "clashes": 3,
+          "ca": 11.5211394832683,
+          "backbone": 11.464814918313582,
+          "consensus": {
+            "position": 10,
+            "score": 352.69634710642316,
+            "support": 0,
+            "distance": 5.910622192307284,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 3,
+          "penalty": 443.08108825942236,
+          "clashes": 3,
+          "ca": 2.3819348992887224,
+          "backbone": 2.4144755639088853,
+          "consensus": {
+            "position": 8,
+            "score": 337.738788579221,
+            "support": 0,
+            "distance": 4.5231102815035715,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 4,
+          "penalty": 921.3164640690051,
+          "clashes": 7,
+          "ca": 5.7259793844333835,
+          "backbone": 5.694605159984606,
+          "consensus": {
+            "position": 14,
+            "score": 770.8740793381393,
+            "support": 0,
+            "distance": 4.645900166913211,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 5,
+          "penalty": 938.913096474595,
+          "clashes": 7,
+          "ca": 12.3258488019736,
+          "backbone": 12.248756903915671,
+          "consensus": {
+            "position": 15,
+            "score": 796.5541296661968,
+            "support": 0,
+            "distance": 6.43603056826732,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 1,
+          "penalty": 74.31659580864441,
+          "clashes": 0,
+          "ca": 11.418813452937242,
+          "backbone": 11.374805052131132,
+          "consensus": {
+            "position": 2,
+            "score": 37.0775787559692,
+            "support": 0,
+            "distance": 6.716395758964461,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 2,
+          "penalty": 161.01555391044568,
+          "clashes": 0,
+          "ca": 3.2052171410507513,
+          "backbone": 3.2372461365584355,
+          "consensus": {
+            "position": 1,
+            "score": 25.83777390932757,
+            "support": 0,
+            "distance": 3.387150894962358,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 3,
+          "penalty": 288.58571860821934,
+          "clashes": 1,
+          "ca": 13.530518916431463,
+          "backbone": 13.511012427039867,
+          "consensus": {
+            "position": 5,
+            "score": 148.8200975684232,
+            "support": 0,
+            "distance": 6.891745077704743,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 4,
+          "penalty": 298.0305843880041,
+          "clashes": 1,
+          "ca": 11.937209998143501,
+          "backbone": 11.94363588499945,
+          "consensus": {
+            "position": 4,
+            "score": 147.75494642952393,
+            "support": 0,
+            "distance": 7.06401745263683,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 5,
+          "penalty": 454.9139574754473,
+          "clashes": 3,
+          "ca": 12.690228755399641,
+          "backbone": 12.760875766962396,
+          "consensus": {
+            "position": 11,
+            "score": 364.99444570969575,
+            "support": 0,
+            "distance": 6.78116168374015,
+            "otherSeeds": 2
+          }
+        }
+      ],
+      "pool": "cd25708bf8d1c0a52c4542cd1b901a55343e961962cc037bd0daaf5e54b263db",
+      "failed": [],
+      "context": "bound",
+      "selection": {
+        "first": 4.683798939305759,
+        "geometry": 11.418813452937242,
+        "typical": 4.683798939305759,
+        "selected": 3.2052171410507513,
+        "closest": 1.9906368187082486,
+        "seed": 21,
+        "rank": 2,
+        "support": 0,
+        "nearest": 3.387150894962358
+      }
+    },
+    {
+      "code": "5Y9J",
+      "length": 16,
+      "sha256": "310fdcbaeabbe5d89e347b98b5e396862cfa726ccbfdd61a372269608fdd6da2",
+      "models": [
+        {
+          "seed": 19,
+          "rank": 1,
+          "penalty": 43.859458964744356,
+          "clashes": 0,
+          "ca": 8.021326033373466,
+          "backbone": 7.8861824526747935,
+          "consensus": {
+            "position": 8,
+            "score": 20.08737630992846,
+            "support": 0,
+            "distance": 4.173080062315967,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 2,
+          "penalty": 50.94578659933339,
+          "clashes": 0,
+          "ca": 6.7373558772961495,
+          "backbone": 6.589783743739137,
+          "consensus": {
+            "position": 3,
+            "score": 14.245892724963145,
+            "support": 0,
+            "distance": 3.0308905312524046,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 3,
+          "penalty": 72.02898780653625,
+          "clashes": 0,
+          "ca": 5.355626862941435,
+          "backbone": 5.242261078536293,
+          "consensus": {
+            "position": 12,
+            "score": 22.462137504889085,
+            "support": 0,
+            "distance": 4.980162883490285,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 4,
+          "penalty": 74.00032633493299,
+          "clashes": 0,
+          "ca": 9.253754251363233,
+          "backbone": 9.167071839076474,
+          "consensus": {
+            "position": 14,
+            "score": 26.15490718110648,
+            "support": 0,
+            "distance": 3.264943392586584,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 5,
+          "penalty": 78.6924279590306,
+          "clashes": 0,
+          "ca": 7.54452579885407,
+          "backbone": 7.474822301217077,
+          "consensus": {
+            "position": 13,
+            "score": 23.771267107285357,
+            "support": 0,
+            "distance": 3.426495179922972,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 1,
+          "penalty": 43.305130033912484,
+          "clashes": 0,
+          "ca": 7.117916702808766,
+          "backbone": 7.0515289234223495,
+          "consensus": {
+            "position": 7,
+            "score": 18.54685134219514,
+            "support": 0,
+            "distance": 3.4201403575378055,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 2,
+          "penalty": 45.9130525410924,
+          "clashes": 0,
+          "ca": 10.01113567146317,
+          "backbone": 9.98956608983725,
+          "consensus": {
+            "position": 15,
+            "score": 26.408433577148998,
+            "support": 0,
+            "distance": 4.269433896665363,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 3,
+          "penalty": 50.06902838234179,
+          "clashes": 0,
+          "ca": 3.2712667302342946,
+          "backbone": 3.2950471167129334,
+          "consensus": {
+            "position": 6,
+            "score": 18.246917661370695,
+            "support": 0,
+            "distance": 4.058801693737167,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 4,
+          "penalty": 54.40460317319814,
+          "clashes": 0,
+          "ca": 7.755330484956311,
+          "backbone": 7.7057960702203765,
+          "consensus": {
+            "position": 11,
+            "score": 21.71851663987664,
+            "support": 0,
+            "distance": 4.659114470775878,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 5,
+          "penalty": 57.30908565935786,
+          "clashes": 0,
+          "ca": 2.846222252356451,
+          "backbone": 2.67228167446485,
+          "consensus": {
+            "position": 1,
+            "score": 12.686620231838498,
+            "support": 0,
+            "distance": 4.552401189064316,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 1,
+          "penalty": 28.036711060603608,
+          "clashes": 0,
+          "ca": 8.132699385863623,
+          "backbone": 7.981457170368204,
+          "consensus": {
+            "position": 10,
+            "score": 21.071816312874084,
+            "support": 0,
+            "distance": 4.159760935793178,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 2,
+          "penalty": 44.51285356003186,
+          "clashes": 0,
+          "ca": 4.532639869376527,
+          "backbone": 4.553253616743045,
+          "consensus": {
+            "position": 4,
+            "score": 17.255257189829628,
+            "support": 0,
+            "distance": 4.236601921163819,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 3,
+          "penalty": 54.767852987638776,
+          "clashes": 0,
+          "ca": 7.123888227722925,
+          "backbone": 7.114645207461486,
+          "consensus": {
+            "position": 2,
+            "score": 13.55942168260217,
+            "support": 0,
+            "distance": 4.068215435437374,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 4,
+          "penalty": 58.22562699562152,
+          "clashes": 0,
+          "ca": 5.639791664191807,
+          "backbone": 5.593118203611329,
+          "consensus": {
+            "position": 9,
+            "score": 20.76321253889341,
+            "support": 0,
+            "distance": 4.062055425833532,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 5,
+          "penalty": 59.45863634315701,
+          "clashes": 0,
+          "ca": 6.644654205832502,
+          "backbone": 6.611831406107262,
+          "consensus": {
+            "position": 5,
+            "score": 17.80566514839223,
+            "support": 0,
+            "distance": 5.044750188472459,
+            "otherSeeds": 2
+          }
+        }
+      ],
+      "pool": "340e72e18a9a80c566e8d0a335603c9027bcb4aff9ab8ca2ca8984fbb8926f68",
+      "failed": [],
+      "context": "bound",
+      "selection": {
+        "first": 8.021326033373466,
+        "geometry": 8.132699385863623,
+        "typical": 8.021326033373466,
+        "selected": 2.846222252356451,
+        "closest": 2.846222252356451,
+        "seed": 20,
+        "rank": 5,
+        "support": 0,
+        "nearest": 4.552401189064316
+      }
+    },
+    {
+      "code": "8JEO",
+      "length": 16,
+      "sha256": "9454331efae32a183e6c453cd2575fdf65d56f62af5ffc7d7f2b3a9a1f148f1d",
+      "models": [
+        {
+          "seed": 19,
+          "rank": 1,
+          "penalty": 38.108677469295095,
+          "clashes": 0,
+          "ca": 3.9827786291695895,
+          "backbone": 4.02230337502809,
+          "consensus": {
+            "position": 2,
+            "score": 15.302622431297422,
+            "support": 0,
+            "distance": 2.4604150447332396,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 2,
+          "penalty": 57.70477681389672,
+          "clashes": 0,
+          "ca": 7.828277656346655,
+          "backbone": 7.753656209485611,
+          "consensus": {
+            "position": 7,
+            "score": 32.00027644321895,
+            "support": 0,
+            "distance": 4.1968639461752035,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 3,
+          "penalty": 123.93532227946508,
+          "clashes": 0,
+          "ca": 4.6953475149710115,
+          "backbone": 4.626822834401339,
+          "consensus": {
+            "position": 9,
+            "score": 34.22752069399389,
+            "support": 0,
+            "distance": 5.24078152576366,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 4,
+          "penalty": 129.2284340402441,
+          "clashes": 0,
+          "ca": 5.826548358988095,
+          "backbone": 5.838423366253487,
+          "consensus": {
+            "position": 10,
+            "score": 34.53507164119739,
+            "support": 0,
+            "distance": 2.729147256841065,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 5,
+          "penalty": 213.30375117809305,
+          "clashes": 1,
+          "ca": 4.449902161497852,
+          "backbone": 4.394215051981015,
+          "consensus": {
+            "position": 14,
+            "score": 129.3903206689955,
+            "support": 0,
+            "distance": 4.529418110182348,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 1,
+          "penalty": 54.22533640194722,
+          "clashes": 0,
+          "ca": 2.262793069413494,
+          "backbone": 2.124105443113524,
+          "consensus": {
+            "position": 1,
+            "score": 13.588165314960598,
+            "support": 0,
+            "distance": 5.099540894919449,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 2,
+          "penalty": 54.88458925545826,
+          "clashes": 0,
+          "ca": 3.3106758869636836,
+          "backbone": 3.1746552571344466,
+          "consensus": {
+            "position": 4,
+            "score": 25.028115963017942,
+            "support": 0,
+            "distance": 3.798914567275901,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 3,
+          "penalty": 96.0372077142525,
+          "clashes": 0,
+          "ca": 5.043042119397846,
+          "backbone": 4.980983822047354,
+          "consensus": {
+            "position": 5,
+            "score": 25.62311353645387,
+            "support": 1,
+            "distance": 2.3103940271565446,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 4,
+          "penalty": 116.74702222501767,
+          "clashes": 0,
+          "ca": 8.319324238511479,
+          "backbone": 8.231427655133524,
+          "consensus": {
+            "position": 8,
+            "score": 32.34722717020435,
+            "support": 0,
+            "distance": 4.025269140570375,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 5,
+          "penalty": 143.8479282890142,
+          "clashes": 0,
+          "ca": 15.906333438243808,
+          "backbone": 15.890813837754603,
+          "consensus": {
+            "position": 13,
+            "score": 48.24161971103479,
+            "support": 0,
+            "distance": 11.625562096485702,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 1,
+          "penalty": 54.97399774371184,
+          "clashes": 0,
+          "ca": 4.675821828207549,
+          "backbone": 4.670188513329175,
+          "consensus": {
+            "position": 3,
+            "score": 18.319820939617667,
+            "support": 1,
+            "distance": 1.9419730403178384,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 2,
+          "penalty": 72.4203297128293,
+          "clashes": 0,
+          "ca": 9.805027906630748,
+          "backbone": 9.669177210683639,
+          "consensus": {
+            "position": 11,
+            "score": 35.66370059075484,
+            "support": 0,
+            "distance": 6.068714991851506,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 3,
+          "penalty": 92.61171444544448,
+          "clashes": 0,
+          "ca": 7.6108103068750905,
+          "backbone": 7.569598131091834,
+          "consensus": {
+            "position": 6,
+            "score": 27.622805828570144,
+            "support": 0,
+            "distance": 3.417286837864932,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 4,
+          "penalty": 116.84889792942514,
+          "clashes": 0,
+          "ca": 8.614509472303476,
+          "backbone": 8.613728236414552,
+          "consensus": {
+            "position": 12,
+            "score": 38.77734154344641,
+            "support": 0,
+            "distance": 5.737142711428672,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 5,
+          "penalty": 205.69987702992228,
+          "clashes": 1,
+          "ca": 9.015507514749038,
+          "backbone": 9.033238006469775,
+          "consensus": {
+            "position": 15,
+            "score": 148.36839298703288,
+            "support": 0,
+            "distance": 4.756075336331372,
+            "otherSeeds": 2
+          }
+        }
+      ],
+      "pool": "6c411cfb35e63fc38f84ee5c3aeeea717cc75566d38665b13d8f65a81f39ad8a",
+      "failed": [],
+      "context": "bound",
+      "selection": {
+        "first": 3.9827786291695895,
+        "geometry": 3.9827786291695895,
+        "typical": 3.9827786291695895,
+        "selected": 2.262793069413494,
+        "closest": 2.262793069413494,
+        "seed": 20,
+        "rank": 1,
+        "support": 0,
+        "nearest": 5.099540894919449
+      }
+    },
+    {
+      "code": "5GGU",
+      "length": 18,
+      "sha256": "c1b2b6156b9efefe3ae27547f91178917618b3128744e8984e09f4b77195f1ac",
+      "models": [
+        {
+          "seed": 19,
+          "rank": 1,
+          "penalty": 35.04514781620278,
+          "clashes": 0,
+          "ca": 4.5633676707408535,
+          "backbone": 4.4376532418139645,
+          "consensus": {
+            "position": 2,
+            "score": 12.452604238232912,
+            "support": 0,
+            "distance": 4.2528257908886005,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 2,
+          "penalty": 46.16752469088501,
+          "clashes": 0,
+          "ca": 3.866375858145897,
+          "backbone": 3.8060117439255983,
+          "consensus": {
+            "position": 1,
+            "score": 10.882955012327171,
+            "support": 0,
+            "distance": 3.659046264750113,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 3,
+          "penalty": 52.23463673317273,
+          "clashes": 0,
+          "ca": 6.7580435529967895,
+          "backbone": 6.615097573693912,
+          "consensus": {
+            "position": 3,
+            "score": 13.963573276492486,
+            "support": 0,
+            "distance": 5.530824506769223,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 4,
+          "penalty": 69.07900542426168,
+          "clashes": 0,
+          "ca": 5.149248900180939,
+          "backbone": 5.085710374478858,
+          "consensus": {
+            "position": 7,
+            "score": 16.455485461281114,
+            "support": 0,
+            "distance": 4.308881468855511,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 5,
+          "penalty": 84.05567331443073,
+          "clashes": 0,
+          "ca": 7.285595027283769,
+          "backbone": 7.190717930685355,
+          "consensus": {
+            "position": 13,
+            "score": 27.05930078623155,
+            "support": 0,
+            "distance": 5.1947705788260325,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 1,
+          "penalty": 35.74945429781034,
+          "clashes": 0,
+          "ca": 6.928529576368463,
+          "backbone": 6.721610439578483,
+          "consensus": {
+            "position": 4,
+            "score": 14.95405217193522,
+            "support": 0,
+            "distance": 4.483985688806212,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 2,
+          "penalty": 47.14622252240002,
+          "clashes": 0,
+          "ca": 4.786736880814519,
+          "backbone": 4.64472147865969,
+          "consensus": {
+            "position": 8,
+            "score": 19.153066530307036,
+            "support": 0,
+            "distance": 4.266915972864629,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 3,
+          "penalty": 48.86186502621848,
+          "clashes": 0,
+          "ca": 2.738288486850295,
+          "backbone": 2.739567810369003,
+          "consensus": {
+            "position": 6,
+            "score": 15.929921975846618,
+            "support": 0,
+            "distance": 4.10768695941724,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 4,
+          "penalty": 76.84890205610559,
+          "clashes": 0,
+          "ca": 6.151549664044262,
+          "backbone": 6.028760341789222,
+          "consensus": {
+            "position": 10,
+            "score": 22.867265467967044,
+            "support": 0,
+            "distance": 5.798941010202813,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 5,
+          "penalty": 301.67787361343517,
+          "clashes": 1,
+          "ca": 6.288055813356354,
+          "backbone": 6.093950179984318,
+          "consensus": {
+            "position": 15,
+            "score": 132.20128204429946,
+            "support": 0,
+            "distance": 5.720700088443194,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 1,
+          "penalty": 52.32648533541115,
+          "clashes": 0,
+          "ca": 3.890846062034633,
+          "backbone": 3.796976419051705,
+          "consensus": {
+            "position": 5,
+            "score": 15.122004821573118,
+            "support": 0,
+            "distance": 3.6074889292473595,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 2,
+          "penalty": 80.2023313520887,
+          "clashes": 0,
+          "ca": 6.714757975043632,
+          "backbone": 6.514569194196024,
+          "consensus": {
+            "position": 12,
+            "score": 24.350489136507193,
+            "support": 0,
+            "distance": 4.447402030695577,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 3,
+          "penalty": 102.23261214287209,
+          "clashes": 0,
+          "ca": 10.969083460145495,
+          "backbone": 10.808219200995776,
+          "consensus": {
+            "position": 14,
+            "score": 31.002501317921556,
+            "support": 0,
+            "distance": 9.161455877214332,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 4,
+          "penalty": 102.85127114059483,
+          "clashes": 0,
+          "ca": 6.353335018835545,
+          "backbone": 6.343153702808129,
+          "consensus": {
+            "position": 11,
+            "score": 23.568568958636448,
+            "support": 0,
+            "distance": 4.927304725412813,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 5,
+          "penalty": 165.4268084899606,
+          "clashes": 0,
+          "ca": 5.988374841448378,
+          "backbone": 5.949642762450206,
+          "consensus": {
+            "position": 9,
+            "score": 21.31213134427561,
+            "support": 0,
+            "distance": 4.560876547416678,
+            "otherSeeds": 2
+          }
+        }
+      ],
+      "pool": "ab0d43ebb5763c2ae5fc42ba594cc269c8da3463c3840034afc68949d608c797",
+      "failed": [],
+      "context": "unbound",
+      "selection": {
+        "first": 4.5633676707408535,
+        "geometry": 4.5633676707408535,
+        "typical": 4.5633676707408535,
+        "selected": 3.866375858145897,
+        "closest": 2.738288486850295,
+        "seed": 19,
+        "rank": 2,
+        "support": 0,
+        "nearest": 3.659046264750113
+      }
+    },
+    {
+      "code": "6JBT",
+      "length": 18,
+      "sha256": "7d152265b8bd569d750feb09e78c63c76bcd74408f36d079ff4dc8fe19676854",
+      "models": [
+        {
+          "seed": 19,
+          "rank": 1,
+          "penalty": 115.94115565305603,
+          "clashes": 0,
+          "ca": 5.08920438987938,
+          "backbone": 5.023671326917729,
+          "consensus": {
+            "position": 2,
+            "score": 21.007051888403815,
+            "support": 0,
+            "distance": 3.7829382871725743,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 2,
+          "penalty": 171.65696817414332,
+          "clashes": 1,
+          "ca": 5.8171028268433975,
+          "backbone": 5.6273564687016675,
+          "consensus": {
+            "position": 11,
+            "score": 130.95317931327753,
+            "support": 0,
+            "distance": 4.7083405406903465,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 3,
+          "penalty": 201.87313812108792,
+          "clashes": 1,
+          "ca": 5.7367336415535854,
+          "backbone": 5.577068779263631,
+          "consensus": {
+            "position": 13,
+            "score": 135.73480799837472,
+            "support": 0,
+            "distance": 4.759816829157142,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 4,
+          "penalty": 232.52908514251058,
+          "clashes": 1,
+          "ca": 5.050880316332117,
+          "backbone": 4.8075839039788475,
+          "consensus": {
+            "position": 12,
+            "score": 134.33606024155515,
+            "support": 0,
+            "distance": 5.208888866818946,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 19,
+          "rank": 5,
+          "penalty": 360.6558889624314,
+          "clashes": 2,
+          "ca": 13.786200565902586,
+          "backbone": 13.769229007841764,
+          "consensus": {
+            "position": 15,
+            "score": 247.8668722530642,
+            "support": 0,
+            "distance": 7.415216988686788,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 1,
+          "penalty": 73.20185957035662,
+          "clashes": 0,
+          "ca": 5.363344513312699,
+          "backbone": 5.264899148634019,
+          "consensus": {
+            "position": 7,
+            "score": 29.677993381852794,
+            "support": 0,
+            "distance": 4.305611702860934,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 2,
+          "penalty": 87.20014181100204,
+          "clashes": 0,
+          "ca": 8.03656794590372,
+          "backbone": 7.937190079027568,
+          "consensus": {
+            "position": 9,
+            "score": 30.74938020992112,
+            "support": 0,
+            "distance": 5.452463943543836,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 3,
+          "penalty": 91.24384505765424,
+          "clashes": 0,
+          "ca": 6.155143410815674,
+          "backbone": 5.962583591601932,
+          "consensus": {
+            "position": 1,
+            "score": 15.427343372921015,
+            "support": 0,
+            "distance": 5.1791204348590005,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 4,
+          "penalty": 108.4437236271137,
+          "clashes": 0,
+          "ca": 7.688493571738803,
+          "backbone": 7.527740198988178,
+          "consensus": {
+            "position": 8,
+            "score": 29.722298287626828,
+            "support": 0,
+            "distance": 5.8488234875047,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 20,
+          "rank": 5,
+          "penalty": 169.18116461208353,
+          "clashes": 0,
+          "ca": 3.400677956201476,
+          "backbone": 3.3072038786294065,
+          "consensus": {
+            "position": 10,
+            "score": 32.557410554542514,
+            "support": 0,
+            "distance": 5.079228482491159,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 1,
+          "penalty": 43.139832870258445,
+          "clashes": 0,
+          "ca": 9.790677638690806,
+          "backbone": 9.728793032052085,
+          "consensus": {
+            "position": 3,
+            "score": 25.08906208302033,
+            "support": 0,
+            "distance": 6.846202350669653,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 2,
+          "penalty": 54.78738899736898,
+          "clashes": 0,
+          "ca": 6.6427548771432186,
+          "backbone": 6.749905487534812,
+          "consensus": {
+            "position": 4,
+            "score": 27.73121809249877,
+            "support": 0,
+            "distance": 5.3437371296558025,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 3,
+          "penalty": 72.36271283763307,
+          "clashes": 0,
+          "ca": 7.346000644931974,
+          "backbone": 7.237630512396274,
+          "consensus": {
+            "position": 5,
+            "score": 28.150730481387804,
+            "support": 0,
+            "distance": 4.565289884092983,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 4,
+          "penalty": 129.24908031759801,
+          "clashes": 0,
+          "ca": 6.481870215685826,
+          "backbone": 6.354459774598733,
+          "consensus": {
+            "position": 6,
+            "score": 28.35063309164898,
+            "support": 0,
+            "distance": 5.585064314780102,
+            "otherSeeds": 2
+          }
+        },
+        {
+          "seed": 21,
+          "rank": 5,
+          "penalty": 213.21856995681242,
+          "clashes": 1,
+          "ca": 8.09482877692695,
+          "backbone": 8.23069525409212,
+          "consensus": {
+            "position": 14,
+            "score": 142.31931194816426,
+            "support": 0,
+            "distance": 6.236917919726232,
+            "otherSeeds": 2
+          }
+        }
+      ],
+      "pool": "e87f32deb5f1ce3e1e54d1127cbdaaf7d0c606805bd5a44ab79c38fcbef1ad5b",
+      "failed": [],
+      "context": "bound",
+      "selection": {
+        "first": 5.08920438987938,
+        "geometry": 9.790677638690806,
+        "typical": 5.363344513312699,
+        "selected": 6.155143410815674,
+        "closest": 3.400677956201476,
+        "seed": 20,
+        "rank": 3,
+        "support": 0,
+        "nearest": 5.1791204348590005
+      }
+    }
+  ]
+}

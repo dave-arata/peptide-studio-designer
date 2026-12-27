@@ -1,12 +1,12 @@
 import {Viewport} from './viewport.js'
-import {applyLoop,checkedRuns,enhanced,classic,seedSpread,loopCSV,loopRegions,loopSettings,predictionEdit,rangeName} from './loop-ensemble.js'
+import {applyLoop,checkedRuns,consensus,rankedRows,enhanced,classic,seedSpread,loopCSV,loopRegions,loopSettings,predictionEdit,rangeName} from './loop-ensemble.js'
 import {deviceLabel} from './pane-state.js'
 import {toPDB} from './model.js'
 
 const fields=[
-  '<div class="lpBar"><b id="lpLabel">Select a loop</b><button id="lpFit">Fit loop</button><button id="lpSave">PNG</button></div>',
+  '<div class="lpBar"><b id="lpLabel">Select a loop</b><button id="lpPin" aria-keyshortcuts="Alt+P" title="Use this model as the orange overlay (Alt+P)" hidden>Pin model</button><button id="lpFit">Fit loop</button><button id="lpSave">PNG</button></div>',
   '<div id="lpCanvas" class="dkViewport" aria-label="3D loop preview. Drag to rotate and scroll to zoom."></div>',
-  '<div class="lpBar lpLegend"><span id="lpKey">Selected loop</span><label><input id="lpParent" type="checkbox" checked> Overlay</label><select id="lpCompare" aria-label="Overlay reference" hidden></select><label><input id="lpWhole" type="checkbox"> Full complex</label><label><input id="lpAtoms" type="checkbox"> Atoms</label></div>',
+  '<div class="lpBar lpLegend"><span id="lpKey">Selected loop</span><label><input id="lpParent" type="checkbox" checked> Overlay</label><select id="lpCompare" aria-label="Overlay reference" hidden></select><select id="lpScope" aria-label="Structure visibility"><option value="chain">Chain</option><option value="loop">Loop only</option><option value="all">Full complex</option></select><label><input id="lpAtoms" type="checkbox"> Atoms</label></div>',
   '<div id="lpSites"><div class="lpBar"><b id="lpAxis">Sequence</b><button id="lpSpread" aria-pressed="false" hidden>Seed spread</button><span id="lpRange"></span></div><div id="lpBars" aria-label="Click a residue to focus it"></div></div>'
 ]
 const controls=[
@@ -20,16 +20,22 @@ const controls=[
   '<label>Keep / run<input type="number" id="lpKeep" min="1" max="20" value="5"></label>',
   '<label>First seed<input type="number" id="lpSeed" min="0" max="2147483647" value="13"></label></div>',
   '<div class="lpBar"><button id="lpQuick">Quick · 32</button><button id="lpDefault">Standard · 128</button><button id="lpDeep">Extended · 512</button></div>',
-  '<p><span id="lpBudget"></span></p>',
+  '<div id="lpRankingBox" hidden><label for="lpRanking"><input type="checkbox" id="lpRanking" checked aria-describedby="lpRankHelp"> Rank models across runs</label><p id="lpRankHelp">Compare all retained models using contacts, geometry and agreement between seeds. Each seed keeps its own ranking.</p></div>',
+  '<p id="lpBudget" aria-live="polite"></p>',
   '<div class="lpBar"><label for="lpDevice">CPU</label><select id="lpDevice"></select><button id="lpConnect">Connect…</button></div></div>',
   '<div id="lpStatus" role="status"></div><progress aria-label="Loop search progress" id="lpProgress" max="100" hidden></progress>',
-  '<div id="lpReport" hidden><div class="lpBar" id="lpChooser"><label for="lpRun">Run</label><select id="lpRun"></select><span id="lpDispersion"></span></div>',
-  '<p id="lpFailures" hidden></p><div class="lpBar"><b id="lpIndex" aria-live="polite"></b><button id="lpPrev" aria-label="Previous model">←</button><button id="lpPlay">Play</button><button id="lpNext" aria-label="Next model">→</button></div>',
-  '<div id="lpGrid"><table><thead><tr><th>Model</th><th>Penalty</th><th>Clashes</th><th title="Closure error at the fixed right anchor">End (Å)</th><th title="Cα RMSD to parent">Cα (Å)</th><th title="Backbone RMSD to parent">Backbone (Å)</th></tr></thead><tbody></tbody></table></div>',
-  '<div class="lpBar"><p id="lpRisk"></p><button id="lpMore" title="Reuse these settings with the next seeds. Review before queuing.">Try new seeds</button></div><p>Distances compare each model with the parent. A small spread means the runs agree, even if they predict the wrong shape. Use Alt + ← / → for models and Alt + ↑ / ↓ for runs.</p></div>',
+  '<div id="lpReport" hidden><div class="lpBar" id="lpChooser"><label for="lpRun">View</label><select id="lpRun"></select><span id="lpDispersion"></span></div>',
+  '<div id="lpChoice" hidden><div class="lpBar"><b id="lpChoiceLabel" aria-live="polite"></b><button id="lpTop" aria-keyshortcuts="Alt+R" title="Show the overall first choice (Alt+R)">Top pick</button><button id="lpOld" aria-keyshortcuts="Alt+B" title="Show the original first choice (Alt+B)">0.14 pick</button></div><p id="lpEvidence"></p></div>',
+  '<p id="lpFailures" role="status" hidden></p><div class="lpBar"><b id="lpIndex" aria-live="polite"></b><button id="lpPrev" aria-label="Previous model">←</button><button id="lpPlay">Play</button><button id="lpNext" aria-label="Next model">→</button></div>',
+  '<div id="lpGrid"><table aria-label="Predicted loop models"><thead><tr><th>Model</th><th>Penalty</th><th>Clashes</th><th title="Closure error at the fixed right anchor">End (Å)</th><th title="Cα RMSD to parent">Cα (Å)</th><th title="Backbone RMSD to parent">Backbone (Å)</th></tr></thead><tbody></tbody></table></div>',
+  '<div class="lpBar"><p id="lpRisk"></p><button id="lpMore" title="Reuse these settings with the next seeds. Review before queuing.">Try new seeds</button></div><p>Cα and backbone shifts use the parent as reference. Seed spread measures agreement. Predictions can agree and still be wrong.</p></div>',
+  '<details id="lpKeys"><summary>Keyboard controls</summary><p>Alt + ← / → steps through models. Alt + ↑ / ↓ switches views. Alt + R opens the overall first choice and Alt + B the original first choice. Alt + P pins the current model in orange for comparison. On a rank button, use ↑ / ↓ to move or Home and End to jump to either end. Shortcuts leave text fields and dropdowns alone.</p></details>',
   '<details id="lpDetails"><summary>How predictions are ranked</summary><p>The search omits the original loop coordinates. It uses the sequence, two anchors and the surrounding structure. The penalty combines backbone angle preferences, closure error and steric overlap. Guided search also samples hairpin shapes for longer loops with close anchors and scores the shape near the anchors. Within a run, similar shapes are merged at 0.5 Å Cα RMSD. Compare penalties within a run only.</p>',
+  '<p>Overall rank favors contacts with surrounding protein, low geometry penalties, fewer clashes and agreement across seeds. Lower scores are preferred. A seed supports a model if it contains a backbone within 2 Å Cα RMSD. Top pick and 0.14 pick overlay the two choices. If they match, the parent appears in orange. The nearest distance is the RMS of each other seed’s closest match. Neither quantity gives a probability of being correct.</p>',
   '<p>End error measures the fit at the right N and Cα. Clashes count nonlocal heavy-atom pairs under 2 Å. Backbone RMSD includes N, Cα, C and O in the fixed parent frame. The score has no energy units. Seed spread is the root mean square of the pairwise Cα differences between first-ranked models in the same fixed frame. Failed runs are excluded.</p></details>',
-  '<details id="lpStudy"><summary>CDR-H3 accuracy · compare both methods</summary><p id="lpSummary"></p>',
+  '<details id="lpRankStudy"><summary>Long CDR-H3 · test the ranking</summary><p id="lpRankSummary"></p><label class="lpField">Seed group<select id="lpGroup"><option value="0">13–15 · primary test</option><option value="1">16–18 · repeat</option><option value="2">19–21 · repeat</option></select></label>',
+  '<table aria-label="First-choice Cα errors by structure in angstroms"><thead><tr><th>Open</th><th>Form</th><th>Length</th><th>0.14 (Å)</th><th>0.15 (Å)</th></tr></thead><tbody></tbody></table><p id="lpRankNote"></p></details>',
+  '<details id="lpStudy"><summary>Earlier CDR-H3 test · classic vs guided</summary><p id="lpSummary"></p>',
   '<table aria-label="Rank 1 Cα error in angstroms"><thead><tr><th>Open PDB</th><th>Length</th><th>Classic (Å)</th><th>Guided (Å)</th></tr></thead><tbody></tbody></table><p id="lpInterval"></p></details>',
   '<details id="lpValidation"><summary>Classic checks · 1JHL and 1BVK</summary><label class="lpField">Test structure<select id="lpTest"><option value="1JHL">1JHL · D11.15</option><option value="1BVK">1BVK · HuLys11</option></select></label><p id="lpBenchmark"></p><table><thead><tr><th>Loop</th><th>Length</th><th>Rank 1 (Å)</th><th>Closest (Å)</th></tr></thead><tbody></tbody></table>',
   '<p>The closest model can only be identified after revealing the experimental coordinates. These six loops come from one structure.</p><button id="lpReference">Open 1JHL in a new tab</button></details>'
@@ -43,8 +49,10 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
   cancel.textContent='Close'
   const get=id=>dialog.querySelector('#lp'+id)
   const m=doc.model,io=window.studio
-  let runs=[],spread=null,explicitMethod=false,repeatCount=3,h3=-1
+  let pinned=null,pooled=[],runs=[],spread=null,explicitMethod=false,repeatCount=3,h3=-1
   let view,regions=[],ids=[],settings,job,rows=[],selected=0,model=m,poll,playing,devices=[]
+  const bySeed=get('Grid').querySelector('thead tr').cloneNode(true)
+  const isPooled=()=>pooled.length>0&&rows===pooled
   const safe=fn=>()=>{clearError();try{fn()}catch(e){stop();fail(e.message)}}
   function stop(){
     clearInterval(playing)
@@ -53,14 +61,15 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
   }
   function stage(reset){
     const prev=!reset&&view.model?view.getCamera():null
-    const whole=get('Whole').checked||!ids.length
+    const whole=get('Scope').value==='all'||!ids.length
+    const local=get('Scope').value==='loop'||get('Atoms').checked
     const isolate=whole?null:m.residues.flatMap((r,i)=>r.chain===m.residues[ids[0]].chain&&!r.hetero&&
-      (!get('Atoms').checked||i>=ids[0]-2&&i<=ids.at(-1)+2)?[i]:[])
+      (!local||i>=ids[0]-2&&i<=ids.at(-1)+2)?[i]:[])
     const style=get('Atoms').checked?'sticks':'cartoon'
     view.setModel(model,{style,color:'chain',highlight:ids,isolate,ligands:whole})
     const backbone=[]
     if(model!==m&&get('Parent').checked){
-      const compare=runs.find(r=>String(r.seed)===get('Compare').value)?.rows[0]
+      const compare=get('Compare').value==='pin'?pinned:get('Compare').value==='best'?pooled[0]:runs.find(r=>String(r.seed)===get('Compare').value)?.rows[0]
       let last
       for(const ri of [ids[0]-1,...ids,ids.at(-1)+1]){
         for(const key of ['N','CA','C']){
@@ -73,7 +82,7 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     }
     view.dockOverlay({backbone})
     if(prev)view.setCamera(prev)
-    else if(ids.length&&!get('Whole').checked)view.focus(undefined,ids)
+    else if(!whole)view.focus(undefined,ids)
   }
   function sequence(row){
     const bars=get('Bars')
@@ -106,11 +115,25 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     stage(reset)
     sequence(row)
     get('Label').textContent=(regionTitle(ids)||rangeName(m,ids))+' · seed '+row.seed+' · model '+row.rank
-    get('Key').textContent='Prediction '+row.rank
-    get('Index').textContent='Model '+row.rank+' of '+rows.length
+    get('Label').title=get('Label').textContent
+    get('Pin').textContent=pinned===row?'Unpin':'Pin model'
+    get('Pin').setAttribute('aria-pressed',String(pinned===row))
+    get('Key').textContent=isPooled()?'Overall #'+(selected+1):'Prediction '+row.rank
+    get('Index').textContent=(isPooled()?'Rank ':'Model ')+(selected+1)+' of '+rows.length
+    const pick=row.consensus
+    if(pick){
+      get('ChoiceLabel').textContent='Rank '+pick.position+' · seed '+row.seed+' · #'+row.rank
+      get('ChoiceLabel').title=get('ChoiceLabel').textContent
+      get('Top').setAttribute('aria-pressed',String(row===pooled[0]))
+      get('Old').setAttribute('aria-pressed',String(row===runs.find(r=>r.rows.length).rows[0]))
+      get('Evidence').classList.toggle('weak',!pick.support)
+      get('Evidence').textContent=(pick.support?pick.support+' of '+pick.otherSeeds+' other runs within 2 Å. ':'No other run within 2 Å. ')+
+        'Nearest matches '+two(pick.distance)+' Å RMS.'+(!pick.support?' Inspect alternatives.':'')
+    }
     for(const [i,tr] of [...get('Grid').querySelectorAll('tbody tr')].entries()){
       tr.classList.toggle('selected',i===selected)
       tr.querySelector('button').setAttribute('aria-pressed',String(i===selected))
+      tr.querySelector('button').tabIndex=i===selected?0:-1
       const box=get('Grid')
       if(i===selected&&tr.offsetTop<box.scrollTop+30)box.scrollTop=Math.max(0,tr.offsetTop-30)
       if(i===selected&&tr.offsetTop+tr.offsetHeight>box.scrollTop+box.clientHeight)box.scrollTop=tr.offsetTop+tr.offsetHeight-box.clientHeight
@@ -118,17 +141,39 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     const n=row.model.clashes
     get('Risk').classList.toggle('warning',!!n)
     get('Risk').textContent=(n?n+' close atom pair'+(n>1?'s':'')+' under 2 Å. Check overlaps.':'No counted clashes under 2 Å.')+
-      (selected?' Cα RMSD to model 1 is '+two(row.fromFirst)+' Å.':' Inspect the predicted loop before use.')
+      (row.rank>1?' '+two(row.fromFirst)+' Å from its seed’s first model.':'')
   }
   function table(reset=true){
     const target=get('Grid').querySelector('tbody')
+    const head=bySeed.cloneNode(true)
+    if(isPooled()){
+      const names=['Rank','Seed','Model','Score','Clashes','Cα (Å)']
+      const info=['Across all retained models','Original seed','Original rank in this seed','Consensus penalty, lower scores rank first','Nonlocal heavy-atom pairs under 2 Å','Cα RMSD to parent']
+      for(const [i,th] of [...head.cells].entries()){
+        th.textContent=names[i]
+        th.title=info[i]
+      }
+    }
+    get('Grid').querySelector('thead').replaceChildren(head)
     target.replaceChildren()
+    get('Grid').scrollTop=0
     rows.forEach((r,i)=>{
       const tr=target.insertRow(),b=document.createElement('button')
       b.textContent=String(i+1)
-      b.setAttribute('aria-label','Preview model '+(i+1))
+      b.setAttribute('aria-label','Preview '+(isPooled()?'overall rank '+(i+1)+', ':'')+'seed '+r.seed+', model '+r.rank)
+      b.onkeydown=e=>{
+        if(e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return
+        const next={ArrowUp:Math.max(0,i-1),ArrowDown:Math.min(rows.length-1,i+1),Home:0,End:rows.length-1}[e.key]
+        if(!Number.isInteger(next))return
+        e.preventDefault()
+        stop()
+        review(next)
+        target.rows[next].querySelector('button').focus({preventScroll:true})
+      }
       tr.insertCell().append(b)
-      for(const v of [two(r.model.score),r.model.clashes,r.model.closure.toFixed(3),two(r.ca),two(r.backbone)])tr.insertCell().textContent=v
+      const values=isPooled()?[r.seed,r.rank,two(r.consensus.score),r.model.clashes,two(r.ca)]:
+        [two(r.model.score),r.model.clashes,r.model.closure.toFixed(3),two(r.ca),two(r.backbone)]
+      for(const v of values)tr.insertCell().textContent=v
       tr.onclick=safe(()=>{stop();review(i)})
     })
     for(const key of ['Prev','Next','Play'])get(key).disabled=rows.length<2
@@ -136,21 +181,28 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
   }
   function chooseRun(reset=false){
     stop()
-    const previous=rows[0]?.seed
+    const previous=rows[selected]?.seed
     const active=runs.find(r=>String(r.seed)===get('Run').value)
-    rows=active.rows
+    rows=active?.rows||pooled
     const compare=get('Compare'),old=compare.value
     compare.replaceChildren(new Option('Parent',''))
     for(const r of runs)if(r!==active&&r.rows.length)
       compare.add(new Option('Seed '+r.seed+' · #1',String(r.seed)))
-    if(old&&compare.options.length>1)compare.value=old===String(active.seed)?String(previous):old
+    if(pooled.length)compare.add(new Option('Overall #1','best'))
+    if(pinned)compare.add(new Option('Pin '+pinned.seed+' · #'+pinned.rank,'pin'))
+    const wanted=active&&old===String(active.seed)?String(previous):old
+    if([...compare.options].some(o=>o.value===wanted))compare.value=wanted
     table(reset)
   }
   function showRuns(){
+    pinned=null
     runs=checkedRuns(job,m)
     spread=seedSpread(runs)
+    pooled=rankedRows(runs)
+    get('Choice').hidden=!pooled.length
     const choices=get('Run')
     choices.replaceChildren()
+    if(pooled.length)choices.add(new Option('Overall ranking · '+pooled.length+' models','overall'))
     get('Compare').replaceChildren()
     for(const r of runs){
       const o=new Option('Seed '+r.seed+(r.error?' · failed':''),String(r.seed))
@@ -158,8 +210,9 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
       o.title=r.error
       choices.add(o)
     }
-    choices.value=String(runs.find(r=>r.rows.length).seed)
+    choices.value=pooled.length?'overall':String(runs.find(r=>r.rows.length).seed)
     const errors=runs.filter(r=>r.error).map(r=>'Seed '+r.seed+' failed. '+r.error)
+    if(settings.ranking&&!pooled.length)errors.push('Only one run succeeded. Overall ranking requires two successful runs.')
     get('Failures').hidden=!errors.length
     get('Failures').textContent=errors.join(' ')
     get('Chooser').hidden=runs.length===1
@@ -175,17 +228,20 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     const repeats=method===classic?1:repeatCount
     get('Repeats').value=String(repeats)
     get('Repeats').disabled=method===classic
+    get('RankingBox').hidden=repeats===1
+    const ranking=repeats>1&&get('Ranking').checked?consensus:undefined
     get('Budget').textContent=''
     try{
       const values=['Starts','Keep','Seed'].map(key=>get(key).valueAsNumber)
-      settings=loopSettings(m,ids,...values,{method,repeats})
-      get('Budget').textContent=(settings.attempts*repeats).toLocaleString()+' starts in total. '+(repeats>1?'Each seed starts a new search. Compare their top models to see how much the shape varies.':'Similar shapes are merged. You may see fewer models than requested.')
+      settings=loopSettings(m,ids,...values,{method,repeats,ranking})
+      get('Budget').textContent=(settings.attempts*repeats).toLocaleString()+' starts in total. '+(repeats>1?'Each seed starts a separate search.':'Similar shapes are merged. You may see fewer models than requested.')
       get('Status').textContent=get('Device').value?'Release the job in Scheduler, then select Review loop models when it finishes.':'Connect a Scheduler with loop prediction support.'
       get('Queue').disabled=!get('Device').value
     }catch(e){get('Status').textContent=e.message}
   }
   function reportMode(complete){
     for(const key of ['Report','CSV','Fork','PDB'])get(key).hidden=!complete
+    get('Pin').hidden=!complete
     get('Parent').disabled=!complete
     get('Compare').hidden=!complete
     get('Compare').disabled=!get('Parent').checked
@@ -208,6 +264,7 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     const reg=regions[get('Loop').selectedIndex]
     ids=reg?.ids||[]
     get('Label').textContent=reg?.label||'No loop selected'
+    get('Label').title=get('Label').textContent
     get('Status').textContent=''
     if(reg){
       if(!explicitMethod)get('Method').value=ids.length>=9?enhanced:classic
@@ -221,10 +278,10 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
   }
   const regionTitle=indices=>regions.find(r=>r.ids.length===indices.length&&r.ids.every((v,i)=>v===indices[i]))?.label
   const caption=j=>{
-    const {seed,method,repeats}=j.settings
+    const {seed,method,repeats,ranking}=j.settings
     const seeds=repeats>1?'seeds '+seed+'–'+((seed+repeats-1)%2147483648):'seed '+seed
     const interval=rangeName(m,idsOf(j))
-    return interval+' · '+(method===enhanced?'Guided':'Classic')+' · '+seeds+' · '+j.state+' · '+j.id.slice(0,6)
+    return interval+' · '+(ranking?'Consensus':method===enhanced?'Guided':'Classic')+' · '+seeds+' · '+j.state+' · '+j.id.slice(0,6)
   }
   function present(next){
     clearTimeout(poll)
@@ -252,7 +309,7 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     get('Progress').value=job.progress||0
     const desc=(settings.method===enhanced?'Guided':'Classic')+' · '+(settings.repeats||1)+' × '+settings.attempts+' starts'+(settings.repeats>1?'':' · seed '+settings.seed)
     get('Status').textContent=job.state+' · '+desc+' · '+(job.state==='Held'?'Release this CPU job in Scheduler to start.':complete?
-      'Ranked by geometry':job.message||'Waiting for worker')
+      (job.payload?.ranking?.length?'Ranked across runs':'Ranked within each run'):job.message||'Waiting for worker')
     if(complete){
       showRuns()
     }else{
@@ -307,6 +364,7 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
   get('Device').onchange=plan
   get('Loop').onchange=safe(setup)
   get('H3').onclick=safe(()=>{get('Loop').selectedIndex=h3;setup()})
+  get('Ranking').onchange=plan
   get('Method').onchange=()=>{explicitMethod=true;plan()}
   get('Repeats').onchange=()=>{repeatCount=Number(get('Repeats').value);plan()}
   get('More').onclick=safe(()=>{
@@ -319,6 +377,7 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     explicitMethod=true
     get('Method').value=settings.method||classic
     repeatCount=settings.repeats||3
+    get('Ranking').checked=settings.repeats>1?!!settings.ranking:true
     get('Starts').value=settings.attempts
     get('Keep').value=settings.keep
     get('Seed').value=(settings.seed+(settings.repeats||1))%2147483648
@@ -326,6 +385,30 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     get('Seed').focus()
   })
   get('Run').onchange=safe(()=>chooseRun())
+  function comparePicks(original){
+    if(!pooled.length)return
+    const prior=runs.find(r=>r.rows.length).rows[0]
+    get('Run').value='overall'
+    if(!isPooled())chooseRun()
+    stop()
+    get('Compare').value=prior===pooled[0]?'':original?'best':String(prior.seed)
+    get('Parent').checked=true
+    get('Compare').disabled=false
+    review(original?prior.consensus.position-1:0)
+  }
+  get('Pin').onclick=safe(()=>{
+    stop()
+    pinned=pinned===rows[selected]?null:rows[selected]
+    const compare=get('Compare')
+    compare.querySelector('option[value="pin"]')?.remove()
+    if(pinned)compare.add(new Option('Pin '+pinned.seed+' · #'+pinned.rank,'pin'))
+    compare.value=pinned?'pin':''
+    get('Parent').checked=true
+    compare.disabled=false
+    review(selected)
+  })
+  get('Top').onclick=safe(()=>comparePicks(false))
+  get('Old').onclick=safe(()=>comparePicks(true))
   get('Compare').onchange=safe(()=>{get('Parent').checked=true;stage(false)})
   get('Spread').onclick=safe(()=>{
     const button=get('Spread')
@@ -336,12 +419,20 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     if(!e.altKey||e.shiftKey||e.ctrlKey||e.metaKey||get('Report').hidden||
        dialog.getAttribute('aria-busy')==='true'||e.target.closest('input,textarea,select'))return
     const key=e.key
+    if(key.toLowerCase()==='p'){
+      e.preventDefault()
+      return get('Pin').click()
+    }
+    if(pooled.length&&['r','b'].includes(key.toLowerCase())){
+      e.preventDefault()
+      return safe(()=>comparePicks(key.toLowerCase()==='b'))()
+    }
     if(!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(key))return
     e.preventDefault()
     if(['ArrowLeft','ArrowRight'].includes(key))return get(key==='ArrowLeft'?'Prev':'Next').click()
-    const valid=runs.filter(r=>r.rows.length)
-    const index=valid.findIndex(r=>r.rows===rows)
-    get('Run').value=String(valid[(index+(key==='ArrowUp'?-1:1)+valid.length)%valid.length].seed)
+    const valid=[...get('Run').options].filter(o=>!o.disabled)
+    const index=valid.findIndex(o=>o.selected)
+    get('Run').value=valid[(index+(key==='ArrowUp'?-1:1)+valid.length)%valid.length].value
     safe(()=>chooseRun())()
   })
   for(const key of ['Starts','Keep','Seed'])get(key).oninput=plan
@@ -364,9 +455,9 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     playing=setInterval(safe(()=>review(selected+1)),1550)
   }
   get('Fit').onclick=()=>ids.length?view.focus(undefined,ids):view.fit()
-  for(const key of ['Whole','Atoms','Parent'])get(key).onchange=safe(()=>{
+  for(const key of ['Scope','Atoms','Parent'])get(key).onchange=safe(()=>{
     get('Compare').disabled=!get('Parent').checked
-    stage(key==='Whole')
+    stage(key==='Scope')
   })
   function save(type,name,data){
     stop()
@@ -374,10 +465,10 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
   }
   get('Save').onclick=()=>save('png',get('Label').textContent,()=>view.snapshot())
   get('CSV').onclick=()=>save('csv','loop ensemble',()=>loopCSV(job,m,rows,runs))
-  get('PDB').onclick=()=>save('pdb','loop seed '+rows[selected].seed+' model '+(selected+1),()=>toPDB(model))
+  get('PDB').onclick=()=>save('pdb','loop seed '+rows[selected].seed+' model '+rows[selected].rank,()=>toPDB(model))
   get('Fork').onclick=()=>{
     stop()
-    apply('Opening prediction…',()=>api.forkLoop(predictionEdit(job,rows[selected]),'Loop '+rangeName(m,ids)+' · seed '+rows[selected].seed+' · model '+(selected+1)))
+    apply('Opening prediction…',()=>api.forkLoop(predictionEdit(job,rows[selected]),'Loop '+rangeName(m,ids)+' · seed '+rows[selected].seed+' · model '+rows[selected].rank))
   }
   get('Example').onclick=()=>apply('Opening Fab…',()=>api.showTool('example','antibody'))
   get('Number').onclick=()=>apply('Opening numbering…',()=>setTimeout(()=>api.showTool('numbering'),0))
@@ -388,9 +479,12 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
   })
   dialog.addEventListener('close',()=>{clearTimeout(poll);stop();view?.dispose()},{once:true})
   return ()=>run('Finding loop boundaries…',async()=>{
-    const [map,extra,second,one,two,panel,report]=await Promise.all(['fab-domains','1JHL-domains','1BVK-domains','loop-validation','loop-validation-1BVK','h3-domains','h3-validation'].map(k=>io.example(k).then(JSON.parse)))
-    regions=loopRegions(doc,{...map,...extra,...second,...panel},preset)
-    return {one,two,report}
+    const [map,extra,second,one,two,panel,report,rankMaps,...tests]=await Promise.all([
+      'fab-domains','1JHL-domains','1BVK-domains','loop-validation','loop-validation-1BVK',
+      'h3-domains','h3-validation','rank-domains','rank-validation','rank-validation-16','rank-validation-19'
+    ].map(k=>io.example(k).then(JSON.parse)))
+    regions=loopRegions(doc,{...map,...extra,...second,...panel,...rankMaps},preset)
+    return {one,two,report,tests}
   },controls=>{
     view=new Viewport(get('Canvas'))
     for(const [i,r] of regions.entries())get('Loop').add(new Option(r.label,i))
@@ -402,12 +496,37 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
     h3=regions.findIndex(r=>r.label.startsWith('Heavy CDR3'))
     get('H3').hidden=h3<0
     if(preset?.h3&&h3>=0)get('Loop').selectedIndex=h3
+    if(preset?.seed!==undefined)get('Seed').value=preset.seed
+    get('Group').onchange=()=>rankStudy(controls.tests[get('Group').selectedIndex])
+    get('Group').onchange()
     study(controls.report)
     get('Test').onchange=()=>benchmark(get('Test').value==='1JHL'?controls.one:controls.two)
     benchmark(controls.one)
     setup()
     setTimeout(()=>{if(dialog.open)refresh(false,preset?.jobId)},0)
   })
+  function rankStudy({plan,results,summary:s}){
+    const table=get('RankStudy').querySelector('tbody')
+    table.replaceChildren()
+    const pairs=results.map(r=>r.selection).filter(Boolean)
+    const mean=k=>two(pairs.reduce((sum,r)=>sum+r[k],0)/pairs.length)
+    get('RankSummary').textContent='Cα error, original vs overall pick. Median '+two(s.first)+' vs '+two(s.selected)+
+      ' Å. Mean '+mean('first')+' vs '+mean('selected')+' Å. Of '+s.paired+' pairs, '+s.improved+' improved, '+s.tied+' tied and '+(s.paired-s.improved-s.tied)+' worsened. Lower is better.'
+    for(const row of results){
+      const tr=table.insertRow(),button=document.createElement('button')
+      button.textContent=row.code
+      button.setAttribute('aria-label','Open '+row.code+', select CDR-H3 and start at seed '+plan.seeds[0])
+      button.onclick=()=>apply('Opening experimental structure…',async()=>{
+        api.openComplex(await io.example('rank-'+row.code),row.code+' · CDR-H3','PDB '+row.code+' · '+row.context)
+        setTimeout(()=>api.showTool('loops',{h3:true,seed:plan.seeds[0]}),0)
+      })
+      tr.insertCell().append(button)
+      const x=row.selection
+      for(const v of [row.context,row.length,x?two(x.first):'—',x?two(x.selected):'—'])tr.insertCell().textContent=v
+    }
+    get('RankNote').textContent='Both choices use the same candidates. 0.14 opens the first model of the first successful run. The new ranking considers all runs. Median paired change '+two(s.pairedDelta)+
+      ' Å. The 95% bootstrap interval is '+two(s.interval[0])+' to '+two(s.interval[1])+' Å. Repeats use the same antibodies. Open a PDB to try these settings.'
+  }
   function study({plan,results,summary:s}){
     const score=group=>{
       const values=group.runs.flatMap(r=>r.models.length?[r.models[0].ca]:[]).sort((a,b)=>a-b)

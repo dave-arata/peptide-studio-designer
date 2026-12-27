@@ -1,21 +1,28 @@
-# Peptide Studio – Designer 0.14.0
+# Peptide Studio – Designer 0.15.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
 
 ![D1.3 Fab bound to lysozyme, with heavy chain residue 100 selected in the 3D view, sequence and inspector](workspace.png)
 
-## New in 0.14.0 · Compare CDR-H3 predictions across independent runs
+## New in 0.15.0 · Choose among CDR-H3 models
 
-![Heavy CDR3 from seed 14 overlaid with seed 13, with the Cα spread at each residue below](loop-ensemble.png)
+![The first model in the pooled ranking compared with the original first choice](loop-ranked.png)
 
-**How well did it work?** On seven previously unused H3 sequences, the median Cα error of the first-ranked model fell from 6.55 Å with Classic to 4.84 Å with Guided. Five improved, one tied and the 16-residue loop got worse. The paired 95% bootstrap interval includes zero. Long loops still need scrutiny. [See every result, limitations and reproduction steps](examples/h3-validation.md).
+**Tools → Predict loop conformations** (Ctrl+Shift+L) now lets you rank all the retained models together. With three seeds and five models per seed, the first choice can come from anywhere in the 15 models. The worker considers protein contacts, geometry, clashes and how closely other runs reproduce each backbone.
+
+**Results on nine new 15–18 residue loops.** In the primary comparison, median Cα error fell from 4.45 to 4.26 Å. Mean error rose from 5.14 to 5.38 Å. Four cases improved, one tied and four worsened. Two additional seed groups gave lower median errors with the new ranking. All three paired intervals include zero. [See the full comparison, including the unbound Fabs and cases where ranking failed](examples/rank-validation.md).
+
+### Predict and review a loop
+
+**Earlier sampler test (0.14).** On seven then-unused H3 sequences, the median Cα error of the first-ranked model fell from 6.55 Å with Classic to 4.84 Å with Guided. Five improved, one tied and the 16-residue loop got worse. The paired 95% bootstrap interval includes zero. Long loops still need scrutiny. [See every result, limitations and reproduction steps](examples/h3-validation.md).
 
 1. Open the D1.3 Fab example. Press **Ctrl+Shift+L** and choose **CDR-H3**, or click **Predict** next to heavy-chain CDR3. You can also use **Tools → Predict loop conformations** with 2–18 consecutive internal residues selected. **Antibody workbench → Predict on edited copy** carries a proposed sequence and the chosen CDR interval to a separate tab before modeling.
-2. **Guided** is preselected for segments of nine residues or longer. Start with three independent seeds, 128 starts and five models per run, beginning with seed 13. Choose one or five seeds to change the sampling budget. Shorter loops start in **Classic**, the single-seed method from 0.13. Choose a local CPU, compatible SSH worker or automatic routing. Select **Queue held prediction**, then **Show in Scheduler** and release the task. New searches require the updated [Compute Scheduler](https://github.com/dave-arata/peptide-studio-compute-scheduler). A different seed requests a different search.
+2. **Guided** is preselected for segments of nine residues or longer. Start with three independent seeds, 128 starts and five models per run, beginning with seed 13. Choose one or five seeds to change the sampling budget. **Rank models across runs** is on by default for three or five Guided runs. Uncheck it to reproduce the 0.14 workflow. Shorter loops start in **Classic**, the single-seed method from 0.13. Choose a local CPU, compatible SSH worker or automatic routing. Select **Queue held prediction**, then **Show in Scheduler** and release the task. New searches require the updated [Compute Scheduler](https://github.com/dave-arata/peptide-studio-compute-scheduler). A different seed requests a different search.
 3. When complete, choose **Review loop models** in Scheduler history. Keep the matching parent revision open. Designer finds its tab and verifies the returned models. Alternatively open the prediction tool on that revision and select the saved job.
-4. Choose a **Run** and a model. **Overlay** draws the parent or the first-ranked model from another seed in orange. Use **Alt+Left/Right** for models and **Alt+Up/Down** for runs when focus is outside an input or dropdown. **Play** steps through alternative models within one run.
-5. Switch **Seed spread** on to see which residues vary across the first-ranked predictions. Switch it off to see shifts from the parent. Select a bar to focus that residue. Low spread means the runs agree. They can still agree on the wrong shape. Failed seeds remain visible and do not contribute to spread. **Try new seeds** prepares the next set for review without submitting it.
-6. Export an image, a review CSV for all runs or a predicted PDB for the selected model. **Open model in new tab** keeps the original intact and records an undoable revision with its actual seed. Open **CDR-H3 accuracy** and select a PDB code to try one of the [seven experimental complexes](examples/loop-panel/README.md).
+4. Select **Top pick** (Alt+R) or **0.14 pick** (Alt+B) to compare both choices in the same camera view. **View** switches between the overall order and each seed’s original order. **Pin model** (Alt+P) keeps any candidate in orange as you inspect others. Choose **Loop only** to remove surrounding chains and see the fixed flanks.
+5. Use **Alt+Left/Right** for models and **Alt+Up/Down** for views when focus is outside an input or dropdown. On a rank button use the arrow keys, Home or End. **Play** cycles through the current table.
+6. Switch **Seed spread** on to see which residues vary across the first-ranked predictions. Switch it off to see shifts from the parent. Select a bar to focus that residue. Low spread means the runs agree. They can still agree on the wrong shape. Failed seeds remain visible and do not contribute to spread. **Try new seeds** prepares the next set for review without submitting it.
+7. Export an image, a review CSV for all runs or a predicted PDB for the selected model. **Open model in new tab** keeps the original intact and records an undoable revision with its actual seed. Open **Long CDR-H3 · test the ranking**, choose a seed group and select a PDB to try one of the [nine experimental structures](examples/rank-panel/README.md).
 
 The worker predicts backbone conformations on the existing sequence and packs mobile side chains together. It requires complete standard heavy atoms, fixed anchors and resolved alternate locations. Check covalent links and disulfides first. Missing segments, cis-peptide modeling and changes in length are outside this tool. The original loop is omitted from the search. Displacements to the original are computed after ranking.
 
@@ -345,7 +352,7 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.14.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.15.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
 
 Use `npm run proof -- --batch` with the matching Scheduler to test a held variant comparison, result review, CSV export, project creation and recovery. `npm run proof -- --handoff` checks a one-time sequence transfer in a disposable workspace.
 

@@ -26,8 +26,8 @@ import {siteMap} from './reports.js'
 import {checkedRuns,loopSettings,loopRegions,enhanced,seedSpread} from './loop-ensemble.js'
 import {toPDB} from './model.js'
 const {entry,plan,jobs}=JSON.parse(readFileSync(0,'utf8'))
-const {code}=entry,prior=code==='1JHL'
-const read=f=>readFileSync('examples/'+(prior?'':'loop-panel/')+f,'utf8')
+const {code}=entry,prior=code==='1JHL',ranked=plan.ranking==='consensus-v1'
+const read=f=>readFileSync('examples/'+(prior?'':ranked?'rank-panel/':'loop-panel/')+f,'utf8')
 const doc=makeProject({kind:'pdb',text:read(code+'.pdb')},{name:code})
 const maps=JSON.parse(read(prior?'1JHL-domains.json':'domains.json'))
 const m=doc.model
@@ -38,7 +38,23 @@ if(ids.length!==entry.length||ids.map(i=>m.residues[i].letter).join('')!==entry.
 if(!jobs){
   const classic=plan.seeds.map(s=>loopSettings(m,ids,plan.attempts,plan.keep,s))
   const next=loopSettings(m,ids,plan.attempts,plan.keep,plan.seeds[0],{method:enhanced,repeats:plan.seeds.length})
-  console.log(JSON.stringify({pdb:toPDB(m),atoms:siteMap(m),options:[...classic,next]}))
+  const options=ranked?[...(plan.seeds[0]===13?[next]:[]),{...next,ranking:plan.ranking}]:[...classic,next]
+  console.log(JSON.stringify({pdb:toPDB(m),atoms:siteMap(m),options}))
+}else if(ranked){
+  if(jobs.length!==(plan.seeds[0]===13?2:1)||jobs.some(j=>j.failure))throw Error('Incomplete jobs for '+code)
+  // Replicates compare the original ordering and the pooled choice within one job.
+  const base=jobs[0],pooled=jobs.at(-1)
+  if(base!==pooled)checkedRuns(base,m)
+  const runs=checkedRuns(pooled,m)
+  if(JSON.stringify(base.payload.runs)!==JSON.stringify(pooled.payload.runs))
+    throw Error('The 0.14 and 0.15 candidate pools differ for '+code)
+  const models=runs.flatMap(r=>r.rows.map(row=>({
+    seed:r.seed,rank:row.rank,penalty:row.model.score,clashes:row.model.clashes,
+    ca:row.ca,backbone:row.backbone,consensus:row.consensus??null
+  })))
+  const {createHash}=await import('node:crypto')
+  const pool=createHash('sha256').update(JSON.stringify(base.payload.runs)).digest('hex')
+  console.log(JSON.stringify({models,pool,failed:runs.filter(r=>r.error).map(r=>r.seed)}))
 }else{
   const runs=jobs.flatMap(j=>j.failure?j.seeds.map(seed=>({seed,error:j.failure,rows:[]})):checkedRuns(j,m))
   const summary=rs=>({spread:seedSpread(rs)?.rms??null,runs:rs.map(r=>({
@@ -49,12 +65,12 @@ if(!jobs){
 }
 """
 
-def desktop(entry, jobs=None):
-    data=json.dumps(dict(entry=entry,plan=PLAN,jobs=jobs),allow_nan=False).encode()
+def desktop(entry, jobs=None, plan=PLAN):
+    data=json.dumps(dict(entry=entry,plan=plan,jobs=jobs),allow_nan=False).encode()
     return json.loads(subprocess.check_output(['node','--input-type=module','-e',JS],
                                               input=data,cwd=HERE,timeout=120))
 
-def isolated(entry):
+def isolated(entry,plan=PLAN):
     root=Path.cwd().resolve()
     if root.name!='proof-scheduler' or not root.parent.name.startswith('designer-test-') or not (root/'test-copy').is_file():
         raise RuntimeError('A disposable queue is required.')
@@ -66,7 +82,7 @@ def isolated(entry):
     if q.ROOT!=root or not q.HOME.is_relative_to(root) or q.HOME.exists() or not studio_pdb.CACHE.is_relative_to(root):
         raise RuntimeError('Refusing to use a live queue.')
     q.wake=lambda:None
-    data=desktop(entry)
+    data=desktop(entry,plan=plan)
     options=data.pop('options')
     submissions=[]
     for settings in options:
@@ -91,17 +107,17 @@ def isolated(entry):
             results.append(dict(failure='Worker failed',seeds=PLAN['seeds'] if req['settings'].get('repeats') else [req['settings']['seed']]))
         else:
             raise RuntimeError('Unexpected job state '+job['state'])
-    result=desktop(entry,results)
+    result=desktop(entry,results,plan)
     (root/'results.json').write_bytes(json.dumps(result,allow_nan=False).encode())
 
-def evaluate(source,entry):
+def evaluate(source,entry,script=Path(__file__).resolve(),extra=()):
     python=source/'.venv/Scripts/python.exe'
     with TemporaryDirectory(prefix='designer-test-') as tmp:
         root=Path(tmp)/'proof-scheduler'
         subprocess.run([str(python),'-I','-B',str(HERE/'proof_queue.py'),str(root),'create',str(source)],
                        cwd=source,check=True,timeout=90)
-        subprocess.run([str(root/'.venv/Scripts/python.exe'),'-I','-X','utf8','-B',str(Path(__file__).resolve()),
-                        '--isolated',entry['code']],cwd=root,check=True,timeout=1800)
+        subprocess.run([str(root/'.venv/Scripts/python.exe'),'-I','-X','utf8','-B',str(script),
+                        '--isolated',entry['code'],*extra],cwd=root,check=True,timeout=1800)
         result=json.loads((root/'results.json').read_bytes())
         print(entry['code'],'completed',flush=True)
         return dict(code=entry['code'],length=entry['length'],sha256=entry['sha256'],**result)

@@ -7,4 +7,5 @@ fab-domains.json -text
 loop-validation-1BVK.json -text
 loop-validation.json -text
 h3-validation.json -text
+rank-validation*.json -text
 germline-panel.json -text
