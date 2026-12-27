@@ -90,7 +90,7 @@ function centroid(atoms) {
 // Horn's unit-quaternion least-squares solution. Only proper rotations (det +1)
 // are representable. Distances are evaluated after centering both structures,
 // so no fitted coordinates need to be written back to either model.
-function alignment(pairs) {
+function rigidFit(pairs) {
   if (pairs.length<3) throw degenerate()
   const origin=centroid(pairs.map(p=>p.current.ca))
   const target=centroid(pairs.map(p=>p.reference.ca))
@@ -111,6 +111,21 @@ function alignment(pairs) {
     [2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],
     [2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]
   ]
+  return {rotation,origin,target}
+}
+
+// Display the fitted current structure without editing either source.
+export function pointTransform(pairs) {
+  const {rotation,origin,target}=rigidFit(pairs)
+  return atom=>{
+    const [a,b,c]=center(atom,origin)
+    const [x,y,z]=rotation.map((row,i)=>a*row[0]+b*row[1]+c*row[2]+target[i])
+    return {x,y,z}
+  }
+}
+
+function alignment(pairs) {
+  const {rotation,origin,target}=rigidFit(pairs)
   return (ref,cur)=>{
     const [a,b,c]=center(cur,origin),t=center(ref,target)
     let squared=0

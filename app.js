@@ -200,7 +200,7 @@ async function act(action,payload) {
   if(['undo','redo','hide','measure','interfaceView','compare','revision'].includes(action)) d.preview=null
   switch(action) {
     case 'investigator':return io.openInvestigator()
-    case 'variantBatch':case 'surfaceArea':case 'workbench':case 'repair':case 'docking':case 'benchmark':case 'partner':case 'pockets':case 'prepare':
+    case 'fab':case 'variantBatch':case 'surfaceArea':case 'workbench':case 'repair':case 'docking':case 'benchmark':case 'partner':case 'pockets':case 'prepare':
     case 'numbering':case 'peptideTools':case 'scheduler':case 'relax':case 'differences':
       if(d.preview)throw Error('Apply or cancel the mutation preview first.')
       return openTool(action,d,toolAPI(d,io,current,render,docs,index=>{

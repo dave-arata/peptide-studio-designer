@@ -122,7 +122,7 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
       doc.dirty=true
       render('Project library and binding sites updated')
     },
-    showTool:action=>workspace.send(action),
+    showTool:(action,payload)=>workspace.send(action,payload),
     async place(edit,fork=false,clean=null) {
       checked()
       const target=clean?makeProject({kind:'pdb',text:clean},{name:doc.name,source:'Docking · receptor heavy atoms'}):fork?restore(serialize(doc)):doc
@@ -141,6 +141,27 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
         render('Ligand revision applied')
         if(index>=0)focus(index)
       }
+    },
+    antibodyTabs(){
+      checked()
+      return docs.flatMap((tab,i)=>tab===doc||tab.preview?[]:[{
+        label:'Tab '+(i+1)+' · '+tab.name+' · r'+tab.cursor,model:tab.model,roles:tab.roles
+      }])
+    },
+    forkAntibody(changes,label) {
+      checked()
+      if(!changes.length||new Set(changes.map(c=>c.ri)).size!==changes.length)
+        throw Error('Choose at least one distinct site.')
+      const target=restore(structuredClone(serialize(doc)))
+      for(const {ri,letter} of changes) change(target,{action:'mutate',ri,letter,rotamer:0})
+      target.compare=target.interfaceView=target.measuring=false
+      delete target.options.pocket
+      Object.assign(target.options,{selected:changes.at(-1).ri,atom:-1,marked:changes.map(c=>c.ri),distance:[],hidden:[]})
+      target.name=(label+' · '+doc.name).slice(0,96)
+      target.saved=-1
+      target.dirty=true
+      workspace.add(target)
+      workspace.send('focus')
     },
     forkVariant(index,letter,label) {
       checked()
@@ -207,7 +228,7 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
     },
     async applyNumbering(rows){
       if(!rows?.length||rows.some(row=>!row.ok))throw Error('Choose one or more numbered chains.')
-      commit({action:'number',rows},'Assigned '+rows.length+' variable domain(s) · IMGT regions')
+      commit({action:'number',rows},'Assigned '+rows.length+' variable domain(s) · '+[...new Set(rows.map(r=>(r.definition||'imgt').toUpperCase()))].join(', ')+' regions')
     },
     async chemistry(kind,rj) {
       commit({action:'chemistry',kind,rj},'Peptide chemistry edited · check geometry')

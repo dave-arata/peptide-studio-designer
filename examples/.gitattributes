@@ -1,3 +1,4 @@
 *.pdb -text
 pose-recovery*.json -text
 cdk2-controls.json -text
+fab-domains.json -text

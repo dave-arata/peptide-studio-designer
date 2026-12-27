@@ -1,5 +1,6 @@
 import {csv} from './reports.js'
 import {chi1Angle} from './packing.js'
+import {defineRegions,schemeNames} from './antibody-regions.js'
 
 const polymer=(model,id)=>model.residues.filter(r=>!r.hetero&&r.chain===id)
 const position=r=>String(r.number)+(r.icode||'')
@@ -28,13 +29,24 @@ export function mapNumbering(model,reply){
       if(!occupied.has(c.start)||!occupied.has(c.end)) throw Error('Invalid CDR endpoints.')
       return {name:c.name,start:position(rr[c.start]),end:position(rr[c.end])}
     })
-    rows.push({...chain,cdrs,positions,version:reply.version})
+    const row={...chain,cdrs,positions,version:reply.version}
+    if(cdrs.length===3){
+      const verified=defineRegions(row)
+      if(cdrs.some((c,i)=>['name','start','end'].some(k=>c[k]!==verified.cdrs[i][k])))
+        throw Error('IMGT loop boundaries disagree with the returned numbering.')
+      rows.push(verified)
+    }else rows.push(row) // Earlier saved partial-domain results.
   }
   return rows
 }
 export function numberingCSV(rows) {
-  return csv([['chain','role','author_position','amino_acid','IMGT','Kabat','Chothia','IMGT_region','ANARCII_version'],
-    ...rows.filter(r=>r.ok).flatMap(r=>r.positions.map(p=>[r.id,r.role,p.author,p.letter,p.imgt,p.kabat,p.chothia,p.region,r.version]))])
+  return csv([['chain','role','author_position','amino_acid','IMGT','Kabat','Chothia','IMGT_region','ANARCII_version',
+      'CDR_definition','selected_region','display_scheme','display_position'],
+    ...rows.filter(r=>r.ok).flatMap(r=>{
+      const imgt=r.definition&&r.definition!=='imgt'?defineRegions(r).positions:r.positions
+      return r.positions.map((p,i)=>[r.id,r.role,p.author,p.letter,p.imgt,p.kabat,p.chothia,imgt[i].region,r.version,
+        schemeNames[r.definition||'imgt'],p.region,schemeNames[r.display||'author'],p.displayLabel||p.author])
+    })])
 }
 export function applyRelaxation(model,edit) {
   const {ri,positions,before,after}=edit

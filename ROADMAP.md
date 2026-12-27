@@ -111,7 +111,15 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Review paired CDK2 sampling and starting-geometry controls, alongside local optimization of the original top poses and experimental references. Keep affinity ranking disabled.
 - [x] Receive a synthetic Investigator sequence in a separate Designer project without copying case records or launching a computation.
 
-**Next engineering priorities.** The proposed 0.12 milestone expands antibody engineering. Separate CDR definitions from numbering schemes, compare framework positions and review loop alternatives, grafts and back-mutations against the parent. Docking changes still need a prospective check on unused complexes. Keep flexible packing, energetic benchmarks, ligand parameter validation and replica-level uncertainty on the longer-term checklist.
+## Designer 0.12.0
+
+- [x] Choose CDR boundaries independently from residue labels. Preserve author IDs, insertion codes, manual ranges and validated assignments through project replay.
+- [x] Compare heavy or light chains in numbered projects or three offline Fab examples. Inspect donor backbone traces, region identity, missing positions and Cα displacements under one framework fit.
+- [x] Review compatible loop sequence grafts, framework substitutions, humanization proposals and reversions. Block transfers across loop gaps and export review decisions.
+- [x] Queue the selected single substitutions through Compute Scheduler, read the results on the parent revision, and open a separate undoable combined copy.
+- [x] Connect the Investigator 0.2.0 desktop study library without importing medical records into a molecular project.
+
+**Next engineering priorities.** Validate alternative loop backbone models, simultaneous side-chain packing and heavy/light pairing against withheld structures. Add a curated human germline panel with traceable allele sources. The current graft tool changes sequences on the fixed parent backbone. Docking changes still need a prospective check on unused complexes. Keep flexible packing, energetic benchmarks, ligand parameter validation and replica-level uncertainty on the longer-term checklist.
 
 ## What we will compare
 

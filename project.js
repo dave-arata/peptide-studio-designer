@@ -2,6 +2,7 @@ import {parsePDB,buildPeptide,mutate,setTorsion} from './model.js'
 import {parseCIF} from './cif.js'
 import {packSideChain,setChi1} from './packing.js'
 import {applyRelaxation} from './engineering.js'
+import {availableDefinitions,defineRegions} from './antibody-regions.js'
 import {modifyPeptide} from './peptide.js'
 import {interfaceContacts} from './interface.js'
 import {readBookmarks,remapSelection} from './bookmarks.js'
@@ -117,12 +118,39 @@ function advance({model,roles,reference},edit) {
           throw Error('The numbering table does not match the observed residues.')
         previous=p.index
       }
-      next[row.id]={...assignment,positions:row.positions,version:row.version}
+      if(row.definition!==undefined||row.display!==undefined){
+        const mapped=defineRegions(row,row.definition,row.display)
+        if(assignment.cdrs.length!==3||mapped.cdrs.some((r,i)=>['name','start','end'].some(k=>r[k]!==assignment.cdrs[i][k]))||
+           mapped.positions.some((p,i)=>p.region!==row.positions[i].region||p.displayLabel!==row.positions[i].displayLabel))
+          throw Error('The CDR boundaries or numbering columns do not match the selected scheme.')
+        next[row.id]={...assignment,definition:mapped.definition,display:mapped.display,positions:mapped.positions,version:row.version}
+      } else next[row.id]={...assignment,positions:row.positions,version:row.version}
     }
     return {model,reference,roles:next}
   }
-  if(edit.action==='annotate')
-    return {model,reference,roles:{...roles,[edit.chain]:annotate(model,edit)}}
+  if(edit.action==='annotate') {
+    let assignment=annotate(model,edit)
+    const prior=roles[edit.chain]
+    if(prior?.role===assignment.role) {
+      if(prior.numberingStale)assignment.numberingStale=true
+      else if(prior.positions){
+        const {cdrs}=assignment
+        const unchanged=cdrs.length===prior.cdrs.length&&cdrs.every((c,i)=>
+          ['name','start','end'].every(key=>c[key]===prior.cdrs[i][key]))
+        const next={...prior,cdrs}
+        if(unchanged)assignment=prior
+        else if(availableDefinitions(next).includes('manual'))
+          assignment=defineRegions(next,'manual',prior.display||'author')
+        else {
+          // Partial and out-of-domain ranges were legal in earlier projects.
+          // Keep the numbering but never reuse the old framework intervals.
+          const positions=prior.positions.map(p=>({...p,region:'Unassigned'}))
+          assignment={...next,positions,definition:undefined}
+        }
+      }
+    }
+    return {model,reference,roles:{...roles,[edit.chain]:assignment}}
+  }
   if(!validIndex(model.residues,edit.ri)) throw Error('Choose a residue to edit.')
   if(edit.action==='relax')return {roles,reference:model,model:applyRelaxation(model,edit)}
   if(edit.action==='chemistry'||edit.action==='mutate') {
@@ -175,7 +203,7 @@ export function change(doc,edit) {
   const summary={
     ligand:edit.remove!=null?'Remove ligand · '+site:((edit.replace!=null?'Replace':'Add')+' ligand · '+(edit.name||'LIG')+(edit.pose?' · '+edit.pose:'')),
     workbench:'Edit · '+edit.mode+' · '+(edit.description||'').slice(0,150),
-    number:'IMGT annotation · '+(edit.rows??[]).map(r=>r.id+' '+r.role).join(', '),
+    number:[...new Set((edit.rows??[]).map(r=>(r.definition||'imgt').toUpperCase()))].join(', ')+' annotation · '+(edit.rows??[]).map(r=>r.id+' '+r.role).join(', '),
     chemistry:site+' · '+edit.kind,
     relax:site+' · OpenMM · '+Number(edit.before).toFixed(2)+' → '+Number(edit.after).toFixed(2)+' kJ/mol',
     mutate:site+' → '+next?.name+' · orientation '+(edit.rotamer+1),

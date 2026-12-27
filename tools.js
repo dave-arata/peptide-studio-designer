@@ -6,11 +6,14 @@ import {AA} from './model.js'
 import {workbench} from './workbench.js'
 import {docking} from './docking.js'
 import {partner} from './partner.js'
+import {fabWorkbench} from './fab-workbench.js'
 import {variantBatch} from './variant-batch.js'
 import {surfaceArea} from './area.js'
+import {defineRegions,availableDefinitions,availableLabels,schemeNames} from './antibody-regions.js'
 import {benchmark} from './benchmark.js'
 
 const tools = {
+  fab:['Antibody workbench',fabWorkbench],
   variantBatch:['Batch variant design',variantBatch],
   surfaceArea:['Solvent-accessible area',surfaceArea],
   benchmark:['Experimental pose recovery',benchmark],
@@ -301,19 +304,25 @@ function differences({body,actions,api,run,apply,clearError,doc}) {
 
 function numbering({actions,api,run,apply}) {
   const intro=el('p','ANARCII identifies antibody variable domains in the observed chain sequences on the local CPU.')
-  const caution=note('CDR boundaries follow IMGT in every column. Check gaps and missing residues against the original sequence before applying the proposed loops.')
+  const caution=note('Choose position labels and loop boundaries separately for each chain. The summary uses author positions. Check gaps against the original sequence before applying.')
   const results=setHidden(identified('section','numberResults'))
   const list=identified('div','numberRows')
   const choose=identified('select','numberChain')
   const table=identified('table','numberTable')
   const mapping=group('div','numberMapping',label('Inspect chain',choose))
+  const definition=identified('select','numberDefinition'),display=identified('select','numberDisplay')
+  const schemes=group('div','numberMapping',label('Position labels',display),label('CDR definition',definition))
+  const manual=identified('div','numberManual')
+  const invalid=identified('p','numberProblem')
+  invalid.setAttribute('role','alert')
+  const help=note('')
   const tableArea=group('div','numberScroll',table)
   tableArea.tabIndex=0
   tableArea.setAttribute('aria-label','Antibody residue numbering')
   const warnings=identified('ul','numberWarnings')
   const version=identified('small','numberVersion')
   mapping.append(version)
-  results.append(list,mapping,warnings,tableArea)
+  results.append(list,mapping,schemes,help,manual,invalid,warnings,tableArea)
   let rows=[], selections=[]
   const exportCSV=button('numberExport','Export CSV',()=>{
     run('Preparing the numbering table…',()=>api.exportNumbering(rows),()=>{})
@@ -324,9 +333,56 @@ function numbering({actions,api,run,apply}) {
     if (checked.length) apply('Applying chain annotations…',()=>api.applyNumbering(checked))
   },true)
   actions.append(setHidden(exportCSV),setHidden(applyRows))
-  const update=()=>{applyRows.disabled=selected().length===0}
+  const update=()=>{
+    applyRows.disabled=selected().length===0||!!invalid.textContent
+    exportCSV.disabled=!!invalid.textContent
+  }
+  function summary(item){
+    const {row,span}=item
+    span.textContent=schemeNames[row.definition||'imgt']+'  '+row.cdrs.map(c=>c.name+' '+c.start+'–'+c.end).join('   ')
+  }
+  function setError(text=''){
+    invalid.textContent=text
+    invalid.hidden=!text
+    choose.disabled=display.disabled=!!text
+    tableArea.hidden=!!text
+    update()
+  }
+  function remap(cdrs){
+    const index=Number(choose.value),old=rows[index]
+    const item=selections.find(x=>x.row===old)
+    try{
+      const row=defineRegions({...old,cdrs:cdrs||old.cdrs},definition.value,display.value)
+      rows[index]=item.row=row
+      summary(item)
+      setError()
+      drawTable(row)
+    }catch(error){setError(error.message)}
+  }
+  function editManual(){
+    manual.replaceChildren()
+    manual.hidden=definition.value!=='manual'
+    if(manual.hidden)return
+    const row=rows[Number(choose.value)]
+    const edits=row.cdrs.map(c=>{
+      const controls=group('div','numberMapping',el('b',c.name))
+      const fields={}
+      for(const key of ['start','end']){
+        const field=identified('select','number'+c.name+key)
+        for(const p of row.positions)field.add(new Option(p.author+' · '+p.letter,p.author))
+        field.value=c[key]
+        field.addEventListener('change',()=>remap(edits.map(read=>read())))
+        fields[key]=field
+        controls.append(label(key==='start'?'First author site':'Last author site',field))
+      }
+      manual.append(controls)
+      return ()=>({name:c.name,start:fields.start.value,end:fields.end.value})
+    })
+  }
+  definition.addEventListener('change',()=>{remap();editManual()})
+  display.addEventListener('change',()=>remap())
   function showResults(reply) {
-    rows=reply
+    rows=reply.slice()
     selections=[]
     choose.replaceChildren()
     list.replaceChildren()
@@ -340,16 +396,18 @@ function numbering({actions,api,run,apply}) {
       input.className='numberInclude'
       input.checked=true
       input.addEventListener('change',update)
-      selections.push({row,input})
       const name=chainName(row.id)+' · '+row.role
-      const ranges=row.cdrs.map(c=>c.name+' '+c.start+'–'+c.end).join('    ')
-      const line=group('label','numberChoice',input,el('b',name),el('span',ranges))
-      line.title='Apply role and IMGT CDR boundaries in author numbering'
+      const span=el('span'),item={row,input,span}
+      selections.push(item)
+      summary(item)
+      const line=group('label','numberChoice',input,el('b',name),span)
+      line.title='Apply role and selected CDR boundaries in author numbering'
       list.append(line)
       choose.add(new Option(name,String(index)))
     }
     const empty=!selections.length
-    exportCSV.hidden=applyRows.hidden=tableArea.hidden=mapping.hidden=warnings.hidden=empty
+    setError()
+    exportCSV.hidden=applyRows.hidden=tableArea.hidden=mapping.hidden=warnings.hidden=schemes.hidden=manual.hidden=help.hidden=empty
     results.hidden=false
     if (!empty) {
       list.prepend(el('h4','Apply annotations · author positions'))
@@ -360,6 +418,18 @@ function numbering({actions,api,run,apply}) {
   function displayChain() {
     const chain=rows[Number(choose.value)]
     if (!chain?.ok) return
+    display.replaceChildren(...availableLabels(chain).map(k=>new Option(schemeNames[k],k)))
+    definition.replaceChildren(...availableDefinitions(chain).map(k=>new Option(schemeNames[k],k)))
+    display.value=chain.display||'author'
+    definition.value=chain.definition||'imgt'
+    editManual()
+    drawTable(chain)
+  }
+  function drawTable(chain) {
+    const key=chain.display||'author',rule=chain.definition||'imgt'
+    help.textContent=rule==='manual'?'Set the first and last observed site of each loop, including insertion codes.':
+      rule==='chothia'?'Chothia uses native Chothia positions, including the short heavy-chain CDR2 at 52–56.':
+      'Boundaries use '+schemeNames[rule]+' positions. The chosen labels change only how the sites are displayed.'
     const notes=chain.warnings || []
     warnings.replaceChildren(...notes.map(w=>el('li',w)))
     warnings.hidden=!notes.length
@@ -367,7 +437,8 @@ function numbering({actions,api,run,apply}) {
     const caption=el('caption',chainName(chain.id)+' · '+chain.role+' · variable domain')
     const head=table.createTHead()
     const line=el('tr')
-    for (const field of ['Author','Residue','IMGT','Kabat','Chothia','IMGT region']) {
+    const columns=[key,...['author','imgt','kabat','chothia'].filter(k=>k!==key)]
+    for (const field of [schemeNames[key],'Residue',...columns.slice(1).map(k=>schemeNames[k]),schemeNames[rule]+' region']) {
       const title=el('th',field)
       title.scope='col'
       line.append(title)
@@ -377,10 +448,10 @@ function numbering({actions,api,run,apply}) {
     for (const position of chain.positions) {
       const row=el('tr')
       if (position.region?.startsWith('CDR')) row.className='loop'
-      const author=el('th',position.author)
-      author.scope='row'
-      row.append(author)
-      for (const key of ['letter','imgt','kabat','chothia','region']) row.append(el('td',position[key] ?? '—'))
+      const primary=el('th',position[key])
+      primary.scope='row'
+      row.append(primary)
+      for (const k of ['letter',...columns.slice(1),'region']) row.append(el('td',position[k] || '—'))
       data.append(row)
     }
     table.replaceChildren(caption,head,data)

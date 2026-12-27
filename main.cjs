@@ -128,6 +128,8 @@ handle('pane',async(action,detail={})=>{
 })
 require('./runtime.cjs')({handle,dialog,window:()=>floating&&!floating.isDestroyed()&&floating.isFocused()?floating:win,userData:app.getPath('userData'),writeSafe})
 handle('example',async kind=>{
+  if(kind==='fab-domains')return fs.readFile(path.join(__dirname,'examples','fab-domains.json'),'utf8')
+  if(['1FDL','3HFM','1N8Z'].includes(kind))return fs.readFile(path.join(__dirname,'examples',kind+'.pdb'),'utf8')
   if(kind==='diagnostics')return fs.readFile(path.join(__dirname,'examples','cdk2-controls.json'),'utf8')
   if(kind==='benchmark2')return fs.readFile(path.join(__dirname,'examples','pose-recovery-2.json'),'utf8')
   if(kind==='benchmark')return fs.readFile(path.join(__dirname,'examples','pose-recovery.json'),'utf8')

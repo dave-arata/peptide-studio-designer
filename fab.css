@@ -1,0 +1,53 @@
+#toolDialog[data-tool=fab]{width:min(1160px,97vw);max-height:96vh}
+#toolDialog[data-tool=fab] #toolBody{
+  display:grid;grid-template-columns:minmax(390px,1.03fr) minmax(420px,1fr);
+  height:clamp(460px,calc(95vh - 116px),820px);padding:0;gap:0}
+#fabScene,#fabReview{min-width:0;font-size:12.5px}
+#fabScene{display:grid;grid-template-rows:auto 1fr auto auto;border-right:1px solid var(--line)}
+#fabScene .fabBar{padding:7px 14px;border-bottom:1px solid var(--line)}
+#fabHeading{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:auto;font-size:14px}
+#fabCanvas{min-height:160px;background:#f2f7fa}
+#fabReview{overflow:auto;padding:14px 16px;scrollbar-gutter:stable}
+#fabReady:not([hidden]){display:flex;flex-direction:column;gap:10px;min-height:100%}
+#fabReady>*{flex-shrink:0}
+.fabFields{display:grid;grid-template-columns:minmax(115px,.82fr) minmax(170px,1.6fr);gap:10px 12px}
+#fabReady.invalid>:not(.fabFields){display:none}
+#fabReady .fabFields label{align-items:stretch;display:flex;flex-direction:column;gap:4px;font-weight:600}
+#fabReady select{font-size:12.5px;font-weight:400;min-width:0;max-width:100%;min-height:29px}
+#fabDevice{flex:1}
+.fabBar{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#fabReview p,#fabReview details{margin:0;line-height:1.42;color:var(--muted)}
+#fabReview summary{cursor:pointer;color:#175e88}
+#fabReview details p{margin-top:5px}
+#fabReview #fabAdvice.warning{color:#91561b}
+#fabDetails{background:#eaf4f6;padding:9px 10px;color:#19485a;font-weight:600}
+#fabReview button,#fabScene button{min-height:26px;padding:4px 9px;font-size:12px;white-space:nowrap}
+#fabReview table,#fabMetrics table{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums}
+#fabRows{flex:1 0 132px;min-height:132px;max-height:315px;border:1px solid var(--line);overflow:auto}
+#fabRows th,#fabMetrics th{position:sticky;top:0;background:#f1f5f8;color:#485f71;font-weight:600;font-size:12px}
+#fabRows :is(th,td),#fabMetrics :is(th,td){padding:4px 8px;border-bottom:1px solid #e1e8ed;white-space:nowrap}
+#fabMetrics :is(th,td):first-child,#fabRows :is(th,td):first-child{text-align:left}
+#fabRows tr:has(:checked),#fabMetrics .chosen{background:#e4f1fa}
+#fabMetrics tr:last-child td{border-bottom:0}
+#fabMetrics td button,#fabRows td button{background:none;color:#18678c;border:0;padding:0;min-height:17px;font-weight:600}
+#fabMetrics td button:hover,#fabRows td button:hover{text-decoration:underline}
+#fabCount{margin-top:2px}
+#fabReview #fabPlan{margin-top:-6px}
+#fabReady details{border-block:1px solid var(--line);padding:8px 0}
+.fabLegend{border-top:1px solid var(--line);color:#405063}
+.fabLegend span:nth-child(2){color:#aa2265;font-weight:600}
+.fabLegend label{color:#985307}
+.fabLegend label:before,.fabLegend span:nth-child(2):before{display:inline-block;content:'';height:4px;width:15px;margin-right:5px;background:#e58b19;vertical-align:middle}
+.fabLegend span:nth-child(2):before{background:#c74288}
+#fabReview input,.fabLegend input{vertical-align:middle;margin:0 4px 0 0}
+@media(max-width:980px){
+  #fabRows :is(th,td),#fabMetrics :is(th,td){padding:4px}
+  #fabReview{padding:10px}
+  #fabScene .fabBar{padding:6px}
+  #fabReview button{padding:4px 5px}
+  #toolDialog[data-tool=fab] #toolActions{flex-wrap:wrap}
+}
+@media(max-height:730px){
+  #fabMetrics :is(th,td){padding-block:2px}
+  #fabReady:not([hidden]){gap:7px}
+}

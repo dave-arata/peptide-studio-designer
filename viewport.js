@@ -452,7 +452,7 @@ export class Viewport {
   }
 
   // Keep the search grid and candidate poses out of picking and project edits.
-  dockOverlay({grid,record,reference,cloud,lines=[]}) {
+  dockOverlay({grid,record,reference,cloud,lines=[],backbone=[]}) {
     if(!this.guides) {
       this.guides=new THREE.Group()
       this.scene.add(this.guides)
@@ -478,6 +478,12 @@ export class Viewport {
       const ids=r.atoms.map((_,i)=>i).filter(i=>!['H','D'].includes(r.atoms[i].element))
       drawAtoms(this.guides,r,ids,i=>ghost?0x8b95a8:r.atoms[i].element==='C'?0xe79117:
         elementColors[r.atoms[i].element]||0x995bb5,()=>ghost?.19:.38,ghost?.09:.2)
+    }
+    if(backbone.length){
+      // Keep transformed comparison coordinates out of the editable atom list.
+      const atoms=backbone.flatMap(({a,b})=>[a,b])
+      const bonds=backbone.map((_,i)=>[i*2,i*2+1])
+      drawAtoms(this.guides,{atoms,bonds},atoms.map((_,i)=>i),()=>0xe58b19,()=>.18,.145)
     }
     for(const polar of [false,true]){
       const positions=lines.filter(l=>!!l.polar===polar).flatMap(l=>[point(l.a),point(l.b)])
@@ -524,8 +530,8 @@ export class Viewport {
     this.request()
   }
 
-  focus(ri) {
-    const sites = ri!==undefined ? [ri] : this.options.marked.length ? this.options.marked : [this.options.selected]
+  focus(ri,region) {
+    const sites = region ?? (ri!==undefined ? [ri] : this.options.marked.length ? this.options.marked : [this.options.selected])
     const atoms = sites.flatMap(i=>this.model&&this.visible[i]?this.model.residues[i].atoms:[])
     if (!atoms.length) return this.fit()
     this.autoFit = false

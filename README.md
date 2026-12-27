@@ -1,10 +1,25 @@
-# Peptide Studio – Designer 0.11.0
+# Peptide Studio – Designer 0.12.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
 
 ![D1.3 Fab bound to lysozyme, with heavy chain residue 100 selected in the 3D view, sequence and inspector](workspace.png)
 
-## New in 0.11.0
+## New in 0.12.0 · Antibody workbench
+
+![Two experimental Fab heavy chains aligned by framework, with four CDR1 changes selected and one parent site retained](antibody-workbench.png)
+
+1. In the D1.3 Fab project, open **Tools → Antibody workbench**. Compare heavy chain H with HyHEL-10 in 3HFM. The orange trace is the donor backbone. The highlighted parent region follows the selected framework or complementarity-determining region (CDR). Click any region in the table or focus a parent position.
+2. Change **Position labels** to Kabat while keeping **CDR boundaries** at IMGT. Position labels change only how the table reads. Changing the boundary rule recomputes the fit and clears the selection. Available definitions include IMGT, Kabat, Chothia and saved ranges. Import a structure on a second tab and apply the results of **Tools → Number antibody chains** to use your own donor.
+3. Choose **CDR1 → Take loop sequence**. All five differences are selected. Clear one box to retain that parent residue in the proposed graft. A partial selection is recorded as individual edits. CDR3 in this pair has ten observed residues versus seven, so the workbench allows inspection but blocks its transfer.
+4. For a humanization review, compare the light chain with chain A of 1N8Z, a humanized antibody against a different target. Choose **Framework → Take aligned changes**. Inspect the differences and uncheck positions to back-mutate to the parent. Framework edits leave the parent CDRs intact. The reference is one experimental structure. It cannot establish humanness, immunogenicity or retained binding.
+5. **Export review CSV** records position pairs, labels, gaps, exclusions, displacements and per-site decisions. **Queue contact checks** saves one held CPU job for the chosen local or compatible SSH device. Release in Compute Scheduler. Open **Tools → Batch variant design** on the original revision for the results. Each substitution is assessed independently at 4 Å. The calculation cannot assess interactions between simultaneous changes or estimate affinity.
+6. **Open edited copy** puts the combined changes on a separate tab, with each mutation available for undo. The backbone stays fixed. Review geometry and contacts on the combined copy, then renumber changed chains. The comparison uses measured loop shapes and does not generate or transplant new backbone coordinates.
+
+The fit uses a single rigid transformation of at least 20 unambiguous framework Cα pairs matched by IMGT positions, including insertion codes. Identity uses paired positions. RMSD uses measurable pairs under that same transform. Unpaired sites count as gaps. Missing coordinates and incompatible boundaries can prevent sequence transfer. [Reference structures, attribution and verification](examples/antibody-references.md).
+
+To repeat the offline example checks, run `python fab_domains.py` and `npm test`. With a configured sibling Scheduler, `npm run proof -- --fab` also checks the Electron controls, a disposable CPU job, result readback and project replay.
+
+## Earlier 0.11.0 tools
 
 ### Compare a batch of single substitutions
 
@@ -25,7 +40,7 @@ The first eight searches all ranked a nearly reversed ligand first. Increasing s
 
 ### Connect with Investigator
 
-**File → Open Investigator** launches the optional local Investigator 0.1.0 desktop preview when installed. Its peptide drafts open as new, idealized Designer tabs. Only the standard one-letter sequence crosses over. No case details, images or requests travel with it. The transfer does not submit a calculation.
+**File → Open Investigator** launches the optional local Investigator 0.2.0 desktop preview when installed. Its peptide drafts open as new, idealized Designer tabs. Only the standard one-letter sequence crosses over. No case details, images or requests travel with it. The transfer does not submit a calculation.
 
 ## Earlier 0.10.0 tools
 
@@ -87,7 +102,7 @@ Ctrl-click to toggle individual residues. Shift-click to add a range on the same
 
 1. **Review** lists issues with links to affected sites and a revision history. Check missing standard heavy atoms, chirality, breaks, disulfides and severe contacts. The contact screen excludes atoms one or two bonds apart, incompatible alternate conformations and zero occupancy. Unusual chemistry, metals and incomplete topology need separate inspection. Export review results or the edit history as CSV. Returning to an earlier revision preserves redo until a new edit branches the history.
 2. **Design** accepts a manual χ1 angle or a local side-chain packing search. Packing compares the input with three starting orientations. Optional bounded torsion refinement considers up to four angles, using an angular restraint and a squared overlap penalty below 85% of the sum of atomic radii. The displayed overlap in Å² is geometric. **Tools → Minimize in OpenMM** queues a CPU task in Compute Scheduler using [OpenMM](https://docs.openmm.org/latest/api-python/generated/openmm.openmm.LocalEnergyMinimizer.html) and Amber ff14SB in vacuum with the other heavy atoms fixed. Use a complete single chain of up to 250 standard residues without hydrogens, heterogens, alternate locations or crosslinks. Try Lys on a new AKLYAE peptide. The temporary calculation adds hydrogens at pH 7. Only the selected side-chain heavy coordinates are applied, after review. Inspect geometry afterwards. Before and after potential energies in kJ/mol describe this calculation alone.
-3. **Tools → Number antibody chains** queues [ANARCII](https://github.com/oxpig/ANARCII) on the local CPU. Inspect the IMGT, Kabat and Chothia position table, export CSV, then apply the selected assignments. [IMGT regions](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html) define the six loop intervals even when other numbering columns are displayed. Check missing residues, chain breaks and insertions before accepting. This tool operates on observed sequences with 70–1,500 standard residues per chain. Run numbering again after changing a sequence. The examples cover three Fabs, a single-domain antibody and two negative controls.
+3. **Tools → Number antibody chains** queues [ANARCII](https://github.com/oxpig/ANARCII) on the local CPU. Inspect the IMGT, Kabat and Chothia position table, export CSV, then apply the selected assignments. [IMGT regions](https://www.imgt.org/IMGTScientificChart/Numbering/IMGTIGVLsuperfamily.html) are the default. Choose IMGT, Kabat, Chothia or manual CDR boundaries separately from the displayed column. Check missing residues, chain breaks and insertions before accepting. This tool operates on observed sequences with 70–1,500 standard residues per chain. Run numbering again after changing a sequence. The examples cover three Fabs, a single-domain antibody and two negative controls.
 4. **Tools → Peptide chemistry** supports L-to-D inversion at suitable sites, N-terminal acetylation and C-terminal amidation on generated chains, disulfide formation and head-to-tail closure. The closure tools require compatible prepositioned atoms. They do not generate a loop or pull the termini together. Use a native project for modified residues and review exported PDB connectivity independently.
 
 ## Edit a structure or sequence
@@ -305,7 +320,7 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.11.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.12.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove its two shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
 
 Use `npm run proof -- --batch` with the matching Scheduler to test a held variant comparison, result review, CSV export, project creation and recovery. `npm run proof -- --handoff` checks a one-time sequence transfer in a disposable workspace.
 
