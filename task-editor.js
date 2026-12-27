@@ -354,7 +354,11 @@ export async function openTask(io,options={}) {
   }
   function build(data) {
     const old=data.saved
-    const types=select('taskType',[['','Select task type'],...data.types.map(s=>[s.id,s.title])],old?.kind||'')
+    const types=select('taskType',[['','Select task type'],...data.types.map(s=>[s.id,s.title])],old?.kind||options.presetKind||'')
+    if(options.presetKind){
+      if(types.value!==options.presetKind)throw Error('Update Compute Scheduler to add this protocol.')
+      types.disabled=true
+    }
     const name=node('input','',{id:'taskName',type:'text',maxLength:100})
     const preset=select('taskPreset')
     const target=select('taskTarget')

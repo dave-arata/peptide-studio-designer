@@ -1,0 +1,12 @@
+series,condition,endpoint,replicate,value,unit,qualifier,limit,source
+Assay A,Buffer 1,IC50,1,12,nM,,1,synthetic
+Assay A,Buffer 1,IC50,2,0.014,uM,,0.001,synthetic
+Assay A,Buffer 1,IC50,3,13,nM,,1,synthetic
+Assay B,Buffer 1,IC50,1,14,nM,,1,synthetic
+Assay B,Buffer 1,IC50,2,16,nM,,1,synthetic
+Assay C,Buffer 1,IC50,1,1,nM,<,1,synthetic
+Assay C,Buffer 1,IC50,2,,nM,ND,1,synthetic
+Assay D,Buffer 1,Response,1,72,%,,,synthetic
+Assay D,Buffer 1,Response,2,78,nM,,,synthetic
+Assay E,Buffer 1,Response,1,1,%,,2,synthetic
+Assay E,Buffer 1,Response,2,3,%,,2,synthetic

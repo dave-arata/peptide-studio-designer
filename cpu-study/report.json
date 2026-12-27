@@ -1,0 +1,1064 @@
+{
+  "version": 1,
+  "panelSha256": "ab4def84a3fb51c6868764954adb972373d4084e7b9ded4a339b7840a06620ba",
+  "engines": {
+    "studio_loop_model.py": "6c014e23c51c922c645200e6966f2b6c88a27681ed24791f0cfab4489b8363e4",
+    "studio_loop_rank.py": "9dfaf1552537249275f004d3afe00dd434797d42ce761cf4f18214eb0d69473d",
+    "studio_surface.py": "2aeada9f2fa59e2e129b96abb42dda5c44fd32a1b0c526cc0404ae1a56591856",
+    "studio_variants.py": "487eb8b018b3b577d2072ce003e74ea2e167c57504c5c025b453c8e8e3d10dfa"
+  },
+  "environment": {
+    "platform": "Windows",
+    "python": "3.11.4",
+    "machine": "AMD64",
+    "numpy": "2.4.6",
+    "clock": "GetProcessTimes()",
+    "resolution": 1e-07
+  },
+  "smoke": false,
+  "plan": {
+    "secondsPerSeed": 6,
+    "seeds": [
+      13,
+      14,
+      15
+    ],
+    "threshold": 2.0,
+    "batch": 16,
+    "keep": 5,
+    "grouping": {
+      "h3": 0.6,
+      "heavyVariable": 0.75,
+      "pairedVariable": 0.7
+    },
+    "confidence": "leave-group-out-smoothed-closure-v1",
+    "selection": "consensus-v1",
+    "bootstrapSeed": 1800,
+    "bootstrapReplicates": 3000,
+    "methods": {
+      "guided": "anchored-loop-v2",
+      "long": "anchored-loop-v3"
+    }
+  },
+  "results": [
+    {
+      "code": "1FNS",
+      "length": 16,
+      "group": "1FNS",
+      "context": "bound",
+      "sha256": "7889bbd7d4d101f9b40c8e4ed12ed1fe2ce39e1cfe72db3ccda3417887ad6f55",
+      "guided": {
+        "status": "complete",
+        "reason": "",
+        "selected": 9.588000849996867,
+        "closest": 3.9652297897158353,
+        "confidence": 0.2,
+        "agreement": 5.035910632541159,
+        "cpuSeconds": 18.5,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 3.578125,
+            "cpuSeconds": 6.140625,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 3.65625,
+            "cpuSeconds": 6.21875,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 5.109375,
+            "cpuSeconds": 6.140625,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 13,
+        "rank": 1,
+        "penalty": 76.24752982410337,
+        "closure": 0.002132714820082176,
+        "clashes": 0,
+        "confidenceBin": "closure \u2264 0.10 \u00c5, no clashes",
+        "confidenceGroups": [
+          "5GGT",
+          "5IT2",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      },
+      "long": {
+        "status": "complete",
+        "reason": "",
+        "selected": 3.6790769641296075,
+        "closest": 2.8713119197713017,
+        "confidence": 0.16666666666666666,
+        "agreement": 2.4297969358346796,
+        "cpuSeconds": 18.171875,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 5.78125,
+            "cpuSeconds": 6.0,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 4.40625,
+            "cpuSeconds": 6.078125,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 5.1875,
+            "cpuSeconds": 6.09375,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 15,
+        "rank": 1,
+        "penalty": 76.57392187733956,
+        "closure": 0.0003105174650417041,
+        "clashes": 0,
+        "confidenceBin": "closure \u2264 0.10 \u00c5, no clashes",
+        "confidenceGroups": [
+          "2YMX",
+          "5GGT",
+          "5IT2",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      }
+    },
+    {
+      "code": "5IT2",
+      "length": 16,
+      "group": "5IT2",
+      "context": "unbound",
+      "sha256": "0d8043dc28a2bc0c6b0a979256d2366f48fbe3c1430d7b74ec3f98a97a231541",
+      "long": {
+        "status": "complete",
+        "reason": "",
+        "selected": 3.0031781049180024,
+        "closest": 1.7016582108940614,
+        "confidence": 0.16666666666666666,
+        "agreement": 2.58021614509785,
+        "cpuSeconds": 18.1875,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 2.625,
+            "cpuSeconds": 6.015625,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 2.484375,
+            "cpuSeconds": 6.171875,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 3.96875,
+            "cpuSeconds": 6.0,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 15,
+        "rank": 2,
+        "penalty": 62.51732181115368,
+        "closure": 0.0009016391843034984,
+        "clashes": 0,
+        "confidenceBin": "closure \u2264 0.10 \u00c5, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      },
+      "guided": {
+        "status": "complete",
+        "reason": "",
+        "selected": 3.04300025575361,
+        "closest": 3.04300025575361,
+        "confidence": 0.2,
+        "agreement": 2.8010787590229476,
+        "cpuSeconds": 18.296875,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 5.75,
+            "cpuSeconds": 6.0,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 4.25,
+            "cpuSeconds": 6.15625,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 5.484375,
+            "cpuSeconds": 6.140625,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 13,
+        "rank": 3,
+        "penalty": 96.25519698965454,
+        "closure": 0.0007644067646759384,
+        "clashes": 0,
+        "confidenceBin": "closure \u2264 0.10 \u00c5, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      }
+    },
+    {
+      "code": "5GGT",
+      "length": 16,
+      "group": "5GGT",
+      "context": "bound",
+      "sha256": "5f85f0ff4d63d6bfc3f81248b4b87c1fee0585a39608ec86f34f52b0120bfcfc",
+      "guided": {
+        "status": "complete",
+        "reason": "",
+        "selected": 5.320676726767769,
+        "closest": 2.6521375840107697,
+        "confidence": 0.2,
+        "agreement": 4.757423592587186,
+        "cpuSeconds": 18.078125,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 5.6875,
+            "cpuSeconds": 6.0,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 4.078125,
+            "cpuSeconds": 6.015625,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 4.125,
+            "cpuSeconds": 6.0625,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 13,
+        "rank": 1,
+        "penalty": 47.65914782567734,
+        "closure": 0.0004607904783517788,
+        "clashes": 0,
+        "confidenceBin": "closure \u2264 0.10 \u00c5, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "5IT2",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      },
+      "long": {
+        "status": "partial",
+        "reason": "Some seeds did not finish.",
+        "selected": 7.041751380445254,
+        "closest": 4.986118027927235,
+        "confidence": 0.16666666666666666,
+        "agreement": 2.17645754068879,
+        "cpuSeconds": 18.46875,
+        "failed": [
+          14
+        ],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 4.453125,
+            "cpuSeconds": 6.265625,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 1,
+            "complete": 0,
+            "noClosure": 0,
+            "acceptedSeconds": 0.0,
+            "cpuSeconds": 6.171875,
+            "error": "No complete batch within budget"
+          },
+          {
+            "seed": 15,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 4.359375,
+            "cpuSeconds": 6.03125,
+            "error": null
+          }
+        ],
+        "retained": 10,
+        "seed": 13,
+        "rank": 2,
+        "penalty": 66.96669826938368,
+        "closure": 0.0019433775739873729,
+        "clashes": 0,
+        "confidenceBin": "closure \u2264 0.10 \u00c5, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5IT2",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      }
+    },
+    {
+      "code": "8B7H",
+      "length": 17,
+      "group": "8B7H",
+      "context": "bound",
+      "sha256": "32b0942d68526c6cac94013388e5d6aa374e15e363cbd9d61b59f7330a7060d4",
+      "long": {
+        "status": "complete",
+        "reason": "",
+        "selected": 4.93507077094503,
+        "closest": 4.93507077094503,
+        "confidence": 0.16666666666666666,
+        "agreement": 3.263994626463874,
+        "cpuSeconds": 18.109375,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 5.734375,
+            "cpuSeconds": 6.0,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 4.0625,
+            "cpuSeconds": 6.015625,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 3.953125,
+            "cpuSeconds": 6.09375,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 13,
+        "rank": 1,
+        "penalty": 50.82165114562052,
+        "closure": 1.471649286486859e-05,
+        "clashes": 0,
+        "confidenceBin": "closure \u2264 0.10 \u00c5, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5GGT",
+          "5IT2"
+        ],
+        "confidenceFallback": false
+      },
+      "guided": {
+        "status": "partial",
+        "reason": "Some seeds did not finish.",
+        "selected": 8.711657038178753,
+        "closest": 6.282859876656141,
+        "confidence": 0.2,
+        "agreement": 5.846930575128455,
+        "cpuSeconds": 18.203125,
+        "failed": [
+          14
+        ],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 4.84375,
+            "cpuSeconds": 6.1875,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 1,
+            "complete": 0,
+            "noClosure": 0,
+            "acceptedSeconds": 0.0,
+            "cpuSeconds": 6.015625,
+            "error": "No complete batch within budget"
+          },
+          {
+            "seed": 15,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 5.5,
+            "cpuSeconds": 6.0,
+            "error": null
+          }
+        ],
+        "retained": 10,
+        "seed": 15,
+        "rank": 1,
+        "penalty": 82.34135541983997,
+        "closure": 6.74220251732453e-05,
+        "clashes": 0,
+        "confidenceBin": "closure \u2264 0.10 \u00c5, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "5GGT",
+          "5IT2"
+        ],
+        "confidenceFallback": false
+      }
+    },
+    {
+      "code": "5ODB",
+      "length": 17,
+      "group": "5IT2",
+      "context": "unbound",
+      "sha256": "9dcfc4438b24935c85872a98bedb02f26fe4c60e8f95494b83b9a7657e8b0b04",
+      "guided": {
+        "status": "complete",
+        "reason": "",
+        "selected": 3.3844367564322275,
+        "closest": 3.3844367564322275,
+        "confidence": 0.2,
+        "agreement": 4.75061293538973,
+        "cpuSeconds": 18.265625,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 5.96875,
+            "cpuSeconds": 6.046875,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 5.984375,
+            "cpuSeconds": 6.03125,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 4.140625,
+            "cpuSeconds": 6.1875,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 15,
+        "rank": 1,
+        "penalty": 44.770044095132235,
+        "closure": 0.00011063474857641847,
+        "clashes": 0,
+        "confidenceBin": "closure \u2264 0.10 \u00c5, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      },
+      "long": {
+        "status": "complete",
+        "reason": "",
+        "selected": 5.203372659828945,
+        "closest": 3.419972863601807,
+        "confidence": 0.16666666666666666,
+        "agreement": 2.8273915836551127,
+        "cpuSeconds": 18.21875,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 5.40625,
+            "cpuSeconds": 6.03125,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 4.578125,
+            "cpuSeconds": 6.078125,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 3.890625,
+            "cpuSeconds": 6.109375,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 13,
+        "rank": 3,
+        "penalty": 63.4567682458742,
+        "closure": 0.00044311829758392885,
+        "clashes": 0,
+        "confidenceBin": "closure \u2264 0.10 \u00c5, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      }
+    },
+    {
+      "code": "2YMX",
+      "length": 17,
+      "group": "2YMX",
+      "context": "unbound",
+      "sha256": "63c154ba5a2dc4d5a342bef00ca324118f7539af4da20c2c7cff241626526de7",
+      "long": {
+        "status": "complete",
+        "reason": "",
+        "selected": 4.364245550037954,
+        "closest": 2.1937323205215704,
+        "confidence": 0.16666666666666666,
+        "agreement": 3.5819537053624795,
+        "cpuSeconds": 18.359375,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 3,
+            "complete": 2,
+            "noClosure": 0,
+            "acceptedSeconds": 5.640625,
+            "cpuSeconds": 6.015625,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 2.953125,
+            "cpuSeconds": 6.171875,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 3.03125,
+            "cpuSeconds": 6.171875,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 13,
+        "rank": 4,
+        "penalty": 74.48594732030122,
+        "closure": 0.0001632175548579228,
+        "clashes": 0,
+        "confidenceBin": "closure \u2264 0.10 \u00c5, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "5GGT",
+          "5IT2",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      },
+      "guided": {
+        "status": "failed",
+        "reason": "Fewer than two seeds returned models within the CPU budget.",
+        "selected": null,
+        "closest": null,
+        "confidence": null,
+        "agreement": null,
+        "cpuSeconds": 18.453125,
+        "failed": [
+          13,
+          14
+        ],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 1,
+            "complete": 0,
+            "noClosure": 0,
+            "acceptedSeconds": 0.0,
+            "cpuSeconds": 6.21875,
+            "error": "No complete batch within budget"
+          },
+          {
+            "seed": 14,
+            "started": 1,
+            "complete": 0,
+            "noClosure": 0,
+            "acceptedSeconds": 0.0,
+            "cpuSeconds": 6.21875,
+            "error": "No complete batch within budget"
+          },
+          {
+            "seed": 15,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 5.9375,
+            "cpuSeconds": 6.015625,
+            "error": null
+          }
+        ]
+      }
+    },
+    {
+      "code": "6WGK",
+      "length": 18,
+      "group": "5IT2",
+      "context": "unbound",
+      "sha256": "6f1df74cb0edda6887094c82606b0d03896d67b1568e1eea3b5f7d421646d059",
+      "guided": {
+        "status": "complete",
+        "reason": "",
+        "selected": 4.67462363842402,
+        "closest": 4.67462363842402,
+        "confidence": 0.2,
+        "agreement": 5.914408656167167,
+        "cpuSeconds": 18.171875,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 5.890625,
+            "cpuSeconds": 6.015625,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 5.578125,
+            "cpuSeconds": 6.015625,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 4.84375,
+            "cpuSeconds": 6.140625,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 13,
+        "rank": 1,
+        "penalty": 63.04905137374975,
+        "closure": 0.0001760838558687058,
+        "clashes": 0,
+        "confidenceBin": "closure \u2264 0.10 \u00c5, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      },
+      "long": {
+        "status": "failed",
+        "reason": "Fewer than two seeds returned models within the CPU budget.",
+        "selected": null,
+        "closest": null,
+        "confidence": null,
+        "agreement": null,
+        "cpuSeconds": 18.59375,
+        "failed": [
+          14,
+          15
+        ],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 3.21875,
+            "cpuSeconds": 6.21875,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 1,
+            "complete": 0,
+            "noClosure": 0,
+            "acceptedSeconds": 0.0,
+            "cpuSeconds": 6.375,
+            "error": "No complete batch within budget"
+          },
+          {
+            "seed": 15,
+            "started": 1,
+            "complete": 0,
+            "noClosure": 0,
+            "acceptedSeconds": 0.0,
+            "cpuSeconds": 6.0,
+            "error": "No complete batch within budget"
+          }
+        ]
+      }
+    },
+    {
+      "code": "8U32",
+      "length": 18,
+      "group": "5IT2",
+      "context": "bound",
+      "sha256": "f5ae6fe1ef49304d98f03db0a6d4a1c01ac6bd4333be193ff5a94944d461aeb6",
+      "long": {
+        "status": "complete",
+        "reason": "",
+        "selected": 8.39714799364619,
+        "closest": 3.330529825842273,
+        "confidence": 0.16666666666666666,
+        "agreement": 6.571816981457993,
+        "cpuSeconds": 18.15625,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 5.84375,
+            "cpuSeconds": 6.0,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 5.53125,
+            "cpuSeconds": 6.0,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 4.09375,
+            "cpuSeconds": 6.15625,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 13,
+        "rank": 1,
+        "penalty": 273.3913168572623,
+        "closure": 9.999982401352628e-05,
+        "clashes": 0,
+        "confidenceBin": "closure \u2264 0.10 \u00c5, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      },
+      "guided": {
+        "status": "failed",
+        "reason": "Fewer than two seeds returned models within the CPU budget.",
+        "selected": null,
+        "closest": null,
+        "confidence": null,
+        "agreement": null,
+        "cpuSeconds": 18.40625,
+        "failed": [
+          14,
+          15
+        ],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 2.9375,
+            "cpuSeconds": 6.1875,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 1,
+            "complete": 0,
+            "noClosure": 0,
+            "acceptedSeconds": 0.0,
+            "cpuSeconds": 6.125,
+            "error": "No complete batch within budget"
+          },
+          {
+            "seed": 15,
+            "started": 1,
+            "complete": 0,
+            "noClosure": 0,
+            "acceptedSeconds": 0.0,
+            "cpuSeconds": 6.09375,
+            "error": "No complete batch within budget"
+          }
+        ]
+      }
+    },
+    {
+      "code": "9PIW",
+      "length": 18,
+      "group": "5IT2",
+      "context": "bound",
+      "sha256": "213942e9c58db55db04948e70f0712e6081a39c1249e2e3ef2dd53a223c348b1",
+      "guided": {
+        "status": "complete",
+        "reason": "",
+        "selected": 17.49202490573276,
+        "closest": 4.217569898727573,
+        "confidence": 0.2,
+        "agreement": 5.505614018968277,
+        "cpuSeconds": 18.453125,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 4.09375,
+            "cpuSeconds": 6.296875,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 4.3125,
+            "cpuSeconds": 6.046875,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 3.671875,
+            "cpuSeconds": 6.109375,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 13,
+        "rank": 1,
+        "penalty": 152.401817378066,
+        "closure": 4.684599502217053e-05,
+        "clashes": 0,
+        "confidenceBin": "closure \u2264 0.10 \u00c5, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      },
+      "long": {
+        "status": "complete",
+        "reason": "",
+        "selected": 3.1210570776271984,
+        "closest": 3.0132451731967858,
+        "confidence": 0.16666666666666666,
+        "agreement": 4.28582976981507,
+        "cpuSeconds": 18.546875,
+        "failed": [],
+        "runs": [
+          {
+            "seed": 13,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 4.4375,
+            "cpuSeconds": 6.265625,
+            "error": null
+          },
+          {
+            "seed": 14,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 3.71875,
+            "cpuSeconds": 6.25,
+            "error": null
+          },
+          {
+            "seed": 15,
+            "started": 2,
+            "complete": 1,
+            "noClosure": 0,
+            "acceptedSeconds": 5.921875,
+            "cpuSeconds": 6.03125,
+            "error": null
+          }
+        ],
+        "retained": 15,
+        "seed": 14,
+        "rank": 1,
+        "penalty": 174.22701299245202,
+        "closure": 7.444709645684613e-05,
+        "clashes": 0,
+        "confidenceBin": "closure \u2264 0.10 \u00c5, no clashes",
+        "confidenceGroups": [
+          "1FNS",
+          "2YMX",
+          "5GGT",
+          "8B7H"
+        ],
+        "confidenceFallback": false
+      }
+    }
+  ],
+  "summary": {
+    "total": 9,
+    "paired": 6,
+    "groups": 4,
+    "interval": [
+      -5.908923885867259,
+      1.7210746536774844
+    ],
+    "medianDelta": -1.9082042090346654,
+    "guided": {
+      "completed": 7,
+      "calibrated": 7,
+      "failed": 2,
+      "partial": 1,
+      "within2": 0,
+      "medianSelected": 7.016166882473261,
+      "medianClosest": 3.6748332730740314,
+      "medianAgreement": 5.035910632541159,
+      "cpuSeconds": 164.828125,
+      "brier": 0.04000000000000001,
+      "meanConfidence": 0.2,
+      "observed": 0
+    },
+    "long": {
+      "completed": 8,
+      "calibrated": 8,
+      "failed": 1,
+      "partial": 1,
+      "within2": 0,
+      "medianSelected": 4.307073867537319,
+      "medianClosest": 3.2166090183992964,
+      "medianAgreement": 3.0456931050594935,
+      "cpuSeconds": 164.8125,
+      "brier": 0.027777777777777776,
+      "meanConfidence": 0.16666666666666666,
+      "observed": 0
+    }
+  }
+}

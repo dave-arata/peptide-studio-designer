@@ -75,13 +75,20 @@ Checked items describe implemented features. Open items include acceptance tests
 - [x] **Recovery test on Windows.** Stop an isolated OpenMM CPU worker and restart the coordinator. Verify one automatic continuation, a deliberate pause across another restart, and continuous frames at 1 through 10 ps. Reject a damaged archive block, restore it, and confirm exactly one dependent analysis.
 - [x] Filter suggested molecules offline, inspect a chain-colored preview, and use the complete PDB in Designer or a Scheduler task.
 
+### Designer 0.18.0 and Investigator 0.5.0 · Evaluate predictions against observations
+
+- [x] **Equal CPU time.** Compare Guided and Long loop under the same per-seed cap. Keep failures, confidence estimates and seed-to-seed distances separate. On nine previously studied H3 loops both methods selected models on six. Neither achieved 2 Å first-pick accuracy. [Methods and results](cpu-study/README.md)
+- [x] **New complexes.** Freeze structural inputs, thresholds, groups and seeds before scoring. Retain all 30 checks including misses and record the initial integration failures separately. [Assembly, packing and docking](independent-study/README.md)
+- [x] **Reviewed assays.** Import replicates, detection limits, units and qualifiers in Investigator. Freeze a prediction table in Designer, distinguish simulations from modeled and measured outputs, and show exclusions before interpreting errors. Affinity ranking remains disabled pending a separate validation study.
+- [x] **Desktop acceptance.** Save, reopen and export an eleven-row synthetic assay table. Two of six planned predictions could be compared. Censoring, incompatible units and a below-limit result held three other groups. A failed calculation stayed in the report. A changed input was rejected. Check the validation report returned by an isolated Scheduler job.
+
 ## Next priorities in order
 
-### 1. Designer 0.18 and Investigator 0.5 · Evaluate predictions against observations
+### 1. Extend independent evaluation
 
-- [ ] Compare long-loop searches at equal CPU time. Test confidence estimates separately from agreement between seeds. Extend independent checks to antibody assembly, flexible packing and docking on previously unused complexes.
-- [ ] Import assay replicates, units, qualifiers and detection limits. Keep observed measurements, generated models and simulation summaries visually distinct. Require separate evidence before enabling affinity ranking.
-- [ ] **Acceptance test.** Freeze a panel before evaluation, keep related examples together and retain failed cases in the report. Verify that incompatible units and censored measurements cannot silently enter a numeric comparison.
+- [ ] Freeze a larger external panel before evaluation. Use different antibody families and ligand scaffolds. Test unbound structures and report uncertainty by complex.
+- [ ] Validate probability estimates against enough successful and failed cases to test calibration. Keep exploratory scores separate from independent affinity evidence.
+- [ ] Reproduce the comparison from Investigator exports on a separate computer and repeat a time-matched study on a physical SSH worker.
 
 ### 2. Suite release candidate · Reproduce a project on a second computer
 

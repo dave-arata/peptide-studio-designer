@@ -1,4 +1,4 @@
-# Peptide Studio – Designer 0.17.1
+# Peptide Studio – Designer 0.18.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Suite roadmap](SUITE-ROADMAP.md) · [Roadmap and acceptance tests](ROADMAP.md) · [Example sources and CDR mappings](examples/README.md)
 
@@ -6,7 +6,29 @@ Desktop CAD for peptides, proteins and antibodies. This is a local engineering p
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
 
-## New in 0.17.1 · Plan a series of tasks
+## New in 0.18.0 · Evaluate predictions
+
+Open **Tools → Evaluate predictions** or press **Ctrl+Shift+E**. The two structural studies are available offline. **Run in Scheduler** submits a new CPU task after you review the protocol and destination. Check **Queue** for progress. **Refresh** updates the list of completed reports. Use **Export all cases** to retain misses and failed calculations.
+
+![Results from masked loops at equal CPU budgets](evidence-review.png)
+
+**Long loops.** Each method received six seconds of process CPU per seed. The nine structures were used in an earlier study. Both methods produced selections for six cases. Long loop reduced median paired error by 1.91 Å, but the grouped 95% interval for Long loop minus Guided was −5.91 to +1.72 Å. Neither method selected a model within 2 Å. The view separates agreement between seeds from observed accuracy and confidence estimated from other groups. The confidence estimates are exploratory. See [methods, uncertainty and failures](cpu-study/README.md).
+
+**Complexes.** On three previously unused complexes the workflow checks light-chain placement, antigen docking, local side-chain packing and ligand redocking. It tests recovery from a perturbation or a known site. Several trials share the same structure. The [full protocol](independent-study/README.md) explains the thresholds and retains the first failed integration attempt.
+
+### Compare assay replicates with predictions
+
+1. In **Assay comparison**, export the template or choose **Use example**. Include every planned case, even when no prediction was returned. Give related cases the same group label. Use one row per combination of series, condition and endpoint. Use **model** or **simulation** for kind, **measured** or **synthetic** for the expected source, and **ok** or **failed** for status. A failure requires a reason and a blank value.
+2. Select **Freeze panel** before attaching the reviewed CSV from Investigator 0.5.0. For the tutorial, choose **Attach example assays**. The example has two comparable predictions, three held for measurement quality and one failed calculation.
+3. Inspect individual readings. Series, condition and endpoint must match exactly. Keep measured and synthetic references separate. Concentrations normalize to nM. Percentages remain separate. One censored, incompatible or below-limit reading holds the entire series. Fewer than two distinct replicate IDs also holds it.
+4. Signed error is prediction minus replicate mean. Mean absolute error gives each eligible related group equal weight within a prediction type, endpoint, condition and unit. Group counts and exclusions accompany each summary. Inspect the denominator before interpreting it.
+5. **Save review** writes a local .psevidence file containing the input tables and checksums. **Open review** verifies both inputs and recalculates results. A checksum detects an accidental edit. It cannot prove when a study was planned or authenticate an experiment. Use de-identified data. **Export comparison** includes held, failed and unmatched cases.
+
+![Synthetic assay results and reasons for exclusions](assay-comparison.png)
+
+Affinity ranking remains disabled. These tests measure geometry or agreement with the supplied table. They cannot establish binding affinity or clinical benefit. Run `npm run proof -- --evidence` for an isolated desktop check with the matching Scheduler.
+
+## 0.17.1 · Plan a series of tasks
 
 Open **File → Research Campaigns** (Ctrl+Shift+G) or the desktop shortcut. Connect the matching [Compute Scheduler](https://github.com/dave-arata/peptide-studio-compute-scheduler). Both applications must use the same Scheduler folder.
 
@@ -134,7 +156,7 @@ The first eight searches all ranked a nearly reversed ligand first. Increasing s
 
 ### Connect with Investigator
 
-**File → Open Investigator** launches the optional local Investigator 0.4.0 desktop app (older versions can still open peptide drafts) when installed. Its peptide drafts open as new, idealized Designer tabs. Only the standard one-letter sequence crosses over. No case details, images or requests travel with it. The transfer does not submit a calculation.
+**File → Open Investigator** launches the optional local Investigator 0.5.0 desktop app (older versions can still open peptide drafts) when installed. Its peptide drafts open as new, idealized Designer tabs. Only the standard one-letter sequence crosses over. No case details, images or requests travel with it. The transfer does not submit a calculation.
 
 ## Earlier 0.10.0 tools
 
@@ -414,7 +436,7 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.17.1` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove the Designer and Research Campaigns shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.18.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove the Designer and Research Campaigns shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
 
 Use `npm run proof -- --batch` with the matching Scheduler to test a held variant comparison, result review, CSV export, project creation and recovery. `npm run proof -- --handoff` checks a one-time sequence transfer in a disposable workspace.
 

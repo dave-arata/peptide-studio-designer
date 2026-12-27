@@ -129,7 +129,7 @@ const exportsList = [
   ['image','Viewport image (.png)','image']
 ]
 const menus = {
-  toolsMenu:[['workbench','Edit structure and sequence…','peptide'],['repair','Repair geometry…','review'],
+  toolsMenu:[['evidence','Evaluate predictions…','compare',null,'Evidence review (Ctrl+Shift+E)'],null,['workbench','Edit structure and sequence…','peptide'],['repair','Repair geometry…','review'],
     ['variantBatch','Batch variant design…','compare'],null,
     ['docking','Ligands and docking…','peptide'],['partner','Protein partner docking…','pair'],['benchmark','Experimental pose recovery…','compare'],['surfaceArea','Solvent-accessible area…','focus'],['pockets','Find binding pockets…','focus'],null,
     ['numbering','Number antibody chains','antibody'],['fab','Antibody workbench…','antibody'],
@@ -138,7 +138,7 @@ const menus = {
     ['differences','Compare structures','compare'],null,['campaigns','Research Campaigns…','queue'],['queue','Compute Scheduler','queue'],['scheduler','New compute task…','plus']],
   newMenu:[...createItems, ...examples],
   exportMenu:exportsList,
-  fileMenu:[...createItems, ['molecules','Browse peptide database…','database',null,'Browse structures (Ctrl+Shift+B)'], ['campaigns','Research Campaigns…','queue',null,'Open Research Campaigns (Ctrl+Shift+G)'], ['investigator','Open Investigator','open'], ['observation','Observation link…','review',null,'Review a linked structure (Ctrl+Shift+O)'], ['roadmap','Suite roadmap…','review'], null, ['save','Save project','save'], ['saveAs','Save as…','save'],
+  fileMenu:[...createItems, ['molecules','Browse peptide database…','database',null,'Browse structures (Ctrl+Shift+B)'], ['campaigns','Research Campaigns…','queue',null,'Open Research Campaigns (Ctrl+Shift+G)'], ['investigator','Open Investigator','open'], ['evidence','Evaluate predictions…','compare',null,'Evidence review (Ctrl+Shift+E)'], ['observation','Observation link…','review',null,'Review a linked structure (Ctrl+Shift+O)'], ['roadmap','Suite roadmap…','review'], null, ['save','Save project','save'], ['saveAs','Save as…','save'],
     ['duplicate','Duplicate project','duplicate'], ...examples, 'Export', ...exportsList]
 }
 

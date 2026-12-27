@@ -160,7 +160,13 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Create and reopen staged plans from the Scheduler catalog. Check estimates, destinations and prerequisites before launch. Monitor worker progress, file checks and approval requests in the same workspace.
 - [x] Browse seven offline PDB examples and filter live RCSB results. Rotate a chain-colored preview and use the complete coordinates in a project or a task.
 
-**Next engineering priorities.** Reduce large errors on bound structures. Test whether independent checks of the ranking would catch cases like 9PIW without using the reference to select a model. The equal-start comparisons above leave equal-CPU-time comparisons open. Measure how often the retained set includes a near-native loop, independently of how often the ranker selects it. Test calibration separately from between-seed agreement. Prospective heavy/light assembly prediction still needs independent validation. Docking changes still need a prospective check on unused complexes. Keep flexible packing, energetic benchmarks, ligand parameter validation and replica-level uncertainty on the longer-term checklist.
+## Designer 0.18.0 · Evaluate predictions
+
+- [x] Compare two loop searches at equal CPU budgets. Show selection accuracy, closest retained structures, failed seeds and probability calibration separately from seed agreement.
+- [x] Review an independent panel of three complexes. Retain the results for assembly, packing and docking by complex. Route reruns through Scheduler.
+- [x] Freeze grouped predictions and compare against reviewed Investigator 0.5.0 tables. Keep held measurements and failed predictions visible. Verify both source tables on reopening.
+
+**Next engineering priorities.** Increase independent panel size, test unfamiliar structures from unbound starting states, and measure confidence calibration on panels with enough successes. Keep energetic benchmarks, ligand parameter validation and replica-level uncertainty on the checklist.
 
 ## What we will compare
 

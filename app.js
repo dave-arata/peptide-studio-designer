@@ -224,6 +224,10 @@ async function act(action,payload) {
     throw Error('Apply or cancel the mutation preview first.')
   if(['undo','redo','hide','measure','interfaceView','compare','revision'].includes(action)) d.preview=null
   switch(action) {
+    case 'evidence': {
+      const {evidence}=await import('./evidence.js')
+      return evidence(io)
+    }
     case 'campaigns': {
       if(!await io.scheduler('location')&&!await io.connect())return
       const {openCampaigns}=await import('./campaigns.js')
@@ -436,7 +440,7 @@ document.addEventListener('keydown',e=>{
   if(!(e.ctrlKey||e.metaKey)||e.altKey) return
   const key=e.key.toLowerCase()
   if(e.target.closest('input,textarea,select,[contenteditable="true"]')&&['z','y','a','l'].includes(key)) return
-  const action={l:e.shiftKey?'loops':null,o:e.shiftKey?'observation':'open',b:e.shiftKey?'molecules':null,g:e.shiftKey?'campaigns':null,s:e.shiftKey?'saveAs':'save',z:e.shiftKey?'redo':'undo',y:'redo',w:'close',tab:'tab'}[key]
+  const action={e:e.shiftKey?'evidence':null,l:e.shiftKey?'loops':null,o:e.shiftKey?'observation':'open',b:e.shiftKey?'molecules':null,g:e.shiftKey?'campaigns':null,s:e.shiftKey?'saveAs':'save',z:e.shiftKey?'redo':'undo',y:'redo',w:'close',tab:'tab'}[key]
   if(!action) return
   e.preventDefault()
   send(action,key==='tab'?(active+(e.shiftKey?-1:1)+docs.length)%docs.length:undefined)

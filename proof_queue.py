@@ -12,6 +12,8 @@ if sys.argv[2]=='create':
     if source==root or not (source/'studio_link.py').is_file():
         raise ValueError('Select the Scheduler source folder.')
     root.mkdir()
+    if (source/'cpu-study').is_dir():
+        shutil.copytree(source/'cpu-study',root/'cpu-study')
     if (source/'molecule-examples').is_dir():
         shutil.copytree(source/'molecule-examples',root/'molecule-examples')
     for path in source.glob('*.py'):

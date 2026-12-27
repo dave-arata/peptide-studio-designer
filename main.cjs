@@ -5,7 +5,7 @@ const crypto = require('node:crypto')
 const proof = !app.isPackaged && process.argv.includes('--proof')
 const examples = {antibody:'1FDL',protein:'1UBQ',peptide:'1L2Y'}
 const formats = {
-  psdesign:'Designer project',pslink:'Investigator structure link', pdb:'Protein Data Bank coordinates',
+  psevidence:'Frozen evidence review',psdesign:'Designer project',pslink:'Investigator structure link', pdb:'Protein Data Bank coordinates',
   png:'Viewport image', csv:'Data table', sdf:'Structure data file', mol:'MDL molecule'
 }
 const userDir = path.join(app.getPath('appData'),'Peptide Studio Designer')
@@ -155,7 +155,21 @@ handle('pane',async(action,detail={})=>{
   return paneMode
 })
 require('./runtime.cjs')({handle,dialog,window:()=>floating&&!floating.isDestroyed()&&floating.isFocused()?floating:win,userData:app.getPath('userData'),writeSafe})
+handle('evidence-open',async kind=>{
+  const review=kind==='review'
+  if(!review&&kind!=='assay'&&kind!=='results')throw Error('Choose an evidence table or review.')
+  const extensions=review?['psevidence']:['csv','tsv']
+  const choice=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{
+    name:review?formats.psevidence:kind==='assay'?'Investigator assay replicates':'Model or simulation results',extensions}]})
+  if(choice.canceled)return null
+  const file=choice.filePaths[0]
+  if(!extensions.includes(path.extname(file).slice(1).toLowerCase()))throw Error('Choose a matching file type.')
+  if((await fs.stat(file)).size>(review?16000000:2000000))throw Error('File exceeds the evidence import limit.')
+  return fs.readFile(file,'utf8')
+})
 handle('example',async kind=>{
+  if(kind==='assay-example')return fs.readFile(path.join(__dirname,'examples','assay-example.csv'),'utf8')
+  if(kind==='timed' || kind==='independent')return fs.readFile(path.join(__dirname,kind==='timed'?'cpu-study/report.json':'independent-study/results.json'),'utf8')
   if(kind==='sampling-domains')return fs.readFile(path.join(__dirname,'examples','sampling-panel','domains.json'),'utf8')
   if(typeof kind==='string'&&/^sampling-[0-9A-Z]{4}$/.test(kind))
     return fs.readFile(path.join(__dirname,'examples','sampling-panel',kind.slice(9)+'.pdb'),'utf8')

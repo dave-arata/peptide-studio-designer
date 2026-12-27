@@ -19,7 +19,7 @@ async function readDraft(base,args,now=Date.now()) {
 
 async function openInvestigator(receipt) {
   let exe
-  for(const version of receipt?['0.4.0']:['0.4.0','0.3.0','0.2.0']){
+  for(const version of receipt?['0.5.0','0.4.0']:['0.5.0','0.4.0','0.3.0','0.2.0']){
     const candidate=path.join(process.env.LOCALAPPDATA,'Programs','Peptide Studio Investigator',version,'Peptide Studio - Investigator.exe')
     if(await fs.access(candidate).then(()=>true,()=>false)){exe=candidate;break}
   }
