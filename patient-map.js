@@ -58,7 +58,7 @@ export function createPatientMap(host,{select}={}) {
   const slice=document.createElement('canvas'),surface=document.createElement('canvas'),spheres=document.createElement('canvas')
   const checks=Object.fromEntries(layers.map(([name])=>[name,get('[data-layer='+name+']')]))
   const on=name=>checks[name].checked
-  let scan,preview,currentId,active,points=[],shown=[],range=1,isDemo=false,filterKey,fitSelection=false
+  let scan,preview,currentId,active,points=[],shown=[],range=1,isDemo=false,filterKey,fitSelection=false,registration
   let axis=2,index=0,yaw,pitch,zoom,drag,frame,frameKey,surfaceKey,timer,tissue
   const center=()=>active?active.point[axis]:Math.floor(scan.dims[axis]/2)
   const heading=(node,caption,hint)=>{
@@ -89,7 +89,8 @@ export function createPatientMap(host,{select}={}) {
     const demo=patient?.demo===true&&!patient.scan
     const incoming=demo?demoScan():patient?.scan
     const changed=scan!==incoming||currentId!==patient?.id
-    isDemo=demo
+    isDemo=!!patient?.demo
+    registration=patient?.review?patient.approved?'Projected from reference':patient.review.ok?'Sites withheld · review registration':'Incompatible frames · sites withheld':''
     currentId=patient?.id
     scan=validScan(incoming)?incoming:null
     if(changed){
@@ -433,7 +434,7 @@ export function createPatientMap(host,{select}={}) {
     scale.hidden=!on('rna')||!shown.some(p=>Number.isFinite(p.site.expression))
     scale.firstElementChild.textContent='−'+range
     scale.lastElementChild.textContent='+'+range
-    get('.pm-info').textContent=(isDemo?'Synthetic demo':'Native grid')+' · Research only · '+shown.length+' mapped'
+    get('.pm-info').textContent=(registration||(isDemo?'Synthetic demo':'Native grid'))+' · Research only · '+shown.length+' mapped'
     if(frameKey!==axis+'/'+index){
       const f=sliceFrame(scan,axis,index)
       renderPixels(slice,f.width,f.height,f.pixels)

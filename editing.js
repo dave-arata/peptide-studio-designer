@@ -194,11 +194,13 @@ function bridgeEdit(m,e,ids,labels,notes) {
   if(nearby.length>20000)throw Error('Choose a smaller local structure for an interactive bridge.')
   const starting=Array.from(inserted,(_,k)=>{
     const i=k<flank?low+k:k>=flank+letters.length?low+k+count-letters.length:null
-    if(i==null)return null
+    if(i==null)return e.donorAngles?.[k-flank]??null
     const {phi,psi}=backboneAngles(m,ids[i])
     return phi==null||psi==null?null:{phi,psi}
   })
-  const candidates=closeLoop({letters:inserted,left:a,right:b,environment:nearby,starting})
+  if(e.donorAngles&&(!Array.isArray(e.donorAngles)||flank!==0||e.donorAngles.length!==inserted.length||
+     starting.some(p=>!p||![p.phi,p.psi].every(x=>Number.isFinite(x)&&Math.abs(x)<=180))))throw Error('Invalid donor torsions.')
+  const candidates=closeLoop({letters:inserted,left:a,right:b,environment:nearby,starting,donor:!!e.donorAngles})
   const author=labels.slice(low,start+Math.min(letters.length,count)).concat(
     growLabels(labels,start+count,letters.length-count),labels.slice(start+count,high))
   const built=buildPeptide(inserted)
@@ -452,7 +454,9 @@ function repair(m,e,notes) {
 export function editModel(model,e) {
   const notes=[]
   let result
-  if(e.mode==='move')result=transform(model,e,notes)
+  if(e.mode==='fragment')result=fragmentSite(model,e,notes)
+  else if(e.mode==='refined')result=refinedSites(model,e,notes)
+  else if(e.mode==='move')result=transform(model,e,notes)
   else if(e.mode==='repair')result=repair(model,e,notes)
   else if(e.mode==='angle') {
     if(!Number.isInteger(e.site)||!model.residues[e.site]||!Number.isFinite(e.degrees)||Math.abs(e.degrees)>180)
@@ -484,4 +488,71 @@ export function editState(model,roles,e) {
   if(result.added)next[result.added]={role:'Protein',cdrs:[]}
   if(result.remove)delete next[result.remove]
   return {model:result.model,roles:next,reference:model}
+}
+
+// Place donor side-chain coordinates in the recipient N–CA–C frame.
+// A custom three-character name is a geometry definition, with no force-field type.
+const backboneNames=new Set(['CA','N','C','O','OXT'])
+function fragmentSite(m,e,notes){
+  const ri=e.ri,r=m.residues[ri],f=e.fragment
+  if(!Number.isInteger(ri)||!peptide(r)||!f||!Array.isArray(f.atoms)||f.atoms.length<4||
+      f.atoms.length>60||!(Object.hasOwn(AA,f.sequence)||f.code&&f.sequence==='X'))throw Error('Choose one standard recipient and a donor residue.')
+  const custom=!!f.code
+  const name=custom?f.code:AA[f.sequence]
+  if(typeof name!=='string'||!/^[A-Z0-9]{3}$/.test(name)||
+      (custom&&[...Object.values(AA),'HOH','WAT','DOD','UNK'].includes(name)))throw Error('Use a distinct three-character residue code.')
+  const names=new Set(f.atoms.map(a=>a.name))
+  if(names.size!==f.atoms.length||f.atoms.some(a=>!(/^[A-Z0-9]{1,4}$/).test(a.name)||
+    !['C','O','N','S','P','SE','F','CL','BR','I'].includes(a.element)||
+    !xyz(a).every(v=>Number.isFinite(v)&&Math.abs(v)<10000))||!['N','CA','C','O'].every(k=>names.has(k)))
+    throw Error('Use one set of unambiguous heavy atoms with N, CA, C and O.')
+  if(!custom){
+    const side=sidechains.get(name)
+    if(!side.every(k=>names.has(k))||[...names].some(k=>!backboneNames.has(k)&&!side.includes(k)))
+      throw Error('Complete the standard side chain or define a custom code.')
+  }
+  const serials=new Set(r.atoms.map(i=>m.atoms[i].serial))
+  if(annotatedSites(m).has(ri)||m.conect.some(p=>p.some(s=>serials.has(s)))||
+    m.bonds.some(([a,b])=>{
+      const p=m.atoms[a],q=m.atoms[b]
+      return p.ri!==q.ri&&(p.ri===ri&&!['N','C'].includes(p.name)||q.ri===ri&&!['N','C'].includes(q.name))
+    })||r.atoms.some(i=>{const a=m.atoms[i];return a.altloc||a.occupancy<=0||['H','D','T'].includes(a.element)}))
+    throw Error('Resolve links, alternate positions and hydrogens before replacing a side chain.')
+  const rows=baseRows(m)
+  const src=frame({atoms:f.atoms},{atoms:f.atoms.map((_,i)=>i)})
+  const side=f.atoms.filter(a=>!backboneNames.has(a.name)).map(({x,y,z,name,element})=>({x,y,z,name,element,altloc:'',occupancy:1,bfactor:0}))
+  const moved=placeRows([{r,atoms:side}],[r],r.chain,r.segment,src,frame(m,r))[0]
+  rows[ri]={r:{...r,name,letter:custom?'X':f.sequence},atoms:[...rows[ri].atoms.filter(a=>backboneNames.has(a.name)),...moved.atoms]}
+  const model=assemble(m,rows)
+  if(custom){
+    const added=[]
+    // CONECT preserves custom polymer junctions through PDB export.
+    for(const [left,right] of [[ri-1,ri],[ri,ri+1]]){
+      const a=model.residues[left],b=model.residues[right]
+      if(!a||!b||!pair(a,b)||a.hetero||b.hetero)continue
+      const c=at(model,a,'C'),n=at(model,b,'N')
+      if(c&&n&&Math.hypot(...diff(xyz(c),xyz(n)))<1.85)added.push([c.serial,n.serial])
+    }
+    model.conect=[...model.conect,...added]
+    topology(model)
+    notes.push('Custom residue '+name+' uses geometric bonds. No force-field parameters are assigned.')
+  }
+  notes.push('Transferred '+side.length+' side-chain atoms onto '+tag(r)+'. Backbone and flanking coordinates unchanged.')
+  return {model,changed:[ri],chains:[r.chain],focus:ri}
+}
+function refinedSites(m,e,notes){
+  const sites=new Set(e.sites)
+  if(!sites.size||sites.size>(e.backbone?12:32)||[...sites].some(i=>!Number.isInteger(i)||!peptide(m.residues[i]))||
+     !Array.isArray(e.coordinates)||!e.coordinates.length||e.coordinates.length>1024)throw Error('Invalid local refinement.')
+  const atoms=m.atoms.slice(),seen=new Set()
+  for(const p of e.coordinates){
+    const i=p.i,a=atoms[i]
+    if(!Number.isInteger(i)||seen.has(i)||!a||!sites.has(a.ri)||p.name!==a.name||p.serial!==a.serial||
+       (!e.backbone&&backboneNames.has(a.name))||!xyz(p).every(Number.isFinite)||Math.hypot(...diff(xyz(a),xyz(p)))>5)
+      throw Error('The refinement does not match the selected region or exceeds the displacement limit.')
+    seen.add(i)
+    atoms[i]={...a,x:p.x,y:p.y,z:p.z,anisou:null}
+  }
+  notes.push('Applied '+seen.size+' coordinates to '+sites.size+' sites. Other atoms remain fixed.')
+  return {model:topology({...m,edited:true,atoms}),changed:[...sites],focus:e.sites[0]}
 }

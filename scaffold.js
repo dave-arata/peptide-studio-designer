@@ -1,4 +1,4 @@
-import {amino,kinds,gridSizes,identity,history,exampleRegions,parseScaffold,region,serializeScaffold,voxels,priority,directions} from './scaffold-model.js'
+import {amino,kinds,snapSizes,initialReference,identity,history,exampleRegions,parseScaffold,region,serializeScaffold,voxels,priority,directions} from './scaffold-model.js'
 import {aminoCodes,requirementFor,sequenceFor} from './scaffold-amino.js'
 import {sceneFor} from './scaffold-scene.js'
 import {solve,exportCheck} from './layout-engine.js'
@@ -40,7 +40,7 @@ const guides={
 const axes=['X','Y','Z']
 function inputs(label,id,min,max){
   return '<div class="scCaption">'+label+'<span>Å</span></div><div class="scXYZ">'+axes.map((axis,i)=>
-    '<label>'+axis+'<input id="sc'+id+i+'" aria-label="'+label+' '+axis+'" type="number" min="'+min+'" max="'+max+'" step="1"></label>').join('')+'</div>'
+    '<label>'+axis+'<input id="sc'+id+i+'" aria-label="'+label+' '+axis+'" type="number" min="'+min+'" max="'+max+'" step="0.5"></label>').join('')+'</div>'
 }
 function body(){
   return `
@@ -58,7 +58,7 @@ function body(){
     <span class="scSpace"></span>
     <select id="scCamera" aria-label="Camera controls"><option value="orbit">Orbit</option><option value="fly">Fly</option></select>
     ${button('Grid','grid','Show grid','Grid')}
-    <label>Snap<select id="scSnap" aria-label="Grid size">${gridSizes.map(g=>'<option value="'+g+'">'+g+' Å</option>').join('')}</select></label>
+    <label>Snap<select id="scSnap" aria-label="Grid size">${snapSizes.map(g=>'<option value="'+g+'">'+g+' Å</option>').join('')}</select></label>
     ${button('Dims','dimensions','Show selected dimensions','Dimensions')}
     ${button('Pane','pane','Toggle inspector')}
   </div>
@@ -82,12 +82,12 @@ function body(){
         <div class="scCap">Inspector<span id="scCount"></span></div>
         <div class="scRow"><select id="scRegions" aria-label="Active region"></select>
         ${button('Copy','copy','Duplicate region')}${button('Remove','delete','Delete selected region')}</div>
-        ${inputs('Dimensions','Size',1,10000)}
+        ${inputs('Dimensions','Size',.5,10000)}
         ${inputs('Position · min','Min',-1000000,1000000)}
         <div class="scLimits">
           <label>Rule<select id="scPriority"><option value="required">Required</option><option value="optional">Optional</option><option value="excluded">Excluded</option></select></label>
           <label>Direction<select id="scDirection">${directions.map(d=>'<option value="'+d+'">'+(d==='any'?'Any':d)+'</option>').join('')}</select></label>
-          <label>± Å<input id="scTolerance" type="number" min="0" max="30" step="1" aria-label="Tolerance in Å"></label>
+          <label>± Å<input id="scTolerance" type="number" min="0" max="30" step="0.5" aria-label="Tolerance in Å"></label>
         </div>
         <p id="scConstraintNote"></p>
       </div>
@@ -100,7 +100,7 @@ function body(){
       </div>
       <div class="scSection">
         <div class="scCap">Candidate layouts<label>Seed <input id="scSeed" type="number" value="17" min="1" max="999999"></label></div>
-        <div class="scRow scSearch">${button('Run','run','Generate candidate layouts','Generate layouts')}<button id="scCompare" title="Compare 1, 5, 10 and 30 Å grids">Compare grids</button></div>
+        <div class="scRow scSearch">${button('Run','run','Generate candidate layouts','Generate layouts')}<button id="scCompare" title="Compare 0.5, 1, 5, 10 and 30 Å grids">Compare grids</button></div>
         <button id="scStop" hidden>Stop</button>
         <div id="scFeedback" role="status"></div><button id="scExample">Try example</button>
         <div id="scResult" hidden>
@@ -128,12 +128,12 @@ function body(){
     <p>1 Edit · 2 Add · 3 Delete · 4 Paint · 5 Pick</p>
     <p>Orbit with right drag. Use middle drag or Shift + right drag to pan. Click a view cube face for an orthographic view. Press F to fit all.</p>
     <p>Click the protein to select a residue. <b>Above site</b> starts a block above the highest occupied cell at that site’s X and Y. Alternatively click any face or the grid in Add mode. Resize with a face drag, Shift-drag to move or type coordinates. Position is the lower XYZ corner.</p>
-    <p>The locked reference uses all non-water heavy atoms. At 1 Å, cells within 1.4 Å of an atom center are filled. Coarser grids use the cell containing each center. The closest atom sets the residue color. Changing snap resamples the reference and preserves exact sketch coordinates.</p>
+    <p>The locked reference uses all non-water heavy atoms. At 0.5 and 1 Å, cells within 1.4 Å of an atom center are filled. Coarser grids use the cell containing each center. The closest atom sets the residue color. Changing snap resamples the reference and preserves exact sketch coordinates.</p>
     <p>Required targets come first, then optional targets and shorter routes. Excluded cells stay clear. An anchor shares a face with the reference. Tolerance expands a box on each side or lets a residue move by whole grid steps.</p>
     <p>Choose a direction to require a one-cell extension from a target, or to orient a residue template. Amino acids have fixed dimensions. Shift-drag to move one. Reference requirements are illustrative group labels.</p>
     <p>Use two or more targets to compare paths. Flexible, nonpolar and H-bond labels describe your intent. Layouts check space only. They cannot verify chemistry, folding or binding.</p>
     <p>To check contacts in a known complex, choose Done, then Tools → Scaffold grid review. Choose the known partner and Project sketch. The search leaves the partner out and compares the resulting target contacts with its observed atoms.</p>
-    <p>The sketch stays with these coordinates when you save the project. Save here to export it separately. Fly uses WASD, Space and Ctrl with Shift for speed.</p>
+    <p>The sketch stays with these coordinates when you save the project. Save here to export it separately. Fly uses WASD, Space and Ctrl with Shift for speed. Hold the right button and drag to look while moving. Middle drag pans.</p>
     <button id="scHelpClose">Close</button>
   </div>`
 }
@@ -161,7 +161,8 @@ export async function openScaffold({doc,io,changed,addPeptide}){
   const memory=sessions.get(digest)
   const same=!!memory
   const prior=doc.sketch?.[digest]
-  let active=same?memory.history:history(prior||{grid:1,regions:[],seed:17})
+  const initial=same||prior?voxels(model,same?memory.history.current.grid:prior.grid):initialReference(model)
+  const active=same?memory.history:history(prior||{grid:initial.grid,regions:[],seed:17})
   const state=()=>active.current
   const serialized=()=>serializeScaffold(state(),digest)
   let saved=same?memory.saved:serialized()
@@ -169,12 +170,6 @@ export async function openScaffold({doc,io,changed,addPeptide}){
   let residue=null,draft=null,sequences=[]
   let tool='edit',kind='flexible',drawGrid=true,dims=true,busy=false,file=false,controller,ref,input,results=[]
   const name=r=>r?[r.chain,r.name,r.number+(r.icode||'')].join(' '):'No site'
-  let initial
-  try{initial=voxels(model,state().grid)}catch(e){
-    if(state().grid!==1||!e.message.includes('200,000'))throw e
-    active=history({...state(),grid:5})
-    initial=voxels(model,5)
-  }
   const hasSelection=()=>!!state().regions[selected]
   const message=(text,error=false)=>{
     $('Feedback').textContent=text
@@ -390,7 +385,7 @@ export async function openScaffold({doc,io,changed,addPeptide}){
     host.replaceChildren()
     const {regions,seed}=state()
     try{
-      for(const grid of gridSizes){
+      for(const grid of snapSizes){
         const row=document.createElement('div')
         row.className='scGridResult'
         host.append(row)
@@ -499,7 +494,7 @@ export async function openScaffold({doc,io,changed,addPeptide}){
     el.onchange=()=>{
       const box=structuredClone(state().regions[selected])
       if(!box)return
-      if(!el.value||!el.checkValidity()){refresh();message('Enter whole Å values within the allowed range.',true);return}
+      if(!el.value||!el.checkValidity()){refresh();message('Enter values in 0.5 Å increments within the allowed range.',true);return}
       box[key.toLowerCase()][i]=+el.value
       change(selected,box)
     }
@@ -592,6 +587,7 @@ export async function openScaffold({doc,io,changed,addPeptide}){
       pick:(v,code)=>{setKind(v,code);setTool('paint')},
       site:ri=>{site=ri;$('Site').textContent=name(model.residues[ri]);$('AtSite').disabled=state().regions.length>=64}
     })
+    if(location.search==='?proof=1')dialog.getCamera=view.getCamera
     $('Camera').onchange()
     afterEdit(initial,selected,true,true)
     setTool(tool)
@@ -601,7 +597,7 @@ export async function openScaffold({doc,io,changed,addPeptide}){
     $('World').focus()
     requestAnimationFrame(()=>{if(dialog.open)view.fit()})
     if(!same&&!prior&&(sessions.size||Object.keys(doc.sketch||{}).length))message('Coordinates changed. Return to the prior revision for its sketch.')
-    if(!prior&&!same&&initial.grid===5)message('This reference exceeds 200,000 cells at 1 Å. Showing a 5 Å grid.')
+    if(!prior&&!same&&initial.grid!==.5)message('This reference exceeds the fine-grid cell limit. Showing a '+initial.grid+' Å grid.')
     await new Promise(resolve=>{dialog.onclose=()=>resolve()})
   }finally{
     controller?.abort()

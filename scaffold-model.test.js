@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {addToFace,amino,exampleRegions,gridSizes,history,identity,parseScaffold,region,resizeBox,serializeScaffold,voxels,readSketches,priority} from './scaffold-model.js'
+import {addToFace,amino,exampleRegions,snapSizes,initialReference,surfaceSites,history,identity,parseScaffold,region,resizeBox,serializeScaffold,voxels,readSketches,priority} from './scaffold-model.js'
 import {aminoBlocks,aminoCodes,requirementFor,sequenceFor} from './scaffold-amino.js'
 import {layouts} from './layout-core.js'
 import {buildPeptide} from './model.js'
@@ -31,7 +31,7 @@ test('Sketch validates model identity, dimensions, kinds, counts and revision-in
   for(const change of [{grid:2},{regions:Array(65).fill(state.regions[0])},{seed:-1},{version:0}]){
     assert.throws(()=>parseScaffold(JSON.stringify({...JSON.parse(src),...change}),sha))
   }
-  for(const change of [{kind:'unknown'},{min:[0,0,Infinity]},{size:[1,0,1]},{size:[.5,1,1]}])
+  for(const change of [{kind:'unknown'},{min:[0,0,Infinity]},{size:[1,0,1]},{size:[.25,1,1]},{size:["0.5",1,1]}])
     assert.throws(()=>region({...state.regions[0],...change}))
 })
 test('Placement snaps flush to negative faces, resize holds opposite face, undo branches',()=>{
@@ -52,7 +52,7 @@ test('Placement snaps flush to negative faces, resize holds opposite face, undo 
   assert.equal(a.kind,'anchor')
 })
 test('Demo regions sit above occupied grid and produce covered candidate geometry at each resolution',()=>{
-  for(const grid of gridSizes){
+  for(const grid of snapSizes){
     const ref=voxels(model,grid)
     const occupied=Array.from(ref.sites.values(),v=>v.cell)
     const regions=exampleRegions(ref)
@@ -71,7 +71,7 @@ test('extended regions survive sketch export and per-coordinate project recovery
   assert.deepEqual(readSketches({[sha]:next})[sha],next)
   assert.throws(()=>readSketches({bad:next}))
   assert.equal(priority({...item,kind:'avoid'}),'excluded')
-  for(const patch of [{priority:'low'},{direction:'up'},{tolerance:100},{tolerance:.5},{amino:'HEM'}])
+  for(const patch of [{priority:'low'},{direction:'up'},{tolerance:100},{tolerance:.25},{amino:'HEM'}])
     assert.throws(()=>region({...item,...patch}))
 })
 test('all standard residue templates have fixed dimensions and preserve identity in a draft',()=>{
@@ -105,4 +105,63 @@ test('a translated residue reports only its actual assigned cells',()=>{
   assert.equal(placed.length,raw.length)
   assert.ok(!placed.some(c=>String(c)===String(edge)))
   assert.deepEqual(new Set(placed.map(String)),new Set(best.cells.map(String)))
+})
+
+test('0.5 Å snap uses true cell-center distances with signed voxels and nearest-owner ties',()=>{
+  const sample={residues:[{name:'ALA'},{name:'MET'}],atoms:[
+    {ri:0,x:-.45,y:.08,z:.41,element:'C'},{ri:1,x:.05,y:-.52,z:.13,element:'C'}]}
+  const {grid,sites}=initialReference(sample)
+  assert.equal(grid,.5)
+  let total=0
+  for(let x=-6;x<=5;x++)for(let y=-6;y<=5;y++)for(let z=-6;z<=5;z++){
+    const cell=sites.get([x,y,z].join(','))
+    const ds=sample.atoms.map(a=>Math.hypot((x+.5)*grid-a.x,(y+.5)*grid-a.y,(z+.5)*grid-a.z))
+    if(Math.min(...ds)>1.4){assert.equal(cell,undefined);continue}
+    assert.equal(cell.ri,ds[0]<=ds[1]?0:1)
+    total++
+  }
+  assert.equal(sites.size,total)
+})
+
+test('half-Å edits maintain positive size, flush faces, tolerances and external/project identity',async()=>{
+  const item=addToFace([-.5,2.25,-1.75],[-1,0,0],.5,'flexible')
+  assert.deepEqual(item,{kind:'flexible',min:[-1,2,-2],size:[.5,.5,.5]})
+  const expanded=resizeBox(item,0,-1,1,.5)
+  assert.deepEqual(expanded.min,[-1.5,2,-2])
+  assert.equal(expanded.size[0],1)
+  assert.deepEqual(resizeBox(expanded,0,-1,-2,.5),item)
+  const fine={grid:.5,seed:13,regions:[{...item,tolerance:.5}]}
+  const sha=await identity(model)
+  const text=serializeScaffold(fine,sha)
+  assert.equal(JSON.parse(text).version,3)
+  assert.deepEqual(parseScaffold(text,sha),fine)
+  assert.deepEqual(readSketches({[sha]:fine})[sha],fine)
+  const legacy=serializeScaffold(state,sha)
+  assert.equal(JSON.parse(legacy).version,1)
+  assert.deepEqual(parseScaffold(legacy,sha),state)
+})
+
+test('half-Å routing uses the complete physical volume of an amino acid at a fractional position',()=>{
+  const r=region({kind:'nonpolar',amino:'ALA',min:[-3.5,2.5,3],size:[1,1,1]})
+  const boxes=aminoBlocks(r.amino,r.min)
+  const input={grid:.5,regions:[r],seed:17,occupied:[]}
+  const [best]=layouts(input)
+  assert.equal(best.blocks,boxes.length*8)
+  assert.equal(best.placements[0].body.length,best.blocks)
+  const corner=boxes[0].map(v=>v*2+1)
+  assert.throws(()=>layouts({...input,occupied:[corner]}),/reference/)
+  assert.equal(sequenceFor(best,[r],.5),'A')
+})
+
+test('rendering removes enclosed cells only, without removing collisions or sealing cavities',()=>{
+  const sites=new Map()
+  for(let x=-13;x<13;x++)for(let y=-13;y<13;y++)for(let z=-13;z<13;z++){
+    if(!x&&!y&&!z)continue
+    sites.set([x,y,z].join(','),{cell:[x,y,z]})
+  }
+  const exterior=surfaceSites({grid:.5,sites,min:[-6.5,-6.5,-6.5],max:[6.5,6.5,6.5]})
+  assert.equal(sites.size,26**3-1)
+  assert.equal(exterior.length,26**3-24**3+6)
+  assert.ok(exterior.includes(sites.get('-1,0,0')))
+  assert.ok(!exterior.includes(sites.get('0,0,2')))
 })

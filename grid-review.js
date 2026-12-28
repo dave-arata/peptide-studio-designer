@@ -269,7 +269,7 @@ export async function openGridReview({docs,current,act,io,view,clinic},initial){
         report=data.report
         text=data.text
         draw()
-        finish(replay?'Verified against the original revision and all four recalculated grids.':'Choose a grid, then select a region to inspect the closest atom pair.')
+        finish(replay?'Verified against the original revision and all recalculated grids.':'Choose a grid, then select a region to inspect the closest atom pair.')
       }
       worker.postMessage({input,replay})
     }catch(e){finish(e.message,true)}

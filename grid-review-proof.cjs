@@ -69,7 +69,11 @@ module.exports=async({win,run,action,waitFor,choose,idClick,capture,assert,saved
   await idClick('grEdit')
   await waitFor("!!document.querySelector('#scaffold[open]') && !scAtSite.disabled")
   await idClick('scAtSite')
-  for(const [axis,v] of [3,8,27].entries())await choose('scMin'+axis,v)
+  assert.equal(await run('scSnap.value'),'0.5')
+  for(const [axis,v] of [3,8,27].entries()){
+    await choose('scMin'+axis,v)
+    await choose('scSize'+axis,1)
+  }
   await choose('scSeed',43)
   await idClick('scCopy')
   await choose('scMin0',88)
@@ -80,6 +84,9 @@ module.exports=async({win,run,action,waitFor,choose,idClick,capture,assert,saved
   await idClick('grRun')
   await done()
   assert.match(await run('grSummary.innerText'),/1 \/ 2 regions measured.*seed 43/)
+  assert.equal(await run('grGrids.childElementCount'),5)
+  assert.match(await run('grGrids.children[0].innerText'),/0\.5 Å/)
+  await run('grGrids.children[1].click()')
   assert.match(await run('grRows.innerText'),/H ASP 100 · OD2/)
   assert.match(await run('grRows.innerText'),/No atoms/)
   await idClick('grDone')

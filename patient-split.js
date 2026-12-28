@@ -1,3 +1,4 @@
+import {splitLaunchers} from './studio-dock.js'
 // Endpoints retain a keyboard-reachable divider even when either workspace is hidden.
 export function createSplit(root,bar){
   const prefs=localStorage,minimum=19
@@ -21,6 +22,7 @@ export function createSplit(root,bar){
   grip.setAttribute('aria-valuemin','0');grip.setAttribute('aria-valuemax','100')
   grip.title='Drag to resize · double-click to restore the split'
   bar.replaceChildren(up,grip,down)
+  splitLaunchers(bar)
   const header=document.querySelector('body > header')
   function resize(){
     const h=Math.round(minimum+(innerHeight-minimum)*ratio)

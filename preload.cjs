@@ -17,7 +17,7 @@ contextBridge.exposeInMainWorld('studio',location.pathname.endsWith('/pane.html'
     agentStart:call('agent-start'),agentStop:call('agent-stop'),
     onProgress:fn=>ipcRenderer.on('agent-progress',(_,msg)=>fn(msg))
   }),
-  takeHitman:call('take-hitman'),assistant:call('assistant'),takeCampaigns:call('take-campaigns'),cachedProtein:call('cached-protein'),
+  takeScheduler:call('take-scheduler'),takeHitman:call('take-hitman'),assistant:call('assistant'),takeCampaigns:call('take-campaigns'),cachedProtein:call('cached-protein'),
   takeReference:call('take-reference'),returnReceipt:call('return-receipt'),
   roadmap:call('suite-roadmap'),openInvestigator:call('open-investigator'),takeDraft:call('take-draft'),
   onDraft:fn=>ipcRenderer.on('draft-ready',()=>fn()),

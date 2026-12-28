@@ -142,7 +142,7 @@ export function mountSelection({io,current,act,view,host,restore,report,ask,plug
       case 'compare':case 'interfaceView':case 'measure':return act(id,true)
       case 'edit':
         closeChat()
-        if($('inspector').hidden)native('right').click()
+        if($('inspector').hidden||$('inspector').classList.contains('dockFold'))native('right').click()
         return native('edit').click()
       case 'review':return native('review').click()
       case 'saveSelection':if($('bookmarks').hidden)native('bookmarks').click();return

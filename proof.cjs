@@ -118,6 +118,8 @@ module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
     console.log('PDB_ARCHIVE_OK')
   }
   if(process.argv.includes('--pdb-live')&&!process.argv.includes('--clinic'))return verifyArchive()
+  if(process.argv.includes('--templates'))return require('./template-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,recovery,writeSafe})
+  if(process.argv.includes('--registration'))return require('./patient-registration-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver})
   for(const [flag,file] of Object.entries({'--map-depth':'patient-map','--grid-review':'grid-review','--correspondence':'correspondence','--explorer':'explorer','--live-agent':'live-agent','--clinic':'clinic','--plots':'residue-plots','--inspection':'inspection'})){
     if(process.argv.includes(flag))return require('./'+file+'-proof.cjs')({win,run,action,waitFor,choose,idClick,capture,wait,assert,saved:()=>saved,deliver,profile:path.dirname(recovery)})
   }
@@ -571,7 +573,7 @@ module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
     await exerciseMaps()
     return
   }
-  if(process.argv.includes('--pane')){
+  if(process.argv.includes('--pane')||process.argv.includes('--suite-dock')){
     const source=path.resolve(process.env.DESIGNER_TEST_SCHEDULER||path.join(__dirname,'..','scheduler-public'))
     const copy=path.join(path.dirname(recovery),'proof-scheduler')
     const python=process.env.DESIGNER_TEST_PYTHON||path.join(source,'.venv','Scripts','python.exe')
@@ -595,6 +597,7 @@ module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
     const set=(id,val)=>run("(()=>{const f=document.getElementById('"+id+"');f.value="+JSON.stringify(val)+";for(const name of ['input','change'])f.dispatchEvent(new Event(name,{bubbles:true}))})()")
     await run("studio.pane('dock')")
     await until("document.getElementById('queueMachines')?.children.length>0")
+    if(process.argv.includes('--suite-dock'))return require('./studio-dock-proof.cjs')({win,assert,run,until,capture,hit,action,deliver,wait})
     await hit('queueSettings')
     await until("document.getElementById('csDevice')?.options.length>0")
     await hit('csClose')

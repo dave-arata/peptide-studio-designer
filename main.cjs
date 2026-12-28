@@ -42,6 +42,8 @@ handle('take-hitman',()=>{
   pendingHitman=false
   return requested
 })
+let pendingScheduler=false
+handle('take-scheduler',()=>{const requested=pendingScheduler;pendingScheduler=false;return requested})
 let pendingCampaigns=false
 handle('take-campaigns',()=>{
   const requested=pendingCampaigns
@@ -66,6 +68,10 @@ async function acceptDraft(args,base=app.getPath('appData')){
       if(win&&!win.isDestroyed())win.webContents.send('draft-ready')
     }
     return
+  }
+  if(args.includes('--scheduler')){
+    pendingScheduler=true
+    if(win&&!win.isDestroyed())win.webContents.send('draft-ready')
   }
   if(args.includes('--investigator')){
     pendingChart=true
@@ -351,6 +357,7 @@ async function start() {
     const {mode}=JSON.parse(await fs.readFile(panePreferences,'utf8'))
     if(['hidden','docked','detached'].includes(mode))paneMode=mode
   }catch(err){if(err.code!=='ENOENT')log('Scheduler layout reset.')}
+  if(pendingScheduler)paneMode='docked'
   win=new BrowserWindow({
     title:'Peptide Studio – Designer',width:1366,height:850,minWidth:930,minHeight:580,
     show:false,backgroundColor:'#f6f9fb',icon:path.join(__dirname,'peptide.ico'),

@@ -45,10 +45,12 @@ const markup=`
       </div>
     </div>
     <details id="csInstallation">
-      <summary>Scheduler folder</summary>
+      <summary>Advanced · Compute runtime</summary>
       <p id="csPath"></p>
-      <p>Choose a trusted installation. Designer runs its Python code locally.</p>
+      <p>Each runtime has its own queue. Switching keeps jobs running in their original queue. Switch back to manage them.</p>
+      <p>Choose only trusted folders. Peptide Studio runs the folder’s Python code locally.</p>
       <div class="csButtons">
+        <button id="csManaged" class="outline">Use suite engine</button>
         <button id="csConnect" class="outline">Choose folder…</button>
         <button id="csRefresh">Refresh devices</button>
       </div>
@@ -230,7 +232,7 @@ export function openSettings(io,{deviceId='local'}={}) {
     if(devices.some(d=>d.id===id))at('Device').value=id
     at('Policy').hidden=!devices.length
     at('Empty').hidden=!!devices.length
-    at('Empty').textContent='No computers registered. Add an SSH device or check the Scheduler folder.'
+    at('Empty').textContent='No computers registered. Add an SSH device or check the compute runtime.'
     showDevice(current())
   }
   async function load(id='local'){
@@ -244,16 +246,18 @@ export function openSettings(io,{deviceId='local'}={}) {
       devices=[]
       at('Policy').hidden=at('Confirm').hidden=at('TabColab').hidden=at('TabAdd').disabled=true
       at('Empty').hidden=false
-      at('Empty').textContent='Choose a configured Scheduler to manage devices.'
+      at('Empty').textContent='Choose the suite engine or a trusted runtime folder to manage devices.'
       at('Path').textContent=''
       at('Installation').open=true
     })
     if(id==='colab'&&dialog.open&&!at('TabColab').hidden)activate(at('TabColab'))
   }
   at('Refresh').onclick=()=>load(current()?.id)
-  at('Connect').onclick=async()=>{
+  at('Managed').onclick=()=>switchRuntime('Connecting to the suite engine…',()=>io.connect('managed'))
+  at('Connect').onclick=()=>switchRuntime('Select a trusted compute runtime…',()=>io.connect())
+  async function switchRuntime(message,connect){
     let folder
-    await send('Select a trusted installation…',()=>io.connect(),path=>{folder=path},true)
+    await send(message,connect,path=>{folder=path},true)
     if(folder&&dialog.open) {
       at('Setup').reset()
       clearKey()

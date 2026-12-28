@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "code": "1AHW",
+      "title": "5G9 and tissue factor",
+      "group": "1AHW",
+      "partition": "test",
+      "sha256": "bc73f266b34041673df285e1e0c66a507d9452642ff64451424167d32e117cdf"
+    },
+    {
+      "code": "1IQD",
+      "title": "BO2C11 and factor VIII C2",
+      "group": "1IQD",
+      "partition": "test",
+      "sha256": "bf4781e8295f40fed24b158ec5a506d2463c84a98d8f4f37ef92f2ca8eafadec"
+    },
+    {
+      "code": "181L",
+      "title": "Lysozyme and benzene",
+      "group": "181L",
+      "partition": "test",
+      "sha256": "77018feaaa65bb22dea47c784e8c059b0ccc09cd6dc7442b79cce83f3170985f"
+    }
+  ],
+  "partner": {
+    "fixedHeavy": "B",
+    "light": "A",
+    "antigen": "C",
+    "seeds": [
+      123,
+      234
+    ],
+    "samples": 128,
+    "modes": 5,
+    "cutoff_A": 2.0
+  },
+  "packing": {
+    "chain": "B",
+    "sites": [
+      7,
+      21,
+      25,
+      27,
+      58,
+      60,
+      64,
+      71,
+      74,
+      80
+    ],
+    "perturb_deg": 120,
+    "cutoff_deg": 30
+  },
+  "ligand": {
+    "code": "181L",
+    "chain": "A",
+    "name": "BNZ",
+    "number": 400,
+    "smiles": "c1ccccc1",
+    "center_ca": [
+      87,
+      99,
+      118,
+      153
+    ],
+    "size_A": [
+      22,
+      22,
+      22
+    ],
+    "conformers": 8,
+    "embed_seed": 73291,
+    "iterations": 500,
+    "seeds": [
+      127,
+      811
+    ],
+    "exhaustiveness": 2,
+    "modes": 9,
+    "energy_range": 4,
+    "cutoff_A": 2.0
+  }
+}

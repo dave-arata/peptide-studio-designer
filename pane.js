@@ -1,4 +1,5 @@
 import {deviceLabel,fastLabel,fastOption,finished,jobActions,percentage,queueCounts,queueRows,recordRows,sourceNote,taskDevices} from './pane-state.js'
+import {registerDock} from './studio-dock.js'
 
 const icons={
   detach:'M11 5H4v15h15v-7M14 3h7v7M21 3 10 14',
@@ -138,14 +139,7 @@ export function setupPane(host={}) {
   at('queueDetach').hidden=floating
   at('queueDock').hidden=!floating
   panel.querySelectorAll('[data-symbol]').forEach(b=>b.prepend(svg(b.dataset.symbol)))
-  const compact=window.matchMedia('(max-width:1280px)')
-  const replacedInspector=()=>!floating&&visible()&&compact.matches
-  function updateInspector(){
-    if(floating)return
-    const b=document.querySelector('[data-action=right]')
-    b.setAttribute('aria-pressed',String(!replacedInspector()&&!document.getElementById('inspector').hidden))
-  }
-  compact.addEventListener('change',updateInspector)
+  const present=floating?null:registerDock(panel,toggle,'Compute Scheduler')
   function message(text='',error=false) {
     clearTimeout(dismiss)
     status.textContent=text
@@ -223,12 +217,9 @@ export function setupPane(host={}) {
     if(mode===value)return
     mode=value
     const open=floating?mode==='detached':mode==='docked'
-    if(toggle){
-      toggle.setAttribute('aria-expanded',String(mode!=='hidden'))
-      toggle.title=mode==='detached'?'Show floating Scheduler':open?'Hide Scheduler':'Open Compute Scheduler'
-    }
+    if(toggle)toggle.dataset.floating=mode==='detached'?'yes':'no'
     panel.hidden=!open
-    updateInspector()
+    present?.()
     if(!open){++request;clearTimeout(pollTimer);return}
     recall()
     if(!data)empty('Reading task queue…')
@@ -243,11 +234,11 @@ export function setupPane(host={}) {
   }
   function connectHint(){
     if(!at('queueConnect')){
-      empty('Choose a trusted Compute Scheduler installation to view its tasks and devices.')
+      empty('The suite compute engine is unavailable. Check its setup or select a trusted runtime folder.')
       const button=document.createElement('button')
       button.className='primary'
       button.id='queueConnect'
-      button.textContent='Connect Scheduler'
+      button.textContent='Select compute runtime…'
       button.onclick=()=>dialog('connect')
       list.append(button)
     }
@@ -594,7 +585,7 @@ export function setupPane(host={}) {
       if(kind==='connect'||!data?.connected){
         const path=await io.connect()
         if(!path)return
-        if(kind==='connect')return message('Scheduler connected.')
+        if(kind==='connect')return message('Compute engine connected.')
       }
       if(kind==='plans'){
         const {openCampaigns}=await import('./campaigns.js')
@@ -713,6 +704,7 @@ export function setupPane(host={}) {
     if(event.mode)setMode(event.mode)
     if(event.action==='refresh'&&visible())refresh()
     if(event.action==='select'&&visible()){
+      present?.()
       desired=event.id
       refresh()
     }
@@ -734,7 +726,7 @@ export function setupPane(host={}) {
     // The owner publishes its final mode once this document is loaded.
     setMode('detached')
   }else io.pane('status').then(setMode).catch(fail)
-  return {replacedInspector,show:()=>send('show'),hide:()=>send('hide')}
+  return {show:()=>send('show'),hide:()=>send('hide')}
 }
 
 if(document.body.classList.contains('queueWindow'))setupPane()

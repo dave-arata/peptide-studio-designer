@@ -3,6 +3,7 @@
 import {analyzeStructure} from './quality.js'
 import {selectedSites,resolveBookmark} from './bookmarks.js'
 import {setupPane} from './pane.js'
+import {changeSide} from './studio-dock.js'
 
 const reviews=new WeakMap()
 const $ = id => document.getElementById(id)
@@ -130,7 +131,7 @@ const exportsList = [
   ['image','Viewport image (.png)','image']
 ]
 const menus = {
-  toolsMenu:[['correspondence','Align & compare entries…','compare'],['gridReview','Scaffold grid review…','review'],['residuePlots','Residue plots…','review'],['inspectStructure','Inspect structure…','focus'],['prepareCopy','Preview preparation…','peptide'],null,['scaffold','Easy-Scaffold…','peptide',null,'Block layout editor (Ctrl+Shift+K)'],['evidence','Evaluate predictions…','compare',null,'Evidence review (Ctrl+Shift+E)'],null,['workbench','Edit structure and sequence…','peptide'],['repair','Repair geometry…','review'],
+  toolsMenu:[['correspondence','Align & compare entries…','compare'],['gridReview','Scaffold grid review…','review'],['residuePlots','Residue plots…','review'],['inspectStructure','Inspect structure…','focus'],['prepareCopy','Preview preparation…','peptide'],null,['scaffold','Easy-Scaffold…','peptide',null,'Block layout editor (Ctrl+Shift+K)'],['evidence','Evaluate predictions…','compare',null,'Evidence review (Ctrl+Shift+E)'],null,['templates','Templates, fragments and refinement…','compare'],['workbench','Edit structure and sequence…','peptide'],['repair','Repair geometry…','review'],
     ['variantBatch','Batch variant design…','compare'],null,
     ['docking','Ligands and docking…','peptide'],['partner','Protein partner docking…','pair'],['benchmark','Experimental pose recovery…','compare'],['surfaceArea','Solvent-accessible area…','focus'],['pockets','Find binding pockets…','focus'],null,
     ['numbering','Number antibody chains','antibody'],['fab','Antibody workbench…','antibody'],
@@ -977,18 +978,7 @@ export function createUI(send) {
       case 'orbit': case 'fly':
         send('options',{mode:name})
         return viewport.focus()
-      case 'left': case 'right': {
-        const panel=$(name==='left'?'structure':'inspector')
-        if (name==='right' && queue.replacedInspector()){
-          queue.hide()
-          panel.hidden=false
-          pressed('right',true)
-          return
-        }
-        panel.hidden=!panel.hidden
-        pressed(name,!panel.hidden)
-        return
-      }
+      case 'left': case 'right':return changeSide(name)
       case 'inspect': case 'edit':
         if (mode===name) return
         mode=name

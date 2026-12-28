@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "plan": {
+    "secondsPerSeed": 6,
+    "seeds": [
+      13,
+      14,
+      15
+    ],
+    "threshold": 2.0,
+    "batch": 16,
+    "keep": 5,
+    "grouping": {
+      "h3": 0.6,
+      "heavyVariable": 0.75,
+      "pairedVariable": 0.7
+    },
+    "confidence": "leave-group-out-smoothed-closure-v1",
+    "selection": "consensus-v1",
+    "bootstrapSeed": 1800,
+    "bootstrapReplicates": 3000,
+    "methods": {
+      "guided": "anchored-loop-v2",
+      "long": "anchored-loop-v3"
+    }
+  },
+  "entries": [
+    {
+      "code": "1FNS",
+      "context": "bound",
+      "length": 16,
+      "source": "https://www.rcsb.org/structure/1FNS",
+      "doi": "10.1038/79639",
+      "sha256": "7889bbd7d4d101f9b40c8e4ed12ed1fe2ce39e1cfe72db3ccda3417887ad6f55",
+      "label": "NMC-4 / von Willebrand factor A1",
+      "heavy": "H",
+      "group": "1FNS"
+    },
+    {
+      "code": "5IT2",
+      "context": "unbound",
+      "length": 16,
+      "source": "https://www.rcsb.org/structure/5IT2",
+      "doi": "10.1038/nm.2656",
+      "sha256": "0d8043dc28a2bc0c6b0a979256d2366f48fbe3c1430d7b74ec3f98a97a231541",
+      "label": "693-10-B06 Fab",
+      "heavy": "H",
+      "group": "5IT2"
+    },
+    {
+      "code": "5GGT",
+      "context": "bound",
+      "length": 16,
+      "source": "https://www.rcsb.org/structure/5GGT",
+      "doi": "10.1038/ncomms13354",
+      "sha256": "5f85f0ff4d63d6bfc3f81248b4b87c1fee0585a39608ec86f34f52b0120bfcfc",
+      "label": "BMS-936559 / PD-L1",
+      "heavy": "H",
+      "group": "5GGT"
+    },
+    {
+      "code": "8B7H",
+      "context": "bound",
+      "length": 17,
+      "source": "https://www.rcsb.org/structure/8B7H",
+      "doi": "10.1080/19420862.2023.2289681",
+      "sha256": "32b0942d68526c6cac94013388e5d6aa374e15e363cbd9d61b59f7330a7060d4",
+      "label": "Anti-gremlin Fab / gremlin-1",
+      "heavy": "H",
+      "group": "8B7H"
+    },
+    {
+      "code": "5ODB",
+      "context": "unbound",
+      "length": 17,
+      "source": "https://www.rcsb.org/structure/5ODB",
+      "doi": "10.1002/art.40698",
+      "sha256": "9dcfc4438b24935c85872a98bedb02f26fe4c60e8f95494b83b9a7657e8b0b04",
+      "label": "D10 Fab",
+      "heavy": "A",
+      "group": "5IT2"
+    },
+    {
+      "code": "2YMX",
+      "context": "unbound",
+      "length": 17,
+      "source": "https://www.rcsb.org/structure/2YMX",
+      "doi": "10.1371/journal.pone.0077226",
+      "sha256": "63c154ba5a2dc4d5a342bef00ca324118f7539af4da20c2c7cff241626526de7",
+      "label": "Fab408",
+      "heavy": "H",
+      "group": "2YMX"
+    },
+    {
+      "code": "6WGK",
+      "context": "unbound",
+      "length": 18,
+      "source": "https://www.rcsb.org/structure/6WGK",
+      "doi": "10.1371/journal.pone.0232311",
+      "sha256": "6f1df74cb0edda6887094c82606b0d03896d67b1568e1eea3b5f7d421646d059",
+      "label": "Dupilumab Fab, engineered framework",
+      "heavy": "E",
+      "group": "5IT2"
+    },
+    {
+      "code": "8U32",
+      "context": "bound",
+      "length": 18,
+      "source": "https://www.rcsb.org/structure/8U32",
+      "doi": "10.1080/19420862.2024.2309685",
+      "sha256": "f5ae6fe1ef49304d98f03db0a6d4a1c01ac6bd4333be193ff5a94944d461aeb6",
+      "label": "Anti-PD-1 Fab / PD-1",
+      "heavy": "C",
+      "group": "5IT2"
+    },
+    {
+      "code": "9PIW",
+      "context": "bound",
+      "length": 18,
+      "source": "https://www.rcsb.org/structure/9PIW",
+      "doi": "10.1016/j.jmb.2026.169953",
+      "sha256": "213942e9c58db55db04948e70f0712e6081a39c1249e2e3ef2dd53a223c348b1",
+      "label": "1A synthetic Fab / mTOR FRB domain",
+      "heavy": "A",
+      "group": "5IT2"
+    }
+  ],
+  "links": [
+    {
+      "pair": [
+        "5IT2",
+        "9PIW"
+      ],
+      "similarity": {
+        "pairedVariable": 0.719828
+      }
+    },
+    {
+      "pair": [
+        "5ODB",
+        "6WGK"
+      ],
+      "similarity": {
+        "heavyVariable": 0.792
+      }
+    },
+    {
+      "pair": [
+        "5ODB",
+        "9PIW"
+      ],
+      "similarity": {
+        "heavyVariable": 0.752
+      }
+    },
+    {
+      "pair": [
+        "6WGK",
+        "9PIW"
+      ],
+      "similarity": {
+        "heavyVariable": 0.768
+      }
+    },
+    {
+      "pair": [
+        "8U32",
+        "9PIW"
+      ],
+      "similarity": {
+        "pairedVariable": 0.719665
+      }
+    }
+  ],
+  "inputsSha256": "b44870bbbff56990d635fa40a77d376bc3606444faa3ca99011165b32d399a25"
+}

@@ -1,5 +1,5 @@
 // A bounded CAD routing problem. Cells identify volumes, never atoms or residues.
-import {region,gridSizes,priority,directions} from './scaffold-model.js'
+import {region,snapSizes,maxCells,priority,directions} from './scaffold-model.js'
 import {aminoBlocks} from './scaffold-amino.js'
 const offsets=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]
 const plus=(p,d)=>[p[0]+d[0],p[1]+d[1],p[2]+d[2]]
@@ -9,12 +9,12 @@ const inside=(p,b)=>p.every((x,i)=>x>=b.lo[i]&&x<=b.hi[i])
 const nearest=(p,choices)=>choices.reduce((a,b)=>dist(p,a)<=dist(p,b)?a:b)
 export function normalize(input){
   const {grid,seed,regions,occupied}=input||{}
-  if(!gridSizes.includes(grid)||!Number.isInteger(seed)||seed<0||seed>2147483647)
+  if(!snapSizes.includes(grid)||!Number.isInteger(seed)||seed<0||seed>2147483647)
     throw Error('Use a supported Å grid and a whole-number seed.')
   if(!Array.isArray(regions)||regions.length>64||!regions.some(r=>r&&priority(r)!=='excluded'))
     throw Error('Include at least one target and at most 64 regions.')
-  if(!Array.isArray(occupied)||occupied.length>200000||!occupied.every(p=>Array.isArray(p)&&p.length===3&&p.every(x=>Number.isInteger(x)&&Math.abs(x)<=1000010)))
-    throw Error('Use up to 200,000 valid occupied grid cells.')
+  if(!Array.isArray(occupied)||occupied.length>maxCells(grid)||!occupied.every(p=>Array.isArray(p)&&p.length===3&&p.every(x=>Number.isInteger(x)&&Math.abs(x)<=1000010/Math.min(1,grid))))
+    throw Error('Use up to '+maxCells(grid).toLocaleString('en-US')+' valid occupied grid cells.')
   return {grid,seed,regions:regions.map(region),occupied}
 }
 function random(seed){
@@ -68,8 +68,13 @@ function targetBox(r,i,grid){
   if(r.amino){
     const shape=new Map()
     for(const pos of aminoBlocks(r.amino,r.min,r.direction)){
-      const cell=pos.map(x=>Math.floor(x/grid))
-      shape.set(key(cell),cell)
+      // Each idealized block is 1 Å across even when a finer snap is used.
+      // Rasterize its full volume, including half-offsets at a coarser grid.
+      const lo=pos.map(x=>Math.floor(x/grid)),end=pos.map(x=>Math.ceil((x+1)/grid))
+      for(let x=lo[0];x<end[0];x++)for(let y=lo[1];y<end[1];y++)for(let z=lo[2];z<end[2];z++){
+        const cell=[x,y,z]
+        shape.set(key(cell),cell)
+      }
     }
     box.shape=[...shape.values()]
     const center=r.min.map((x,j)=>Math.floor((x+.5*r.size[j])/grid))

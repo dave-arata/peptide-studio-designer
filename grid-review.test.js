@@ -239,3 +239,15 @@ for(const [id,chain,count] of [['1FDL','Y',11],['1JHL','A',3]]){
     assert.deepEqual(await replayGrid(input(reopened),roundtrip(report)),report)
   })
 }
+
+test('a half-Å project sketch includes its native resolution alongside the four historical grids',async()=>{
+  const {model,residue}=fixture()
+  residue('R',1,[.5])
+  residue('P',5,[3.25])
+  const input=source(model,{mode:'sketch'})
+  input.sketches={[await identity(model)]:{...sketch([box(3,{size:[.5,1,1]})]),grid:.5}}
+  const report=await reviewGrid(input)
+  assert.deepEqual(report.grids.map(g=>g.grid),[.5,...gridSizes])
+  assert.equal(report.support[0].atoms,1)
+  assert.deepEqual(await replayGrid(input,roundtrip(report)),report)
+})

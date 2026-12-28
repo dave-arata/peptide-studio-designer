@@ -1,7 +1,10 @@
 // Å Cartesian coordinates in the structure's original frame. A voxel with
 // index i occupies [i*grid,(i+1)*grid), including to the left of the origin.
 import {aminoBlocks} from './scaffold-amino.js'
+// Keep the four historical grids for reproducible contact reports.
 export const gridSizes=[1,5,10,30]
+export const snapSizes=[.5,...gridSizes]
+export const maxCells=step=>step===.5?500000:200000
 export const directions=['any','+X','-X','+Y','-Y','+Z','-Z']
 export const priority=r=>r.kind==='avoid'?'excluded':r.priority??'required'
 export const kinds={
@@ -16,9 +19,10 @@ export const amino={
   SER:'#90c5bb',THR:'#4387a1',TRP:'#b15084',TYR:'#ad88b7',VAL:'#519081'
 }
 export function voxels(model,grid){
-  if(!gridSizes.includes(grid))throw Error('Invalid grid size.')
+  if(!snapSizes.includes(grid))throw Error('Invalid grid size.')
   const sites=new Map()
-  // At 1 Å, show the cell centers within 1.4 Å of a heavy atom. For coarse
+  const cap=maxCells(grid)
+  // At 0.5 and 1 Å, show the cell centers within 1.4 Å of a heavy atom. For coarse
   // steps use the containing cell. Closest-center assignment resolves ties
   // between different residues, with input order breaking exact ties.
   for(const a of model.atoms){
@@ -27,7 +31,8 @@ export function voxels(model,grid){
     const c=[a.x,a.y,a.z]
     if(!c.every(x=>Number.isFinite(x)&&Math.abs(x)<1e6))throw Error('Coordinates are outside the supported range.')
     const lo=c.map(x=>Math.floor(x/grid))
-    const pad=grid===1?1:0
+    // The original 1 Å iteration order is part of exported input hashes.
+    const pad=grid===.5?3:grid===1?1:0
     for(let x=lo[0]-pad;x<=lo[0]+pad;x++)
       for(let y=lo[1]-pad;y<=lo[1]+pad;y++)
         for(let z=lo[2]-pad;z<=lo[2]+pad;z++){
@@ -36,7 +41,7 @@ export function voxels(model,grid){
           const key=x+','+y+','+z
           if(sites.get(key)?.d2<=d2)continue
           sites.set(key,{cell:[x,y,z],ri:a.ri,d2})
-          if(sites.size>200000)throw Error('More than 200,000 occupied cells. Choose a coarser grid.')
+          if(sites.size>cap)throw Error('More than '+cap.toLocaleString('en-US')+' occupied cells. Choose a coarser grid.')
         }
   }
   if(!sites.size)throw Error('Choose a structure with non-water heavy atoms.')
@@ -50,6 +55,34 @@ export function voxels(model,grid){
   return {sites,min,max,grid}
 }
 
+// Only new sketches may pick another resolution automatically. Imported and
+// saved layouts always keep the grid on which their geometry was reviewed.
+export function initialReference(model){
+  for(const step of snapSizes){
+    try{return voxels(model,step)}
+    catch(e){if(!e.message.includes('occupied cells')||step===snapSizes.at(-1))throw e}
+  }
+}
+
+// Only visible surface voxels need to be drawn. Keep all interior voxels
+// for picking, layout collision tests and exports. A padded binary mask
+// avoids allocating six neighbour strings per voxel on larger references.
+export function surfaceSites({grid,sites,min,max}){
+  const dims=max.map((v,i)=>(v-min[i])/grid+2)
+  const volume=dims[0]*dims[1]*dims[2]
+  if(sites.size<15000||volume>32*1024*1024)return Array.from(sites.values())
+  const y=dims[0],z=y*dims[1],mask=new Uint8Array(volume)
+  const base=1+y+z-(min[0]+min[1]*y+min[2]*z)/grid
+  const key=p=>base+p[0]+y*p[1]+z*p[2]
+  for(const site of sites.values())mask[key(site.cell)]=1
+  const visible=[]
+  for(const site of sites.values()){
+    const k=key(site.cell)
+    if(!mask[k-1]||!mask[k+1]||!mask[k-y]||!mask[k+y]||!mask[k-z]||!mask[k+z])visible.push(site)
+  }
+  return visible
+}
+
 export async function identity(model){
   const text=JSON.stringify([model.residues.map(r=>[r.name,r.chain,r.number,r.icode]),
     model.atoms.map(a=>[a.ri,a.name,a.element,a.x,a.y,a.z])])
@@ -57,14 +90,15 @@ export async function identity(model){
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')
 }
 function check(value,message){if(!value)throw Error(message)}
-const triple=(v,min,max)=>Array.isArray(v)&&v.length===3&&v.every(x=>Number.isSafeInteger(x)&&x>=min&&x<=max)
+const halfStep=x=>typeof x==='number'&&Number.isSafeInteger(2*x)
+const triple=(v,min,max)=>Array.isArray(v)&&v.length===3&&v.every(x=>halfStep(x)&&x>=min&&x<=max)
 export function region(r){
   check(r&&typeof r.kind==='string'&&Object.hasOwn(kinds,r.kind),'Choose a known region type.')
-  check(triple(r.min,-1e6,1e6)&&triple(r.size,1,10000),'Use whole Å coordinates and positive sizes up to 10,000 Å.')
+  check(triple(r.min,-1e6,1e6)&&triple(r.size,.5,10000),'Use 0.5 Å increments and sizes from 0.5 to 10,000 Å.')
   const out={kind:r.kind,min:r.min.slice(),size:r.size.slice()}
   check(['required','optional','excluded'].includes(r.priority??'required'),'Choose required, optional or excluded.')
   check(directions.includes(r.direction??'any'),'Choose one of the six axis directions or Any.')
-  check(Number.isInteger(r.tolerance??0)&&(r.tolerance??0)>=0&&(r.tolerance??0)<=30,'Use a tolerance from 0 to 30 Å.')
+  check(halfStep(r.tolerance??0)&&(r.tolerance??0)>=0&&(r.tolerance??0)<=30,'Use a tolerance from 0 to 30 Å.')
   // Preserve the original v1 representation and checksums for default boxes.
   if(priority(r)!=='required'&&r.kind!=='avoid')out.priority=priority(r)
   if(r.direction&&r.direction!=='any')out.direction=r.direction
@@ -80,7 +114,7 @@ export function region(r){
 export function parseScaffold(text,digest){
   let data
   try{data=JSON.parse(text)}catch{throw Error('Choose a valid Easy-Scaffold file.')}
-  check(data?.format==='Easy-Scaffold'&&[1,2].includes(data.version)&&gridSizes.includes(data.grid),'Choose a supported Easy-Scaffold file.')
+  check(data?.format==='Easy-Scaffold'&&[1,2,3].includes(data.version)&&snapSizes.includes(data.grid),'Choose a supported Easy-Scaffold file.')
   check(data.structureSha256===digest,'The structure or coordinates differ. Reopen the original revision first.')
   check(Array.isArray(data.regions)&&data.regions.length<=64,'Use up to 64 regions.')
   check(Number.isInteger(data.seed)&&data.seed>=1&&data.seed<=999999,'Choose a seed from 1 to 999999.')
@@ -88,7 +122,8 @@ export function parseScaffold(text,digest){
 }
 export function serializeScaffold(state,digest){
   const regions=state.regions.map(region)
-  const version=regions.some(r=>r.priority||r.direction||r.amino||r.tolerance)?2:1
+  const fine=state.grid===.5||regions.some(r=>[...r.min,...r.size,r.tolerance??0].some(n=>!Number.isInteger(n)))
+  const version=fine?3:regions.some(r=>r.priority||r.direction||r.amino||r.tolerance)?2:1
   return JSON.stringify({format:'Easy-Scaffold',version,structureSha256:digest,
     grid:state.grid,seed:state.seed,regions},null,2)
 }
@@ -104,7 +139,8 @@ export function readSketches(input){
 }
 export function resizeBox(original,axis,direction,steps,grid){
   const box=region(original)
-  const delta=Math.max(1-box.size[axis],Math.min(10000-box.size[axis],steps*grid))
+  const smallest=grid===.5||box.size[axis]<1 ? .5 : 1
+  const delta=Math.max(smallest-box.size[axis],Math.min(10000-box.size[axis],steps*grid))
   box.size[axis]+=delta
   if(direction<0)box.min[axis]-=delta
   return region(box)
@@ -113,7 +149,7 @@ export function addToFace(point,normal,grid,kind){
   const min=point.map((v,i)=>grid*Math.floor((v+normal[i]*.0001)/grid))
   // Along the normal, start flush with the face. Keep this true even
   // when the user has entered an exact dimension smaller than one step.
-  for(let i=0;i<3;i++)if(normal[i])min[i]=Math.round(point[i])-(normal[i]<0?grid:0)
+  for(let i=0;i<3;i++)if(normal[i])min[i]=Math.round(point[i]*2)/2-(normal[i]<0?grid:0)
   return region({kind,min,size:[grid,grid,grid]})
 }
 // Start a small editable example on the highest occupied layer. Even if the

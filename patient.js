@@ -1,6 +1,8 @@
 import {hashText} from './observation-link.js'
 import {createSplit} from './patient-split.js'
 import {createPatientMap,loadPatientScan} from './patient-map.js'
+import {demoScan} from './patient-map-volume.js'
+import {registeredView,spaces,trainingScans} from './patient-registration.js'
 import {blank,demo,sample,parseRows,matchingSites,classify,verifyPoint,geneOK} from './patient-model.js'
 const el=(tag,text,cls)=>{
   const n=document.createElement(tag)
@@ -24,7 +26,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   dialog.setAttribute('aria-labelledby','pcTitle')
   root.innerHTML=`
     <div id="pcHeader">
-      <strong title="Investigator 0.10.0 · Designer 0.23.0">Investigator</strong>
+      <strong title="Investigator 0.11.0 · Designer 0.24.0">Investigator</strong>
       <label>Patient <select id="pcChoose"></select></label>
       <button id="pcNew" title="Create a local chart">+ New</button>
       <div id="pcViews" role="group" aria-label="Chart view">
@@ -52,6 +54,13 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   document.body.append(dialog)
   const call=io.patientCharts,choose=$('pcChoose'),handle=$('pcResize')
   let index,patient,scan,rev,selected,mode='image',map,loading=0,writing=false,dialogVersion=0
+  let images=[],activeSeries='',secondary,training,projection,mapped
+  function resetSeries(list=[]){
+    activeSeries=''
+    secondary=null
+    training=patient.demo?trainingScans(demoScan()):null
+    images=training?[{series:'flipped',label:'Mirrored X · aligned'},{series:'unregistered',label:'Missing transform'}]:list
+  }
   const status=text=>{$('pcStatus').textContent=text;$('pcStatus').title=text}
   function alertError(e){
     if(dialog.open)$('pcError').textContent=e.message
@@ -100,6 +109,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       const image=example?.mri?await call('example',{id:p.series||example.id}):old?.scan
       if(token!==loading)return
       patient=p;rev=old?.rev||0;scan=image;choose.value=id
+      resetSeries(old?.images)
       localStorage.setItem('chartId',id)
       selected=p.sites.find(hasPoint)?.id
       $('pcSearch').value='';$('pcFilter').value='All'
@@ -116,7 +126,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       const fresh=patient?.id!==next.id
       const n=await call('save',{id:next.id,record:next,rev:fresh?0:rev,scan:image})
       patient=next;rev=n
-      if(image!==undefined||fresh)scan=image
+      if(image!==undefined||fresh){scan=image;resetSeries()}
       if(fresh){await catalog();localStorage.setItem('chartId',next.id);selected=null;$('pcSearch').value='';$('pcFilter').value='All'}
       if(dialog.open)dialog.close()
       draw()
@@ -141,13 +151,13 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       const chosen=patient.sites.find(s=>s.id===id)
       if(chosen&&geneOK(chosen.gene))safe(models)(chosen)
     }})
-    map.show({...patient,scan},selected)
+    map.show({...patient,...projection},selected)
   }
   function list(page=0){
     const needle=$('pcSearch').value.trim().toLowerCase(),filter=$('pcFilter').value
     const box=$('pcList')
     const items=sorted(patient.sites.filter(s=>
-      (filter==='All'||(filter==='NGS'?!!s.mutation:filter==='Mapped'?hasPoint(s):valueOf(s)!=null))&&
+      (filter==='All'||(filter==='NGS'?!!s.mutation:filter==='Mapped'?mapped.has(s.id):valueOf(s)!=null))&&
       (!needle||[s.label,s.gene,s.mutation].join(' ').toLowerCase().includes(needle))))
     const step=60
     if(page===-1)page=Math.max(0,Math.floor(items.findIndex(s=>s.id===selected)/step))
@@ -168,8 +178,8 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       b.disabled=!geneOK(s.gene)
       b.setAttribute('aria-current',s.id===selected)
       const r=row(b)
-      if(hasPoint(s)){
-        const go=btn('◎',()=>{selected=s.id;setMode('image');map.show({...patient,scan},selected,{locate:true});list(page)})
+      if(mapped.has(s.id)){
+        const go=btn('◎',()=>{selected=s.id;setMode('image');map.show({...patient,...projection},selected,{locate:true});list(page)})
         go.title='Locate '+s.label+' in the scan';go.setAttribute('aria-label',go.title)
         r.append(go)
       }
@@ -185,7 +195,11 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   function draw(){
     if(!patient)return
     const p=patient,info=$('pcSummary')
-    info.replaceChildren(el('h4',p.demo?'Synthetic · Research only':studies().length?'Public sample':'Local · De-identified'),el('h3',p.code),el('p',p.source))
+    projection=registeredView(p,training?.primary||scan,secondary,activeSeries)
+    mapped=new Set(projection.sites.filter(hasPoint).map(s=>s.id))
+    info.replaceChildren(el('h4',p.demo?'Synthetic · Research only':studies().length?'Public sample':'Local · De-identified'),el('h3',p.code))
+    if(mode==='image'&&(images.length||scan&&!studies().length))seriesMenu(info)
+    info.append(el('p',p.source))
     if(p.note)info.append(el('p',p.note,'pcSnippet'))
     if(p.notes)info.append(el('p',p.notes.slice(0,190),'pcSnippet'))
     const series=studies().filter(s=>s.mri)
@@ -211,7 +225,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       info.append(block)
     }
     if(p.labs.length>50)info.append(el('small','Last 50 entries · full list in Chart notes'))
-    info.append(el('h4','Records'),el('small',p.sites.filter(hasPoint).length+' mapped · '+p.pins.length+' pins'))
+    info.append(el('h4','Records'),el('small',mapped.size+' mapped · '+p.pins.length+' pins'))
     if(!scan&&!patient.demo)info.append(el('small','No image on file'))
     if(mode==='data'&&map){map.destroy();map=null}
     showMap();list(-1)
@@ -414,6 +428,102 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
     }
     await poll()
   }
+  function seriesMenu(info){
+    const pick=el('select')
+    pick.id='pcSeries'
+    pick.setAttribute('aria-label','Image series')
+    pick.append(new Option(training?'Reference · phantom':'Reference',''))
+    for(const item of images)pick.append(new Option(item.label,item.series))
+    pick.value=activeSeries
+    pick.onchange=safe(async()=>{
+      const key=pick.value,chart=patient,token=loading
+      pick.disabled=true
+      if(key)status('Loading image series…')
+      try{
+        const volume=key?training?.[key]||await call('series',{id:chart.id,series:key}):null
+        if(token!==loading||chart!==patient||!pick.isConnected||mode!=='image')return
+        activeSeries=key;secondary=volume
+        draw()
+        $('pcSeries').focus({preventScroll:true})
+      }finally{pick.disabled=false;pick.value=activeSeries}
+    })
+    info.append(pick)
+    if(!activeSeries){
+      if(!training&&images.length<7){
+        const add=action('Add series',imports,'outline')
+        add.id='pcAddSeries'
+        info.append(add)
+      }
+      return
+    }
+    const msg=el('small',projection.warning||'Registration confirmed · '+mapped.size+' mapped')
+    msg.id='pcFrameState';msg.setAttribute('role','status')
+    msg.dataset.state=projection.warning?'warning':'ok'
+    const review=action('Review registration',reviewSeries,'outline')
+    review.id='pcReviewSeries'
+    info.append(msg,review)
+  }
+  function reviewSeries(){
+    const key=activeSeries,chart=patient,ref=training?.primary||scan
+    const {review:r,approved}=projection
+    const pane=popup('Series registration')
+    const label=images.find(i=>i.series===key).label
+    const number=x=>String(Number(x.toFixed(4)))
+    const format=m=>[0,4,8].map(i=>m.slice(i,i+4).map(v=>number(v).padStart(9)).join(' ')).join('\n')
+    const frame=(name,image)=>{
+      const f=image.frame
+      return name+' · '+image.dims.join(' × ')+'\n'+(f?.mm?spaces[f.code]+' · '+f.form+' · voxel to mm\n'+format(f.mm):f?.issue||'No transform saved')
+    }
+    const lead=el('div',null,'pcRegLead')
+    lead.dataset.valid=String(r.ok)
+    lead.append(el('b',!r.ok?'Incompatible coordinate frames':approved?'Registration confirmed':'Registration needs confirmation'),
+      el('div',r.ok?'Reference → '+label+' · '+r.inside.length+' locations in view · '+r.outside.length+' outside':
+        r.message+' Sample markers stay on the reference scan.'))
+    pane.append(lead)
+    const details=el('details')
+    details.append(el('summary','Inspect coordinate frames'),el('pre',frame('Reference',ref)+'\n\n'+frame(label,secondary)))
+    if(!r.ok){
+      details.open=true
+      pane.append(details,el('p','Use an externally registered image with an unambiguous NIfTI transform in the same frame. Equal image dimensions alone cannot establish alignment.'))
+      return
+    }
+    details.lastChild.textContent+='\n\nReference → comparison voxels\n'+format(r.matrix)
+    const points=el('div',null,'pcRegisteredSites'),table=el('table')
+    const headings=el('tr')
+    for(const label of ['Sample','Reference voxel','Comparison voxel'])headings.append(el('th',label))
+    const head=el('thead'),body=el('tbody')
+    head.append(headings)
+    table.append(head,body)
+    points.append(table)
+    if(r.inside.length+r.outside.length){
+      for(const [i,{site,from,to}] of [...r.outside,...r.inside].slice(0,100).entries()){
+        const line=el('tr'),x=to.map(v=>number(v)).join(', ')
+        line.append(el('td',[site.label,site.gene].join(' · ')),el('td',from.join(', ')),el('td',i<r.outside.length?'Outside · '+x:x))
+        body.append(line)
+      }
+      pane.append(points,el('small','Zero-based voxel centers. Up to 100 findings, outside locations first. Only in-bounds locations appear on the comparison scan.'))
+    }
+    pane.append(details,el('div',training?'The comparison is a reindexed copy of the training phantom. Verify that X reverses while Y and Z stay fixed.':
+      'Header checks cover geometry only. Confirm the same subject and anatomical registration independently, including patient motion. The original scans and biopsy coordinates stay unchanged.'))
+    const check=el('input'),confirmation=el('label',null,'pcConfirmFrames')
+    check.type='checkbox';check.id='pcConfirmFrame'
+    confirmation.append(check,el('span','I verified that both scans share the same registered anatomy.'))
+    const apply=action(approved?'Stop sharing sites':'Show sites on this series',async()=>{
+      if(chart!==patient||key!==activeSeries||(!approved&&!check.checked))throw Error('Review this series again.')
+      const frameChecks={...patient.frameChecks}
+      if(approved)delete frameChecks[key]
+      else frameChecks[key]={fingerprint:r.fingerprint,when:new Date().toISOString()}
+      await save({...patient,frameChecks})
+      $('pcReviewSeries')?.focus({preventScroll:true})
+    },approved?'outline':'primary')
+    apply.id='pcApplyFrame'
+    if(!approved){
+      apply.disabled=true
+      check.onchange=()=>{apply.disabled=!check.checked}
+      pane.append(confirmation)
+    }else pane.append(el('small','Confirmed '+new Date(chart.frameChecks[key].when).toLocaleString()))
+    pane.append(apply)
+  }
   function newChart(){
     const a=popup('New research chart'),code=el('input')
     code.placeholder='De-identified patient code';code.maxLength=64;code.id='pcCode'
@@ -442,23 +552,49 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       table.type=image.type='file';table.accept='.csv,.tsv,.vcf';image.accept='.nii,.gz'
       table.id='pcTable';image.id='pcVolume'
       table.setAttribute('aria-label','Molecular or lab table');image.setAttribute('aria-label','NIfTI image')
-      a.append(el('h4','MRI · NIfTI'),el('p','Single 3D .nii or .nii.gz. Saves a display preview. Add images before mapped biopsies.'))
-      if(scan)a.append(el('small','Scan attached. To avoid mixing coordinates, use a new chart for a different image.'))
-      else a.append(row(image,action('Load image',async()=>{
+      a.append(el('h4',scan?'Add a comparison scan':'Reference scan · NIfTI'),
+        el('div',scan?'Use another 3D .nii or .nii.gz for this chart. Sample locations stay hidden until you review its registration.':
+          'Load a 3D .nii or .nii.gz before adding mapped biopsies. The first series sets the reference grid.'))
+      const label=el('input')
+      if(scan){
+        label.id='pcSeriesLabel';label.maxLength=48
+        label.placeholder='De-identified series label, e.g. T2 follow-up'
+        label.setAttribute('aria-label','Series label')
+        a.append(label)
+      }
+      const submit=action(scan?'Add series':'Load image',async()=>{
         const f=image.files[0]
         if(!f)throw Error('Choose a volume first.')
-        const vol=await loadPatientScan(f)
-        if(p!==patient||!a.isConnected||!dialog.open)return
-        await save({...p,hasScan:true},vol)
-        setMode('image')
-      })))
+        if(scan&&!label.value.trim())throw Error('Enter a de-identified series label.')
+        submit.disabled=true
+        submit.textContent='Loading…'
+        try{
+          const vol=await loadPatientScan(f)
+          if(p!==patient||!a.isConnected||!dialog.open)return
+          if(scan){
+            if(writing||$('pcBody').inert)throw Error('Wait for the current chart operation.')
+            writing=true
+            try{
+              const entry=await call('addSeries',{id:p.id,rev,scan:vol,label:label.value.trim()})
+              rev=entry.rev;images.push(entry)
+              activeSeries=entry.series;secondary=vol
+              if(a.isConnected&&dialog.open)dialog.close()
+            }finally{writing=false}
+          }else await save({...p,hasScan:true},vol)
+          setMode('image')
+          $('pcReviewSeries')?.focus()
+        }finally{submit.disabled=false;submit.textContent=label.isConnected?'Add series':'Load image'}
+      })
+      submit.id='pcLoadScan'
+      a.append(row(image,submit))
       a.append(el('h4','Append results · CSV, TSV or VCF'),
         el('p','Lab columns — test, value, unit, date. RNA or variant columns — gene, mutation, log2fc, label, x, y, z. Omit unused columns. For absolute expression use value and unit.'),
-        el('p','For registered biopsies only, use native image fractions x, y, z from 0 (first voxel) to 1 (last voxel). VCF reads sites with simple GENE and HGVSp fields in INFO. Genotype calls are not interpreted.'),
+        el('p','Registered biopsies use the reference image fractions x, y, z from 0 (first voxel) to 1 (last voxel). Switch to Reference before adding spatial rows. VCF reads GENE and HGVSp in INFO.'),
         row(table,action('Append rows',async()=>{
           const f=table.files[0]
           if(!f||f.size>5e6)throw Error('Choose a file up to 5 MB.')
           const data=parseRows(await f.text(),!!scan)
+          if(activeSeries&&data.sites.some(hasPoint))throw Error('Switch to the reference series before adding biopsy coordinates.')
           if(p!==patient||!a.isConnected||!dialog.open)return
           if(data.sites.length+p.sites.length>60000)throw Error('Limit charts to 60,000 molecular findings.')
           await save({...p,sites:p.sites.concat(data.sites),labs:p.labs.concat(data.labs)})

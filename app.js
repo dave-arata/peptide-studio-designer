@@ -373,6 +373,10 @@ async function act(action,payload) {
     }},payload)
     case 'roadmap':return suiteRoadmap(io)
     case 'investigator':return clinic?.toggle()
+    case 'templates':{
+      if(d.preview)throw Error('Finish the preview before comparing templates.')
+      return (await import('./template-studio.js')).openTemplateStudio({current,docs,act,io,view,add,makeProject,opened},payload??{})
+    }
     case 'correspondence':case 'gridReview':{
       if(d.preview)throw Error('Finish the mutation preview before comparing entries.')
       const ctx={docs,current,act,view,io,clinic}
@@ -636,6 +640,7 @@ async function receiveDrafts() {
         }finally{await io.finishPick(pickId,code)}
         continue
       }
+      if(await io.takeScheduler?.()){await io.pane('dock');continue}
       if(await io.takeChart?.()){await clinic?.open();continue}
       if(await io.takeHitman?.()){
         while(current()?.preview||document.querySelector('dialog[open]'))await new Promise(done=>setTimeout(done,400))

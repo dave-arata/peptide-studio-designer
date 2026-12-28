@@ -1,6 +1,6 @@
 // Compare the same observed region/reference-residue pairs on every grid.
 // Only the routing step sees voxels. Atom assignments and distances stay fixed.
-import {gridSizes,identity,parseScaffold,priority,region,voxels} from './scaffold-model.js'
+import {gridSizes,snapSizes,identity,parseScaffold,priority,region,voxels} from './scaffold-model.js'
 import {aminoBlocks} from './scaffold-amino.js'
 import {layouts} from './layout-core.js'
 import {representative} from './quality.js'
@@ -118,7 +118,7 @@ function predictGrid(model,regions,fixed,voxelInput,seed,grid){
     return {grid,blocks:best.blocks,placed:best.hits,targets:best.total,totals,predictions}
   }catch(e){
     // A failed search is inconclusive. Never count it as zero errors.
-    if(!/^(Region \d+ ·|More than 200,000 occupied cells)/.test(e.message))throw e
+    if(!/^(Region \d+ ·|More than (?:200|500),000 occupied cells)/.test(e.message))throw e
     return {grid,unavailable:e.message}
   }
 }
@@ -156,13 +156,14 @@ export async function reviewGrid({model,entryId,revision,params,sketches},progre
   const metadata=await hashText(JSON.stringify([model.residues.map(r=>[r.segment,r.hetero]),
     model.atoms.map(a=>[a.serial,a.altloc,a.occupancy])]))
   const settings={mode,partner,cutoff}
-  let regions,ids,seed=17
+  let regions,ids,seed=17,steps=gridSizes
   if(mode==='sketch'){
     const sketch=sketches?.[structure]
     requireValue(sketch,'Open a matching sketch in Easy-Scaffold at this revision first.')
     const parsed=parseScaffold(JSON.stringify({format:'Easy-Scaffold',version:2,structureSha256:structure,...sketch}),structure)
     regions=parsed.regions
     seed=parsed.seed
+    if(parsed.grid===.5)steps=snapSizes
     requireValue(regions.some(b=>priority(b)!=='excluded'),'Include a target in your sketch.')
     const all=Array.from(mobile.values()).flat()
     ids=regions.map(box=>insideRegion(model,all,box))
@@ -185,7 +186,7 @@ export async function reviewGrid({model,entryId,revision,params,sketches},progre
       return {x,y,z,element,ri}
     })
   }
-  const predictions=gridSizes.map(grid=>{
+  const predictions=steps.map(grid=>{
     progress(grid)
     return predictGrid(model,regions,fixed,voxelInput,seed,grid)
   })

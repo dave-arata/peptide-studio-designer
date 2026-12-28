@@ -1,4 +1,5 @@
 import {createAgentControls} from './agent-controls.js'
+import {registerDock} from './studio-dock.js'
 import {runAgent} from './agent-loop.js'
 import {collectJobs,startJobs,canUndo} from './agent-effects.js'
 // Chats live in memory, partitioned by project and provider. No transcript enters project files.
@@ -95,13 +96,10 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
   toggle.setAttribute('aria-keyshortcuts','Control+Shift+H')
   document.querySelector('.tabbar').append(toggle)
 
-  const pane=named('Pane',el('aside')),right=document.querySelector('[data-action=right]')
-  const queue=document.getElementById('queuePane')
-  const compact=matchMedia('(max-width:1420px)')
-  const inspector=document.getElementById('inspector')
+  const pane=named('Pane',el('aside'))
   pane.hidden=true
   pane.setAttribute('aria-label','Cancer Hitman')
-  inspector.after(pane)
+  const present=registerDock(pane,toggle,'Cancer Hitman')
   const setup=icon('Settings','Provider and plugin settings','settings',()=>configuration())
   const clear=icon('New','Start new conversation','clear',clearChat)
   const hide=icon('Close','Close Cancer Hitman','close',()=>close())
@@ -188,15 +186,13 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
   function commands(){return current()?pluginCommands(config.plugins,context()):[]}
   function close(focus=true){
     pane.hidden=true
-    toggle.setAttribute('aria-expanded','false')
-    right.setAttribute('aria-pressed',String(!inspector.hidden&&(queue.hidden||innerWidth>1280)))
-    if(focus)toggle.focus({preventScroll:true})
+    present()
+    if(focus)(toggle.offsetWidth?toggle:document.getElementById('pchmToggle'))?.focus({preventScroll:true})
   }
   function open(prompt){
     if(!current())return
     pane.hidden=false
-    toggle.setAttribute('aria-expanded','true')
-    right.setAttribute('aria-pressed','false')
+    present()
     update(true)
     if(typeof prompt==='string'&&prompt.trim())fill(prompt)
     composer.focus({preventScroll:true})
@@ -243,7 +239,7 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
         if(owner!==current()||!matches(stamp,current(),context())||!context().tools.some(t=>t.id===id))
           throw Error('Selection or revision changed. Review the current tools before running this action.')
         if(document.querySelector('dialog[open]'))throw Error('Close the current dialog first.')
-        if(id==='edit'||(id==='queue'&&compact.matches))close(false)
+        if(id==='edit')close(false)
         await execute(id)
       }
     }finally{running=false;update(true)}
@@ -788,18 +784,6 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
     tab('provider')
     provider.focus()
   }
-  // Compact displays share the right column between chat, inspector and queue.
-  right.addEventListener('click',e=>{
-    if(pane.hidden)return
-    close(false)
-    if(!inspector.hidden&&(innerWidth>1280||queue.hidden))e.stopImmediatePropagation()
-  },true)
-  document.getElementById('queueToggle').addEventListener('click',e=>{
-    if(!compact.matches||pane.hidden)return
-    close(false)
-    if(!queue.hidden)e.stopImmediatePropagation()
-  },true)
-  new MutationObserver(()=>{if(compact.matches&&!queue.hidden)close(false)}).observe(queue,{attributes:true,attributeFilter:['hidden']})
   composer.oninput=()=>{shown.draft=composer.value;sync()}
   composer.onkeydown=e=>{
     if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){

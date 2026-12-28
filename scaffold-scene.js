@@ -1,5 +1,5 @@
 import * as T from './node_modules/three/build/three.module.js'
-import {amino,kinds,addToFace,resizeBox,region,priority} from './scaffold-model.js'
+import {amino,kinds,addToFace,resizeBox,region,priority,surfaceSites} from './scaffold-model.js'
 import {aminoBlocks,requirementFor} from './scaffold-amino.js'
 
 const V=(...n)=>new T.Vector3(...n)
@@ -59,6 +59,10 @@ export function sceneFor(canvas,ink,model,ui){
     canvas.focus({preventScroll:true})
   }
   function stopFlight(){keys.clear();cancelAnimationFrame(flightFrame);flightFrame=0}
+  function blur(){
+    stopFlight()
+    if(drag)canvas.onpointercancel()
+  }
   function move(time){
     flightFrame=0
     if(!keys.size||camera!==fly||ui.busy())return stopFlight()
@@ -79,8 +83,8 @@ export function sceneFor(canvas,ink,model,ui){
     if(!flightFrame){lastMove=performance.now();flightFrame=requestAnimationFrame(move)}
   }
   canvas.onkeyup=e=>keys.delete(e.code)
-  canvas.onblur=stopFlight
-  window.addEventListener('blur',stopFlight)
+  canvas.onblur=blur
+  window.addEventListener('blur',blur)
   const ctx=ink.getContext('2d')
   const sun=new T.DirectionalLight(0xffffff,1.8)
   sun.position.set(6,-4,12)
@@ -108,7 +112,7 @@ export function sceneFor(canvas,ink,model,ui){
   const aim=V(),camDir=V(),right=V(),up=V()
   let az=-.93,alt=.53,scale=1,w=1,h=1,ref,gridMesh,assembly,path
   let show='amino',showGrid=true,dims=true,selected=-1,boxes=[],picks=[]
-  let frameId=0,drag=null,cubeFaces=[],hover=-1,mask,colors
+  let frameId=0,drag=null,cubeFaces=[],hover=-1,mask,colors,renderSites
   const raw=(x,y)=>V(x*2/w-1,1-y*2/h,0)
   function project(v){
     const p=v.clone().project(camera)
@@ -323,7 +327,7 @@ export function sceneFor(canvas,ink,model,ui){
     removeInstances(mask)
     if(gridMesh){scene.remove(gridMesh);gridMesh.dispose()}
     ref=data
-    const all=Array.from(ref.sites.values())
+    const all=renderSites=surfaceSites(ref)
     assembly=makeCells(all.map(v=>v.cell),solid,i=>amino[model.residues[all[i].ri].name]||'#939bad')
     colors=assembly.instanceColor
     mask=new T.InstancedMesh(cube,depth,assembly.count)
@@ -345,7 +349,7 @@ export function sceneFor(canvas,ink,model,ui){
       assembly.instanceColor=colors
       let i=0
       const tint=new T.Color()
-      for(const v of ref.sites.values()){
+      for(const v of renderSites){
         const code=model.residues[v.ri].name
         assembly.setColorAt(i++,tint.set(!Object.hasOwn(amino,code)?'#939bad':
           reference==='requirements'?kinds[requirementFor(code)][1]:amino[code]))
@@ -442,7 +446,7 @@ export function sceneFor(canvas,ink,model,ui){
     const code=ui.amino?.()
     if(!code)return box
     const r=region({...box,amino:code})
-    r.min=r.min.map((v,i)=>v-(hit.normal.getComponent(i)<0?r.size[i]-ref.grid:hit.normal.getComponent(i)?0:Math.floor((r.size[i]-ref.grid)/2)))
+    r.min=r.min.map((v,i)=>v-(hit.normal.getComponent(i)<0?r.size[i]-ref.grid:hit.normal.getComponent(i)?0:Math.floor((r.size[i]-ref.grid)/(2*Math.min(ref.grid,1)))*Math.min(ref.grid,1)))
     return r
   }
   function mode(){
@@ -474,8 +478,9 @@ export function sceneFor(canvas,ink,model,ui){
     const hit=e.button===0?hitAt(p):null
     const tool=ui.tool()
     const orbit=e.button===2||(e.button===0&&((tool==='edit'&&hit?.index==null)||(camera===fly&&(tool!=='edit'||hit?.index==null))))
-    const pan=e.button===1||e.button===2&&e.shiftKey
-    drag={p,hit,tool,aim:aim.clone(),eye:camera.position.clone(),az,alt,orbit,pan,shift:e.shiftKey}
+    // In Fly, Shift accelerates travel even as the user looks with right drag.
+    const pan=e.button===1||e.button===2&&e.shiftKey&&camera!==fly
+    drag={p,hit,tool,orbit,pan,shift:e.shiftKey,pointerId:e.pointerId}
     if(!pan&&!orbit&&hit?.index!=null&&tool==='edit'){
       const axis=hit.normal.toArray().findIndex(n=>n!==0)
       const sign=hit.normal.getComponent(axis)
@@ -513,17 +518,23 @@ export function sceneFor(canvas,ink,model,ui){
       return
     }
     const d=drag,dx=p.x-d.p.x,dy=p.y-d.p.y
-    if(!d.moved&&Math.hypot(dx,dy)<3)return
+    if(d.pointerId!==e.pointerId||!d.moved&&Math.hypot(dx,dy)<3)return
     d.moved=true
     if(d.pan){
-      aim.copy(d.aim).addScaledVector(right,-dx/scale).addScaledVector(up,dy/scale)
+      d.p=p
+      aim.addScaledVector(right,-dx/scale).addScaledVector(up,dy/scale)
       updateCamera()
     }else if(d.orbit){
-      az=d.az-dx*.009
-      alt=clamp(d.alt+dy*.009,-1.55,1.55)
+      d.p=p
+      const sensitivity=camera===fly?.0035:.007
+      az-=dx*sensitivity
+      // camDir points from the target to the eye. Its Z is the negative
+      // of the look vector's Z, so downward pointer motion raises altitude.
+      alt=clamp(alt+dy*sensitivity,-1.565,1.565)
       if(camera===fly){
-        alt=clamp(d.alt-dy*.005,-1.55,1.55)
-        aim.copy(d.eye).addScaledVector(V(Math.cos(az)*Math.cos(alt),Math.sin(az)*Math.cos(alt),Math.sin(alt)),-distance())
+        // Keyboard movement can advance the camera between pointer events.
+        // Pivot around the current eye, never the drag's original position.
+        aim.copy(camera.position).addScaledVector(V(Math.cos(az)*Math.cos(alt),Math.sin(az)*Math.cos(alt),Math.sin(alt)),-distance())
       }
       updateCamera()
     }else if(d.box){
@@ -558,8 +569,9 @@ export function sceneFor(canvas,ink,model,ui){
   }
   canvas.onpointerleave=()=>{hover=-1;ui.hover(-1);ghost.visible=false;schedule()}
   canvas.onpointercancel=()=>{drag=null;regions(boxes,selected);ui.dimensions(boxes[selected])}
+  canvas.onlostpointercapture=e=>{if(drag?.pointerId===e.pointerId)canvas.onpointercancel()}
   canvas.onpointerup=e=>{
-    if(!drag)return
+    if(!drag||drag.pointerId!==e.pointerId)return
     const {pan,orbit,moved,proposed,hit,tool}=drag
     drag=null
     if(pan||e.button!==0||ui.busy())return
@@ -582,7 +594,7 @@ export function sceneFor(canvas,ink,model,ui){
   }
   function destroy(){
     stopFlight()
-    window.removeEventListener('blur',stopFlight)
+    window.removeEventListener('blur',blur)
     for(const p of picks)if(p.isInstancedMesh)p.dispose()
     observer.disconnect()
     cancelAnimationFrame(frameId)
@@ -597,5 +609,6 @@ export function sceneFor(canvas,ink,model,ui){
     renderer.dispose()
     renderer.forceContextLoss()
   }
-  return {setReference,regions,settings,result,fit,zoom,orient,destroy,mode,setMode}
+  const getCamera=()=>({position:camera.position.toArray(),forward:camera.getWorldDirection(V()).toArray()})
+  return {setReference,regions,settings,result,fit,zoom,orient,destroy,mode,setMode,getCamera}
 }

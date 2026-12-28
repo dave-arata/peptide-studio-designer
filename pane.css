@@ -91,9 +91,6 @@
 .jobRoute .toolNote { grid-column:1 / -1 }
 .jobRoute label:has(#jobFastest) { padding-bottom:6px }
 #jobTarget { width:100%; min-width:0 }
-@media (max-width:1280px) {
-  main:has(#queuePane:not([hidden])) #inspector { display:none }
-}
 @media (max-width:1160px) {
   #queueToggle span { display:none }
   #queueToggle { padding-inline:6px }
@@ -204,4 +201,107 @@
   #queueActions :is(#queueUp,#queueDown) { min-width:24px; padding-inline:3px }
   .queueMetric { margin-block:2px }
   .queueMetric b { font-size:16px }
+}
+
+/* The dock occupies a fixed grid column, independent of the chart split. */
+body:has(>#suiteDock:not([hidden])) {grid-template-columns:auto minmax(0,1fr)}
+body:has(>#suiteDock:not([hidden]))>:is(header,#patientDesk,main,#sequence,footer) {grid-column:2;min-width:0}
+#suiteDock {grid-column:1;grid-row:1/-1;height:100vh;min-height:0;display:flex;background:var(--paper)}
+#suiteDock :is(#hmPane,#queuePane) {flex:none;border-left:none;min-height:0;height:100%}
+#suiteDock .dockParked, main>.dockFold {display:none!important}
+.dockGrip {background:#e1eaed;cursor:ew-resize;width:7px;touch-action:none;border-inline:1px solid #c0d1d7;display:grid;place-content:center}
+.dockGrip:after {content:'';height:58px;width:3px;border-radius:3px;background:#7b989e}
+.dockGrip:is(:hover,:focus-visible,:active) {background:#c5e0df}
+.dockGrip:is(:hover,:focus-visible,:active):after {background:var(--teal)}
+#patientDesk #pcResize {position:relative}
+#pcTools {display:none;position:absolute;right:5px;gap:4px;cursor:default}
+#patientDesk:is([data-lower=hidden],[data-lower=tiny]) #pcTools {display:flex}
+#pcResize #pcTools button {padding:0 8px;background:#eef5f6;font-weight:600}
+#pcResize #pcTools button:is(:hover,[aria-expanded=true]) {background:var(--teal);color:white}
+body:has(>#suiteDock:not([hidden]))>:is(header,#patientDesk,main,#sequence) {container:docked / inline-size}
+body:has(>#suiteDock:not([hidden])) #scene {container:canvasArea / inline-size}
+@container docked (width < 1130px) {
+  nav {gap:1px;padding:0 6px;overflow-x:auto}
+  nav button,nav button.primary {padding-inline:6px;gap:4px}
+  nav .split {margin:0 3px}
+  #queueToggle span {display:none}
+  #structure {width:188px}
+  #inspector {width:231px}
+  #pcHeader {padding:0 6px;gap:4px}
+  #pcHeader>strong {font-size:13px;margin:0}
+  #pcHeader button {padding-inline:6px}
+  #pcHeader #pcChoose {width:145px}
+  #pcFindings {padding-inline:6px}
+}
+@container docked (width < 1030px) {
+  nav button:is([data-action=open],[data-action=save],[data-action=compare],[data-action=interfaceView],[data-action=review],[data-action=docking],[data-action=molecules]) svg {display:none}
+  nav .split {display:none}
+  nav button[data-menu=fileMenu] {margin:0}
+  #pcHeader button {padding-inline:4px}
+  #pcHeader label {gap:3px}
+  #pcHeader .flex {min-width:0}
+  #pcHeader #pcChoose {width:130px}
+  #patientDesk #pcBody {grid-template-columns:minmax(150px,18%) minmax(280px,1fr) minmax(183px,25%)}
+  #patientDesk #pcBody[data-view=data] {grid-template-columns:minmax(150px,20%) minmax(247px,1fr) minmax(179px,26%)}
+  #pcBody #pcSummary,#pcBody #pcPins {padding:8px;font-size:12px}
+  #pcPins button {padding-inline:4px;white-space:normal;overflow-wrap:anywhere}
+  #pcFindings .pcRow {gap:3px}
+  #pcBody #pcFindings {padding-inline:6px}
+  #pcSearch {width:0}
+  #pcFilter {max-width:75px}
+  #scope {max-width:113px}
+  #query {max-width:132px}
+  .sequenceHead {gap:6px}
+}
+@container docked (width < 872px) {
+  .tabbar {gap:2px;padding-inline:6px}
+  .tabbar .brand {padding-inline:0 6px;gap:3px}
+  .tabbar .brand svg {display:none}
+  .tabbar>button,.tabbar #hmToggle {padding-inline:5px}
+  nav button,nav button.primary {font-size:12px;padding-inline:4px;gap:2px}
+  nav button:has(>svg:only-child) {min-width:25px;padding:0 4px}
+  nav button[data-action=new] svg,nav button[data-menu=exportMenu] svg {display:none}
+  #pcHeader {font-size:12px}
+  #pcHeader>strong {display:none}
+  #pcChoose {max-width:112px}
+  #pcBody[data-view=image] #pcFindings .pcFinding {grid-template-columns:1fr 1fr;padding-inline:3px}
+  #pcBody[data-view=image] #pcFindings .pcLegend {display:none}
+  #pcBody[data-view=image] #pcFindings .pcFinding span:last-of-type {grid-column:1/-1;text-align:left}
+  #pcBody[data-view=image] #pcFindings .pcFinding[aria-current=true] {padding-left:6px}
+  #pcBody[data-view=image] #pcList>.pcRow>button:not(.pcFinding) {padding-inline:5px}
+  #inspector {width:210px}
+  #length {display:none}
+  .sequenceHead .search {flex:1;min-width:0}
+  .sequenceHead .flex {display:none}
+  #sequence #query {width:100%;max-width:none}
+  #scope {max-width:98px}
+}
+@container docked (width < 715px) {
+  body>header nav button[data-action=open] {display:inline-flex}
+  nav button[data-action=compare],nav button[data-action=interfaceView],nav button[data-action=docking],nav button[data-action=review],nav button[data-action=save],nav button[data-action=open] {font-size:0;gap:0}
+  nav button[data-action]:is([data-action=compare],[data-action=interfaceView],[data-action=docking],[data-action=review],[data-action=save],[data-action=open]) svg {display:block}
+  .tabbar button[data-action=project-table] svg {display:none}
+  .tabbar .brand {display:none}
+  #pcHeader {gap:1px;padding:0 3px}
+  #pcHeader label {font-size:0}
+  #pcChoose {font-size:12px}
+  #pcViews {gap:0}
+  #patientDesk #pcBody {grid-template-columns:150px minmax(253px,1fr) 173px}
+  #pcFilter {max-width:64px}
+  #pcSearch {font-size:12px}
+  #scope {max-width:80px}
+  .sequenceHead,.sequenceHead .search {gap:2px}
+  .sequenceHead>button,#sequence .sequenceHead>button {padding:0 5px;margin:0;font-size:12px}
+}
+@container canvasArea (width < 520px) {
+  #representation .selectBox select {max-width:103px;padding-left:6px}
+  #representation .selectBox svg,#mode svg,.overlay:not(#representation) button svg {display:none}
+  .overlay button {padding:0 5px}
+  #camera,#neighborhood {font-size:11.5px}
+  #flight span {display:none}
+}
+@container canvasArea (width < 385px) {
+  #camera {bottom:calc(var(--edge) + 39px)}
+  #mode {top:calc(var(--edge) + 39px)}
+  #flight {top:calc(var(--edge) + 78px)}
 }

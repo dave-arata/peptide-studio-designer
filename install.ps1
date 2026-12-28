@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$Launch)
+param([switch]$Launch,[ValidateSet('Standard','Minimal','CUDA')][string]$ComputeProfile='Standard',[switch]$Docking,[switch]$SkipCompute)
 $ErrorActionPreference = 'Stop'
 $source = $PSScriptRoot
 $runtime = Join-Path $source 'node_modules\electron\dist'
@@ -15,6 +15,14 @@ if ((Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.P
   throw 'Close Peptide Studio Designer before reinstalling this build.'
 }
 $code = Join-Path $target 'resources\app'
+# Keep the selected workspace on upgrades, including device settings, task history and jobs.
+$computeConfig=Join-Path $env:APPDATA 'Peptide Studio Designer\scheduler-location.json'
+$managed=Join-Path $env:LOCALAPPDATA 'Peptide Studio\Compute'
+if (!$SkipCompute) {
+  $location=if (Test-Path -LiteralPath $computeConfig) {(Get-Content -LiteralPath $computeConfig -Raw | ConvertFrom-Json).root} else {$managed}
+  & (Join-Path $source 'install-engine.ps1') -ComputeProfile $ComputeProfile -Docking:$Docking
+  if ($location -ne $managed) { Write-Output "Keeping your selected compute workspace $location" }
+}
 $three = Join-Path $code 'node_modules\three'
 $threeSrc = Join-Path $source 'node_modules\three'
 $null = New-Item -Path $target -ItemType Directory -Force
@@ -43,7 +51,8 @@ foreach ($item in @('package.json','index.html','app.js','project.js','model.js'
     'pane.js','pane.html','pane.css','pane-state.js','playback.js','playback.css','playback.png','trajectory.js','ensemble.js',
     'scaffold.js','scaffold-model.js','scaffold-scene.js','scaffold.css','layout-engine.js','layout-core.js','layout-worker.js',
     'antigravity.cjs','check-layout.mjs','EASY-SCAFFOLD.md','BIOLUMINATE-GAPS.md','scaffold-example.png','pose-transfer',
-    'patient-split.js','patient-map-spheres.js','explorer.js',
+    'patient-split.js','patient-map-spheres.js','explorer.js','patient-registration.js','studio-dock.js',
+    'template-model.js','template-studio.js','template-studio.css','template-alignment.png','suite-dock.png',
     'correspondence.js','correspondence-model.js','correspondence-worker.js','correspondence.css',
     'grid-review.js','grid-review-worker.js','grid-review-model.js','grid-review.css',
     'patient.js','patient-store.cjs','patient.css','patient-model.js','patient-map.js','patient-map-volume.js','patient-map.css',
@@ -62,6 +71,15 @@ foreach ($folder in @('Programs','Desktop')) {
   $shortcut.IconLocation = (Join-Path $code 'peptide.ico') + ',0'
   $shortcut.Description = 'Build and inspect peptide, protein and antibody structures'
   $shortcut.Save()
+  $schedulerLink = Join-Path ([Environment]::GetFolderPath($folder)) 'Peptide Studio Compute Scheduler.lnk'
+  $scheduler = $shell.CreateShortcut($schedulerLink)
+  $scheduler.TargetPath = $exe
+  $scheduler.WorkingDirectory = $target
+  $scheduler.Arguments = '--scheduler'
+  $scheduler.IconLocation = (Join-Path $code 'peptide.ico') + ',0'
+  $scheduler.Description = 'Open the queue, devices and task history in Peptide Studio'
+  $scheduler.Save()
+  Write-Output $schedulerLink
   $chartLink = Join-Path ([Environment]::GetFolderPath($folder)) 'Peptide Studio - Investigator.lnk'
   $chart = $shell.CreateShortcut($chartLink)
   $chart.TargetPath = $exe

@@ -4,7 +4,7 @@
 
 Start with a measurement in Investigator, examine a structure in Designer, and review the calculation in Compute Scheduler. Use Research Campaigns to link calculations into a repeatable workflow. A separately deployed fixed study keeps its own queue and coordinator.
 
-Checked items describe implemented features. Open items include acceptance tests still to run. Future versions are proposed milestones. Investigator and Designer ship together. Compute Scheduler runs independently and accepts jobs from either pane.
+Checked items describe implemented features. Open items include acceptance tests still to run. Future versions are proposed milestones. Investigator, Designer and Compute Scheduler share one installation and window. The background worker continues when you close the window.
 
 ## Where to start
 
@@ -14,14 +14,14 @@ Checked items describe implemented features. Open items include acceptance tests
 | Compare a gene or variant with a structure | **Proteins & NGS** → Peptide Explorer → open a model | Check the accession, construct, chain and numbering. Keep the chart above the model or expand either pane. |
 | Connect a legacy pin to a structure | **Legacy Investigator** → Pinned observations → Link to Designer | A verified reference sequence, accession, isoform and residue position. Review and open a copy, then use the Investigator link button in Designer to return. |
 | Build or edit a peptide, protein or antibody | **Designer** → open a structure or start from a sequence | Local editing works offline. An Investigator peptide draft opens as an idealized model in a new tab. |
-| Run a calculation from a design | **Designer** → Tools → Compute Scheduler | Select a local Scheduler installation. Review the frozen revision, settings and destination, then release the held job. |
-| Manage devices, jobs and checkpoints | **Compute Scheduler** → Tasks, Queue, History or Settings | The standalone app, docked pane and detached window share the selected installation's queue. |
-| Plan dependent jobs | **Designer** → File → Research Campaigns, or **Scheduler** → Campaigns | Designer 0.17.1 and the matching Scheduler. Save a draft or review and launch a run. |
+| Run a calculation from a design | **Designer** → Tools → Compute Scheduler | Review the source revision, settings and destination. Release held jobs when ready. |
+| Manage devices, jobs and checkpoints | **Compute Scheduler** → Tasks, Queue, History or Settings | The docked pane and detachable suite window use the same queue. |
+| Plan dependent jobs | **Designer** → File → Research Campaigns, or **Scheduler** → Campaigns | Use the built-in Scheduler. Save a draft or review and launch a run. |
 | Check an unattended study | **Research Campaigns** → Run queue, Analyses and reports, or Validation and messages | A separately configured coordinator, workers, study plan and storage. The standard Scheduler installation starts with an empty queue. |
 
 ## Proposed releases in order
 
-Designer 0.23.0 includes the Investigator 0.10.0 patient workspace. Standalone Investigator 0.7 remains available for earlier projects. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
+Designer 0.24.0 includes the Investigator 0.11.0 patient workspace and the built-in Scheduler. Standalone Investigator 0.7 remains available for earlier projects. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
 
 ### Designer 0.21.0 and Investigator 0.8.0 · Compare structures in one workspace
 
@@ -55,16 +55,18 @@ The plan for a separate Investigator revision chooser was superseded by the shar
 
 ### Designer 0.24.0 and Investigator 0.11.0 · Review templates and local edits
 
-- [ ] **Investigator.** Check registration transforms between scan series before sharing biopsy locations. Show an explicit warning for incompatible coordinate frames.
-
-- [ ] **Homology modeling (BioLuminate, ch. 11).** Search or import protein templates. Review sequence alignment, coverage, gaps and model quality. Start with single chains. Evaluate multichain support separately.
-- [ ] **Editing (BioLuminate, ch. 12).** Add custom residue and fragment definitions, unequal-length loop swaps and donor comparison. Provide a shared refinement review for side chains and loops with clear limits for unsupported chemistry.
-- [ ] **Release test.** Compare the edited copy with its parent. Verify that atoms outside the declared edit region retain their coordinates, that uncertain regions are labeled and that undo restores the parent.
+- [x] **Investigator.** Check registration transforms between scan series before sharing biopsy locations. Show an explicit warning for incompatible coordinate frames.
+- [x] **Homology modeling (BioLuminate, ch. 11).** Search or import protein templates. Review sequence alignment, coverage, gaps and model quality. Model one chain and explicitly omit unaligned target positions.
+- [x] **Editing (BioLuminate, ch. 12).** Add custom residue and fragment definitions, unequal-length loop swaps and donor comparison. Provide a shared refinement review for side chains and loops with clear limits for unsupported chemistry.
+- [x] **Release test.** Compare the edited copy with its parent. Verify that atoms outside the declared edit region retain their coordinates, that uncertain regions are labeled and that undo restores the parent.
+- [x] **Integrated compute.** Open the queue, task catalog, history, backups and device settings in the suite. Preserve existing queue paths on upgrades. Test a fresh engine without the legacy desktop executable.
+- [x] **Workspace.** Keep Agent and Scheduler at full height while resizing Investigator. Test both tools on a wide display and switch them on a smaller display. Start new sketches at 0.5 Å where possible and check Fly controls while moving.
 
 ### Designer 0.25.0 and Investigator 0.12.0 · Compare variants and surface changes
 
 - [ ] **Investigator.** Compare paired specimens over time. Keep assay units, variant coverage and missing measurements visible when navigating to a residue.
 
+- [ ] **Template follow-up.** Evaluate multichain template handling, chain assignment and missing loop reconstruction against held-out experimental structures.
 - [ ] **Variant scans (BioLuminate, chs. 13–14).** Link conservation, structure filters, homolog alignments, refinement status and per-variant plots. Add a paired-site disulfide review for proposed additions and removals.
 - [ ] **Reactive residues (BioLuminate, ch. 6).** Review editable motif annotations alongside solvent exposure, B-factors and 3D markers. Record which rule flagged each site.
 - [ ] **Aggregation review (BioLuminate, ch. 7).** Group exposed hydrophobic patches and compare membership across copies. Show geometric descriptors separately from any experimentally validated prediction.

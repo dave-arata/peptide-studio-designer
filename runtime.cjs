@@ -29,8 +29,8 @@ function run(python,file,data,extra=[]) {
 }
 const required=['studio_queue.py','studio_structure.py',path.join('.venv','Scripts','python.exe')]
 async function checkRoot(root) {
-  if(!root||!path.isAbsolute(root)||root.startsWith('\\\\')) throw Error('Select the trusted local Scheduler folder first.')
-  for(const file of required) await fs.access(path.join(root,file)).catch(()=>{throw Error('The folder must contain the configured Scheduler and .venv runtime.')})
+  if(!root||!path.isAbsolute(root)||root.startsWith('\\\\')) throw Error('Choose a trusted local compute workspace.')
+  for(const file of required) await fs.access(path.join(root,file)).catch(()=>{throw Error('The folder must contain the compute engine and .venv runtime.')})
   return root
 }
 module.exports=function register({handle,dialog,window,userData,writeSafe}) {
@@ -52,11 +52,26 @@ module.exports=function register({handle,dialog,window,userData,writeSafe}) {
     }
   }
   async function root(){
-    try{return await checkRoot(JSON.parse(await fs.readFile(settings,'utf8')).root)}
-    catch{return null}
+    // Prefer an existing queue. Never silently replace a missing custom drive with an empty queue.
+    let configured
+    try{configured=JSON.parse(await fs.readFile(settings,'utf8')).root}
+    catch(error){
+      if(error.code!=='ENOENT'||!process.env.LOCALAPPDATA||!path.isAbsolute(process.env.LOCALAPPDATA))return null
+      if(path.basename(userData)!=='Peptide Studio Designer')return null // isolated test profile
+      configured=path.join(process.env.LOCALAPPDATA,'Peptide Studio','Compute')
+    }
+    try{return await checkRoot(configured)}catch{return null}
   }
-  handle('connect-scheduler',async()=>{
-    const choice=await dialog.showOpenDialog(window(),{title:'Select a trusted Compute Scheduler installation. Its Python runtime and code will run locally.',properties:['openDirectory']})
+  handle('connect-scheduler',async mode=>{
+    if(mode==='managed'){
+      if(!process.env.LOCALAPPDATA||!path.isAbsolute(process.env.LOCALAPPDATA))throw Error('No suite engine directory is configured.')
+      const folder=await checkRoot(path.join(process.env.LOCALAPPDATA,'Peptide Studio','Compute'))
+      if(!/^0\.\d+\.\d+$/.test((await fs.readFile(path.join(folder,'suite-engine.version'),'utf8').catch(()=>'' )).trim()))
+        throw Error('Re-run the Peptide Studio installer to finish setting up the suite compute engine.')
+      await writeSafe(settings,JSON.stringify({root:folder}))
+      return folder
+    }
+    const choice=await dialog.showOpenDialog(window(),{title:'Choose a trusted compute workspace. Its Python environment and code will run locally.',properties:['openDirectory']})
     if(choice.canceled) return null
     const folder=await checkRoot(choice.filePaths[0])
     await writeSafe(settings,JSON.stringify({root:folder}))
@@ -100,7 +115,7 @@ module.exports=function register({handle,dialog,window,userData,writeSafe}) {
       throw Error('Unknown compute operation.')
     const folder=await root()
     if(!folder&&action==='queue')return {connected:false,paused:false,items:[],devices:[],campaign:[]}
-    if(!folder)throw Error('Connect to Compute Scheduler first.')
+    if(!folder)throw Error('The compute engine is unavailable. Check Scheduler settings.')
     if(action==='pick'){
       if(!['folder','file','key','pdb'].includes(data.kind))throw Error('Choose a file or directory.')
       const dir=data.kind==='folder',key=data.kind==='key'
@@ -121,7 +136,7 @@ module.exports=function register({handle,dialog,window,userData,writeSafe}) {
   handle('scheduler',async (action,data)=>{
     const folder=await root()
     if(action==='location') return folder
-    if(!folder) throw Error('Choose your Compute Scheduler installation folder first.')
+    if(!folder) throw Error('Check the compute workspace in Scheduler settings.')
     if(!['submit','status','history'].includes(action)||!data?.pdb||typeof data.pdb!=='string'||data.pdb.length>12000000) throw Error('Invalid Scheduler request.')
     const digest=sha(data.pdb)
     if(!/^[0-9a-f]{64}$/.test(data.lineage)) throw Error('Unknown revision identity.')

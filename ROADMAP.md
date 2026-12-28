@@ -3,11 +3,20 @@
 
 [Combined suite roadmap and acceptance tests](SUITE-ROADMAP.md)
 
-Designer is a free, open-source desktop CAD application for **peptides, proteins and antibodies**. All three use the same project, coordinate model, editing tools and comparison workspace. The separate Compute Scheduler owns long jobs and remote devices. Opening, editing and saving a local structure must work offline without a Scheduler, paid service or user account.
+Designer is a free, open-source desktop CAD application for **peptides, proteins and antibodies**. All three use the same project, coordinate model, editing tools and comparison workspace. The integrated Compute Scheduler owns long jobs and remote devices. Opening, editing and saving a local structure must work offline without a Scheduler, paid service or user account.
 
 **First milestone.** Open a peptide, a multichain protein and an antibody in separate project tabs. Move between the sequence and a 3D site, change one residue on a copy, inspect local geometry, compare against the original, undo and recover the work after restarting. An antibody scientist should be able to identify the two variable domains, inspect a loop and select an interface in this first workflow.
 
 The boxes below are acceptance criteria. Check a box only when the complete item passes a repeatable test. Partial implementations belong in release notes. The first milestone below records the original design goal.
+
+## Designer 0.24.0 · Investigator 0.11.0 and local refinement
+
+- [x] Search or import a single-chain template. Align the target, review residue coverage and uncertainty, and open a new model with target numbering and explicit gaps.
+- [x] Save reusable residue and fragment definitions, compare donor loops of different lengths and undo a swap on a copy.
+- [x] Run a bounded side-chain or loop refinement through the built-in Scheduler. Verify the snapshot and region before applying results to a copy.
+- [x] Review scan transforms, approve or revoke shared biopsy markers and identify incompatible coordinate frames.
+- [x] Give Scheduler and Agent independent full-height docks. Start the suite from any of the three application shortcuts.
+- [x] Default to a 0.5 Å grid where capacity permits. Test camera pitch and simultaneous Fly movement.
 
 ## Designer 0.23.0 · Investigator 0.10.0 and site comparison
 
@@ -46,7 +55,7 @@ The project table now keeps the model, variant and experimental reference togeth
 | **0.21.0** | Compare multiple structures in one project. Save scene layers and set Easy-Scaffold tolerances. | Investigator 0.8.0 links observations to entries. |
 | **0.22.0** | Select any residue in a quality plot and inspect its geometry, contacts and surface properties in 3D. | Investigator 0.9.0 preserves selected measurements. |
 | **0.23.0** | Align corresponding sites, compare recurring waters, ions and ligands, and check scaffold fits against atoms. | Investigator 0.10.0 reports support and mismatches. |
-| 0.24.0 | Review protein templates, custom residues and local loop replacements. | Reuse alignment and quality views. |
+| **0.24.0** | Review protein templates, custom residues and local loop replacements. | Investigator 0.11.0 compares registered scans. |
 | 0.25.0 | Compare variant scans, disulfides, reactive sites and surface patches. | Retain parent links and failed cases. |
 | 0.26.0 | Manage antibody templates and compare paired-chain models and human references. | Keep library versions and CDR numbering visible. |
 | 0.27.0 | Animate normal modes and compare peptide helicity across runs. | Reuse Scheduler and trajectory playback. |

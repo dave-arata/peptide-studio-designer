@@ -1,4 +1,4 @@
-# Peptide Studio – Designer 0.23.0
+# Peptide Studio – Designer 0.24.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Suite roadmap](SUITE-ROADMAP.md) · [Roadmap and acceptance tests](ROADMAP.md) · [BioLuminate manual comparison](BIOLUMINATE-GAPS.md) · [Example sources and CDR mappings](examples/README.md)
 
@@ -6,7 +6,33 @@ Desktop CAD for peptides, proteins and antibodies. This is a local engineering p
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
 
-## Designer 0.23.0 and Investigator 0.10.0
+## Designer 0.24.0 and Investigator 0.11.0
+
+![The two left docks beside the synthetic Investigator chart and the Designer viewport](suite-dock.png)
+
+### Compute Scheduler and Agent
+
+Open **Scheduler** and **Agent** to use the full-height docks. At 1,550 pixels or wider the two tools can sit side by side. On smaller windows the buttons switch the visible tool and keep the other session open. The horizontal divider still controls the chart and model. When Designer is minimized, the divider provides access to the tools.
+
+The **Peptide Studio Compute Scheduler** shortcut opens the queue in the suite. New installations use the built-in engine. Upgrades keep your selected compute workspace, including device settings, job history and checkpoints. **Scheduler → Settings → Advanced · Compute runtime** switches between an existing workspace and the suite engine. Each has its own queue. Switching does not migrate jobs or stop active work.
+
+### Templates, fragments and refinement
+
+Open **Tools → Templates, fragments and refinement**.
+
+1. **Template** reads an open chain or a model from Peptide Explorer or a local file. Paste one FASTA record or copy an observed sequence. Review the alignment, target coverage, identity, substitutions and gaps. Preview the geometry before opening the model in a new tab.
+2. **Donor & library** uses one-based observed positions. Save a fragment or a single side chain with an optional unique residue code. Choose a receiving interval, review changes in sequence and geometry and open an edited copy. Undo restores the parent in the copy.
+3. **Refine** sends selected sites to the local CPU queue. Return to the same entry and revision to view progress and apply the result to a copy. For this calculation a complete heavy-atom standard chain with terminal OXT is required. Use **Repair geometry** first if necessary. Select up to 32 side-chain sites or an internal loop of up to 12 consecutive residues.
+
+![Alignment, coverage and a target gap](template-alignment.png)
+
+The template method aligns one observed chain with an affine gap penalty. It transfers aligned coordinates, rebuilds changed side chains in one initial orientation and leaves unaligned positions missing. Donor loop fitting uses donor torsions, fixed flanking anchors and a geometry screen. Each closure can differ from its donor. Custom atom geometry does not include simulation parameters. The OpenMM task uses a temporary protonated system with positional restraints. Only selected heavy atoms can move. This energy cannot establish binding or stability.
+
+### Scan registration
+
+Choose a second series in **Imaging & anatomy**. The viewer uses NIfTI spatial transforms and native voxel centres. Review the source, destination and transformed locations before confirming shared biopsy markers. Missing or incompatible frames block sharing. You can revoke confirmation without deleting a scan. The viewer accepts up to eight series per chart. These checks cannot establish anatomical alignment or estimate deformation.
+
+### Shared structure search
 
 **Working with a finding.** Choose a chart, then open **Proteins & NGS**. Selecting a protein opens Peptide Explorer with the gene filled in. Try **Specific change** to check a substitution, or **With inhibitor** to find related complexes. The same browser opens from a new structure, the task form and a compatible standalone Scheduler. The divider arrows expand either workspace. Select the divider and use the arrow keys, Home, End or Enter to resize or restore the split.
 
@@ -24,7 +50,7 @@ Open **File → Suite roadmap** to search the combined checklist or show remaini
 
 **Investigator** opens above Designer. Choose a patient in the header. Drag the horizontal divider, use its arrow keys or double-click to reset it. Collapse Investigator to give the model the whole window. Both Windows shortcuts now use the same application. Designer tabs remain available across chart changes. Each chart has its own findings, notes, model links and residue pins.
 
-* **Imaging & anatomy** shows the native image grid alongside a rotatable threshold surface. Scroll through the volume or change planes. A colored marker shows the measured log₂ fold change at a registered biopsy. No values are interpolated between sites. Positions always refer to the uploaded native volume. The display does no registration or anatomical reorientation.
+* **Imaging & anatomy** shows the native image grid alongside a rotatable threshold surface. Scroll through the volume or change planes. A colored marker shows the measured log₂ fold change at a registered biopsy. No values are interpolated between sites. Positions always refer to the uploaded native volume. Cross-series mapping requires reviewed spatial transforms. The viewer does not estimate anatomical registration.
 * **Proteins & NGS** filters by gene, site or substitution. Pick a protein to browse experimental RCSB structures. The search uses the gene symbol. Model downloads use the PDB code. Review the reported construct, ligand IDs and chain. WT-like means zero reported changes for the matching gene. A listed ligand or DrugBank component alone does not establish binding to that gene product. Archive filters run before pagination. Agent recommendations cover the displayed page.
 * **Variant review** offers a preview when a simple substitution matches the gene, author chain and residue identity, with compatible UniProt DBREF endpoints. Check isoform and numbering before applying it. Ambiguous or missing annotations leave the original coordinates available for inspection. A generated substitution is an unrelaxed proposal.
 * **Plots** links the Ramachandran map and residue properties to the sequence and 3D selection. Drag a region or select an outlier. Save PNG or CSV. A pin retains the entry ID, source hash, revision, chain, insertion code, measurement and missing values. Reopen the original revision to locate the pin. The approximate 2° reference contours use [Top8000](https://github.com/rlabduke/reference_data/tree/master/Top8000/Top8000_ramachandran_pct_contour_grids) from the Richardson Lab under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See residue-plots-contours.js for changes and attribution.
@@ -53,7 +79,7 @@ Use the disposable test profile with `npm run proof -- --clinic`, `--plots` or `
 
 ![Two structures shown together with the scene layer controls](scene-layers.png)
 
-**Easy-Scaffold** starts new sketches on a 1 Å grid when the reference fits the 200,000-cell limit. Show the reference by amino acid or by general requirement. Choose any of the 20 standard residue shapes, or specify a broader requirement. Generate layouts, inspect misses and compare grids. Select **Generate peptide candidates → Add peptide to Designer** to open a draft with its reference. The draft uses a rigid fit of an idealized backbone to the selected layout. Check the reported RMS distance and inspect clashes. A geometric match alone cannot establish binding or biological activity.
+**Easy-Scaffold** starts at 0.5 Å when the reference fits 500,000 occupied cells. Larger references start at 1 Å or coarser. Dragging while flying preserves WASD movement. Show the reference by amino acid or by general requirement. Choose any of the 20 standard residue shapes, or specify a broader requirement. Generate layouts, inspect misses and compare grids. Select **Generate peptide candidates → Add peptide to Designer** to open a draft with its reference. The draft uses a rigid fit of an idealized backbone to the selected layout. Check the reported RMS distance and inspect clashes. A geometric match alone cannot establish binding or biological activity.
 
 ![Peptide draft and the requirements palette in Easy-Scaffold](scaffold-sequence.png)
 
@@ -156,7 +182,7 @@ Affinity ranking remains disabled. These tests measure geometry or agreement wit
 
 ## 0.17.1 · Plan a series of tasks
 
-Open **File → Research Campaigns** (Ctrl+Shift+G) or the desktop shortcut. Connect the matching [Compute Scheduler](https://github.com/dave-arata/peptide-studio-compute-scheduler). Both applications must use the same Scheduler folder.
+Open **File → Research Campaigns** (Ctrl+Shift+G) or the desktop shortcut. Campaigns use the selected compute workspace.
 
 1. Name the campaign and enter the maximum planned compute hours and storage in MB. Local execution is selected initially. Allow only the destinations you intend to use. **Automatic** permits every eligible enabled worker, including configured SSH computers.
 2. Choose **Add stage**. Select a task, fill in its normal Scheduler form, and choose the worker. Adjust the starting estimates for your system. They are planning allowances, not measured speeds or hard runtime limits.
@@ -170,7 +196,7 @@ Open **File → Research Campaigns** (Ctrl+Shift+G) or the desktop shortcut. Con
 
 ## Browse peptide and protein structures
 
-Open **File → Browse peptide database** (Ctrl+Shift+B), use the PDB toolbar button or browse from a task input. Seven suggestions work offline with the updated Scheduler. Standalone Designer includes four offline examples. Filter by molecule type, experiment, polymer chain count or resolution. Use the arrow keys to compare entries. **Search RCSB** sends a query to the public Protein Data Bank. Use **Load preview** for an archive result.
+Open **File → Browse peptide database** (Ctrl+Shift+B), use the PDB toolbar button or browse from a task input. The suite engine includes seven offline suggestions. Four examples remain available without an engine. Filter by molecule type, experiment, polymer chain count or resolution. Use the arrow keys to compare entries. **Search RCSB** sends a query to the public Protein Data Bank. Use **Load preview** for an archive result.
 
 ![Antibody examples filtered in the peptide browser with a rotatable chain preview](molecule-browser.png)
 
@@ -320,7 +346,7 @@ With a supplied 3D reference, **Hit** gives the first rank within 2 Å symmetry-
 
 ## Try the three starting projects
 
-Open **Peptide Studio - Designer** from the Windows desktop or Start menu. The editor works independently of [Compute Scheduler](https://github.com/dave-arata/peptide-studio-compute-scheduler). A local Scheduler connection is optional.
+Open **Peptide Studio - Designer**, **Peptide Studio - Investigator** or **Peptide Studio Compute Scheduler** from the desktop or Start menu. They share a single process and workspace.
 
 1. **Antibody.** The first tab shows the D1.3 Fab bound to lysozyme. Pick **H** in Chains, select CDR3 and click **Focus**. The inspector shows coordinates, angles and neighbors. **Interface** colors residues across chain boundaries in magenta. Toggle it off to return to annotated loop highlighting. **Export → Interface contacts** writes one row per residue pair. The role columns distinguish heavy–light from antibody–antigen contacts.
 2. **Protein.** Switch to **Ubiquitin**. Click a residue or search by motif or residue number. Use **File → Duplicate project** for a branch. In **Design** choose a substitution, inspect a **Preview** and switch between available side-chain orientations. Click Preview again to cancel or **Apply mutation** to commit. **Compare** overlays the preceding geometry. Undo and redo affect only the current project. Backbone rotation changes downstream coordinates and can have a large effect.
@@ -414,7 +440,7 @@ For a software check, open Trp-cage, click **Try example** in Ligands and use a 
 
 ## Run a calculation in Compute Scheduler
 
-Open **Tools → Compute Scheduler** and connect to the trusted local Scheduler folder containing `studio_link.py` and its configured `.venv`. Designer runs the Python code in the selected installation. Choose a task type and check its parameters.
+Open **Tools → Compute Scheduler**. Choose a task type and check its parameters. The included engine uses a local Python environment. Only select an external workspace whose code you trust.
 
 | Designer option | Task in Scheduler | Result |
 | --- | --- | --- |
@@ -427,7 +453,7 @@ Open **Tools → Compute Scheduler** and connect to the trusted local Scheduler 
 
 ### Scheduler pane
 
-Open **Scheduler** in the toolbar. The arrow in the pane header detaches it. Use **Dock** or close the detached window to return it to Designer. The pane and standalone application read the same Scheduler installation. Closing Designer leaves the dispatcher running.
+Open **Scheduler** in the toolbar. The arrow in the pane header detaches it. Use **Dock** or close the detached window to return it to Designer. The detached window and docked pane share the selected queue. Closing Designer leaves the dispatcher running.
 
 | View | What you can do |
 | --- | --- |
@@ -441,7 +467,7 @@ The **ns/day** column reports simulation throughput. **Live** comes from an acti
 
 While the pane has focus, use Ctrl+1 for Tasks, Ctrl+4 for Queue, Ctrl+2 for History and Ctrl+3 for Outputs or Backups. Ctrl+N opens the task catalog, Ctrl+F searches History and F5 refreshes the view.
 
-**Add task** opens the full catalog from the connected Scheduler. Select a task type, enter settings, choose a computer and optionally select **Hold until I release it**. A standalone task can start immediately. **From design** instead freezes the active molecular revision for a supported design tool. Every revision-linked submission starts **Held**. Review the source and press **Release**. **Automatic** considers compatible local and SSH computers enabled in Scheduler settings. Inspection, side-chain minimization, preparation and dynamics can use SSH. Antibody numbering requires the optional local CPU environment. A remote worker receives the necessary molecular files. Use only trusted computers and permitted structures.
+**Add task** opens the full catalog from the connected Scheduler. Select a task type, enter settings, choose a computer and optionally select **Hold until I release it**. A standalone task can start immediately. **From design** instead freezes the active molecular revision for a supported design tool. Most revision-linked tasks start **Held**. The explicit local refinement and variant model buttons start their jobs immediately. Review the source and press **Release**. **Automatic** considers compatible local and SSH computers enabled in Scheduler settings. Inspection, side-chain minimization, preparation and dynamics can use SSH. Antibody numbering requires the optional local CPU environment. A remote worker receives the necessary molecular files. Use only trusted computers and permitted structures.
 
 For portable CUDA dynamics, choose **Fastest** to rank available GPUs by measured throughput. The dispatcher can switch an active run after two minutes when measurements predict at least a 20% gain and progress is below 95%. Without comparative timings it waits for evidence. Some installations provide relative calibration from a common workload. A manual move waits for a safe checkpoint. Subsequent frames use the saved coordinates, velocities and box with new stochastic streams. This is a continuation of one replica. Do not count the segment as independent evidence or expect bitwise agreement.
 
@@ -507,7 +533,7 @@ The mean weights each selected replica equally. The sample SD measures between-r
 
 ### Engine installation
 
-Use the full Windows [Scheduler setup](https://github.com/dave-arata/peptide-studio-compute-scheduler#scientific-tools) for OpenMM tasks. Run `.\setup-numbering.ps1` once for the optional CPU ANARCII environment. Opening, editing, packing, comparing, saving and exporting structures work offline without either installation. The legacy standalone relaxation setup is unnecessary for Scheduler jobs.
+The standard suite profile includes OpenMM. For optional CPU ANARCII numbering, run `setup-numbering.ps1` from your selected compute workspace. Editing and viewing structures work offline.
 
 ### Compare an edited structure with its parent
 
@@ -562,7 +588,9 @@ npm test
 npm start
 ```
 
-The first install downloads the npm dependencies and Electron runtime. Runtime files and examples are local afterwards. To install a separate copy under `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.20.0` and create current-user desktop and Start menu shortcuts, close the installed app and run `.\install.ps1 -Launch`. The installed app uses the copied Electron runtime, independent of the source tree. For removal, close Designer, remove the Designer and Research Campaigns shortcuts and its version directory. Save any recovered work before removing its separate AppData folder.
+To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates current-user shortcuts, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.24.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
+
+Use `-ComputeProfile Minimal` for basic inspection, `-ComputeProfile CUDA` for CUDA-enabled OpenMM or `-Docking` to add the optional Python environment. Vina must be supplied separately in the docking environment. Use `-SkipCompute` only for an editor-only installation or when the runtime is already installed. Keep previous compute workspaces and user data if they contain active jobs, charts or results.
 
 Use `npm run proof -- --batch` with the matching Scheduler to test a held variant comparison, result review, CSV export, project creation and recovery. `npm run proof -- --handoff` checks a one-time sequence transfer in a disposable workspace.
 

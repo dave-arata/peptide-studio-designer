@@ -1,9 +1,8 @@
-/* Right dock for conversation and explicit, selection-scoped tool calls. */
+/* Conversation and selection-scoped tool calls in the workspace dock. */
 .tabbar:has(#hmToggle) #tabs {max-width:calc(100% - 382px)}
 .tabbar #hmToggle {margin-left:0;padding-inline:11px;gap:8px;color:#f3fcfc;font-weight:600}
 .tabbar #hmToggle[aria-expanded=true] {background:var(--paper);color:var(--ink);height:100%;margin-bottom:0;border-radius:6px 6px 0 0}
 .tabbar #hmToggle:focus-visible {outline-color:#51dac7}
-main:has(#hmPane:not([hidden])) #inspector {display:none}
 #hmPane {background:var(--paper);width:clamp(325px,26vw,398px);border-left:1px solid var(--line);display:grid;
   grid-template-rows:auto auto auto minmax(80px,1fr) auto;overflow:auto;flex:none;
   --hm-pad:15px;font-size:13px;line-height:1.45}
@@ -72,7 +71,6 @@ main:has(#hmPane:not([hidden])) #inspector {display:none}
 .hmPlugin {border-top:1px solid var(--line);padding-top:12px;gap:6px;overflow-wrap:anywhere}
 .hmPlugin b {font-weight:560}
 #hmPane .hmError,#hmConfig .hmError {color:#9f3619}
-@media(max-width:1420px){main:has(#hmPane:not([hidden])) #queuePane{display:none}}
 @media(max-width:1080px){#hmPane{width:304px;--hm-pad:11px}}
 @media(max-height:704px){
   .hmHead{padding-block:3px}

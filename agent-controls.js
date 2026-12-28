@@ -6,7 +6,7 @@ const actions=names(`
   new fetch molecules example tab duplicate left right inspect edit sequence chain annotate hide
   isolate fit focus orbit fly measure previous next compare interfaceView review issue closeReview
   bookmarks closeBookmarks selectPocket recallSelection recallView preview select cancel
-  scaffold evidence observation roadmap loops pairReview fab variantBatch surfaceArea workbench
+  templates scaffold evidence observation roadmap loops pairReview fab variantBatch surfaceArea workbench
   repair docking benchmark partner pockets prepare numbering peptideTools scheduler relax differences queue project-table
 `)
 const tools=names('conformation chiMinus60 phiHelix shell5 shell8 contacts5 saveSelection')
@@ -24,6 +24,7 @@ function effect(n){
   if(n.type==='checkbox'&&['dkReview','jobReview'].includes(n.id))return 'accept'
 }
 const buttons=names(`
+  tsTemplate tsDonor tsRefine tsDone tsBuild tsSwap tsCopy tsCheck tsSelection
   suiteClose toolClose toolCancel obsClose obsFocus queueToggle queueHide tasksTab queueTab
   historyTab backupsTab cadMore cadReset cadCancel surfaceExpand surfaceArea compareApply
   comparePrev compareNext fabFit fabFocus lpFit lpH3 lpQuick lpDefault lpDeep lpTop lpOld
@@ -36,6 +37,7 @@ const buttons=names(`
   trajNext trajResetMap ensClose taskDatabaseCancel taskLeft taskRight ptbClose
 `)
 const fields=names(`
+  tsSource tsChain tsCopySource tsReceiver tsStart tsCount tsDonorSource tsDonorChain tsDonorStart tsDonorCount tsShelf tsSites tsBackbone
   query scope style color ligands water radius speed letter rotamer kind minimize chi1Degrees
   degrees peptideName peptideSequence shape role start1 start2 start3 end1 end2 end3
   cadFind cadAxis cadAngle cadOverlay surfaceScope surfaceProbe surfaceOpacity surfaceColor

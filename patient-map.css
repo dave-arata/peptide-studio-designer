@@ -175,3 +175,14 @@
   .pm-map .pm-scale i { width:30px }
   .pm-panel .pm-hint { max-width:calc(100% - 16px); line-height:1.1 }
 }
+#pcSeries { width:100%; margin:4px 0 }
+#pcSummary #pcFrameState,.pcRegLead { line-height:1.4; background:#fff2de; color:#763c07; border-left:3px solid #b5570d; padding:7px 9px }
+#pcSummary #pcFrameState[data-state=ok],.pcRegLead[data-valid=true] { background:#e5f5f2; color:#064e4a; border-color:#11857a }
+#pcReviewSeries,#pcAddSeries { width:100%; white-space:normal; margin:4px 0 8px; color:#045a52 }
+#patientDialog .pcRegisteredSites { overflow:auto; max-height:150px }
+#patientDialog .pcRegisteredSites table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums }
+#patientDialog .pcRegisteredSites :is(td,th) { text-align:left; padding:5px 8px; border-bottom:1px solid var(--rule) }
+#patientDialog .pcRegisteredSites th { background:#f0f5f6; position:sticky; top:0 }
+#patientDialog .pcConfirmFrames { display:flex; align-items:center; gap:8px; line-height:1.4; cursor:pointer }
+#patientDialog summary { color:#03665f; font-weight:600; cursor:pointer }
+#patientDialog details pre { overflow:auto; font:12px/1.45 var(--mono); color:var(--ink); background:#f1f6f7; padding:10px }

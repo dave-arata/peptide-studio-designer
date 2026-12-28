@@ -1,5 +1,7 @@
 // Native NIfTI voxel order throughout (x fastest). Coordinates supplied by the
-// investigator refer to voxel centres, never to a patient or atlas transform.
+// investigator always refer to the original voxel centres. A separate review
+// gates projection of markers across scans without resampling the raw slices.
+import {niftiFrame} from './patient-registration.js'
 const limit=192*1024*1024
 const voxelLimit=128*1024*1024
 const tooLarge='Choose a volume of up to 192 MiB after decompression.'
@@ -68,7 +70,8 @@ export function parsePatientScan(buffer) {
     const v=Math.round((read(start+stride*i,little)-lo)/(hi-lo)*255)
     data[i]=slope<0?255-v:v
   }
-  return {dims,spacing,data}
+  const frame=niftiFrame(h,little,spacing)
+  return frame?{dims,spacing,data,frame}:{dims,spacing,data}
 }
 
 function validGrid(dims,spacing) {

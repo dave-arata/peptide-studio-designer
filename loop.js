@@ -144,7 +144,7 @@ function cost(trial,letters,environment) {
   return penalty
 }
 
-export function closeLoop({letters,left,right,environment,starting}) {
+export function closeLoop({letters,left,right,environment,starting,donor=false}) {
   if(distance(left.CA,right.CA)>3.9*(letters.length+1))
     throw Error('These anchors are too far apart. Allow more neighbors to move or use a longer insert.')
   if(Math.abs(angle(left.CA,left.C,left.O)-120.8)>9||Math.abs(distance(right.N,right.CA)-1.458)>.12)
@@ -164,7 +164,14 @@ export function closeLoop({letters,left,right,environment,starting}) {
     }).flat()
     const trial=solve(left,right,letters,seed)
     if(!trial)continue
-    const score=cost(trial,letters,environment)
+    let score=cost(trial,letters,environment)
+    if(donor){
+      // Restrain the ranking to the donor's torsion basin, allowing anchor closure.
+      for(let k=0;k<starting.length;k++){
+        const {phi,psi}=starting[k]
+        score+=4*(wrap(trial.q[3*k+1]-phi*rad)**2+wrap(trial.q[3*k+2]-psi*rad)**2)
+      }
+    }
     if(!Number.isFinite(score))continue
     const last=trial.backbone.at(-1)
     candidates.push({score,backbone:trial.backbone,error:trial.error,
