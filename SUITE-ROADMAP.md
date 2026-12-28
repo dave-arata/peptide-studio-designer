@@ -22,7 +22,7 @@ Checked items describe implemented features. Open items include acceptance tests
 
 ## Proposed releases in order
 
-Peptide Studio includes Designer 0.27.0, Investigator 0.14.0, Compute Scheduler and Research Campaigns in one window. A single Peptide Studio shortcut opens the suite. Earlier Investigator projects can be imported read-only. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
+Peptide Studio includes Designer 0.28.0, Investigator 0.15.0, Compute Scheduler and Research Campaigns in one window. A single Peptide Studio shortcut opens the suite. Earlier Investigator projects can be imported read-only. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
 
 ### Designer 0.21.0 and Investigator 0.8.0 · Compare structures in one workspace
 
@@ -99,11 +99,13 @@ Release check on Windows. The installed reader restored mode 3 of 6 from the CPU
 
 ### Designer 0.28.0 and Investigator 0.15.0 · Evaluate complex recovery
 
-- [ ] **Investigator.** Compare experimental complex records with modeled contacts and flag ambiguous partner assignments.
+- [x] **Investigator.** Compare experimental complex records with modeled contacts and flag ambiguous partner assignments.
 
-- [ ] **Partner docking (BioLuminate, ch. 10).** Extend the local search with global and symmetric dimer or trimer review, residue constraints and antibody non-CDR masks. Show cluster populations, representative poses and violations.
-- [ ] **Independent evaluation.** Freeze unbound inputs before testing unfamiliar antibody families and ligand scaffolds. Report recovery, failures and uncertainty by complex. Keep coordinate transfer and new pose prediction separate.
-- [ ] **Release test.** Reproduce a blinded report with all planned cases accounted for. Trace each representative to its members and check that related structures never cross the evaluation split.
+- [x] **Partner docking (BioLuminate, ch. 10).** Extend the local search with global and symmetric dimer or trimer review, residue constraints and antibody non-CDR masks. Show cluster populations, representative poses and violations.
+- [x] **Independent evaluation.** Freeze unbound inputs before testing unfamiliar antibody families and ligand scaffolds. Report recovery, failures and uncertainty by complex. Keep coordinate transfer and new pose prediction separate.
+- [x] **Release test.** Reproduce a blinded report with all planned cases accounted for. Trace each representative to its members and check that related structures never cross the evaluation split.
+
+Release check. A clean Scheduler queue reproduced the frozen report byte for byte. All seven complexes and 21 seeded searches are present. No first-ranked pose for the four held-out complexes met the 2 Å criterion (0/12). The ligand track uses an ideal conformer and preselected pocket. The antibody track tests global rigid-body search. Known-placement controls are reported separately. Shared source IDs, family and scaffold labels, and similar input sequences are checked across the two partitions. [Protocol and limitations](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/recovery-study).
 
 ### Designer 0.29.0 and Investigator 0.16.0 · Establish what scores can predict
 

@@ -6,6 +6,7 @@ import {registeredView,spaces,trainingScans} from './patient-registration.js'
 import {createPairPanel,localCandidates} from './patient-pairs.js'
 import {antibodyPanel} from './patient-antibody.js'
 import {publicTemplates} from './patient-antibody-model.js'
+import {contactPanel} from './patient-contacts.js'
 import {timePanel} from './patient-time.js'
 import {blank,demo,sample,parseRows,matchingSites,classify,verifyPoint,geneOK} from './patient-model.js'
 const el=(tag,text,cls)=>{
@@ -30,7 +31,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   dialog.setAttribute('aria-labelledby','pcTitle')
   root.innerHTML=`
     <div id="pcHeader">
-      <strong title="Investigator 0.14.0 · Designer 0.27.0">Investigator</strong>
+      <strong title="Investigator 0.15.0 · Designer 0.28.0">Investigator</strong>
       <label>Patient <select id="pcChoose"></select></label>
       <button id="pcNew" title="Create a local chart">+ New</button>
       <div id="pcViews" role="group" aria-label="Chart view">
@@ -258,7 +259,9 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
     antibodies.id='pcAntibodies'
     const time=action('Observation timeline'+(p.timeLinks?.length?' · '+p.timeLinks.length:''),()=>timeline(),'outline')
     time.id='pcTimeline'
-    pins.replaceChildren(time,antibodies,el('h4','Compare entries'),row(action('Align & compare',()=>act('correspondence')),action('Grid review',()=>act('gridReview'))),
+    const compare=action('Complex contacts',compareComplexes,'outline')
+    compare.id='pcContacts'
+    pins.replaceChildren(time,antibodies,compare,el('h4','Compare entries'),row(action('Align & compare',()=>act('correspondence')),action('Grid review',()=>act('gridReview'))),
       row(el('h4','Residue pins'),action('Open plots',()=>act('residuePlots'))))
     if(!p.pins.length)pins.append(el('p','Choose a residue in Plots and pin a measurement here.'))
     for(const item of [...p.pins].reverse()){
@@ -327,6 +330,23 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       b.id='pcConfirmPin'
       pane.append(b)
     })
+  }
+  async function compareComplexes(){
+    const p=patient,panel=popup('Complex contacts'),epoch=dialogVersion
+    const active=()=>dialog.open&&panel.isConnected&&patient===p&&dialogVersion===epoch
+    const linked=new Set((p.models||[]).map(r=>r.entryId))
+    return contactPanel({panel,io,docs,current,linked,active,safe,navigate:async(entry,sites)=>{
+      if(!active())throw Error('The chart changed. Reopen Complex contacts.')
+      if(current()?.preview)throw Error('Finish the current preview before switching structures.')
+      const doc=entry.doc||docs.find(d=>!d.preview&&!d.cursor&&d.input.text===entry.text)
+      dialog.close()
+      split.showDesigner()
+      if(doc)await act('tab',docs.indexOf(doc))
+      else await opened({name:entry.name,source:entry.source,text:entry.text,ext:'.pdb'})
+      if(doc?current()!==doc:current().input.text!==entry.text)throw Error('Reopen the original structure.')
+      await act('highlightSites',{sites})
+      view.focus(undefined,sites)
+    }})
   }
   async function timeline(selection={}){
     const p=patient,panel=popup('Observation timeline'),epoch=dialogVersion

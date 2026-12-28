@@ -1,0 +1,52 @@
+module.exports=async({win,run,choose,idClick,capture,wait,assert,deliver})=>{
+  const ready=async expression=>{
+    for(let i=0;i<100;i++){
+      if(await run(expression))return
+      await wait(65)
+    }
+    throw Error(expression+' · '+await run('document.querySelector("dialog[open]")?.innerText.slice(0,640)'))
+  }
+  win.setContentSize(1366,820)
+  await deliver(['--investigator'])
+  await ready("!!document.getElementById('pcContacts')&&!pcBody.inert&&pcSummary.innerText.includes('SIM-01')")
+  await idClick('pcData')
+  await idClick('pcContacts')
+  await ready("document.querySelectorAll('#cxResults tr').length===60")
+  assert.deepEqual(await run('[...cxSummary.querySelectorAll("strong")].map(s=>+s.innerText)'),[61,31,11,19])
+  const privacy=await run("import('./agent-controls.js').then(m=>m.createAgentControls(document,()=>true).snapshot())")
+  assert.deepEqual(privacy.controls,[])
+  const noScroll=async()=>{
+    const dims=await run('[patientDialog,pcComplex,cxScroll].map(el=>el.scrollWidth-el.clientWidth)')
+    assert.ok(dims.every(n=>n<=1),'Excess width '+dims)
+  }
+  await noScroll()
+  await capture('patient-contacts')
+  await idClick('cxNext')
+  assert.equal(await run('cxResults.children.length'),1)
+  await run('cxSummary.querySelector("[data-category=Lost]").click()')
+  assert.equal(await run('cxResults.children.length'),11)
+  win.setContentSize(930,580)
+  await wait(400)
+  await noScroll()
+  await capture('patient-contacts-small')
+  await run("cxCutoff.value='0';cxCutoff.dispatchEvent(new Event('input'))")
+  assert.ok(await run("cxCompare.disabled&&!cxResults.children.length"))
+  await run("cxCutoff.value='4';cxCutoff.dispatchEvent(new Event('input'))")
+  await idClick('cxCompare')
+  await ready("cxDetail.textContent.includes('4 Å')")
+  await run("cxResults.querySelector('button:last-child').click()")
+  await ready("!patientDialog.open&&proof.current().options.marked.length===2")
+  assert.match(await run("proof.current().name"),/Shifted/)
+  await idClick('pcContacts')
+  await ready("cxModel.options.length>=4")
+  await choose('cxReference',0)
+  await choose('cxModel',1)
+  await run("[...cxChains.children].forEach((r,i)=>{const s=r.querySelector('select');s.value=i===2?'B':'A';s.dispatchEvent(new Event('change'))})")
+  assert.ok(await run('!cxReview.hidden&&cxCompare.disabled'))
+  await idClick('cxConfirm')
+  await idClick('cxCompare')
+  await ready("cxDetail.textContent.includes('31 of 42')")
+  await choose('cxReference',1)
+  assert.ok(await run("cxCompare.disabled&&!cxResults.children.length"))
+  console.log('PATIENT_CONTACTS_OK')
+}

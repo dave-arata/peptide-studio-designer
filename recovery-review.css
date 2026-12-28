@@ -1,0 +1,65 @@
+#recoveryReview[open] {
+  width:min(1140px,96vw);height:min(770px,94vh);max-height:none;max-width:none;
+  display:flex;flex-direction:column;overflow:hidden;font-variant-numeric:tabular-nums;--rr-pad:17px
+}
+#recoveryReview :is(header,.rrActions),#rrScope {display:flex;align-items:center;gap:10px;padding:10px var(--rr-pad);flex:none}
+#rrTitle {margin:0 auto 0 0}
+#recoveryReview label {display:flex;align-items:center;gap:7px;min-width:0}
+#recoveryReview header label {flex:1;max-width:430px;justify-content:end}
+#rrJob {min-width:0;flex:1;text-overflow:ellipsis}
+#rrScope {background:var(--shade);border-bottom:1px solid var(--line)}
+#rrPanel {margin-right:auto;font:12px var(--mono);user-select:text;color:var(--muted)}
+#rrLayout {display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);min-height:0;flex:1}
+#rrList,#rrDetail {min-width:0;min-height:0;overflow:auto;scrollbar-gutter:stable;padding:var(--rr-pad)}
+#rrList {border-right:1px solid var(--line)}
+#rrLayout h3 {display:flex;align-items:baseline;gap:5px;margin:0 0 11px;font-size:15px;color:var(--ink)}
+#rrList h3 small {margin-left:auto;font-size:12px;font-weight:500;color:var(--green)}
+#rrLayout table {border-spacing:0;width:100%;border-collapse:collapse;font-size:13px;text-align:right;margin-bottom:18px}
+#rrLayout th,#rrLayout td {white-space:nowrap;padding:5px 7px;border-bottom:1px solid var(--rule)}
+#rrLayout th {color:#27535a;background:#edf4f5;font-size:12px}
+#rrLayout tr>:first-child {text-align:left}
+#rrLayout tbody tr {cursor:pointer}
+#rrLayout tbody tr:hover {background:var(--shade)}
+#rrLayout tbody tr.rrChosen {background:var(--light)}
+#rrLayout td button {color:var(--teal);font:600 13px var(--mono);padding:3px 5px;min-height:24px}
+#rrList td small {margin-left:4px;color:var(--muted);font-size:11.5px}
+#rrLayout p {margin:5px 0 0}
+#rrLayout :is(.rrCode,.rrNotes,#rrTrace) {font-size:12px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+#rrLayout .rrNotes {border-top:1px solid var(--line);padding:10px 2px}
+#rrLayout :is(.rrNotes,#rrTrace) b {font-size:13px;color:var(--ink)}
+#rrHeading {user-select:text}
+#rrHeading .rrCode {margin:0;font:12px/1.45 var(--mono);color:var(--green)}
+#rrHeading h3 {margin:5px 0 8px;font-size:18px;overflow-wrap:anywhere}
+#rrSeeds {margin:14px 0;display:flex;border-block:1px solid var(--line)}
+#rrSeeds button {flex:1;gap:3px;flex-direction:column;border-radius:0;font-size:12px;padding:6px 10px;border-bottom:3px solid transparent}
+#rrSeeds button strong {font-size:15px}
+#rrSeeds button[aria-pressed=true] {border-bottom-color:var(--teal);color:var(--green)}
+#rrTrace:not(:empty) {padding:10px 13px;background:var(--shade);border-left:3px solid #448189;user-select:text}
+#rrTrace summary {cursor:pointer;color:var(--green);margin-top:7px;font-weight:600}
+#rrTrace .rrIds {font:12px/1.5 var(--mono);max-height:135px;overflow:auto}
+#recoveryReview .rrActions {background:var(--shade);border-top:1px solid var(--line)}
+#rrStatus {flex:1;font-size:12px;color:#254955;max-height:55px;overflow:auto;overflow-wrap:anywhere;user-select:text}
+#recoveryReview .rrWarn {color:#81380f;background:#ffefdf;padding:6px 8px;overflow-wrap:anywhere}
+#recoveryReview :focus-visible {outline:2px solid #126b91;outline-offset:-2px}
+@media(max-width:1110px),(max-height:715px){
+  #recoveryReview[open]{--rr-pad:10px}
+  #rrLayout td,#rrLayout th{padding:3px}
+  #rrLayout table{font-size:12px;margin-bottom:12px}
+  #rrLayout th{font-size:11.5px}
+  #rrLayout h3{margin-bottom:6px;font-size:14px}
+  #rrHeading h3{font-size:16px}
+  #rrLayout td button{padding:3px}
+  #rrSeeds{margin:9px 0}
+  #recoveryReview :is(header,.rrActions),#rrScope{padding-block:7px}
+}
+@media(max-width:870px){
+  #rrLayout{display:block;overflow:auto}
+  #rrList,#rrDetail{overflow:visible;border-right:none}
+  #rrPanel{display:none}
+  #rrTotal{margin-right:auto}
+}#rrHeading .rrMethod {color:var(--muted);font-size:12px}
+#rrList .rrChecks {margin-top:7px;font-weight:400}
+#rrList .rrChecks summary {cursor:pointer;font-size:13px;font-weight:600;color:var(--green);margin-bottom:5px}
+#rrList .rrChecks table {margin-bottom:4px}
+#rrList .rrChecks tbody tr {cursor:auto}
+#rrList .rrChecks .rrIds {font:12px/1.5 var(--mono);user-select:text}

@@ -119,3 +119,26 @@
  .dkForms {height:540px}
  nav [data-action=save],nav [data-menu=exportMenu] {display:none}
 }
+#ptMaskBlock .dkRow,#ptCycle .dkRow{align-items:end}
+#ptCycle,#ptMembers {padding:9px 11px;background:#f0f6f6;border-left:3px solid #3a7e80}
+#ptMembers .ptStat {display:flex;align-items:center;justify-content:space-between;color:#194c4e;font-size:13px;margin-bottom:5px}
+#ptMembers .ptStat span{font:12px var(--mono)}
+#ptMembers .dkRow select{max-width:calc(100% - 98px)}
+#ptMembers #ptMembership,#ptForm #ptMaskNote:not(:empty),#ptCycle .dkHint{margin-top:5px}
+#ptCaution:not([hidden]){border-left:3px solid #b96824;background:#fff5e8;padding:6px 9px}
+#ptViolations{max-height:142px;overflow:auto}
+#ptTable td,#ptTable th,#ptViolations td,#ptViolations th{padding:3px 4px}
+#ptScroll .dkRow>label[for],#ptScroll summary{line-height:1.35}
+#toolDialog[data-tool=partner] :focus-visible{outline:2px solid #106881;outline-offset:1px}
+#toolDialog[data-tool=partner] #toolActions {flex-wrap:wrap}
+#ptReview,#ptResults,#ptForm {min-width:0}
+#ptScroll input,#ptScroll select{box-sizing:border-box}
+#ptScroll .dkRow>label:has(select){flex-basis:30%}
+#ptForm #ptMethod{min-height:2.9em}
+@media(max-height:700px){
+ #ptForm,#ptResults,#ptReview{gap:7px}
+ #ptScroll{padding:9px 12px}
+ #ptGroups{max-height:123px}
+ #ptTable{max-height:148px}
+ #ptScroll #ptGroups label{padding:0}
+}

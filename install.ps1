@@ -52,6 +52,8 @@ foreach ($item in @('package.json','index.html','app.js','project.js','model.js'
     'scaffold.js','scaffold-model.js','scaffold-scene.js','scaffold.css','layout-engine.js','layout-core.js','layout-worker.js',
     'antigravity.cjs','check-layout.mjs','EASY-SCAFFOLD.md','BIOLUMINATE-GAPS.md','scaffold-example.png','pose-transfer',
     'patient-split.js','patient-map-spheres.js','explorer.js','patient-registration.js','studio-dock.js',
+    'partner-clusters.png','patient-contacts.png','recovery-review.png','recovery-review.js','recovery-review.css','recovery-api.js','recovery-reference.json',
+    'patient-contacts.js','patient-contacts-model.js','patient-contacts-worker.js',
     'motion-modes.png','patient-time.png','motion-api.js','motion-studio.js','motion-studio.css','patient-time-model.js','patient-time.js',
     'antibody-library.png','patient-antibody.png','antibody-library.js','antibody-library.css','antibody-comparison.js','antibody-compare-worker.js','antibody-store.cjs','antibody-vault.js','patient-antibody.js','patient-antibody-model.js',
     'chain-matching.js','patient-pairs.js','explorer-chat.cjs','variant-review.js','variant-review-model.js','variant-review-worker.js','variant-review.css',

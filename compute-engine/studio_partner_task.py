@@ -17,8 +17,9 @@ def specs():
             field('peptide','Protein complex','Open a multichain PDB.',kind='peptide',options=[],allowPdb=True,models=True),
             field('kind','Partners','Choose the model type.','antibody','choice',options=['antibody','peptide','protein']),
             field('fixed','Fixed chains','Separate IDs with commas. Use - for a blank chain.'),
-            field('mobile','Moving chains','These chains move together.'),
-            field('mode','Search','Local refines the input. Guided uses both site lists. Recovery perturbs a reference.','local','choice',options=['local','guided','recovery']),
+            field('mobile','Moving chains','Use one matching chain for C2 or two for C3. Other modes move the group together.'),
+            field('mode','Search','Global samples all directions. C2 and C3 rotate exact copies of one fixed chain. Guided requires both site lists. Recovery perturbs a reference.','local','choice',options=['local','guided','recovery','global','c2','c3']),
+            field('mask','Fixed surface mask','With antibody partners, cdr limits contact rewards to verified CDR positions entered in Fixed sites. Steric penalties remain active.','none','choice',options=['none','cdr']),
             field('fixedSites','Fixed sites','Chain:position IDs separated by commas.',optional=True),
             field('mobileSites','Moving sites','Both lists are required in guided mode.',optional=True),
             field('restraints','Distance limits','One pair per comma, for example H:100 Y:24 6. Upper bound in Å.',optional=True),
@@ -29,6 +30,8 @@ def specs():
 
 def settings(p):
     opts={k:p[k] for k in ('kind','mode','samples','modes','seed')}
+    if p.get('mask','none')!='none':
+        opts['mask']=p['mask']
     for key in ('fixed','mobile','fixedSites','mobileSites'):
         opts[key]=['' if s=='-' else s for s in re.split(r'[,\s]+',p[key].strip()) if s]
     opts['restraints']=[]
@@ -70,6 +73,106 @@ def run(kind,p,out):
     progress(1,1,'Partner docking complete')
 
 
+def _transform(pose):
+    def vector(v):
+        return isinstance(v,list) and len(v)==3 and all(type(x) in (int,float) and math.isfinite(x) for x in v)
+    if not isinstance(pose,dict):
+        raise ValueError('Incomplete partner pose.')
+    r,t=pose.get('rotation'),pose.get('translation')
+    if not isinstance(r,list) or len(r)!=3 or not all(map(vector,r)) or not vector(t):
+        raise ValueError('Invalid pose transform.')
+    if any(abs(sum(a*b for a,b in zip(r[i],r[j]))-int(i==j))>1e-5 for i in range(3) for j in range(3)):
+        raise ValueError('Pose transform changed the molecular geometry.')
+    if sum(r[0][i]*(r[1][(i+1)%3]*r[2][(i+2)%3]-r[2][(i+1)%3]*r[1][(i+2)%3]) for i in range(3))<0.99999:
+        raise ValueError('Reflected poses are invalid.')
+    return r,t
+
+
+def _mapping(pose,settings,initial=False):
+    r,t=_transform(pose)
+    if type(pose.get('score')) not in (int,float) or not math.isfinite(pose['score']):
+        raise ValueError('Invalid partner pose score.')
+    order={'c2':2,'c3':3}.get(settings['mode'])
+    if not order or initial:
+        if 'transforms' in pose or 'symmetry' in pose:
+            raise ValueError('Unexpected cyclic transformation.')
+        return
+    images=pose.get('transforms',[])
+    symmetry=pose.get('symmetry',{})
+    if (not isinstance(images,list) or len(images)!=order-1 or not isinstance(symmetry,dict)
+            or symmetry.get('order')!=order):
+        raise ValueError('Missing symmetry image.')
+    axis,origin=symmetry.get('axis'),symmetry.get('origin')
+    if any(not isinstance(v,list) or len(v)!=3 or
+           any(type(x) not in (int,float) or not math.isfinite(x) for x in v) for v in (axis,origin)):
+        raise ValueError('Invalid axis line.')
+    if abs(math.hypot(*axis)-1)>1e-6:
+        raise ValueError('Invalid unit axis.')
+    # Reconstruct each expected image using Rodrigues rotation. A rigid
+    # transform alone need not close a cyclic assembly or share one axis.
+    x,y,z=axis
+    cross=[[0,-z,y],[z,0,-x],[-y,x,0]]
+    for n,(chain,image) in enumerate(zip(settings['mobile'],images),1):
+        rotation,shift=_transform(image)
+        if image.get('chain')!=chain or (n==1 and (rotation!=r or shift!=t)):
+            raise ValueError('Missing or mismatched symmetry image.')
+        angle=math.tau*n/order
+        c,s=math.cos(angle),math.sin(angle)
+        for i in range(3):
+            for j in range(3):
+                expected=c*(i==j)+(1-c)*axis[i]*axis[j]+s*cross[i][j]
+                if abs(rotation[i][j]-expected)>1e-6:
+                    raise ValueError('Invalid cyclic rotation.')
+            if abs(shift[i]-origin[i]+sum(a*b for a,b in zip(rotation[i],origin)))>1e-6:
+                raise ValueError('Cyclic copies do not share an axis.')
+
+
+def _clusters(record,s):
+    poses,trials,info=record['poses'],record.get('trials'),record.get('clustering')
+    samples=s['samples']
+    cutoff=2. if s['mode'] in ('global','c2','c3') else 1.
+    if (not isinstance(trials,list) or len(trials)!=samples or not isinstance(info,dict)
+            or info.get('sampled')!=samples or info.get('cutoff')!=cutoff or record.get('samples')!=samples):
+        raise ValueError('Incomplete partner cluster ledger.')
+    groups=[[] for _ in range(len(poses)+1)]
+    refined=0
+    for i,item in enumerate(trials,1):
+        _mapping(item,s)
+        rank=item.get('rank')
+        if (item.get('id')!=i or type(rank) is not int or not 0<=rank<=len(poses)
+                or type(item.get('refined')) is not bool):
+            raise ValueError('Invalid trial lineage.')
+        if rank and (type(item.get('rmsdToRepresentative')) not in (int,float)
+                     or not 0<=item['rmsdToRepresentative']<cutoff):
+            raise ValueError('Invalid cluster distance.')
+        groups[rank].append(i)
+        refined+=item['refined']
+    if (groups[0]!=info.get('unassigned') or info.get('assigned')!=samples-len(groups[0])
+            or record.get('refined')!=refined):
+        raise ValueError('Unaccounted partner samples.')
+    for rank,pose in enumerate(poses,1):
+        members=pose.get('members')
+        if (pose.get('rank')!=rank or not isinstance(members,list) or not members
+                or any(type(k) is not int for k in members) or sorted(members)!=groups[rank]
+                or pose.get('representative')!=members[0] or pose.get('population')!=len(members)):
+            raise ValueError('Invalid cluster population or missing representative.')
+        first=trials[members[0]-1]
+        if (first['rmsdToRepresentative']!=0 or
+                any(pose.get(k)!=first.get(k) for k in ('score','rotation','translation','transforms','symmetry'))
+                or any(trials[k-1]['score']>pose['score'] for k in members)):
+            raise ValueError('Invalid cluster representative.')
+        distances=pose.get('restraints')
+        if not isinstance(distances,list) or len(distances)!=len(s.get('restraints',[])):
+            raise ValueError('Missing distance limits.')
+        for check,rule in zip(distances,s.get('restraints',[])):
+            if (not isinstance(check,dict) or any(check.get(k)!=rule[k] for k in ('fixed','mobile'))
+                    or check.get('limit')!=rule['distance'] or type(check.get('distance')) not in (float,int)
+                    or not 0<=check['distance']<math.inf or check.get('violated') is not (check['distance']>rule['distance'])):
+                raise ValueError('Inconsistent distance limit.')
+        if pose.get('violations')!=sum(check['violated'] for check in distances):
+            raise ValueError('Inconsistent violation count.')
+
+
 def verify(raw,data):
     record=json.loads(raw)
     if record.get('version')!=1 or record.get('digest')!=data['digest'] or record.get('settings')!=data['settings']:
@@ -77,17 +180,14 @@ def verify(raw,data):
     poses=record['poses']
     if not 1<=len(poses)<=data['settings']['modes']:
         raise ValueError('The search returned no valid poses.')
-    for pose in [record.get('start'),*poses]:
-        if not isinstance(pose,dict) or not {'rotation','translation','score'}<=pose.keys():
-            raise ValueError('Incomplete partner pose.')
-        r,t=pose['rotation'],pose['translation']
-        if (len(r)!=3 or any(len(a)!=3 for a in r) or len(t)!=3 or
-                not all(math.isfinite(v) for v in [*t,*r[0],*r[1],*r[2],pose['score']])):
-            raise ValueError('Invalid pose transform.')
-        if any(abs(sum(a*b for a,b in zip(r[i],r[j]))-int(i==j))>1e-5 for i in range(3) for j in range(3)):
-            raise ValueError('Pose transform changed the molecular geometry.')
-        if sum(r[0][i]*(r[1][(i+1)%3]*r[2][(i+2)%3]-r[2][(i+1)%3]*r[1][(i+2)%3]) for i in range(3))<0.99999:
-            raise ValueError('Reflected poses are invalid.')
+    s=data['settings']
+    _mapping(record.get('start'),s,initial=True)
+    for pose in poses:
+        _mapping(pose,s)
+    # Older local, guided and perturbation artifacts remain readable.
+    if ('clustering' in record or 'trials' in record or s['mode'] in ('global','c2','c3')
+            or s.get('mask')=='cdr'):
+        _clusters(record,s)
     return record
 
 
@@ -128,7 +228,7 @@ def request(q,req):
     if req['action']!='submit':
         raise ValueError('Unknown docking action.')
     fields={f['key'] for f in specs()[0]['fields']}-{'peptide'}
-    if not isinstance(req.get('settings'),dict) or set(req['settings'])!=fields:
+    if not isinstance(req.get('settings'),dict) or set(req['settings']) not in (fields,fields-{'mask'}):
         raise ValueError('Review all docking fields.')
     title=str(req.get('title') or 'Structure')[:40]
     params=q.validate(q.catalog()[TASK],dict(req['settings'],peptide=studio_pdb.store(raw,title)))

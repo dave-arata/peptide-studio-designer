@@ -6,6 +6,34 @@ Desktop CAD for peptides, proteins and antibodies. This is a local engineering p
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
 
+## Designer 0.28.0 and Investigator 0.15.0
+
+### Dock and inspect partners
+
+In **Tools → Protein partner docking**, choose **Global search** to sample placements around the fixed partner. For a symmetric assembly, choose **C2** or **C3**. Prepare matching copies or select compatible chains. Cyclic review uses the fixed chain as a template for all copies and enforces 180° or 120° spacing around a shared axis. The older local, guided and perturbation modes remain available.
+
+For antibodies, review the numbering and load the annotated CDRs or enter verified fixed sites. **CDR sites only** limits favorable contact scores to those sites while retaining penalties for clashes elsewhere. Pair restraints are soft upper bounds in Å. Check the reported distances and violations before interpreting a pose. Submit through Scheduler and release the held job when ready.
+
+Select a cluster to inspect its representative, population and member trials. The new searches group sampled endpoints within 2 Å mobile Cα RMSD of a retained representative. Unassigned trials remain in the record. Population depends on the sampling settings and the number of representatives kept. It has no thermodynamic interpretation. Both partners are rigid.
+
+![Partner docking pose and trial review](partner-clusters.png)
+
+### Compare modeled and experimental interfaces
+
+Open both complexes as Designer tabs, then choose **Investigator → Proteins & NGS → Complex contacts**. Select the reference, the modeled structure, chain assignments and cutoff. Confirm ambiguous mappings, substitutions and excluded chains. The comparison uses the closest heavy atoms for each cross-partner residue pair. Review retained, lost, extra and uncertain contacts and select a pair to locate it. The bundled 1FDL example deliberately moves chain Y by 3 Å. At a 5 Å cutoff it retains 31 pairs, loses 11 and adds 19.
+
+![Investigator contact comparison on a shifted control](patient-contacts.png)
+
+### Check recovery before interpreting scores
+
+**Tools → Blinded complex recovery** includes a frozen report and a local CPU replay through Scheduler. Each of seven complexes has three seeded searches. Filter development and held-out examples, inspect the first-ranked and best returned placements, and expand the trial list. CSV export keeps the full panel, including failed attempts.
+
+**Observed result.** None of the 12 first-ranked placements on the four held-out complexes met the 2 Å criterion. All 21 searches ran successfully. Copying a known placement into a different frame gave much smaller errors, which appear in the separate control column. These results support inspecting individual geometries. They do not establish predictive accuracy or binding affinity.
+
+The panel tests global rigid-body partner search and a simple ligand placement baseline with an identified pocket. It does not test Vina, flexible docking, CDR masks or symmetry. The [protocol, source structures, split revision and result table](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/recovery-study) describe how the reference coordinates were withheld until predictions were saved.
+
+![Independent recovery by complex and random seed](recovery-review.png)
+
 ## Designer 0.27.0 and Investigator 0.14.0
 
 Open **Peptide Studio** on the Windows desktop or Start menu. Designer, Investigator, Compute Scheduler and Research Campaigns share one window. **Tools → Compute Scheduler** opens the queue. **File → Research Campaigns** opens the campaign editor. Background workers and campaign coordinators can run when the window closes.
@@ -670,7 +698,7 @@ npm test
 npm start
 ```
 
-To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates a Peptide Studio shortcut on the desktop and in the Start menu, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.27.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
+To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates a Peptide Studio shortcut on the desktop and in the Start menu, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.28.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
 
 Use `-ComputeProfile Minimal` for basic inspection, `-ComputeProfile CUDA` for CUDA-enabled OpenMM or `-Docking` to add the optional Python environment. Vina must be supplied separately in the docking environment. Use `-SkipCompute` only for an editor-only installation or when the runtime is already installed. Keep previous compute workspaces and user data if they contain active jobs, charts or results.
 

@@ -235,3 +235,77 @@ body:has(#patientDesk:not([hidden])[data-lower=tiny])>header>nav{display:none!im
   .ptBar strong{display:none}
   .ptBar label{max-width:none}
 }
+
+/* Experimental complexes and modeled interfaces */
+#pcPins #pcContacts{display:flex;justify-content:center;padding:5px 9px;border:1px solid #a8c8c8;margin-top:6px}
+#patientDialog:has(#pcComplex){width:min(1090px,96vw);max-height:96vh}
+#patientDialog>#pcComplex{padding:0;gap:0;grid-template-columns:29% minmax(0,1fr);font-size:12.5px;font-variant-numeric:tabular-nums}
+.cxSources{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.cxSources label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-weight:650}
+.cxSources small,#pcComplex p,.cxFoot,.cxPages,#cxDetail{color:var(--muted);font-size:12px;font-weight:400}
+.cxSources small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cxSetup,.cxReview{min-height:0;min-width:0;height:clamp(280px,calc(94vh - 210px),540px);overflow:auto}
+.cxSetup{border-right:1px solid var(--line);background:#f5f9fa;padding:16px 15px}
+.cxSetup h4{color:var(--bar);font-size:14px;text-transform:none;letter-spacing:0}
+.cxSetup p{margin-top:5px}
+#pcComplex select{width:100%;text-overflow:ellipsis}
+.cxMap{display:grid;grid-template-columns:minmax(0,1.12fr) 0.92fr minmax(84px,1.2fr);gap:6px;align-items:center;margin:6px 0}
+.cxMap b{color:var(--muted);font-size:12px;font-weight:600}
+.cxMap span{font:600 14px var(--mono)}
+.cxMap small{display:inline-block;font:12px "Segoe UI",sans-serif;color:var(--muted);padding-left:7px}
+#cxCheck{color:var(--green);background:#e2f2ee;border-left:3px solid var(--teal);padding:8px 10px;margin:12px 0}
+#cxCheck.warning{background:#fff0d6;color:#79460c;border-color:#bb7723}
+.cxCut{justify-content:space-between;margin:12px 0 8px}
+#cxCutoff{width:88px}
+#cxCompare{width:100%;margin-bottom:5px}
+.cxReview{display:flex;flex-direction:column}
+#cxSummary{display:flex;flex-wrap:wrap;background:white}
+#cxSummary button{flex:1 0 auto;display:flex;align-items:baseline;justify-content:space-between;gap:5px;border-radius:0;border-bottom:1px solid var(--line);padding:10px 12px}
+#cxSummary strong{font:600 19px var(--mono)}
+#cxSummary button[aria-pressed=true]{box-shadow:inset 0 -3px var(--teal)}
+#cxDetail{padding:8px 14px}
+#cxScroll{flex:1;min-height:114px;overflow:auto;scrollbar-gutter:stable;border-block:1px solid var(--line)}
+#cxScroll table{border-spacing:0;width:100%;font-size:12px;white-space:nowrap}
+#cxScroll th{text-align:left;color:var(--muted);background:#f3f7f8;font-weight:600;position:sticky;top:0;z-index:1}
+#cxScroll th,#cxResults td{padding:6px 9px}
+#cxScroll th:first-child,#cxResults td:first-child{padding-left:14px}
+#cxResults td{border-top:1px solid var(--rule);font:13px var(--mono)}
+#cxResults tr:first-child td{border-top:none}
+#cxResults tr:is(:hover,:focus-within){background:#f2faf9}
+#pcComplex [data-category=Retained]{--cxColor:var(--teal)}
+#pcComplex [data-category=Lost]{--cxColor:#a54a19}
+#pcComplex [data-category=Extra]{--cxColor:#355c97}
+#pcComplex [data-category=Uncertain]{--cxColor:#814907}
+#cxResults td:first-child,#cxSummary strong{color:var(--cxColor,var(--ink))}
+#cxResults td:first-child{font:600 12px "Segoe UI",sans-serif}
+#cxResults td:last-child{padding-block:2px}
+#cxResults small{display:block;color:var(--muted);font-size:12px}
+#cxResults button{font:600 12px "Segoe UI",sans-serif;color:var(--teal);padding:0 6px}
+#cxResults button:hover{background:var(--light)}
+#cxResults td:nth-child(3),#cxResults td:nth-child(4),#cxScroll th:nth-child(3),#cxScroll th:nth-child(4){text-align:right}
+.cxLine{min-width:70px;margin:0 6px;position:relative;height:1px;background:#b9ced2}
+.cxLine i{position:absolute;top:50%;transform:translate(-50%,-50%)}
+.cxThreshold{border-left:1px dashed #637a81;height:22px}
+.cxPoint{width:10px;height:10px;border-radius:50%;border:1.5px solid #526a75;background:white}
+.cxPoint.model{width:7px;height:7px;background:var(--cxColor);border:none}
+.cxPages{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 6px}
+.cxFoot{grid-column:1/-1;background:#f7fafb;padding:8px 16px;border-top:1px solid var(--line)}
+@media(max-width:1050px){
+  #pcComplex .cxGraph{display:none}
+  #cxResults td,#cxScroll th{padding-inline:6px}
+  .cxSetup{padding:10px}
+  #cxSummary button{padding:7px}
+  #patientDialog>#pcComplex{grid-template-columns:264px minmax(0,1fr)}
+  .cxSources{padding:7px 12px}
+  .cxMap small{font-size:11px;padding-left:4px}
+  .cxSetup,.cxReview{height:clamp(280px,calc(94vh - 180px),540px)}
+}
+
+#cxResults td.cxOverlap{color:#923d12;background:#fff3e3}
+@media(max-height:650px){
+  .cxSetup>p:first-of-type{display:none}
+  .cxSetup .cxMap{margin:3px 0}
+  #cxCheck{margin:6px 0;padding-block:5px}
+  .cxCut{margin:6px 0}
+  #cxCompare{margin-bottom:0}
+}

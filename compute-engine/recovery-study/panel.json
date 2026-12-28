@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "code": "1AHW",
+      "title": "5G9 · tissue factor",
+      "split": "development",
+      "group": "5G9",
+      "track": "antibody",
+      "inputs": [
+        "1FGN",
+        "1TFH"
+      ]
+    },
+    {
+      "code": "1WEJ",
+      "title": "E8 · cytochrome c",
+      "split": "test",
+      "group": "E8",
+      "track": "antibody",
+      "inputs": [
+        "1QBL",
+        "1HRC"
+      ]
+    },
+    {
+      "code": "3MXW",
+      "title": "5E1 · hedgehog domain",
+      "split": "test",
+      "group": "5E1",
+      "track": "antibody",
+      "inputs": [
+        "3MXV",
+        "3M1N"
+      ]
+    },
+    {
+      "code": "3PTB",
+      "title": "Trypsin · benzamidine",
+      "split": "development",
+      "group": "c1ccccc1",
+      "track": "ligand",
+      "inputs": [
+        "2PTN",
+        "BEN"
+      ]
+    },
+    {
+      "code": "1STP",
+      "title": "Streptavidin · biotin",
+      "split": "test",
+      "group": "O=C1NC2CSCC2N1",
+      "track": "ligand",
+      "inputs": [
+        "1SWB",
+        "BTN"
+      ]
+    },
+    {
+      "code": "3HS4",
+      "title": "Carbonic anhydrase II · acetazolamide",
+      "split": "development",
+      "group": "c1nncs1",
+      "track": "ligand",
+      "inputs": [
+        "2CBA",
+        "AZM"
+      ]
+    },
+    {
+      "code": "2DRI",
+      "title": "Ribose-binding protein · ribose",
+      "split": "test",
+      "group": "C1CCOCC1",
+      "track": "ligand",
+      "inputs": [
+        "1URP",
+        "RIP"
+      ]
+    }
+  ],
+  "seeds": [
+    127,
+    331,
+    557
+  ],
+  "threshold": 2,
+  "samples": {
+    "antibody": 64,
+    "ligand": 512
+  },
+  "keep": 5,
+  "sources": {
+    "1FGN.pdb": "2234d64ecd1cbaed374f64b920906e8f5de6d849726c37ca44dcadbaaa8b1532",
+    "1TFH.pdb": "2797fc7e43151aeb83402fd4bd279c807d9fc0c150bfa177ee18278635098f92",
+    "1AHW.pdb": "bc73f266b34041673df285e1e0c66a507d9452642ff64451424167d32e117cdf",
+    "1QBL.pdb": "dd72dc8c12d927dcea7e0f77707a0c93711d5a29195a64ee22f63da65e03761d",
+    "1HRC.pdb": "7d2156aa30fa67f181f5bd283ed49c1a69941fa231c04a23e7f1c9bb7078fc0c",
+    "1WEJ.pdb": "f6d86f05273edfbb0e78a3a5712c66ed3ba79e0b27052eff1b8f18095f4c1ca5",
+    "3MXV.pdb": "aa1d585a81cb40671115c968a1092857a9c93ef9062438dc531e8ced618e0b2d",
+    "3M1N.pdb": "cb033e4573b2957eb8241b3ba6a0abd2cb45bb1b7099df145b3f0ece160570f3",
+    "3MXW.pdb": "92beb449be947f76111da4bad4e0b04d4d88863a5f4e8b62f14d1c116800e5b8",
+    "BEN.cif": "a7ce813cbbac599168d4772f635ae23d7c6edb4d83a9891ebabcbe9e8bb66849",
+    "BEN.sdf": "1f964592885e65e95b52e96849134d710ab6622c2d1b9be0886d2379cdd4050a",
+    "2PTN.pdb": "aa8551e6c6396a9cba3c677a95b18fd098b860d9f7eb1c355be726cfc2049cec",
+    "3PTB.pdb": "288f7954d4d013fa8eab3808e1037e2958e2dcd12c9eca65a3f1014404a9f9a2",
+    "BTN.cif": "9fff069dc9e0387d49c3ef62cab0867a10dae56274931a779fb87f377b9c11ea",
+    "BTN.sdf": "3fecadcb5566b585d0129c7913d4d3a4f8b0bf789c80cc07404bb695727f24bf",
+    "1SWB.pdb": "bc9bf5ba40a29365b1b2d1dff05b37dafeac215975d1419d9499e623cc4c4f59",
+    "1STP.pdb": "6fbb3d5c324e717fe7284703426e74ea58191431720daab1b2faa0bbb6430f30",
+    "AZM.cif": "9afddb10dce8ffc0a481c46ee659eae0adfc75e42eb92388a5d4165d49ec7445",
+    "AZM.sdf": "f4d9078947a0431510ec435cbb4442a398a8b021e53f1c95ab1adb4c7911fe26",
+    "2CBA.pdb": "7862c050b41ed8a867555699c6a0266c7997c06f7552593febf2af9c92c6e5a8",
+    "3HS4.pdb": "318c38f8cac9a06b3a42f9f9b1017421668f895621300b8d20abb3cdb254b6bb",
+    "RIP.cif": "fc96781e7a05a3a938176a017f8681b214f91d556ebb9825ad86ed5a69cd35df",
+    "RIP.sdf": "ca1e20f6176f542c0661ae0cc478381ea6f2b152f093e2f669de2f9c4adf3471",
+    "1URP.pdb": "bec62c4708fb02bfff5c8688edc209878dadad4f24a3941e800e946d3f470594",
+    "2DRI.pdb": "4bb0398e05a34fcba530e1afd2696e0f5822c190787fc78d29fdcd5b06c16b35"
+  },
+  "inputs": "1fa9f00566f9b189b16955112f4874f60bccebb58e36bd95b1fb07b8bdf932a1",
+  "answers": "d88a8461c6de98b73cd29d54c09351296d8077bb37c6e45f87c3720348c40b6f"
+}

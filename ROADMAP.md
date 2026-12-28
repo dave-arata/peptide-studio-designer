@@ -9,6 +9,15 @@ Designer is a free, open-source desktop CAD application for **peptides, proteins
 
 The boxes below are acceptance criteria. Check a box only when the complete item passes a repeatable test. Partial implementations belong in release notes. The first milestone below records the original design goal.
 
+## Designer 0.28.0 · Investigator 0.15.0 and complex recovery
+
+- [x] Compare contact maps, review ambiguous chain assignments and locate the two residues in Designer.
+- [x] Add global partner search, cyclic dimer and trimer review, CDR-only contact rewards and soft distance limits.
+- [x] Show the full trial membership of each representative and account for unassigned endpoints.
+- [x] Replay seven complexes from frozen inputs, log all 21 attempts, keep transfer controls separate and report error per seed.
+
+The 12 held-out first-ranked placements all missed the 2 Å cutoff. Keep scoring exploratory pending independent validation.
+
 ## Designer 0.27.0 · Investigator 0.14.0 and one suite launcher
 
 - [x] Queue Cα normal modes, inspect displacement against the input trace and vary display amplitude independently of speed.
@@ -81,8 +90,8 @@ The project table now keeps the model, variant and experimental reference togeth
 | 0.24.0 | Review protein templates, custom residues and local loop replacements. | Investigator 0.11.0 compares registered scans. |
 | 0.25.0 | Compare variant scans, disulfides, reactive sites and surface patches. | Investigator 0.12.0 compares paired specimens. Retain parent links and failed cases. |
 | 0.26.0 | Manage antibody templates and compare paired-chain models and human references. | Investigator 0.13.0 links specimen pairs to the library version and numbering scheme. |
-| **0.27.0** | Animate normal modes and compare peptide helicity across runs. | Investigator 0.14.0 links collection windows to independently selected simulation intervals. |
-| 0.28.0 | Compare global and symmetric partner docking results and test recovery on unfamiliar complexes. | Report clustered poses and independent failures. |
+| 0.27.0 | Animate normal modes and compare peptide helicity across runs. | Investigator 0.14.0 links collection windows to independently selected simulation intervals. |
+| **0.28.0** | Compare global and symmetric partner docking results and test recovery on unfamiliar complexes. | Report clustered poses and independent failures. |
 | 0.29.0 | Determine which pocket, scaffold and energy measurements support predictions. | Compare against held-out observations in Investigator. |
 | 0.30.0 | Move an entire project between installations and recover interrupted campaigns. | Verify offline restoration and worker reconnection. |
 

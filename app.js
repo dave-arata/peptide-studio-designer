@@ -301,6 +301,10 @@ async function act(action,payload) {
     throw Error('Open the parent project at revision '+payload.revision+' to review these loop models.')
   }
   if(action==='motionFrame')return playback.open(payload.id,null,payload)
+  if(action==='recoveryReview'){
+    playback.pause()
+    return (await import('./recovery-review.js')).recoveryReview({io},payload??{})
+  }
   if(action==='motionStudio'){
     playback.pause()
     return (await import('./motion-studio.js')).openMotionStudio({io,current,docs,act,notify:ui.toast,playback},payload??{})
