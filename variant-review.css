@@ -1,0 +1,109 @@
+/* Existing workspace palette, with the same compact table and dialog typography as Plots. */
+#variantReview[open] {
+  display:flex;flex-direction:column;width:min(1100px,96vw);height:min(764px,94vh);
+  max-width:none;max-height:none;overflow:hidden;font-variant-numeric:tabular-nums
+}
+#variantReview header,#variantReview .vrRow {display:flex;gap:8px;align-items:center}
+#variantReview header {padding:10px 16px}
+#vrSource {flex:1;color:var(--muted);text-overflow:ellipsis;overflow:hidden;white-space:nowrap;margin-left:6px}
+#variantReview .vrWide {flex:1;white-space:nowrap}
+#variantReview :is(input,select,.vrWide) {min-width:0}
+#vrSources {padding:10px 16px;border-bottom:1px solid var(--line)}
+#vrSources label {font-weight:600;font-size:12px}
+#vrSources select {font-size:13px}
+#vrChain,#vrCopyChain {max-width:145px}
+#vrCopy {flex:1}
+#vrTabs {flex:none;display:flex;padding:0 14px;gap:4px;border-bottom:1px solid var(--line);background:var(--shade);overflow:auto}
+#vrTabs button {padding:6px 11px;border-bottom:3px solid transparent;border-radius:0;min-height:38px}
+#vrTabs button[aria-selected=true] {color:var(--green);font-weight:650;border-color:var(--teal);background:#fff}
+#vrBody {flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(325px,35%);min-height:0}
+#vrInspector,#vrList {min-height:0;min-width:0;display:flex;flex-direction:column}
+#vrBatch,#vrControls,#vrPages {padding:8px 14px}
+#vrBatch {background:#f8fafb;border-bottom:1px solid var(--line)}
+#vrControls {border-bottom:1px solid var(--rule)}
+#vrSearch,#vrJobs,#vrCount {flex:1}
+#vrFilter {max-width:40%}
+#vrScroll {flex:1;overflow:auto;min-height:0}
+#vrTable {width:100%;border-collapse:collapse;font-size:12px;text-align:left;white-space:nowrap}
+#vrTable td,#vrTable th {padding:4px 7px}
+#vrTable td {border-bottom:1px solid var(--rule)}
+#vrTable td:first-child,#vrTable th:first-child {padding-left:14px}
+#vrTable th {position:sticky;top:0;z-index:1;color:var(--muted);background:var(--shade);box-shadow:0 1px var(--line)}
+#vrTable button {min-height:23px;padding-inline:2px;font-weight:600}
+#vrTable td button {color:var(--green)}
+#vrTable tr {cursor:pointer}
+#vrTable .vrNumber {text-align:right;padding-right:14px}
+#vrTable tbody tr:hover {background:var(--light)}
+#vrTable tbody tr[aria-current=true] {background:#fff1d7;box-shadow:inset 3px 0 #de8c00}
+#vrTable tr.vrMissing {color:#922843}
+#vrTable th[aria-sort] button {color:var(--teal)}
+#vrCount,#vrPages {font-size:12px;color:var(--muted)}
+#vrPages {border-top:1px solid var(--line);padding-block:5px}
+#vrEmpty:not(:empty) {padding:17px 16px;color:var(--muted)}
+#vrPlot {padding:6px 18px 5px 10px;border-bottom:1px solid var(--line)}
+#vrPlot .vrRow {justify-content:space-between;flex-wrap:wrap}
+#vrMetric {font-size:12px;height:26px;font-weight:600;border-color:transparent}
+#vrKey {display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#vrKey b {display:flex;align-items:center;gap:5px;font-weight:500}
+#vrKey b::before {content:'';display:inline-block;width:10px;height:10px;background:#08766c}
+#vrKey b+b::before {background:#925523}
+#vrGraph {display:block;width:100%;height:clamp(74px,14vh,120px);cursor:crosshair}
+#vrInspector {border-left:1px solid var(--line)}
+#vrPreviewTools {padding:8px 12px}
+#vrFit {margin-left:auto}
+#vrPreview {position:relative;background:var(--shade);border-block:1px solid var(--line);height:41%;overflow:hidden}
+#vrPreview canvas:focus-visible {outline:2px solid #248a97 !important}
+#vrTag {position:absolute;top:7px;left:10px;color:var(--ink);font-size:12px;font-weight:600;background:#ffffffeb;padding:3px 6px;border-radius:3px;pointer-events:none}
+#vrDetails {flex:1;overflow:auto;min-height:0;padding:13px 16px;overflow-wrap:anywhere;user-select:text}
+#vrDetails p,#vrForm p {font-size:12px;color:var(--muted);line-height:1.55}
+#variantReview h3 {font-size:15px}
+#vrDetails dl {display:grid;grid-template-columns:auto 1fr;margin:7px 0 10px;gap:5px 10px}
+#vrDetails dt {color:var(--muted)}
+#vrDetails dd {margin:0;font-weight:550;text-align:right}
+#vrNavigate,#vrActions {justify-content:flex-end;padding:10px 14px;border-top:1px solid var(--line)}
+#vrNavigate button {font-size:12px;padding-inline:8px;flex:1}
+#vrDetails>div {margin-top:9px}
+#vrDetails h4 {padding:5px 0}
+.vrMembers {display:flex;flex-direction:column}
+#vrDetails .vrMembers button {display:block;width:100%;font-size:12px;white-space:normal;color:var(--green);text-align:left;padding:5px;border-bottom:1px solid var(--rule)}
+#vrDetails button {min-height:25px}
+#vrPanel {display:flex;min-height:0;flex:1;flex-direction:column}
+#vrPanel>.vrRow:first-child {padding:10px 18px;border-bottom:1px solid var(--rule);justify-content:space-between}
+#vrForm {flex:1;overflow:auto;padding:14px 18px}
+#vrForm p {max-width:740px;font-size:13px}
+#vrForm h4 {margin-top:10px}
+#vrForm pre {font:13px/1.6 var(--mono);padding:12px;overflow:auto;border:1px solid var(--line);user-select:text}
+#vrForm label {max-width:440px;justify-content:space-between;margin:8px 0}
+#vrForm .vrChoice {max-width:none;justify-content:flex-start;margin:0;border-bottom:1px solid var(--rule);padding:8px;cursor:pointer}
+#vrForm .vrChoice:has(:checked) {background:var(--light)}
+#vrForm .vrRules {max-width:900px;padding-top:14px}
+#vrForm .vrRules>div {display:grid;grid-template-columns:32px minmax(120px,1.4fr) minmax(118px,1fr) 70px 75px;gap:10px;align-items:center;margin-bottom:7px}
+#vrForm .vrRules strong {color:var(--muted);font-size:12px}
+#vrForm .vrRules input[type=checkbox] {justify-self:start}
+#vrForm .vrRules input:nth-child(3) {font-family:var(--mono)}
+#vrStatus {flex:none;max-height:67px;overflow:auto;padding:9px 16px;color:var(--green);background:var(--shade);border-top:1px solid var(--line);user-select:text;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+#vrStatus.vrError {color:#963c1d;background:#fff2e9}
+@media(max-width:1020px),(max-height:690px){
+ #variantReview header,#vrSources,#vrNavigate,#vrActions,#vrControls,#vrBatch,#vrPreviewTools,#vrStatus {padding:6px 10px;gap:5px}
+ #vrPreviewTools button {padding-inline:6px}
+ #vrStatus {max-height:48px}
+ #vrChain,#vrCopyChain {max-width:115px}
+ #vrInspector #vrDetails {padding:9px 11px;font-size:12px}
+ #vrPlot {padding:5px 11px}
+ #vrPreview {height:36%}
+ #vrTable td,#vrTable th {padding:3px 5px}
+ #vrTable td:first-child,#vrTable th:first-child {padding-left:8px}
+ #vrTabs button {padding:5px 9px;min-height:32px}
+ #vrTable .vrNumber {padding-right:10px}
+}
+@media(max-width:820px){
+ #vrSources {flex-wrap:wrap}
+ #vrSources .vrWide {min-width:160px}
+ #vrBody {display:block;overflow:auto}
+ #vrList,#vrInspector {height:430px}
+ #vrInspector {border:0;border-top:1px solid var(--line)}
+ #vrControls {flex-wrap:wrap}
+ #vrSearch {min-width:110px}
+ #vrSource {display:none}
+ #vrForm .vrRules>div {grid-template-columns:22px minmax(90px,1fr) minmax(90px,1fr) 60px 62px;gap:4px}
+}

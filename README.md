@@ -1,4 +1,4 @@
-# Peptide Studio – Designer 0.24.0
+# Peptide Studio – Designer 0.25.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Suite roadmap](SUITE-ROADMAP.md) · [Roadmap and acceptance tests](ROADMAP.md) · [BioLuminate manual comparison](BIOLUMINATE-GAPS.md) · [Example sources and CDR mappings](examples/README.md)
 
@@ -6,15 +6,40 @@ Desktop CAD for peptides, proteins and antibodies. This is a local engineering p
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
 
-## Designer 0.24.0 and Investigator 0.11.0
+## Designer 0.25.0 and Investigator 0.12.0
 
-![The two left docks beside the synthetic Investigator chart and the Designer viewport](suite-dock.png)
+![Agent on the left and Scheduler on the right of the integrated chart and model](suite-dock.png)
 
 ### Compute Scheduler and Agent
 
-Open **Scheduler** and **Agent** to use the full-height docks. At 1,550 pixels or wider the two tools can sit side by side. On smaller windows the buttons switch the visible tool and keep the other session open. The horizontal divider still controls the chart and model. When Designer is minimized, the divider provides access to the tools.
+Click **Agent** on the left edge to open Cancer Hitman. Drag the tab up or down to reposition it. The tab hides while the assistant is visible. **Detach** moves the conversation to its own window. **Dock** returns it to the left with the draft intact. Compute Scheduler opens on the right and can also detach. Both panels occupy the full window height. The divider resizes the chart and model between them. At widths below 1,280 pixels, the docks alternate to preserve room for the model. Detach a panel to see both at once.
 
 The **Peptide Studio Compute Scheduler** shortcut opens the queue in the suite. New installations use the built-in engine. Upgrades keep your selected compute workspace, including device settings, job history and checkpoints. **Scheduler → Settings → Advanced · Compute runtime** switches between an existing workspace and the suite engine. Each has its own queue. Switching does not migrate jobs or stop active work.
+
+### Ask about a PDB record
+
+In **Browse Peptide Database**, select a result and choose **Chat with agent**. Try “Which construct changes are reported?” or “Which ligands are listed?” Press Enter to ask or Shift+Enter for another line. Switching between results restores each entry’s conversation and draft. Clear the current thread with **Clear chat**. Closing the browser clears all threads.
+
+The offline option answers from record fields. For interpretation, choose a provider in Agent settings. Sending a question shares the selected record’s public metadata, your message and up to ten previous messages for that entry with that provider. Keep patient information out of questions. This chat cannot run tools. A listed compound alone does not establish its target, binding strength or activity.
+
+### Compare collections in Investigator
+
+Open **Proteins & NGS → Compare specimens**. Select two collections and check the dates, assays, units, read depths and reported values before interpreting a difference. Missing observations stay blank or explicitly unavailable. A missing variant call does not establish that the variant is absent. Select a supported observation to review a model or locate its residue. The synthetic chart has examples. The import panel shows the delimited column format.
+
+### Review a variant in Designer
+
+Open **Tools → Variants and surface patches** on the parent. Select the comparison copy and a chain, add homologs if available, then choose **Update**.
+
+* **Sites and scans** show exposure, available experimental B values, alignment support, local refinement status and batch outcomes. Conservation counts identical observations among the unambiguous pairs in the selected chains. It depends on which chains you choose. Failed and held rows keep their status.
+* **Pairs** shows linked sulfur pairs and distance-screened proposals. Addition candidates require nonadjacent residues with Cα spacing of 3.5–6.6 Å and Cβ spacing of 3.0–4.6 Å. This geometric screen leaves bond geometry and stability untested. See [DSDBASE](https://pmc.ncbi.nlm.nih.gov/articles/PMC308760/) for background on disulfide geometry.
+* **Motifs** records which editable pattern flagged each position, including the [N-linked sequon](https://prosite.expasy.org/PDOC00001). Review the local structure and whether the sequence is continuous. Sequence matches alone cannot establish modification.
+* **Patches** groups exposed hydrophobic side chains. A 1.4 Å probe samples 192 directions per heavy atom across the whole entry. By default, sites need at least 20 Å² of exposed nonpolar area. Exposed nonpolar side-chain atoms link neighbors at up to 6 Å. Group totals use only the side-chain contribution. Membership and area describe geometry. No aggregation probability is assigned.
+
+Select a patch to inspect individual contributors in either model. **Export CSV** includes all rows, even filtered ones, with parent and copy indices, rule settings and the method notes. The 1UBQ I44S regression case verifies all nine members of the changed parent patch.
+
+### Test chain assignment and short loop recovery
+
+Choose **Scheduler → Add task → Template and loop validation** on the local CPU. Node.js 22 or later is required. The [fixed panel](compute-engine/template-study/README.md) uses four experimental structures across two protein families. The reference run assigned both distinct pairs and declined both ambiguous pairs. All ten masked backbones closed. Eight first-ranked segments had Cα RMSD at or below 2 Å in the fixed frame. Median RMSD was 0.87 Å. Both six-residue segments exceeded 2 Å. These correlated tests cover lengths 3–6 only. Whole-complex modeling and longer-loop accuracy remain unvalidated.
 
 ### Templates, fragments and refinement
 
@@ -588,7 +613,7 @@ npm test
 npm start
 ```
 
-To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates current-user shortcuts, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.24.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
+To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates current-user shortcuts, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.25.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
 
 Use `-ComputeProfile Minimal` for basic inspection, `-ComputeProfile CUDA` for CUDA-enabled OpenMM or `-Docking` to add the optional Python environment. Vina must be supplied separately in the docking environment. Use `-SkipCompute` only for an editor-only installation or when the runtime is already installed. Keep previous compute workspaces and user data if they contain active jobs, charts or results.
 

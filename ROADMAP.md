@@ -9,6 +9,14 @@ Designer is a free, open-source desktop CAD application for **peptides, proteins
 
 The boxes below are acceptance criteria. Check a box only when the complete item passes a repeatable test. Partial implementations belong in release notes. The first milestone below records the original design goal.
 
+## Designer 0.25.0 · Investigator 0.12.0 and variant comparison
+
+- [x] Review two specimen collections with assay, depth, unit and missing-value context retained while locating a site.
+- [x] Compare sites, homologs, scan status, disulfide candidates, motif rules and exposed hydrophobic patches. Verify the exported member list against both structures.
+- [x] Rebuild ten masked short segments through Scheduler. Reject ambiguous chain assignments. Retain all failures in the denominator.
+- [x] Detach and dock the left Agent independently of the right Scheduler. Preserve the conversation and draft.
+- [x] Ask about a selected PDB entry, switch entries and return to the original thread without mixing records.
+
 ## Designer 0.24.0 · Investigator 0.11.0 and local refinement
 
 - [x] Search or import a single-chain template. Align the target, review residue coverage and uncertainty, and open a new model with target numbering and explicit gaps.
@@ -55,8 +63,8 @@ The project table now keeps the model, variant and experimental reference togeth
 | **0.21.0** | Compare multiple structures in one project. Save scene layers and set Easy-Scaffold tolerances. | Investigator 0.8.0 links observations to entries. |
 | **0.22.0** | Select any residue in a quality plot and inspect its geometry, contacts and surface properties in 3D. | Investigator 0.9.0 preserves selected measurements. |
 | **0.23.0** | Align corresponding sites, compare recurring waters, ions and ligands, and check scaffold fits against atoms. | Investigator 0.10.0 reports support and mismatches. |
-| **0.24.0** | Review protein templates, custom residues and local loop replacements. | Investigator 0.11.0 compares registered scans. |
-| 0.25.0 | Compare variant scans, disulfides, reactive sites and surface patches. | Retain parent links and failed cases. |
+| 0.24.0 | Review protein templates, custom residues and local loop replacements. | Investigator 0.11.0 compares registered scans. |
+| **0.25.0** | Compare variant scans, disulfides, reactive sites and surface patches. | Investigator 0.12.0 compares paired specimens. Retain parent links and failed cases. |
 | 0.26.0 | Manage antibody templates and compare paired-chain models and human references. | Keep library versions and CDR numbering visible. |
 | 0.27.0 | Animate normal modes and compare peptide helicity across runs. | Reuse Scheduler and trajectory playback. |
 | 0.28.0 | Compare global and symmetric partner docking results and test recovery on unfamiliar complexes. | Report clustered poses and independent failures. |

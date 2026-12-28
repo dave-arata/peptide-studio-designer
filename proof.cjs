@@ -118,7 +118,10 @@ module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
     console.log('PDB_ARCHIVE_OK')
   }
   if(process.argv.includes('--pdb-live')&&!process.argv.includes('--clinic'))return verifyArchive()
+  if(process.argv.includes('--variant-review'))return require('./variant-review-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,action,saved:()=>saved})
   if(process.argv.includes('--templates'))return require('./template-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,recovery,writeSafe})
+  if(process.argv.includes('--paired'))return require('./patient-pairs-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action})
+  if(process.argv.includes('--entry-chat'))return require('./entry-chat-proof.cjs')({win,run,waitFor,idClick,capture,wait,assert,action})
   if(process.argv.includes('--registration'))return require('./patient-registration-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver})
   for(const [flag,file] of Object.entries({'--map-depth':'patient-map','--grid-review':'grid-review','--correspondence':'correspondence','--explorer':'explorer','--live-agent':'live-agent','--clinic':'clinic','--plots':'residue-plots','--inspection':'inspection'})){
     if(process.argv.includes(flag))return require('./'+file+'-proof.cjs')({win,run,action,waitFor,choose,idClick,capture,wait,assert,saved:()=>saved,deliver,profile:path.dirname(recovery)})

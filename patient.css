@@ -66,3 +66,62 @@ body:has(#patientDesk:not([hidden])[data-lower=tiny])>header>nav{display:none!im
 #pcError:not(:empty){position:sticky;bottom:0;color:#9d3128;background:#fff0ed;padding:12px}
 .pcResult b{color:var(--teal)}
 @media(max-width:1100px){#pcHeader{padding:0 6px;gap:3px}#pcHeader>strong{font-size:13px;margin:0}#pcViews button{padding-inline:7px}#pcFindings{padding-inline:6px}#pcChoose{width:145px}}
+
+/* The comparison lives in the chart, so the molecular viewport stays usable. */
+#pcCompare {color:var(--teal);font-weight:600;padding-inline:9px}
+#pcSearch {min-width:0}
+#pcBody[data-view=data] #pcFindings {container:findings / inline-size}
+@container findings (width < 354px) {
+  #pcFindings>.pcRow {flex-wrap:wrap}
+  #pcFindings #pcSearch {min-width:94px}
+  #pcCompare {width:100%;min-height:23px}
+}
+#patientDesk #pcBody[data-view=paired] {grid-template-columns:minmax(0,1fr)}
+#pcPaired {display:grid;grid-template-rows:auto minmax(0,1fr) auto;container:pairpanel / inline-size;min-height:0;min-width:0;font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums}
+.ppBar,.ppSelection,.ppSelection label,.ppFoot {display:flex;align-items:center;gap:9px;min-width:0}
+.ppBar {padding:7px 11px;border-bottom:1px solid var(--line)}
+.ppBar h3 {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:22%;font-size:14px;margin:0}
+.ppSelection {flex:1;justify-content:flex-end;gap:12px}
+.ppSelection label {font-weight:650;flex:1 1 175px;max-width:255px;gap:6px}
+.ppSelection select,.ppSelection input {font-size:12px;font-weight:400;min-width:0;text-overflow:ellipsis}
+.ppSelection select {width:100%;padding-right:24px}
+#pcPairSearch {flex:1 2 150px;max-width:240px}
+.ppBody {min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(245px,25%,350px)}
+#pcPaired .ppRow {display:grid;align-items:center;grid-template-columns:1.12fr 1fr 1fr .85fr;gap:7px;width:100%;min-height:39px;border-radius:0;border-bottom:1px solid var(--rule);padding:6px 14px;text-align:right}
+#pcPaired .ppRow>span {min-width:0;overflow-wrap:anywhere;white-space:normal}
+#pcPaired .ppRow>span:first-child {text-align:left}
+#pcPaired .ppRow>span:not(:first-child) b {font-weight:500}
+#pcPaired .ppRow small {display:block;font-size:11px;white-space:normal}
+#pcPaired .ppRow[aria-pressed=true] {box-shadow:inset 3px 0 var(--teal);background:#e9f6f4}
+#pcPaired .ppRow:focus-visible {outline-offset:-2px}
+#pcPaired .ppHead {position:sticky;top:0;min-height:27px;padding-block:4px;background:#f4f8fa;color:#435d68;font-weight:650}
+.ppUnknown {color:#725423}
+.ppRise {color:#943d28;font-weight:650}
+.ppFall {color:#205f92;font-weight:650}
+.ppDetail {padding:11px 14px;border-left:1px solid var(--line);background:#f7fafb;overflow-wrap:anywhere;user-select:text}
+.ppDetail h3 {margin:2px 0 0;font-size:15px}
+.ppDetail p {font-weight:600;margin:8px 0 4px}
+.ppSource {display:grid;gap:2px;padding-top:6px;margin-top:6px;border-top:1px solid var(--line)}
+.ppDetail>.pcRow {flex-wrap:wrap;margin-top:10px}
+.ppDetail button {font-size:12px;padding-inline:8px}
+.ppFoot {padding:4px 12px 4px 46px;border-top:1px solid var(--line)}
+.ppFoot small {flex:1}
+.ppFoot button {min-height:21px}
+.ppHelp {padding:14px 17px;overflow:auto}
+.ppHelp code {display:block;white-space:pre}
+.ppHelp p {margin:9px 0}
+#patientDialog #pcSpecimen,#patientDialog #pcCollectionDate {min-width:0;width:100%}
+@container pairpanel (width < 1090px) {
+  .ppBar h3 {display:none}
+  .ppSelection {gap:7px}
+}
+@container pairpanel (width < 810px) {
+  .ppBar {flex-wrap:wrap;padding:5px;gap:5px}
+  .ppBar h3 {display:block;max-width:58%}
+  .ppSelection {flex-basis:100%;gap:4px}
+  .ppSelection label {flex-basis:130px}
+  .ppSelection input {flex-basis:100px}
+  #pcPaired .ppRow {padding-inline:7px;gap:4px;font-size:11.5px}
+  .ppBody {grid-template-columns:minmax(0,1fr) 185px}
+  .ppDetail {padding:8px}
+}

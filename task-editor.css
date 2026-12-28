@@ -177,3 +177,22 @@
   #taskDatabase .teGuide input{flex-basis:100%}
   #taskDatabase{overflow:auto}
 }
+
+/* Conversations are scoped to an accession, independently of the search guide. */
+#taskDatabase .teEntryBar,#taskDatabase .teChatTitle,#taskDatabase .teChatComposer {display:flex;align-items:center;justify-content:space-between;gap:7px}
+#taskDatabase .teEntryBar {margin-bottom:7px;flex-wrap:wrap}
+#taskDatabase .teEntryBar h3 {margin:0;min-width:110px;flex:1 1 auto;overflow-wrap:anywhere}
+#teEntryToggle,#teEntryClear {font-size:12px;padding:4px 9px;color:var(--teal)}
+#teEntryToggle[aria-expanded=true] {background:#e4f4f2;border-color:var(--teal)}
+#teEntryChat {background:#f6fafb;border:1px solid var(--line);padding:6px 11px 10px;margin-bottom:12px;border-radius:4px;overflow-wrap:anywhere}
+#teEntryChat .teChatTitle {color:var(--green);font-size:12px}
+#teEntryChat #teEntryLog {max-height:clamp(108px,22vh,220px);overflow:auto;overscroll-behavior:contain;font-size:13px;line-height:1.45;white-space:pre-wrap}
+#teEntryLog:empty {display:none}
+#teEntryLog>div {padding:7px 3px;border-top:1px solid var(--line)}
+#teEntryLog strong {display:block;margin-bottom:2px;font-size:12px}
+#teEntryChat .teChatAgent strong {color:var(--teal)}
+#teEntryChat #teEntryNotice {display:block;color:#45626d;margin:4px 0 7px;line-height:1.42}
+#teEntryQuestion {font:inherit;flex:1;resize:vertical;min-height:52px;max-height:130px;min-width:0;padding:6px 8px;color:var(--ink);border:1px solid #b6ced1;background:white;border-radius:4px}
+#teEntryChat #teEntryStatus:not(:empty) {display:block;margin-top:6px}
+#teEntryChat #teEntryStatus.teError {color:#983628}
+#teEntryChat :is(textarea,[tabindex]):focus-visible {outline:2px solid var(--teal);outline-offset:1px}

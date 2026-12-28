@@ -52,6 +52,7 @@ foreach ($item in @('package.json','index.html','app.js','project.js','model.js'
     'scaffold.js','scaffold-model.js','scaffold-scene.js','scaffold.css','layout-engine.js','layout-core.js','layout-worker.js',
     'antigravity.cjs','check-layout.mjs','EASY-SCAFFOLD.md','BIOLUMINATE-GAPS.md','scaffold-example.png','pose-transfer',
     'patient-split.js','patient-map-spheres.js','explorer.js','patient-registration.js','studio-dock.js',
+    'chain-matching.js','patient-pairs.js','explorer-chat.cjs','variant-review.js','variant-review-model.js','variant-review-worker.js','variant-review.css',
     'template-model.js','template-studio.js','template-studio.css','template-alignment.png','suite-dock.png',
     'correspondence.js','correspondence-model.js','correspondence-worker.js','correspondence.css',
     'grid-review.js','grid-review-worker.js','grid-review-model.js','grid-review.css',

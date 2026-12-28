@@ -1,6 +1,6 @@
 import {groupOf,visibleValues,valuesFor,eligibleOutputs,structureOptions,repairModel,routes,destinationFor,supportsFastest,submission} from './task-fields.js'
 import {projectTerms,relatedTerms,localExamples,coordinateTrace} from './pdb-context.js'
-import {states,describeHit,explorerGuide} from './explorer.js'
+import {states,describeHit,explorerGuide,entryConversation} from './explorer.js'
 import {submitted} from './agent-effects.js'
 
 function node(tag,text='',props={}) {
@@ -239,6 +239,7 @@ export async function browse(request,{archiveRequest,cachedProtein,project=false
   const right=button('Turn right',()=>drawTrace(canvas,trace,angle+=Math.PI/6),'taskRight')
   const info=node('dl'),related=box('teExplore')
   const details=box('teDetails',title,name,canvas,legend,caption,box('teInline',load,left,right),reason,related,info)
+  const conversation=entryConversation({dialog:m.dialog,title,ask})
   details.id='taskDetails'
   details.tabIndex=0
   details.setAttribute('role','region')
@@ -298,7 +299,7 @@ export async function browse(request,{archiveRequest,cachedProtein,project=false
     clearTimeout(imageTimer)
     revision++
     selected=null
-    hits=[];guide.clear()
+    hits=[];guide.clear();conversation.select(null)
     results.replaceChildren()
     details.hidden=true
     canvas.hidden=true
@@ -373,6 +374,7 @@ export async function browse(request,{archiveRequest,cachedProtein,project=false
     load.disabled=false
     title.textContent=hit.code+' · '+hit.detail
     name.textContent=hit.title
+    conversation.select(hit)
     reason.textContent=Number(hit.atoms)>100000?'Metadata only · over 100,000 atoms. Choose ≤ 100k atoms under Include for smaller entries.':hit.reason||''
     reason.hidden=!reason.textContent
     info.replaceChildren()

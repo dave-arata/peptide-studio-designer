@@ -3,6 +3,7 @@ import {createSplit} from './patient-split.js'
 import {createPatientMap,loadPatientScan} from './patient-map.js'
 import {demoScan} from './patient-map-volume.js'
 import {registeredView,spaces,trainingScans} from './patient-registration.js'
+import {createPairPanel,localCandidates} from './patient-pairs.js'
 import {blank,demo,sample,parseRows,matchingSites,classify,verifyPoint,geneOK} from './patient-model.js'
 const el=(tag,text,cls)=>{
   const n=document.createElement(tag)
@@ -26,7 +27,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   dialog.setAttribute('aria-labelledby','pcTitle')
   root.innerHTML=`
     <div id="pcHeader">
-      <strong title="Investigator 0.11.0 · Designer 0.24.0">Investigator</strong>
+      <strong title="Investigator 0.12.0 · Designer 0.25.0">Investigator</strong>
       <label>Patient <select id="pcChoose"></select></label>
       <button id="pcNew" title="Create a local chart">+ New</button>
       <div id="pcViews" role="group" aria-label="Chart view">
@@ -43,11 +44,13 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       <div id="pcMapPane"><div id="pcMap"></div></div>
       <div id="pcFindings">
         <div class="pcRow"><input id="pcSearch" type="search" placeholder="Gene, site, change…" aria-label="Filter findings">
-        <select id="pcFilter" aria-label="Assay"><option>All</option><option>NGS</option><option>RNA-seq</option><option>Mapped</option></select></div>
+        <select id="pcFilter" aria-label="Assay"><option>All</option><option>NGS</option><option>RNA-seq</option><option>Mapped</option></select>
+        <button id="pcCompare" class="outline">Compare specimens</button></div>
         <div id="pcList" class="pcScroll"></div>
         <small id="pcStatus" role="status"></small>
       </div>
       <div id="pcPins" class="pcScroll"></div>
+      <section id="pcPaired" aria-label="Compare specimens" hidden></section>
     </div>
     <div id="pcResize" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Resize Investigator. Up or down to resize" title="Drag to resize · double click to reset"></div>`
   document.body.prepend(root)
@@ -55,6 +58,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   const call=io.patientCharts,choose=$('pcChoose'),handle=$('pcResize')
   let index,patient,scan,rev,selected,mode='image',map,loading=0,writing=false,dialogVersion=0
   let images=[],activeSeries='',secondary,training,projection,mapped
+  let pair={}
   function resetSeries(list=[]){
     activeSeries=''
     secondary=null
@@ -109,11 +113,12 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       const image=example?.mri?await call('example',{id:p.series||example.id}):old?.scan
       if(token!==loading)return
       patient=p;rev=old?.rev||0;scan=image;choose.value=id
+      pair={...p.paired}
       resetSeries(old?.images)
       localStorage.setItem('chartId',id)
       selected=p.sites.find(hasPoint)?.id
       $('pcSearch').value='';$('pcFilter').value='All'
-      setMode(image||p.demo?'image':'data')
+      setMode(p.paired?'paired':image||p.demo?'image':'data')
       if(index.warning)status(index.warning)
     }finally{
       if(token===loading){$('pcBody').inert=false;if(patient)choose.value=patient.id}
@@ -127,7 +132,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       const n=await call('save',{id:next.id,record:next,rev:fresh?0:rev,scan:image})
       patient=next;rev=n
       if(image!==undefined||fresh){scan=image;resetSeries()}
-      if(fresh){await catalog();localStorage.setItem('chartId',next.id);selected=null;$('pcSearch').value='';$('pcFilter').value='All'}
+      if(fresh){pair={};await catalog();localStorage.setItem('chartId',next.id);selected=null;$('pcSearch').value='';$('pcFilter').value='All'}
       if(dialog.open)dialog.close()
       draw()
     }finally{writing=false}
@@ -136,9 +141,12 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
     mode=v
     $('pcBody').dataset.view=v
     $('pcImage').setAttribute('aria-pressed',v==='image')
-    $('pcData').setAttribute('aria-pressed',v==='data')
+    $('pcData').setAttribute('aria-pressed',v!=='image')
     $('pcMapPane').hidden=v!=='image'
-    $('pcPins').hidden=v==='image'
+    $('pcCompare').hidden=v!=='data'
+    $('pcPins').hidden=v!=='data'
+    $('pcFindings').hidden=$('pcSummary').hidden=v==='paired'
+    $('pcPaired').hidden=v!=='paired'
     draw()
   }
   function showMap(){
@@ -173,8 +181,9 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       if(Number.isFinite(s.expression)){
         heat.style.backgroundColor=(s.expression<0?'rgba(36,137,207,':'rgba(217,69,62,')+Math.min(.42,Math.abs(s.expression)*.11)+')'
       }
-      b.append(el('strong',s.gene),el('span',s.mutation||'—'),heat,el('small',[s.label,s.date].filter(Boolean).join(' · ')))
-      b.title=[s.gene,s.mutation,s.label,expr(s)].filter(Boolean).join(' · ')
+      const origin=[s.specimen,s.date,s.assay,s.label,s.depth!=null?s.depth+' reads':null].filter(Boolean).join(' · ')
+      b.append(el('strong',s.gene),el('span',s.mutation||'—'),heat,el('small',origin))
+      b.title=[s.gene,s.mutation,origin,expr(s)].filter(Boolean).join(' · ')
       b.disabled=!geneOK(s.gene)
       b.setAttribute('aria-current',s.id===selected)
       const r=row(b)
@@ -195,6 +204,18 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   function draw(){
     if(!patient)return
     const p=patient,info=$('pcSummary')
+    if(mode==='paired'){
+      if(map){map.destroy();map=null}
+      return createPairPanel({panel:$('pcPaired'),chart:p,state:pair,safe,
+        onClose:()=>{setMode('data');$('pcCompare').focus()},
+        onImport:imports,onModels:models,onLocate:locatePair,
+        onSave:async paired=>{
+          if(patient!==p)throw Error('Return to the original chart before saving.')
+          await save({...p,paired})
+          $('pcAllFindings')?.focus({preventScroll:true})
+        }})
+    }
+    $('pcPaired').replaceChildren()
     projection=registeredView(p,training?.primary||scan,secondary,activeSeries)
     mapped=new Set(projection.sites.filter(hasPoint).map(s=>s.id))
     info.replaceChildren(el('h4',p.demo?'Synthetic · Research only':studies().length?'Public sample':'Local · De-identified'),el('h3',p.code))
@@ -221,7 +242,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
     if(!p.labs.length)info.append(el('small','No lab values recorded'))
     for(const l of p.labs.slice(-50).reverse()){
       const block=el('div',null,'pcLab')
-      block.append(el('span',l.test),el('b',[l.value,l.unit].filter(Boolean).join(' ')),el('small',l.date))
+      block.append(el('span',l.test),el('b',l.value===''?'No value':[l.value,l.unit].filter(Boolean).join(' ')),el('small',[l.specimen,l.date].filter(Boolean).join(' · ')))
       info.append(block)
     }
     if(p.labs.length>50)info.append(el('small','Last 50 entries · full list in Chart notes'))
@@ -314,9 +335,10 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   async function models(s){
     if(current()?.preview)throw Error('Finish the current preview before switching structures.')
     selected=s.id
-    list(-1);showMap()
+    if(mode!=='paired'){list(-1);showMap()}
     const p=patient,{gene}=s
     const variants=[...new Set(p.sites.filter(r=>r.gene===gene&&r.mutation&&r.mutation!=='—').map(r=>r.mutation))]
+    if(s.mutation&&s.mutation!=='—'&&!variants.includes(s.mutation))variants.push(s.mutation)
     const {browseProject}=await import('./task-editor.js')
     const choice=await browseProject(io,current(),{archive:true,query:gene,filters:{field:'gene',limit:'human'},
       defer:!patient.demo&&!studies().length,chart:{gene,variants,change:s.mutation||(variants.length===1?variants[0]:'')}})
@@ -343,6 +365,28 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       if(r.letter!==r.to)await act('preview',{letter:r.to,rotamer:0})
       dialog.close()
     }))
+  }
+  function locatePair(s){
+    const chart=patient,pane=popup(s.gene+' '+s.mutation+' · '+s.accession)
+    pane.append(el('p','Check the reference, isoform and chain before focusing a candidate residue. PDB reference endpoints alone cannot confirm the internal numbering.'))
+    let count=0
+    for(const doc of docs){
+      for(const c of localCandidates(doc,s,chart)){
+        const model=doc.model
+        const link=action(doc.name+' · '+c.label+' · '+c.origin,async()=>{
+          if(chart!==patient||doc.model!==model||doc.preview||!docs.includes(doc))throw Error('Entry changed. Review the candidate again.')
+          dialog.close();split.showDesigner()
+          await act('tab',docs.indexOf(doc))
+          await act('highlightSites',{sites:[c.ri]})
+          view.focus(c.ri)
+          $('pcPairLocate')?.focus({preventScroll:true})
+        },'outline')
+        link.classList.add('pcPairCandidate')
+        pane.append(link);count++
+      }
+    }
+    if(!count)pane.append(el('p','No unedited open model has a matching UniProt accession and residue. Open a corresponding PDB structure or reviewed variant model, then try again.'))
+    pane.append(action('Browse PDB…',()=>{dialog.close();return models(s)}))
   }
   async function variantModel(gene,change){
     const pane=popup('Model '+gene+' · '+change)
@@ -587,13 +631,19 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       })
       submit.id='pcLoadScan'
       a.append(row(image,submit))
+      const specimen=el('input'),date=el('input')
+      specimen.placeholder='Specimen code (optional)';specimen.id='pcSpecimen';specimen.maxLength=48
+      specimen.setAttribute('aria-label','Specimen code')
+      date.type='date';date.id='pcCollectionDate';date.setAttribute('aria-label','Collection date')
       a.append(el('h4','Append results · CSV, TSV or VCF'),
         el('p','Lab columns — test, value, unit, date. RNA or variant columns — gene, mutation, log2fc, label, x, y, z. Omit unused columns. For absolute expression use value and unit.'),
+        el('p','To compare specimens, include specimen and date (YYYY-MM-DD) or set file defaults below. Optional fields include assay, depth (read count), alt_depth and accession (UniProt). Use de-identified labels.'),
+        row(specimen,date),
         el('p','Registered biopsies use the reference image fractions x, y, z from 0 (first voxel) to 1 (last voxel). Switch to Reference before adding spatial rows. VCF reads GENE and HGVSp in INFO.'),
         row(table,action('Append rows',async()=>{
           const f=table.files[0]
           if(!f||f.size>5e6)throw Error('Choose a file up to 5 MB.')
-          const data=parseRows(await f.text(),!!scan)
+          const data=parseRows(await f.text(),!!scan,{specimen:specimen.value,date:date.value})
           if(activeSeries&&data.sites.some(hasPoint))throw Error('Switch to the reference series before adding biopsy coordinates.')
           if(p!==patient||!a.isConnected||!dialog.open)return
           if(data.sites.length+p.sites.length>60000)throw Error('Limit charts to 60,000 molecular findings.')
@@ -639,6 +689,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   $('pcNotes').onclick=notes
   $('pcImage').onclick=()=>setMode('image')
   $('pcData').onclick=()=>setMode('data')
+  $('pcCompare').onclick=()=>{setMode('paired');$('pcPairA')?.focus({preventScroll:true})}
   $('pcNew').onclick=newChart
   $('pcImport').onclick=imports
   $('pcHide').onclick=hide

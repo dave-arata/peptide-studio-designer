@@ -117,3 +117,117 @@ export function explorerGuide({dialog,header,filters,ask,getHits,apply,pick}){
   }
   return {clear(){info.textContent=hint}}
 }
+
+// A conversation lives only until the browser dialog closes. Isolate the
+// draft, pending response and public entry for each selected accession.
+export function entryConversation({dialog,title,ask}){
+  const bar=document.createElement('div')
+  bar.className='teEntryBar'
+  title.before(bar)
+  const toggle=document.createElement('button')
+  toggle.type='button';toggle.id='teEntryToggle';toggle.className='outline'
+  toggle.setAttribute('aria-controls','teEntryChat')
+  toggle.setAttribute('aria-expanded','false')
+  bar.append(title,toggle)
+  const chat=document.createElement('section')
+  chat.id='teEntryChat';chat.className='teEntryChat';chat.hidden=true
+  chat.innerHTML='<div class="teChatTitle"><strong></strong><button type="button" id="teEntryClear">Clear chat</button></div>'+
+    '<div id="teEntryLog" tabindex="0" role="log" aria-live="polite" aria-relevant="additions"></div>'+
+    '<small id="teEntryNotice">Only public PDB details, your question and up to 10 prior messages go to the configured agent. Leave patient information out.</small>'+
+    '<div class="teChatComposer"><textarea id="teEntryQuestion" rows="2" maxlength="1000" aria-describedby="teEntryNotice" placeholder="Ask about this structure…"></textarea>'+
+    '<button type="button" class="primary" id="teEntrySend">Send</button></div>'+
+    '<small id="teEntryStatus" role="status"></small>'
+  bar.after(chat)
+  const log=chat.querySelector('#teEntryLog'),status=chat.querySelector('#teEntryStatus')
+  const input=chat.querySelector('textarea'),submit=chat.querySelector('#teEntrySend')
+  const clear=chat.querySelector('#teEntryClear'),label=chat.querySelector('strong')
+  const sessions=new Map()
+  let hit,active,open=false
+  function compose(){
+    submit.disabled=!active||!!active.pending||!input.value.trim()
+    clear.disabled=!active||!!active.pending||(!active.messages.length&&!input.value)
+    status.textContent=active?.pending?'Asking about '+hit.code+'…':active?.error||''
+    status.classList.toggle('teError',!!active?.error)
+  }
+  function append({role,text,local}){
+    const line=document.createElement('div')
+    const who=document.createElement('strong'),body=document.createElement('div')
+    line.className=role==='user'?'teChatUser':'teChatAgent'
+    who.textContent=role==='user'?'You':'Agent · '+hit.code+(local?' · Offline':'')
+    body.textContent=text
+    line.append(who,body)
+    log.append(line)
+    log.scrollTop=log.scrollHeight
+  }
+  function render(){
+    chat.hidden=!open||!active
+    toggle.setAttribute('aria-expanded',String(!chat.hidden))
+    if(!hit)return
+    toggle.textContent=open?'Hide chat':'Chat with agent'
+    toggle.title='Ask Cancer Hitman about '+hit.code
+    label.textContent='Cancer Hitman · '+hit.code
+    chat.setAttribute('aria-label',label.textContent)
+    log.setAttribute('aria-label','Messages for '+hit.code)
+    input.setAttribute('aria-label','Ask about '+hit.code)
+    input.placeholder='Ask about '+hit.code+'…'
+    input.value=active.draft
+    log.replaceChildren()
+    for(const msg of active.messages)append(msg)
+    if(active.pending)append({role:'user',text:active.pending})
+    compose()
+  }
+  toggle.onclick=()=>{
+    open=!open
+    render()
+    if(open)input.focus()
+  }
+  input.oninput=()=>{
+    if(active){active.draft=input.value;compose()}
+  }
+  input.onkeydown=e=>{
+    if(e.isComposing)return
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit.click()}
+  }
+  clear.onclick=()=>{
+    if(!active||active.pending)return
+    active.messages=[];active.draft='';active.error=''
+    render();input.focus()
+  }
+  submit.onclick=async()=>{
+    const question=input.value.trim(),session=active,entry=hit
+    if(!session||session.pending||!question||!entry)return
+    const history=session.messages.slice(-10).map(({role,text})=>({role,text}))
+    session.pending=question;session.error='';session.draft=input.value=''
+    compose()
+    append({role:'user',text:question})
+    input.focus()
+    try{
+      session.requestId=crypto.randomUUID()
+      const result=await ask?.({code:entry.code,entry,question,history,requestId:session.requestId})
+      if(!dialog.open)return
+      if(!result?.text?.trim())throw Error('No response available. Check Agent settings and try again.')
+      if(result.code&&result.code!==entry.code)throw Error('The response refers to another PDB entry. Try again.')
+      const reply={role:'assistant',text:result.text,local:!!result.local}
+      session.messages.push({role:'user',text:question},reply)
+      session.pending=''
+      if(session===active){append(reply);compose()}
+    }catch(e){
+      session.pending=''
+      session.error=e.message||'Unable to obtain a response. Try again.'
+      session.draft=[question,session.draft].filter(Boolean).join('\n').slice(0,1000)
+      if(session===active&&dialog.open)render()
+    }finally{session.requestId=null}
+  }
+  dialog.addEventListener('close',()=>{
+    for(const s of sessions.values())if(s.requestId)Promise.resolve(ask?.({cancelEntry:s.requestId})).catch(()=>{})
+    sessions.clear();hit=active=null
+  },{once:true})
+  return {
+    select(entry){
+      hit=entry
+      if(hit&&!sessions.has(hit.code))sessions.set(hit.code,{draft:'',messages:[]})
+      active=hit?sessions.get(hit.code):null
+      render()
+    }
+  }
+}

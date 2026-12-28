@@ -373,6 +373,23 @@ async function act(action,payload) {
     }},payload)
     case 'roadmap':return suiteRoadmap(io)
     case 'investigator':return clinic?.toggle()
+    case 'variantReview':{
+      if(d.preview)throw Error('Finish the active preview before reviewing variants.')
+      const api=toolAPI(d,io,current,render)
+      const scans=async()=>await api.location()?(await api.history()).filter(j=>j.kind==='variants'):[]
+      const scan=job=>api.job('variants','status',job.settings,job.id)
+      const mark=async({doc,sites,label})=>{
+        const index=docs.indexOf(doc)
+        if(index<0||doc.preview)throw Error('Reopen the source revision to show these residues.')
+        if(!sites.length)throw Error('This entry has no corresponding residues.')
+        show(index)
+        await act('highlightSites',{sites})
+        view.focus(sites.at(-1))
+        render(label||'Variant review')
+        schedule()
+      }
+      return (await import('./variant-review.js')).openVariantReview({current,docs,act,view,io,scans,scan,mark},payload??{})
+    }
     case 'templates':{
       if(d.preview)throw Error('Finish the preview before comparing templates.')
       return (await import('./template-studio.js')).openTemplateStudio({current,docs,act,io,view,add,makeProject,opened},payload??{})

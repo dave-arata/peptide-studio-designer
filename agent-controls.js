@@ -6,7 +6,7 @@ const actions=names(`
   new fetch molecules example tab duplicate left right inspect edit sequence chain annotate hide
   isolate fit focus orbit fly measure previous next compare interfaceView review issue closeReview
   bookmarks closeBookmarks selectPocket recallSelection recallView preview select cancel
-  templates scaffold evidence observation roadmap loops pairReview fab variantBatch surfaceArea workbench
+  variantReview templates scaffold evidence observation roadmap loops pairReview fab variantBatch surfaceArea workbench
   repair docking benchmark partner pockets prepare numbering peptideTools scheduler relax differences queue project-table
 `)
 const tools=names('conformation chiMinus60 phiHelix shell5 shell8 contacts5 saveSelection')
@@ -58,7 +58,7 @@ const fields=names(`
   jobNs jobReplicas jobInterval jobEq jobPreflightChain taskQuery taskFamily taskChains taskMethod
   taskSearchField taskState taskLimit taskResolution taskSort taskType taskPage ptbQuery ptbGroup ptbMetric ptbOrder
 `)
-const privateControls='[id^="hm"],#computeSettings,#patientDesk,#patientDialog,#taskDatabase[data-chart],.teGuide,#foldDialog,#strip,[hidden],[inert],[aria-hidden="true"]'
+const privateControls='[id^="hm"],#computeSettings,#patientDesk,#patientDialog,#taskDatabase[data-chart],.teGuide,.teEntryChat,#teEntryToggle,#foldDialog,#strip,[hidden],[inert],[aria-hidden="true"]'
 const stale='The control changed. Read the current controls again.'
 const privateText=/(?:[a-z]:[\\/]|[\\/~][\w.-]+[\\/]|\\\\|https?:|[\w.-]+@[\w.-]+\.\w+|\b(?:\d{1,3}\.){3}\d{1,3}\b|password|passphrase|secret|token\b|private.?key|api.?key|bearer\s|[a-z0-9_-]{36,})/i
 const clean=s=>String(s??'').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim()

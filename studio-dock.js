@@ -1,4 +1,4 @@
-// The chart and model share one column. Neither panel owns the left dock.
+// The chart and model occupy the central column between independent tool panes.
 // Keep the inactive tool mounted on narrow windows so drafts and task state survive.
 const tools=new Map(),min=318,rail=7
 let front,slim=false,side='right'
@@ -20,13 +20,13 @@ export function changeSide(name){
 }
 
 function layout(){
-  const dock=el('suiteDock')
-  const open=Array.from(tools.values()).filter(tool=>!tool.panel.hidden)
+  const open=Array.from(tools.values()).filter(tool=>tool.panel.ownerDocument===document&&!tool.panel.hidden)
   if(!open.includes(front))front=open[0]
-  const dual=open.length>1&&innerWidth>=1550
+  const dual=open.length>1&&innerWidth>=1280
   const shown=dual?open:front?[front]:[]
-  dock.hidden=!shown.length
-  let available=innerWidth-(dual?842:Math.min(830,Math.max(600,innerWidth-390)))-shown.length*rail
+  for(const tool of tools.values())tool.dock.hidden=!shown.includes(tool)
+  const reserve=dual?Math.min(842,Math.max(600,innerWidth-760)):Math.min(830,Math.max(600,innerWidth-390))
+  let available=innerWidth-reserve-shown.length*rail
   // Leave space for search, sequence and chart controls when growing either panel.
   available=Math.max(min*shown.length,available)
   const max=Math.min(610,Math.floor(available/Math.max(1,shown.length)))
@@ -34,27 +34,29 @@ function layout(){
   for(const tool of tools.values()){
     const {panel,toggle,grip,launcher}=tool
     const visible=shown.includes(tool)
-    const floating=panel.hidden&&toggle.dataset.floating==='yes'
+    const floating=toggle.dataset.floating==='yes'
     const expanded=visible||floating
-    const caption=floating?'Show floating Scheduler':(visible?'Hide ':'Show ')+tool.title
-    panel.classList.toggle('dockParked',!visible&&!panel.hidden)
+    const caption=floating?'Show floating '+tool.title:(visible?'Hide ':'Show ')+tool.title
+    if(panel.id==='hmPane')toggle.hidden=expanded
+    panel.classList.toggle('dockParked',!visible&&!panel.hidden&&!floating)
     grip.hidden=!visible
     toggle.setAttribute('aria-expanded',String(expanded))
-    toggle.title=caption+(panel.id==='hmPane'?' (Ctrl+Shift+H)':'')
+    toggle.title=caption+(panel.id==='hmPane'?' (Ctrl+Shift+H) · drag along the edge to move':'')
     if(launcher){
       launcher.setAttribute('aria-expanded',String(expanded))
       launcher.title=caption
     }
     if(!visible)continue
     tool.max=max
-    tool.width=Math.max(min,Math.min(max,tool.preferred||defaultSize()))
+    const initial=dual?Math.min(defaultSize(),min+Math.round((innerWidth-1280)*.15)):defaultSize()
+    tool.width=Math.max(min,Math.min(max,tool.preferred||initial))
     used+=tool.width+rail
     panel.style.width=tool.width+'px'
     grip.setAttribute('aria-valuemax',max)
     grip.setAttribute('aria-valuenow',tool.width)
     grip.setAttribute('aria-valuetext',tool.width+' pixels')
   }
-  const space=innerWidth-used
+  const space=innerWidth-used-(el("hmToggle")?.offsetWidth||0)
   const narrow=!!used&&space<872
   if(narrow!==slim){
     if(narrow)side=el('inspector').hidden?'left':'right'
@@ -63,7 +65,8 @@ function layout(){
   }
 }
 export function registerDock(panel,toggle,title){
-  const dock=el('suiteDock')
+  const right=panel.id==='queuePane',sign=right?-1:1
+  const dock=el(right?'suiteDock':'agentDock')
   if(!tools.size)addEventListener('resize',layout)
   const grip=document.createElement('div')
   grip.id=panel.id+'Grip'
@@ -76,9 +79,10 @@ export function registerDock(panel,toggle,title){
   grip.setAttribute('aria-label','Resize '+title+'. Left or right to resize, Enter to reset.')
   grip.title='Drag to resize '+title+' · double-click to reset'
   const key=panel.id+'Width'
-  const tool={panel,toggle,grip,title,preferred:Number(localStorage.getItem(key))||0}
+  const tool={dock,panel,toggle,grip,title,preferred:Number(localStorage.getItem(key))||0}
   tools.set(panel.id,tool)
-  dock.append(panel,grip)
+  if(right)dock.append(grip,panel)
+  else dock.append(panel,grip)
   const set=value=>{
     tool.preferred=value?Math.max(min,Math.min(tool.max,value)):0
     layout()
@@ -93,11 +97,11 @@ export function registerDock(panel,toggle,title){
     width=tool.width
     e.preventDefault()
   }
-  grip.onpointermove=e=>{if(grip.hasPointerCapture(e.pointerId))set(width+e.clientX-start)}
+  grip.onpointermove=e=>{if(grip.hasPointerCapture(e.pointerId))set(width+sign*(e.clientX-start))}
   grip.onlostpointercapture=save
   grip.ondblclick=()=>{set(0);save()}
   grip.onkeydown=e=>{
-    const step=e.shiftKey?50:10
+    const step=sign*(e.shiftKey?50:10)
     const sizes={ArrowLeft:tool.width-step,ArrowRight:tool.width+step,Home:min,End:tool.max,Enter:0}
     if(!Object.hasOwn(sizes,e.key))return
     e.preventDefault()
@@ -122,10 +126,11 @@ export function splitLaunchers(bar){
   const launch=document.createElement('div')
   launch.id='pcTools'
   for(const tool of tools.values()){
+    if(tool.panel.id==='hmPane')continue
     const b=document.createElement('button')
     b.type='button'
     b.id='pc'+tool.toggle.id
-    b.textContent=tool.panel.id==='hmPane'?'Agent':'Scheduler'
+    b.textContent='Scheduler'
     b.setAttribute('aria-controls',tool.panel.id)
     b.onclick=()=>tool.toggle.click()
     tool.launcher=b

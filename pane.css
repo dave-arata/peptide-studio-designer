@@ -203,12 +203,13 @@
   .queueMetric b { font-size:16px }
 }
 
-/* The dock occupies a fixed grid column, independent of the chart split. */
-body:has(>#suiteDock:not([hidden])) {grid-template-columns:auto minmax(0,1fr)}
-body:has(>#suiteDock:not([hidden]))>:is(header,#patientDesk,main,#sequence,footer) {grid-column:2;min-width:0}
-#suiteDock {grid-column:1;grid-row:1/-1;height:100vh;min-height:0;display:flex;background:var(--paper)}
-#suiteDock :is(#hmPane,#queuePane) {flex:none;border-left:none;min-height:0;height:100%}
-#suiteDock .dockParked, main>.dockFold {display:none!important}
+/* Both full-height tools live outside the chart/model split. */
+body:has(>:is(#agentDock,#suiteDock):not([hidden])) {grid-template-columns:auto minmax(0,1fr) auto}
+body:has(>:is(#agentDock,#suiteDock):not([hidden]))>:is(header,#patientDesk,main,#sequence,footer) {grid-column:2;min-width:0}
+#agentDock,#suiteDock {grid-column:1;grid-row:1/-1;height:100vh;min-height:0;display:flex;background:var(--paper)}
+#suiteDock {grid-column:3}
+#agentDock #hmPane,#suiteDock #queuePane {flex:none;border-left:none;min-height:0;height:100%}
+.dockParked, main>.dockFold {display:none!important}
 .dockGrip {background:#e1eaed;cursor:ew-resize;width:7px;touch-action:none;border-inline:1px solid #c0d1d7;display:grid;place-content:center}
 .dockGrip:after {content:'';height:58px;width:3px;border-radius:3px;background:#7b989e}
 .dockGrip:is(:hover,:focus-visible,:active) {background:#c5e0df}
@@ -218,8 +219,8 @@ body:has(>#suiteDock:not([hidden]))>:is(header,#patientDesk,main,#sequence,foote
 #patientDesk:is([data-lower=hidden],[data-lower=tiny]) #pcTools {display:flex}
 #pcResize #pcTools button {padding:0 8px;background:#eef5f6;font-weight:600}
 #pcResize #pcTools button:is(:hover,[aria-expanded=true]) {background:var(--teal);color:white}
-body:has(>#suiteDock:not([hidden]))>:is(header,#patientDesk,main,#sequence) {container:docked / inline-size}
-body:has(>#suiteDock:not([hidden])) #scene {container:canvasArea / inline-size}
+body:has(>:is(#agentDock,#suiteDock):not([hidden]))>:is(header,#patientDesk,main,#sequence) {container:docked / inline-size}
+body:has(>:is(#agentDock,#suiteDock):not([hidden])) #scene {container:canvasArea / inline-size}
 @container docked (width < 1130px) {
   nav {gap:1px;padding:0 6px;overflow-x:auto}
   nav button,nav button.primary {padding-inline:6px;gap:4px}
@@ -244,6 +245,7 @@ body:has(>#suiteDock:not([hidden])) #scene {container:canvasArea / inline-size}
   #patientDesk #pcBody {grid-template-columns:minmax(150px,18%) minmax(280px,1fr) minmax(183px,25%)}
   #patientDesk #pcBody[data-view=data] {grid-template-columns:minmax(150px,20%) minmax(247px,1fr) minmax(179px,26%)}
   #pcBody #pcSummary,#pcBody #pcPins {padding:8px;font-size:12px}
+  #pcSummary select {text-overflow:ellipsis;padding-right:16px}
   #pcPins button {padding-inline:4px;white-space:normal;overflow-wrap:anywhere}
   #pcFindings .pcRow {gap:3px}
   #pcBody #pcFindings {padding-inline:6px}
@@ -257,7 +259,7 @@ body:has(>#suiteDock:not([hidden])) #scene {container:canvasArea / inline-size}
   .tabbar {gap:2px;padding-inline:6px}
   .tabbar .brand {padding-inline:0 6px;gap:3px}
   .tabbar .brand svg {display:none}
-  .tabbar>button,.tabbar #hmToggle {padding-inline:5px}
+  .tabbar>button {padding-inline:5px}
   nav button,nav button.primary {font-size:12px;padding-inline:4px;gap:2px}
   nav button:has(>svg:only-child) {min-width:25px;padding:0 4px}
   nav button[data-action=new] svg,nav button[data-menu=exportMenu] svg {display:none}
@@ -286,7 +288,8 @@ body:has(>#suiteDock:not([hidden])) #scene {container:canvasArea / inline-size}
   #pcHeader label {font-size:0}
   #pcChoose {font-size:12px}
   #pcViews {gap:0}
-  #patientDesk #pcBody {grid-template-columns:150px minmax(253px,1fr) 173px}
+  #patientDesk #pcBody {grid-template-columns:140px minmax(248px,1fr) 173px}
+  #patientDesk #pcBody[data-view=data] {grid-template-columns:136px minmax(247px,1fr) 178px}
   #pcFilter {max-width:64px}
   #pcSearch {font-size:12px}
   #scope {max-width:80px}
@@ -300,7 +303,7 @@ body:has(>#suiteDock:not([hidden])) #scene {container:canvasArea / inline-size}
   #camera,#neighborhood {font-size:11.5px}
   #flight span {display:none}
 }
-@container canvasArea (width < 385px) {
+@container canvasArea (width < 336px) {
   #camera {bottom:calc(var(--edge) + 39px)}
   #mode {top:calc(var(--edge) + 39px)}
   #flight {top:calc(var(--edge) + 78px)}

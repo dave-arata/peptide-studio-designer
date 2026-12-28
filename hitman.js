@@ -6,6 +6,7 @@ import {collectJobs,startJobs,canUndo} from './agent-effects.js'
 const providers={offline:'Offline guide',antigravity:'Antigravity',ollama:'Ollama',gemini:'Gemini API',codex:'Codex'}
 const agentIcon='<img class="hmPortrait" src="./agent-icon.png" alt="">'
 const signs={
+  detach:'M13 4h7v7M20 4l-9 9M9 5H4v15h15v-5',
   close:'M6 6 18 18M6 18 18 6',clear:'M12 5v14M5 12h14',
   settings:'M4 6h4m3 0h9M4 12h9m3 0h4M4 18h3m3 0h10M11 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm5 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Zm-6 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z'
 }
@@ -88,13 +89,34 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
   Object.assign(css,{rel:'stylesheet',href:new URL('./hitman.css',import.meta.url).href})
   document.head.append(css)
   const call=(op,data={})=>io.assistant(op,data)
-  const toggle=button('Toggle','Agent',()=>pane.hidden?open():close())
-  toggle.insertAdjacentHTML('afterbegin',agentIcon)
+  const toggle=button('Toggle','',()=>open())
+  toggle.insertAdjacentHTML('afterbegin',agentIcon+'<span>Agent</span>')
+  toggle.setAttribute('aria-label','Open Cancer Hitman agent')
   toggle.title='Cancer Hitman (Ctrl+Shift+H)'
   toggle.setAttribute('aria-controls','hmPane')
   toggle.setAttribute('aria-expanded','false')
   toggle.setAttribute('aria-keyshortcuts','Control+Shift+H')
-  document.querySelector('.tabbar').append(toggle)
+  document.body.append(toggle)
+  // Slide the tab along the left edge when it covers a control.
+  const y=Number(localStorage.getItem('agentTabY'))
+  if(y>0&&y<1)toggle.style.setProperty('--agent-y',100*y+'%')
+  let startY,moved
+  toggle.onpointerdown=e=>{
+    if(e.button!==0)return
+    toggle.setPointerCapture(e.pointerId)
+    startY=e.clientY;moved=false
+  }
+  toggle.onpointermove=e=>{
+    if(!toggle.hasPointerCapture(e.pointerId)||Math.abs(e.clientY-startY)<5&&!moved)return
+    moved=true
+    toggle.style.setProperty('--agent-y',100*Math.max(.02,Math.min(.98,e.clientY/innerHeight))+'%')
+  }
+  toggle.addEventListener('click',e=>{
+    if(!moved||!e.detail)return
+    moved=false
+    e.stopImmediatePropagation()
+    localStorage.setItem('agentTabY',parseFloat(toggle.style.getPropertyValue('--agent-y'))/100)
+  },true)
 
   const pane=named('Pane',el('aside'))
   pane.hidden=true
@@ -103,7 +125,12 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
   const setup=icon('Settings','Provider and plugin settings','settings',()=>configuration())
   const clear=icon('New','Start new conversation','clear',clearChat)
   const hide=icon('Close','Close Cancer Hitman','close',()=>close())
-  const header=wrap('div','hmHead',el('h2','Cancer Hitman'),clear,setup,hide)
+  const detach=icon('Detach','Detach Cancer Hitman','detach',floatAgent)
+  const dock=button('Dock','Dock',()=>redock(true))
+  dock.title='Return Cancer Hitman to Designer'
+  dock.hidden=true
+  let floating
+  const header=wrap('div','hmHead',el('h2','Cancer Hitman'),clear,setup,detach,dock,hide)
   header.insertAdjacentHTML('afterbegin',agentIcon)
   const chat=button('Chat','Chat',()=>setMode('chat'))
   const agent=button('Agent','Agent',()=>setMode('agent'))
@@ -184,15 +211,64 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
     return loading
   }
   function commands(){return current()?pluginCommands(config.plugins,context()):[]}
+  function redock(closeWindow,hidePanel=false){
+    if(!floating)return
+    const child=floating
+    floating=null
+    pane.ownerDocument.getElementById('hmConfig')?.close()
+    const scroll=log.scrollTop
+    document.getElementById('agentDock').prepend(pane)
+    pane.hidden=hidePanel
+    toggle.dataset.floating='no'
+    dock.hidden=true;detach.hidden=false
+    present()
+    log.scrollTop=scroll
+    if(closeWindow&&!child.closed)child.close()
+    if(!hidePanel)composer.focus({preventScroll:true})
+  }
+  function floatAgent(){
+    if(floating){floating.focus();return}
+    try{
+      const scroll=log.scrollTop
+      const child=window.open('about:blank','studio-agent','popup,width=444,height=735')
+      if(!child)throw Error('The Agent window could not open.')
+      floating=child
+      const doc=child.document
+      doc.documentElement.lang='en'
+      doc.title='Peptide Studio – Cancer Hitman'
+      for(const file of ['ui.css','hitman.css']){
+        const link=doc.createElement('link')
+        Object.assign(link,{rel:'stylesheet',href:new URL(file,import.meta.url).href})
+        if(file==='hitman.css')link.onload=()=>{log.scrollTop=scroll}
+        doc.head.append(link)
+      }
+      doc.body.className='hmWindow'
+      child.addEventListener('pagehide',()=>{if(floating===child)redock(false)},{once:true})
+      child.addEventListener('keydown',e=>{
+        if(e.key==='Escape'&&sending&&pane.contains(e.target)){
+          e.preventDefault();e.stopImmediatePropagation();stop()
+        }
+      },true)
+      // Move the live DOM. Chat, controls, and workspace identity keep a single owner.
+      pane.style.removeProperty('width')
+      doc.body.append(pane)
+      dock.hidden=false;detach.hidden=true
+      toggle.dataset.floating='yes'
+      present()
+      composer.focus({preventScroll:true})
+    }catch(error){redock(true);report(shortError(error),true)}
+  }
   function close(focus=true){
+    if(floating&&!focus)return
+    if(floating)redock(true,true)
     pane.hidden=true
     present()
-    if(focus)(toggle.offsetWidth?toggle:document.getElementById('pchmToggle'))?.focus({preventScroll:true})
+    if(focus)toggle.focus({preventScroll:true})
   }
   function open(prompt){
     if(!current())return
-    pane.hidden=false
-    present()
+    if(floating&&!floating.closed)floating.focus()
+    else {if(floating)redock(false);pane.hidden=false;present()}
     update(true)
     if(typeof prompt==='string'&&prompt.trim())fill(prompt)
     composer.focus({preventScroll:true})
@@ -578,7 +654,7 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
   }
 
   async function configuration(){
-    if(document.getElementById('hmConfig')||running||sending)return
+    if(pane.ownerDocument.getElementById('hmConfig')||running||sending)return
     const dlg=named('Config',el('dialog'))
     dlg.setAttribute('aria-labelledby','hmConfigTitle')
     const title=named('ConfigTitle',el('h2','Cancer Hitman settings'))
@@ -590,7 +666,7 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
     const pluginPage=button('Plugins','Plugins',()=>tab('plugins'))
     const navigation=wrap('div','hmTabs',providerPage,pluginPage)
     dlg.append(header,navigation,body,actions)
-    document.body.append(dlg)
+    pane.ownerDocument.body.append(dlg)
     let checking=false
     dlg.onclose=()=>{
       if(checking)call('cancel').catch(()=>{})
@@ -799,7 +875,8 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
   document.addEventListener('keydown',e=>{
     if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='h'&&!document.querySelector('dialog[open]')){
       e.preventDefault()
-      toggle.click()
+      if(!floating&&!toggle.offsetWidth)close()
+      else toggle.click()
     }
   },true)
   async function runCopy(task){

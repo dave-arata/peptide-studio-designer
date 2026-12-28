@@ -68,7 +68,11 @@ function exposure(model,rows){
       accessible++
     }
     const atom=model.atoms[a.index],polar=['N','O'].includes(atom.element)||charged(atom)
-    const sums=totals.get(a.ri)??{polar:0,nonpolar:0}
+    const sums=totals.get(a.ri)??{polar:0,nonpolar:0,sideArea:0,sideAtoms:[]}
+    if(!polar&&accessible&&sidechains.get(model.residues[a.ri].name)?.includes(atom.name)){
+      sums.sideArea+=4*Math.PI*a.r2*accessible/samples.length
+      sums.sideAtoms.push(a.index)
+    }
     sums[polar?'polar':'nonpolar']+=4*Math.PI*a.r2*accessible/samples.length
     totals.set(a.ri,sums)
   }
@@ -78,6 +82,8 @@ function exposure(model,rows){
     r.polar=sums.polar
     r.nonpolar=sums.nonpolar
     r.exposed=sums.polar+sums.nonpolar
+    r.sideArea=sums.sideArea
+    r.sideAtoms=sums.sideAtoms
   }
   return approximate?approximate+' atoms use a fallback radius of 1.70 Å':''
 }

@@ -240,7 +240,30 @@ if(proof&&process.argv.includes('--live-agent')){
   handle('assistant',explorerAgent)
   app.on('before-quit',live.cancel)
 }else handle('assistant',assistant.request)
+// Each entry question is independent of the Designer agent and its stop control.
+const entryRequests=new Map()
+app.on('before-quit',()=>{for(const request of entryRequests.values())request.cancel()})
 handle('explorer-advice',async data=>{
+  if(data?.cancelEntry){
+    entryRequests.get(data.cancelEntry)?.cancel()
+    return
+  }
+  if(data?.entry||data?.code){
+    const {askEntry}=require('./explorer-chat.cjs')
+    if(proof&&process.argv.includes('--live-agent'))return askEntry(data,explorerAgent)
+    const id=data.requestId
+    if(typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id)||entryRequests.has(id))throw Error('Reopen the entry to start a new conversation.')
+    if(entryRequests.size>=3)throw Error('Wait for an open PDB question to finish.')
+    const session=require('./assistant.cjs').createAssistant({userData:app.getPath('userData'),writeSafe,safeStorage:require('electron').safeStorage,proof})
+    let stopped=false
+    entryRequests.set(id,{cancel:()=>{stopped=true;session.cancel()}})
+    try{
+      return await askEntry(data,(op,input)=>{
+        if(stopped)throw Error('Question cancelled.')
+        return session.request(op,input)
+      })
+    }finally{entryRequests.delete(id)}
+  }
   if((await explorerAgent('settings')).provider==='offline')return {offline:true}
   const question=data?.question
   if(typeof question!=='string'||!question.trim()||question.length>1000||!Array.isArray(data.entries)||
@@ -364,7 +387,27 @@ async function start() {
     webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,
       sandbox:true,webSecurity:true,backgroundThrottling:!proof}
   })
-  win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
+  // Only the existing renderer can move its Agent controls into this blank window.
+  // No second app instance, provider connection or additional IPC grants.
+  let companion=null
+  win.webContents.setWindowOpenHandler(({url,frameName})=>{
+    if(url!=='about:blank'||frameName!=='studio-agent'||companion)return {action:'deny'}
+    return {action:'allow',overrideBrowserWindowOptions:{
+      title:'Peptide Studio – Cancer Hitman',width:444,height:735,minWidth:348,minHeight:448,
+      icon:path.join(__dirname,'agent-icon.png'),show:!proof,backgroundColor:'#ffffff',
+      autoHideMenuBar:true,webPreferences:{sandbox:true,nodeIntegration:false,contextIsolation:true,
+        webSecurity:true,backgroundThrottling:false}
+    }}
+  })
+  win.webContents.on('did-create-window',child=>{
+    companion=child
+    child.setMenu(null)
+    child.webContents.setWindowOpenHandler(()=>({action:'deny'}))
+    child.webContents.on('will-navigate',e=>e.preventDefault())
+    child.once('closed',()=>{
+      if(companion===child)companion=null
+    })
+  })
   win.webContents.on('will-navigate',e=>e.preventDefault())
   win.webContents.on('console-message',details=>{
     if(details.level==='error'||proof) log(details.message+' at '+details.sourceId+':'+details.lineNumber)
@@ -377,6 +420,7 @@ async function start() {
   })
   win.on('closed',()=>{
     agentWindow.close()
+    if(companion&&!companion.isDestroyed())companion.destroy()
     const child=floating
     floating=null
     if(child&&!child.isDestroyed())child.destroy()

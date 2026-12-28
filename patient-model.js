@@ -58,8 +58,8 @@ export function sample(s,record=blank(s.sample||s.code)){
     .map((v,i)=>({...v,id:'s'+i}))
   return record
 }
-export function parseRows(text,hasImage){
-  const lines=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith('##'))
+export function parseRows(text,hasImage,defaults={}){
+  const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith('##'))
   const vcf=lines[0]?.startsWith('#CHROM\t')
   const sep=lines[0]?.includes('\t')?'\t':','
   const fields=split(lines.shift()||'',sep).map(s=>s.toLowerCase())
@@ -69,10 +69,18 @@ export function parseRows(text,hasImage){
     const fail=msg=>{throw Error('Row '+(i+2)+' · '+msg)}
     const values=split(line,sep)
     if(values.length!==fields.length)fail('Unexpected column count.')
-    const row=Object.fromEntries(fields.map((k,j)=>[k,values[j]]))
+    const row=Object.fromEntries(fields.map((k,j)=>[k,values[j].trim()]))
+    const specimen=row.specimen||defaults.specimen?.trim()||''
+    const date=row.date||defaults.date||''
+    const assay=row.assay||''
+    if(specimen.length>48||date.length>48||assay.length>48||/[\x00-\x1f]/.test(specimen+date+assay))fail('Use short specimen, date and assay labels.')
+    if(specimen&&date&&(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||
+      new Date(date).toISOString().slice(0,10)!==date))fail('Use an actual specimen date in YYYY-MM-DD format.')
+    const meta={date,specimen,assay}
     if(row.test){
-      if(!row.value)fail('Missing test value.')
-      labs.push({test:row.test,value:row.value,unit:row.unit,date:row.date})
+      if(!row.value&&!specimen)fail('Missing test value.')
+      if([row.test,row.unit,row.value].some(x=>x?.length>180))fail('Use shorter lab fields.')
+      labs.push({test:row.test,value:row.value||'',unit:row.unit,...meta})
       return
     }
     if(vcf){
@@ -80,12 +88,34 @@ export function parseRows(text,hasImage){
       const info=Object.fromEntries((row.info||'').split(';').map(s=>s.split('=')))
       row.gene=info.GENE||info.SYMBOL||'—'
       row.protein=info.HGVSp||info.PROTEIN||'—'
+      // INFO/DP may cover all samples. Only a sites-only file or the sole
+      // genotype supplies a specimen-specific read depth.
+      if(fields.length===8)row.depth=info.DP
+      if(fields.length===10&&fields[8]==='format'){
+        const token=values[9].split(':')
+        const parts=values[8].split(':')
+        row.depth=token[parts.indexOf('DP')]
+        row.alt_depth=token[parts.indexOf('AD')]?.split(',')[1]
+      }
       row.label=[row['#chrom'],row.pos,row.ref+'→'+row.alt,row.filter].join(' ')
     }
     const gene=row.gene?.toUpperCase()
     if((gene?.length||0)>100||[row.mutation,row.protein,row.site,row.label,row.date,row.unit].some(t=>t&&t.length>180))fail('Use short gene, annotation and label fields.')
     if(!gene)fail('A gene symbol or lab test is required.')
-    const s={id:crypto.randomUUID(),gene,mutation:mutation(row.mutation||row.protein),label:row.label||row.site||'Assay',date:row.date}
+    const s={id:crypto.randomUUID(),gene,mutation:mutation(row.mutation||row.protein),label:row.label||row.site||'Assay',...meta}
+    if(row.accession){
+      s.accession=row.accession.toUpperCase()
+      if(!/^[A-Z0-9]{6}(?:[A-Z0-9]{4})?(?:-\d+)?$/.test(s.accession))fail('Use a UniProt accession, e.g. P62988.')
+    }
+    for(const [key,v] of [['depth',row.depth||row.coverage],['altDepth',row.alt_depth]]){
+      if(v&&v!=='.'){
+        if(!/^\d+$/.test(v)||!Number.isSafeInteger(+v))fail('Depth and alt_depth must be nonnegative whole read counts.')
+        s[key]=+v
+      }
+    }
+    if(s.altDepth>s.depth)fail('Alternate reads exceed the reported depth.')
+    if(row.unit)s.unit=row.unit
+    if(row.log2fc&&row.value)fail('Use either log2fc or value per row.')
     const val=row.log2fc||row.value
     if(val){
       if(!Number.isFinite(+val))fail('Invalid expression value.')

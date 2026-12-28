@@ -21,7 +21,7 @@ Checked items describe implemented features. Open items include acceptance tests
 
 ## Proposed releases in order
 
-Designer 0.24.0 includes the Investigator 0.11.0 patient workspace and the built-in Scheduler. Standalone Investigator 0.7 remains available for earlier projects. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
+Designer 0.25.0 includes the Investigator 0.12.0 patient workspace and the built-in Scheduler. Standalone Investigator 0.7 remains available for earlier projects. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
 
 ### Designer 0.21.0 and Investigator 0.8.0 · Compare structures in one workspace
 
@@ -64,13 +64,16 @@ The plan for a separate Investigator revision chooser was superseded by the shar
 
 ### Designer 0.25.0 and Investigator 0.12.0 · Compare variants and surface changes
 
-- [ ] **Investigator.** Compare paired specimens over time. Keep assay units, variant coverage and missing measurements visible when navigating to a residue.
+- [x] **Investigator.** Compare paired specimens over time. Keep assay units, variant coverage and missing measurements visible when navigating to a residue.
 
-- [ ] **Template follow-up.** Evaluate multichain template handling, chain assignment and missing loop reconstruction against held-out experimental structures.
-- [ ] **Variant scans (BioLuminate, chs. 13–14).** Link conservation, structure filters, homolog alignments, refinement status and per-variant plots. Add a paired-site disulfide review for proposed additions and removals.
-- [ ] **Reactive residues (BioLuminate, ch. 6).** Review editable motif annotations alongside solvent exposure, B-factors and 3D markers. Record which rule flagged each site.
-- [ ] **Aggregation review (BioLuminate, ch. 7).** Group exposed hydrophobic patches and compare membership across copies. Show geometric descriptors separately from any experimentally validated prediction.
-- [ ] **Release test.** Select a changed patch, trace every contributing residue to its parent and recover the same list in the exported table. Keep failed variants and unknown properties visible.
+- [x] **Template follow-up.** Evaluate multichain template handling, chain assignment and missing loop reconstruction against held-out experimental structures.
+- [x] **Variant scans (BioLuminate, chs. 13–14).** Link conservation, structure filters, homolog alignments, refinement status and per-variant plots. Add a paired-site disulfide review for proposed additions and removals.
+- [x] **Reactive residues (BioLuminate, ch. 6).** Review editable motif annotations alongside solvent exposure, B-factors and 3D markers. Record which rule flagged each site.
+- [x] **Aggregation review (BioLuminate, ch. 7).** Group exposed hydrophobic patches and compare membership across copies. Show geometric descriptors separately from any experimentally validated prediction.
+- [x] **Release test.** Select a changed patch, trace every contributing residue to its parent and recover the same list in the exported table. Keep failed variants and unknown properties visible.
+- [x] **Workspace.** Detach and return the left Agent without losing drafts. Keep Scheduler on the right, independent of the Investigator divider. Switch PDB results while preserving a separate chat for each record.
+
+The fixed CPU panel passed two distinct and two deliberately ambiguous chain tests. Eight of ten masked short segments met the 2 Å first-ranked Cα RMSD criterion. Both six-residue trials missed it. Keep longer-loop recovery and multichain assembly modeling open for separate validation.
 
 ### Designer 0.26.0 and Investigator 0.13.0 · Review antibody models and references
 
