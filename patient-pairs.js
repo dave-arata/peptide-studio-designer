@@ -1,6 +1,7 @@
 // Paired specimens stay inside the local chart. Only public structure queries
 // leave this view, through the existing explicit Peptide Explorer action.
 import {geneOK,matchingSites} from './patient-model.js'
+import {pairedRecords} from './patient-antibody-model.js'
 
 function training(){
   const sources=[
@@ -104,7 +105,7 @@ const button=(id,text,fn,cls)=>{
 }
 const cell=(label,text)=>{const n=node('span');n.append(node('b',label),node('small',text));return n}
 
-export function createPairPanel({panel,chart,state,onClose,onImport,onModels,onSave,onLocate,safe}){
+export function createPairPanel({panel,chart,state,onClose,onImport,onModels,onSave,onLocate,onAntibodies,safe}){
   const set=specimens(chart)
   if(!set.some(s=>s.id===state.a))state.a=set[0]?.id
   if(!set.some(s=>s.id===state.b)||state.b===state.a)state.b=set.findLast(s=>s.id!==state.a)?.id
@@ -136,7 +137,7 @@ export function createPairPanel({panel,chart,state,onClose,onImport,onModels,onS
       const other=id==='a'?'b':'a'
       if(select.value===state[other])state[other]=state[id]
       state[id]=select.value
-      createPairPanel({panel,chart,state,onClose,onImport,onModels,onSave,onLocate,safe})
+      createPairPanel({panel,chart,state,onClose,onImport,onModels,onSave,onLocate,onAntibodies,safe})
       document.getElementById(select.id)?.focus()
     }
     field.append(select);controls.append(field)
@@ -184,6 +185,9 @@ export function createPairPanel({panel,chart,state,onClose,onImport,onModels,onS
         block.append(node('span',[measure(item),reads(item)].filter(Boolean).join(' · ')))
         if(item.label&&item.label!=='Assay')block.append(node('small',item.label))
       }
+      const pairs=pairedRecords(chart,source)
+      if(pairs.length&&onAntibodies)block.append(button('pcPairAb'+prefix,'Antibody pairs · '+pairs.length,
+        safe(()=>onAntibodies(pairs.at(-1).id)),'outline'))
       details.append(block)
     }
     details.append(node('p',row.reason?'Difference unavailable · '+row.reason:'B − A = '+row.delta))

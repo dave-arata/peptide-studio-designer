@@ -1,9 +1,12 @@
 """Local CPU tasks. Only the Scheduler runs engines and owns their lifetime."""
+import csv
 import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -17,7 +20,7 @@ def specs():
                    options=[], allowPdb=True, models=True, help='First model of a protein PDB file.')
     return [
         dict(id='design_numbering', title='Antibody numbering', resource='cpu', env='main',
-             description='Number observed antibody variable domains with ANARCII. Requires the optional CPU numbering environment.',
+             description='Number observed antibody variable domains with ANARCII and export author sites, IMGT regions and alternate labels to numbering-map.csv. Requires the optional CPU numbering environment.',
              fields=[protein.copy()]),
         dict(id='design_relax', title='Side-chain minimization', resource='cpu', env='main',
              description='Minimize one side chain using OpenMM. Requires one complete, standard heavy-atom chain.',
@@ -76,6 +79,97 @@ def number_python():
     return Path(os.environ.get('LOCALAPPDATA','')) / 'Peptide Studio Designer/tools/Scripts/python.exe'
 
 
+def numbering_map(raw, submitted, result):
+    """Verify the numbered domain against the first observed model before publishing either output."""
+    from studio_numbering import region
+    observed = {}
+    for key, author, name in sites(raw.decode('utf-8')):
+        if not re.fullmatch(r'-?[0-9]{1,4}[a-zA-Z0-9]?', author):
+            raise ValueError('Invalid PDB author number or insertion code.')
+        observed.setdefault(key, []).append((author, AMINO.get(name, 'X')))
+    expected = [dict(id=key, sequence=''.join(letter for _, letter in rows))
+                for key, rows in observed.items()]
+    if expected != submitted.get('chains'):
+        raise ValueError('Submitted sequences differ from the input structure.')
+    chains = result.get('chains')
+    version = result.get('version')
+    if (result.get('engine') != 'ANARCII' or not isinstance(version, str) or not version.strip()
+            or not isinstance(chains, list) or len(chains) != len(expected)):
+        raise ValueError('Incomplete numbering results or missing engine provenance.')
+    digest = hashlib.sha256(raw).hexdigest()
+    output = io.StringIO(newline='')
+    writer = csv.writer(output)
+    writer.writerow(('status', 'chain', 'role', 'chain_type', 'observed_index', 'author_position',
+                     'residue', 'imgt', 'imgt_region', 'kabat', 'chothia', 'warnings',
+                     'engine', 'version', 'input_sha256'))
+
+    def write(*values):
+        def text(value):
+            s = re.sub(r'[\x00-\x1f]', ' ', str(value))
+            return "'" + s if re.match(r'^[\s\u200b]*[=+\-@＝＋－＠]', s) else s
+        writer.writerow([text(v) for v in (*values, result['engine'], version, digest)])
+
+    for original, chain in zip(expected, chains):
+        key, sequence = original['id'], original['sequence']
+        if (not isinstance(chain, dict) or chain.get('id') != key or type(chain.get('ok')) is not bool
+                or chain.get('sequence', sequence) != sequence):
+            raise ValueError('Numbering chain or sequence differs from the submitted record.')
+        warnings = chain.get('warnings', [])
+        if not isinstance(warnings, list) or not all(isinstance(w, str) for w in warnings):
+            raise ValueError('Invalid numbering warning.')
+        if not chain['ok']:
+            error = chain.get('error')
+            if not isinstance(error, str) or not error.strip() or chain.get('positions'):
+                raise ValueError('Invalid failed-chain record.')
+            write('failed', key, '', '', '', '', '', '', '', '', '', ' | '.join([error, *warnings]))
+            continue
+        kind, role, positions = chain.get('chainType'), chain.get('role'), chain.get('positions')
+        if (kind not in ('H', 'K', 'L') or role != ('Heavy' if kind == 'H' else 'Light')
+                or not isinstance(positions, list) or not positions or len(positions) > len(sequence)
+                or any(not isinstance(p, dict) for p in positions)):
+            raise ValueError('Invalid antibody chain role or missing variable domain.')
+        schemes = ['imgt']
+        notices = list(warnings)
+        for name in ('kabat', 'chothia'):
+            if all(p.get(name, '') == '' for p in positions):
+                if not any(name in w.lower() for w in warnings):
+                    notices.append(name.title() + ' numbering unavailable.')
+            else:
+                schemes.append(name)
+        seen = {name: set() for name in schemes}
+        previous = {name: 0 for name in schemes}
+        prior = None
+        cdrs = {name: [] for name in ('CDR1', 'CDR2', 'CDR3')}
+        for pos in positions:
+            i = pos.get('index')
+            if type(i) is not int or not 0 <= i < len(sequence) or (prior is not None and i != prior + 1):
+                raise ValueError('Domain positions must follow consecutive observed residues.')
+            prior = i
+            author, letter = observed[key][i]
+            if (letter == 'X' or pos.get('letter', letter) != letter or pos.get('author', author) != author):
+                raise ValueError('Numbered residue differs from its observed author site.')
+            for name in schemes:
+                tag = pos.get(name)
+                match = isinstance(tag, str) and re.fullmatch(r'([1-9][0-9]{0,2})[A-Z]*', tag)
+                # Numeric order only. IMGT insertions can descend (112B, 112A, 112).
+                if not match or tag in seen[name] or int(match[1]) < previous[name]:
+                    raise ValueError('Invalid, duplicate or out-of-order '+name+' label.')
+                seen[name].add(tag)
+                previous[name] = int(match[1])
+            area = region(previous['imgt'])
+            if area != pos.get('region'):
+                raise ValueError('IMGT position and region disagree.')
+            if area in cdrs:
+                cdrs[area].append(i)
+            write('numbered', key, role, kind, i+1, author, letter, pos['imgt'], area,
+                  pos.get('kabat', ''), pos.get('chothia', ''), ' | '.join(notices))
+        boundaries = [dict(name=name, start=indices[0], end=indices[-1])
+                      for name, indices in cdrs.items() if indices]
+        if len(boundaries) != 3 or chain.get('cdrs') != boundaries:
+            raise ValueError('CDR boundaries differ from the observed IMGT regions.')
+    return output.getvalue()
+
+
 def require_openmm(preparation=False):
     modules=['openmm','numpy']+(['pdbfixer'] if preparation else [])
     for m in modules:
@@ -113,6 +207,13 @@ def run(task, p, out):
     record = dict(kind=task, digest=hashlib.sha256(raw).hexdigest(), site=p.get('site'), payload=result)
     path = Path(out)/'design-result.json'
     temp = path.with_suffix('.tmp')
-    temp.write_text(json.dumps(record,allow_nan=False),encoding='utf-8')
+    payload = json.dumps(record, allow_nan=False)
+    if numbering:
+        mapping = numbering_map(raw, data, result)
+        sidecar = path.with_name('numbering-map.csv')
+        pending = sidecar.with_suffix('.tmp')
+        pending.write_bytes(mapping.encode('utf-8'))
+        pending.replace(sidecar)
+    temp.write_text(payload,encoding='utf-8')
     temp.replace(path)
-    print('PROGRESS 100 Saved '+path.name,flush=True)
+    print('PROGRESS 100 Saved '+path.name+(' and numbering-map.csv' if numbering else ''),flush=True)

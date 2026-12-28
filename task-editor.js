@@ -482,7 +482,7 @@ export async function browse(request,{archiveRequest,cachedProtein,project=false
   sync()
   m.dialog.showModal()
   query.focus()
-  if(defer)m.report('Check the gene symbol before contacting RCSB. Click Search to continue.')
+  if(defer)m.report(chart?'Check the gene symbol before contacting RCSB. Click Search to continue.':'Check the search term before contacting RCSB. Click Search to continue.')
   else void find(0)
   await m.closed
   clearTimeout(imageTimer)

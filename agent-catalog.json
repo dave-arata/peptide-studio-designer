@@ -60,6 +60,7 @@
   {"id":"prepareCopy","label":"Preparation preview","description":"Review changes on a copy with unresolved choices and input warnings.","auto":true},
   {"id":"roadmap","label":"Suite roadmap","description":"Search project features, milestones and planned releases.","auto":true},
   {"id":"loops","label":"Loop models","description":"Inspect loop modeling options and previous results.","auto":true},
+  {"id":"antibodyLibrary","label":"Antibody reference library","description":"Open local paired reference review in the foreground. All library contents and controls remain private.","auto":false},
   {"id":"pairReview","label":"Pairing and germline review","description":"Open reference comparison for applicable chains.","auto":true},
   {"id":"fab","label":"Antibody workbench","description":"Inspect antibody chain assignments and models.","auto":true},
   {"id":"numbering","label":"Number antibody chains","description":"Review available antibody numbering options.","auto":true},

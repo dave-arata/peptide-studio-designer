@@ -1,10 +1,37 @@
-# Peptide Studio – Designer 0.25.0
+# Peptide Studio – Designer 0.26.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Suite roadmap](SUITE-ROADMAP.md) · [Roadmap and acceptance tests](ROADMAP.md) · [BioLuminate manual comparison](BIOLUMINATE-GAPS.md) · [Example sources and CDR mappings](examples/README.md)
 
 ![D1.3 Fab bound to lysozyme, with heavy chain residue 100 selected in the 3D view, sequence and inspector](workspace.png)
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
+
+## Designer 0.26.0 and Investigator 0.13.0
+
+### Compare paired antibody references
+
+Open **Tools → Antibody reference library** or right-click an annotated antibody loop and choose **Antibody library**. Start with the bundled D1.3 and HyHEL-10 structures. Choose IMGT, Kabat or Chothia. Click a framework or complementarity-determining region (CDR) on either chain. The table shows author numbering, insertions, aligned residues and Cα distances. Switch between the two structures and choose **Open in Designer** to inspect the highlighted region in a new tab.
+
+![Heavy-chain CDR3 comparison with the paired region map and the selected structure](antibody-library.png)
+
+Each model carries its template identifier, library version, input digest, heavy and light chain names and selected numbering scheme. The comparison uses a separate framework fit per chain. Its distances describe the two archived models. Check gaps and the count of measured Cα pairs before interpreting a regional RMSD. The measurements do not describe the orientation of the two chains relative to each other.
+
+- **Structures** searches names, annotations and sequences across five bundled Fab references and your local versions. Use the scope menu for heavy or light frameworks. Add a numbered pair from an open tab, update its annotation or remove a record. Each operation creates a new version. Previous versions retain their original entries.
+- **CDR clusters** groups same-role loops of the same CDR and length with at least 80% ungapped sequence identity between every pair in a group. The grouping threshold is a display rule. It does not establish a canonical 3D conformation.
+- **Human references** compares one to four [OGRDB framework records](examples/germline-panel.md) per chain. The human reference panel covers IMGT FR1–3. Selecting Kabat or Chothia changes the displayed region definitions. Review the differences together with gaps and sequence coverage. These comparisons do not establish immunogenicity, binding or clinical safety.
+- **Saved comparisons** reopens the exact library version and selected human records, recomputes both chains and verifies the results. Restore the original files if an entry or release is unavailable. A newer reference cannot replace it automatically.
+
+For new coordinate sets, **Antibody numbering** uses the local Scheduler CPU worker and its optional ANARCII environment. The job produces a verified author-to-scheme table in `numbering-map.csv`, including unsuccessful chain assignments. [Reference data and reproduction instructions](examples/antibody-references.md) describe the original three structures and the isolated Scheduler check. The other bundled records are 1BVK and 1JHL.
+
+### Review paired sequences from a specimen
+
+In **Investigator → Proteins & NGS → Antibody pairs**, open the synthetic example or enter one heavy and one light sequence, the specimen code, collection date if known, sequencing library, numbering scheme and reference version. Use **Review in Designer** to examine the pair against known coordinates. Matching collections in **Compare specimens** also link here.
+
+![The training specimen with the public 1FDL heavy and light domain sequences](patient-antibody.png)
+
+A sequence is projected onto its parent by alignment. The view excludes ambiguous positions and unknown letters. It withholds human framework differences below 70% unambiguous domain coverage or 60% identity. These thresholds are conservative display filters, without clinical validation. The program does not predict a new structure from this alignment.
+
+Chart and sequencing library identifiers stay in Investigator. **Public templates** starts a generic search for “antibody Fab” without sending chart values or sequences. Designer receives only the two sequences, numbering scheme and local reference version. Saved comparisons containing a pair retain both sequences in the local app profile. CSV exports include aligned letters. Deleting a chart pair leaves separately saved comparisons intact. Use **Saved comparisons → Delete** to remove those copies. Back up the entire `antibody-library` folder alongside the local chart when moving installations.
 
 ## Designer 0.25.0 and Investigator 0.12.0
 
@@ -613,7 +640,7 @@ npm test
 npm start
 ```
 
-To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates current-user shortcuts, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.25.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
+To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates current-user shortcuts, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.26.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
 
 Use `-ComputeProfile Minimal` for basic inspection, `-ComputeProfile CUDA` for CUDA-enabled OpenMM or `-Docking` to add the optional Python environment. Vina must be supplied separately in the docking environment. Use `-SkipCompute` only for an editor-only installation or when the runtime is already installed. Keep previous compute workspaces and user data if they contain active jobs, charts or results.
 

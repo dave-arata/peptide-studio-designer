@@ -99,6 +99,7 @@ async function acceptDraft(args,base=app.getPath('appData')){
     }
   }catch(error){if(proof)throw error;dialog.showErrorBox('Investigator draft','The draft is missing, invalid or expired. Send it from Investigator again.')}
 }
+handle('antibody-vault',require('./antibody-store.cjs').createVaultStore(app.getPath('userData'),writeSafe))
 handle('suite-roadmap',()=>fs.readFile(path.join(__dirname,'SUITE-ROADMAP.md'),'utf8'))
 handle('open-investigator',()=>openInvestigator())
 handle('take-draft',()=>pendingDrafts.shift()||null)

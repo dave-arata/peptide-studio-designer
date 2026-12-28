@@ -12,6 +12,7 @@ Checked items describe implemented features. Open items include acceptance tests
 | --- | --- | --- |
 | Review an image, expression measurement or variant | **Investigator** → Patient → Imaging & anatomy or Proteins & NGS | The bundled study library works offline. Use de-identified research excerpts for local imports. |
 | Compare a gene or variant with a structure | **Proteins & NGS** → Peptide Explorer → open a model | Check the accession, construct, chain and numbering. Keep the chart above the model or expand either pane. |
+| Review paired antibody chains | **Proteins & NGS** → Antibody pairs → Review in Designer | The original reference version and numbering scheme. Use **Tools → Antibody reference library** to inspect stored models. |
 | Connect a legacy pin to a structure | **Legacy Investigator** → Pinned observations → Link to Designer | A verified reference sequence, accession, isoform and residue position. Review and open a copy, then use the Investigator link button in Designer to return. |
 | Build or edit a peptide, protein or antibody | **Designer** → open a structure or start from a sequence | Local editing works offline. An Investigator peptide draft opens as an idealized model in a new tab. |
 | Run a calculation from a design | **Designer** → Tools → Compute Scheduler | Review the source revision, settings and destination. Release held jobs when ready. |
@@ -21,7 +22,7 @@ Checked items describe implemented features. Open items include acceptance tests
 
 ## Proposed releases in order
 
-Designer 0.25.0 includes the Investigator 0.12.0 patient workspace and the built-in Scheduler. Standalone Investigator 0.7 remains available for earlier projects. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
+Designer 0.26.0 includes the Investigator 0.13.0 patient workspace and the built-in Scheduler. Standalone Investigator 0.7 remains available for earlier projects. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
 
 ### Designer 0.21.0 and Investigator 0.8.0 · Compare structures in one workspace
 
@@ -77,11 +78,14 @@ The fixed CPU panel passed two distinct and two deliberately ambiguous chain tes
 
 ### Designer 0.26.0 and Investigator 0.13.0 · Review antibody models and references
 
-- [ ] **Investigator.** Link paired sequences to their specimen, library and numbering scheme. Keep identifiers local when looking up public templates.
+- [x] **Investigator.** Link paired sequences to their specimen, library and numbering scheme. Keep identifiers local when looking up public templates.
 
-- [ ] **Antibody database (BioLuminate, §15.3).** Manage versioned structure, framework and loop libraries. Search by annotation, inspect CDR clusters and record the template and numbering scheme for each model.
-- [ ] **Modeling and humanization (BioLuminate, §§15.1–15.2).** Connect paired sequences to framework and loop review. Compare several human references, review proposed changes together and retain model quality and uncertainty by region.
-- [ ] **Release test.** Restore a paired-chain comparison from its saved library version. Verify insertion codes, CDR boundaries, donor identity and results. Flag an unavailable reference instead of silently substituting another.
+- [x] **Antibody database (BioLuminate, §15.3).** Manage versioned structure, framework and loop libraries. Search by annotation, inspect CDR clusters and record the template and numbering scheme for each model.
+- [x] **Modeling and humanization (BioLuminate, §§15.1–15.2).** Connect paired sequences to framework and loop review. Compare several human references, review proposed changes together and retain model quality and uncertainty by region.
+- [x] **Release test.** Restore a paired-chain comparison from its saved library version. Verify insertion codes, CDR boundaries, donor identity and results. Flag an unavailable reference instead of silently substituting another.
+- [x] **Scheduler.** Check all three numbering columns against the input and retain failed chain calls in the downloadable table.
+
+The release test replayed a saved 1FDL comparison with 3HFM after its donor was removed from a later library. A separate local fixture verified author insertion 82A. Missing source files, altered panel releases and modified result rows were rejected. Cluster membership reflects CDR sequence similarity. Human reference differences are for review only.
 
 ### Designer 0.27.0 and Investigator 0.14.0 · Explore motion and peptide helicity
 

@@ -1,5 +1,6 @@
 """Verify the packaged Fab maps, or rebuild using isolated Scheduler CPU jobs."""
 from argparse import ArgumentParser
+import csv
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -114,6 +115,19 @@ def isolated():
         data = json.loads((out / "design-result.json").read_bytes())
         require(data["kind"] == "design_numbering" and data["digest"] == digest, "Wrong Scheduler output")
         results[code] = dict(digest=digest, **data["payload"])
+        with (out / "numbering-map.csv").open(encoding="utf-8-sig", newline="") as handle:
+            audit = list(csv.DictReader(handle))
+        require(audit and all(r["input_sha256"] == digest for r in audit), "Stale numbering map")
+        for chain in results[code]["chains"]:
+            records = [r for r in audit if r["chain"] == chain["id"]]
+            if not chain["ok"]:
+                require(len(records) == 1 and records[0]["status"] == "failed", "Missing negative control")
+                continue
+            require(len(records) == len(chain["positions"]), "Incomplete position export")
+            residues = list(sites[chain["id"]].items())
+            for row, pos in zip(records, chain["positions"]):
+                require((row["author_position"], row["residue"]) == residues[pos["index"]], "Author position shifted")
+                require(all(row[k] == pos[k] for k in ("imgt", "kabat", "chothia")), "Column mismatch")
         for chain in results[code]["chains"]:
             chain["sequence"] = "".join(sites[chain["id"]].values())
             # Classification confidence is unused and can vary with CPU kernels.

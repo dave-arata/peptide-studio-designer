@@ -118,6 +118,8 @@ module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
     console.log('PDB_ARCHIVE_OK')
   }
   if(process.argv.includes('--pdb-live')&&!process.argv.includes('--clinic'))return verifyArchive()
+  if(process.argv.includes('--antibody-library'))return require('./antibody-library-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})
+  if(process.argv.includes('--patient-antibody'))return require('./patient-antibody-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})
   if(process.argv.includes('--variant-review'))return require('./variant-review-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,action,saved:()=>saved})
   if(process.argv.includes('--templates'))return require('./template-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,recovery,writeSafe})
   if(process.argv.includes('--paired'))return require('./patient-pairs-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action})

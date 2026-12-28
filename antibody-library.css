@@ -1,0 +1,112 @@
+#antibodyLibrary[open]{width:min(1140px,96vw);height:min(800px,95vh);display:flex;flex-direction:column;overflow:hidden;max-width:none;max-height:none;font-variant-numeric:tabular-nums;--ab-pad:14px}
+#antibodyLibrary header{padding:10px var(--ab-pad);justify-content:flex-start}
+#antibodyLibrary :is(label,select,input){min-width:0}
+#antibodyLibrary .abVersion{flex:1;margin-inline:14px;max-width:420px;margin-right:auto}
+#antibodyLibrary .abVersion select{flex:1;max-width:295px}
+#antibodyLibrary .abLine,#abTabs{display:flex;align-items:center;gap:8px;padding:8px var(--ab-pad);border-bottom:1px solid var(--line)}
+#antibodyLibrary .abLine:empty{display:none}
+#abTabs{gap:3px;overflow:auto;background:var(--shade);padding-block:0}
+#abTabs button{border-radius:0;border-bottom:3px solid transparent;min-height:37px}
+#abTabs button[aria-selected=true]{font-weight:650;color:var(--green);background:white;border-color:var(--teal)}
+#abWork,#abMain,#abInspect,#abPanel{display:flex;flex-direction:column;min-width:0;min-height:0;flex:1}
+#abConfig label{flex:1;text-wrap:nowrap;font-weight:600;font-size:12px}
+#abConfig label:last-child{flex:0 0 auto}
+#abConfig select{flex:1;font-size:13px}
+#abPair{background:#e3f3f2;color:var(--green);font-size:12px}
+#abPairInfo{flex:1}
+#abPair button{min-height:24px}
+#abColumns{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,32%);min-height:0;flex:1}
+#abColumns.abFull{grid-template-columns:minmax(0,1fr)}
+#abIntro{flex:none}
+#abIntro:not(:empty){padding:11px var(--ab-pad);border-bottom:1px solid var(--line)}
+#antibodyLibrary .abStrip{display:grid;grid-template-columns:84px repeat(7,minmax(0,1fr));gap:3px}
+#antibodyLibrary .abStrip+.abStrip{margin-top:4px}
+#antibodyLibrary .abStrip button{gap:1px;min-height:41px;display:flex;flex-direction:column;background:#edf3f6;font-size:12px;line-height:1.25;font-weight:650;border-radius:3px;padding:4px 0;color:#25485c}
+#antibodyLibrary .abStrip button:first-child{background:none;align-items:flex-start;padding-left:5px;font-size:13px}
+#antibodyLibrary .abStrip button span{font-weight:400;font-size:11px}
+#antibodyLibrary .abStrip button.abCdr{background:#d9efea;color:var(--green)}
+#antibodyLibrary .abStrip button:hover{outline:1px solid var(--teal);outline-offset:-1px}
+#antibodyLibrary .abStrip button[aria-pressed=true]{background:#076b64;color:white}
+#antibodyLibrary .abCaution{box-shadow:inset 0 -3px 0 #e1a135}
+#antibodyLibrary h3{font-size:14px}
+#antibodyLibrary .abSummary{display:flex;flex:1;align-items:center;flex-wrap:wrap;gap:5px 10px;font-size:12px}
+#abTools{font-size:12px}
+#abTools label{white-space:nowrap}
+#abSearch{flex:1;font-size:13px}
+#abTable{flex:1;min-height:0;overflow:auto;user-select:text}
+#antibodyLibrary table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;font-size:12px}
+#antibodyLibrary :is(td,th){padding:5px 8px;border-bottom:1px solid var(--rule)}
+#antibodyLibrary :is(td,th):first-child{padding-left:var(--ab-pad)}
+#antibodyLibrary th{position:sticky;top:0;background:var(--shade);color:var(--muted);z-index:1}
+#antibodyLibrary td{max-width:285px;text-overflow:ellipsis;overflow:hidden}
+#antibodyLibrary td button{padding:0 4px;min-height:22px;font-size:12px;color:var(--green);font-weight:600}
+#antibodyLibrary td:first-child button{padding-left:0;max-width:235px;display:block;overflow:hidden;text-overflow:ellipsis}
+#antibodyLibrary tr:has(td:first-child button){cursor:pointer}
+#antibodyLibrary tr:has(td:first-child button):hover{background:var(--light)}
+#antibodyLibrary tr[aria-current=true]{background:#dfefef;box-shadow:inset 3px 0 var(--teal)}
+#antibodyLibrary .abDiff{background:#fff0d6;color:#7e4102;font-weight:600}
+#antibodyLibrary .abEmpty{padding:14px;color:var(--muted);line-height:1.7}
+#antibodyLibrary #abTable td .abLine,#antibodyLibrary .abHumanHead{padding:0;border:none}
+#antibodyLibrary .abHumanHead{padding-bottom:8px}
+#antibodyLibrary .abHumanHead h3{flex:1;margin-left:8px}
+#antibodyLibrary .abRefSummary{overflow:auto;max-height:164px}
+#antibodyLibrary .abRefSummary td{padding-block:4px}
+#abInspect{border-left:1px solid var(--line)}
+#antibodyLibrary #abPreviewTools{gap:3px}
+#abFit{margin-left:auto}
+#antibodyLibrary #abPreviewTools button{padding-inline:8px}
+#abPreview{position:relative;overflow:hidden;height:44%;min-height:112px;background:var(--shade);border-bottom:1px solid var(--line)}
+#abPreview canvas{width:100%;height:100%;display:block}
+#abTag{position:absolute;top:7px;left:8px;max-width:95%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;background:#ffffffed;color:var(--ink);padding:3px 6px;border-radius:3px;font-size:12px;font-weight:600}
+#abInfo{overflow:auto;padding:12px var(--ab-pad);min-height:0;flex:1;user-select:text;overflow-wrap:anywhere}
+#abInfo dl{display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:12px;margin:9px 0}
+#abInfo dt{color:var(--muted)}
+#abInfo dd{margin:0;text-align:right;font-weight:600;max-width:205px}
+#antibodyLibrary details{font-size:12px;margin:9px 0}
+#abInfo p,#abForm p{font-size:12px;color:var(--muted);line-height:1.5;margin-top:7px}
+#antibodyLibrary p.abAlert{color:#7e4102;background:#fff3df;padding:7px 10px}
+#antibodyLibrary #abInfo .abLine{padding:2px 0;border:none}
+#antibodyLibrary #abActions,#antibodyLibrary #abPanel>.abLine{border:0;border-top:1px solid var(--line);justify-content:flex-end;flex-wrap:wrap;gap:5px}
+#abActions button{padding-inline:7px;font-size:12px}
+#antibodyLibrary .abSequence{font:12px var(--mono);user-select:text;overflow-wrap:anywhere}
+#antibodyLibrary .abMembers button{align-items:flex-start;flex-direction:column;gap:1px;border-bottom:1px solid var(--rule);margin:6px 0;padding:5px 8px;width:100%;font-size:12px;white-space:normal;text-align:left}
+#abCaption,#abStatus{border-top:1px solid var(--line);padding:8px var(--ab-pad);color:var(--muted);font-size:12px;overflow:auto;max-height:68px;overflow-wrap:anywhere;user-select:text}
+#abCaption:empty{display:none}
+#abStatus{color:var(--green);background:var(--shade)}
+#abStatus.abError{color:#912d29;background:#fff0ec}
+#antibodyLibrary[aria-busy=true]{cursor:progress}
+#abPanel h3{padding:12px 20px;border-bottom:1px solid var(--line)}
+#abForm{padding:15px 20px;overflow:auto;flex:1}
+#abForm>label{display:grid;grid-template-columns:144px minmax(0,1fr);max-width:620px;margin-top:12px}
+#abForm>label textarea{height:100px;resize:vertical}
+#antibodyLibrary #abForm>.abLine{padding:12px 0}
+#antibodyLibrary .abChoices{max-height:calc(95vh - 310px);overflow:auto}
+#antibodyLibrary .abChoices label{display:grid;grid-template-columns:30px 1fr 70px 1fr 1.6fr;cursor:pointer;padding:7px;border-bottom:1px solid var(--rule)}
+#antibodyLibrary .abChoices label:has(:checked){background:var(--light)}
+@media(max-width:1050px),(max-height:700px){
+ #antibodyLibrary[open]{--ab-pad:9px}
+ #antibodyLibrary header,#antibodyLibrary .abLine,#abIntro:not(:empty),#abInfo,#abStatus,#abCaption{padding-block:6px;gap:6px}
+ #antibodyLibrary .abStrip{grid-template-columns:67px repeat(7,minmax(0,1fr))}
+ #antibodyLibrary .abStrip button:first-child{font-size:12px}
+ #antibodyLibrary #abActions{padding:6px}
+ #antibodyLibrary #abActions button{padding:0 5px}
+ #abPreview{height:38%}
+ #antibodyLibrary :is(td,th){padding:3px 5px}
+ #antibodyLibrary td{max-width:192px}
+ #antibodyLibrary td:first-child button{max-width:175px}
+ #antibodyLibrary .abRefSummary td{padding-block:2px}
+ #antibodyLibrary .abSummary{gap:2px 8px}
+ #antibodyLibrary .abVersion{margin-left:3px}
+ #abCaption,#abStatus{max-height:44px}
+}
+@media(max-width:856px),(max-height:525px){
+ #antibodyLibrary header,#antibodyLibrary .abLine{flex-wrap:wrap}
+ #abColumns{display:block;overflow:auto}
+ #abMain,#abInspect{min-height:430px}
+ #abMain{height:545px}
+ #abPreview{min-height:190px}
+ #abInspect{border-left:0;border-top:1px solid var(--line)}
+ #abConfig label{min-width:180px}
+ #abIntro{overflow:auto}
+ #antibodyLibrary .abStrip{min-width:505px}
+}

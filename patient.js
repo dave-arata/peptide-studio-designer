@@ -4,6 +4,8 @@ import {createPatientMap,loadPatientScan} from './patient-map.js'
 import {demoScan} from './patient-map-volume.js'
 import {registeredView,spaces,trainingScans} from './patient-registration.js'
 import {createPairPanel,localCandidates} from './patient-pairs.js'
+import {antibodyPanel} from './patient-antibody.js'
+import {publicTemplates} from './patient-antibody-model.js'
 import {blank,demo,sample,parseRows,matchingSites,classify,verifyPoint,geneOK} from './patient-model.js'
 const el=(tag,text,cls)=>{
   const n=document.createElement(tag)
@@ -27,7 +29,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   dialog.setAttribute('aria-labelledby','pcTitle')
   root.innerHTML=`
     <div id="pcHeader">
-      <strong title="Investigator 0.12.0 · Designer 0.25.0">Investigator</strong>
+      <strong title="Investigator 0.13.0 · Designer 0.26.0">Investigator</strong>
       <label>Patient <select id="pcChoose"></select></label>
       <button id="pcNew" title="Create a local chart">+ New</button>
       <div id="pcViews" role="group" aria-label="Chart view">
@@ -208,7 +210,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       if(map){map.destroy();map=null}
       return createPairPanel({panel:$('pcPaired'),chart:p,state:pair,safe,
         onClose:()=>{setMode('data');$('pcCompare').focus()},
-        onImport:imports,onModels:models,onLocate:locatePair,
+        onImport:imports,onModels:models,onLocate:locatePair,onAntibodies:antibodiesForChart,
         onSave:async paired=>{
           if(patient!==p)throw Error('Return to the original chart before saving.')
           await save({...p,paired})
@@ -251,7 +253,9 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
     if(mode==='data'&&map){map.destroy();map=null}
     showMap();list(-1)
     const pins=$('pcPins')
-    pins.replaceChildren(el('h4','Compare entries'),row(action('Align & compare',()=>act('correspondence')),action('Grid review',()=>act('gridReview'))),
+    const antibodies=action('Antibody pairs · '+(p.demo?1:p.antibodies?.length||0),()=>antibodiesForChart(),'outline')
+    antibodies.id='pcAntibodies'
+    pins.replaceChildren(antibodies,el('h4','Compare entries'),row(action('Align & compare',()=>act('correspondence')),action('Grid review',()=>act('gridReview'))),
       row(el('h4','Residue pins'),action('Open plots',()=>act('residuePlots'))))
     if(!p.pins.length)pins.append(el('p','Choose a residue in Plots and pin a measurement here.'))
     for(const item of [...p.pins].reverse()){
@@ -319,6 +323,39 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       },'primary')
       b.id='pcConfirmPin'
       pane.append(b)
+    })
+  }
+  async function antibodiesForChart(selected){
+    const p=patient,panel=popup('Paired antibody sequences'),epoch=dialogVersion
+    const active=()=>dialog.open&&panel.isConnected&&patient===p&&dialogVersion===epoch
+    const guard=()=>{
+      if(!active())throw Error('The chart changed. Reopen the pair.')
+      if(current()?.preview)throw Error('Finish the current preview before switching structures.')
+    }
+    return antibodyPanel({panel,chart:p,io,selected,readOnly:!!p.demo||!!studies().length,active,safe,
+      onNew:newChart,
+      onSave:async (antibodies,id)=>{
+        if(!active())throw Error('The chart changed. Reopen the pair.')
+        await save({...p,antibodies})
+        if(mode!=='paired')setMode('data')
+        await antibodiesForChart(id)
+      },
+      onReview:async pair=>{
+        guard()
+        dialog.close()
+        split.showDesigner()
+        await act('antibodyLibrary',{pair})
+      },
+      onBrowse:async ()=>{
+        guard()
+        const {browseProject}=await import('./task-editor.js')
+        if(!active())return
+        const file=await publicTemplates(io,browseProject)
+        if(!file||!active())return
+        guard()
+        split.showDesigner()
+        await opened(file)
+      }
     })
   }
   function peptide(){
@@ -590,6 +627,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   }
   function imports(){
     const a=popup('Import data'),p=patient
+    a.append(action('Paired antibody sequences…',()=>antibodiesForChart(),'outline'))
     if(p.demo||studies().length)a.append(el('p','Examples keep their original data. Create a separate local chart to load your files.'),btn('New chart',newChart,'primary'))
     else{
       const table=el('input'),image=el('input')

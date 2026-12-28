@@ -373,6 +373,29 @@ async function act(action,payload) {
     }},payload)
     case 'roadmap':return suiteRoadmap(io)
     case 'investigator':return clinic?.toggle()
+    case 'antibodyLibrary':{
+      if(!io.antibodyVault)throw Error('Open the local antibody library from the Designer window.')
+      if(d.preview)throw Error('Finish the preview before reviewing antibody templates.')
+      const mark=async(doc,indices)=>{
+        const i=docs.indexOf(doc)
+        if(i<0||doc.preview)throw Error('Reopen the model before locating these sites.')
+        if(current()!==doc)show(i)
+        if(indices.length){
+          await act('highlightSites',{sites:indices})
+          view.focus(indices.at(-1))
+          render('Antibody reference')
+          schedule()
+        }
+      }
+      const {referenceProject}=await import('./antibody-vault.js')
+      const openRecord=async(record,indices=[],scheme)=>{
+        const copy=referenceProject(record,scheme)
+        add(copy)
+        await mark(copy,indices)
+      }
+      const ctx={current,docs,act,view,io,openRecord,mark,notify:ui.toast}
+      return (await import('./antibody-library.js')).openAntibodyLibrary(ctx,payload??{})
+    }
     case 'variantReview':{
       if(d.preview)throw Error('Finish the active preview before reviewing variants.')
       const api=toolAPI(d,io,current,render)

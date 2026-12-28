@@ -9,6 +9,14 @@ Designer is a free, open-source desktop CAD application for **peptides, proteins
 
 The boxes below are acceptance criteria. Check a box only when the complete item passes a repeatable test. Partial implementations belong in release notes. The first milestone below records the original design goal.
 
+## Designer 0.26.0 · Investigator 0.13.0 and paired antibody references
+
+- [x] Create and search immutable versions of paired structures, framework segments and CDR sequence groups.
+- [x] Compare both chains under IMGT, Kabat or Chothia. Show observed coverage, insertions, missing sites, independent chain fits and region-level uncertainty.
+- [x] Compare up to four human framework references per chain and inspect aligned differences together.
+- [x] Link a specimen and sequencing library to paired sequences while keeping chart identifiers out of public template searches.
+- [x] Reopen the saved version after a donor is removed from a later version. Detect changed results and unavailable sources. Verify assignment exports from Scheduler.
+
 ## Designer 0.25.0 · Investigator 0.12.0 and variant comparison
 
 - [x] Review two specimen collections with assay, depth, unit and missing-value context retained while locating a site.
@@ -64,8 +72,8 @@ The project table now keeps the model, variant and experimental reference togeth
 | **0.22.0** | Select any residue in a quality plot and inspect its geometry, contacts and surface properties in 3D. | Investigator 0.9.0 preserves selected measurements. |
 | **0.23.0** | Align corresponding sites, compare recurring waters, ions and ligands, and check scaffold fits against atoms. | Investigator 0.10.0 reports support and mismatches. |
 | 0.24.0 | Review protein templates, custom residues and local loop replacements. | Investigator 0.11.0 compares registered scans. |
-| **0.25.0** | Compare variant scans, disulfides, reactive sites and surface patches. | Investigator 0.12.0 compares paired specimens. Retain parent links and failed cases. |
-| 0.26.0 | Manage antibody templates and compare paired-chain models and human references. | Keep library versions and CDR numbering visible. |
+| 0.25.0 | Compare variant scans, disulfides, reactive sites and surface patches. | Investigator 0.12.0 compares paired specimens. Retain parent links and failed cases. |
+| **0.26.0** | Manage antibody templates and compare paired-chain models and human references. | Investigator 0.13.0 links specimen pairs to the library version and numbering scheme. |
 | 0.27.0 | Animate normal modes and compare peptide helicity across runs. | Reuse Scheduler and trajectory playback. |
 | 0.28.0 | Compare global and symmetric partner docking results and test recovery on unfamiliar complexes. | Report clustered poses and independent failures. |
 | 0.29.0 | Determine which pocket, scaffold and energy measurements support predictions. | Compare against held-out observations in Investigator. |

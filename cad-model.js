@@ -19,6 +19,7 @@ const catalog={
   variantBatch:['Variant panel','Review settings for a batch of substitutions.'],
   edit:['Design inspector','Inspect side chains, substitutions and torsions.'],
   interfaceView:['Chain interface','Highlight interchain contacts within 4 Å.'],
+  antibodyLibrary:['Antibody library','Compare paired frameworks, loop regions and reference numbering.'],
   pairReview:['Pair review','Inspect antibody–partner pairs.'],
   fab:['Fab review','Inspect antibody chains and their geometry.'],
   pockets:['Binding pockets','Review ligand or residue-centered pockets.'],
@@ -95,7 +96,7 @@ export function selectionContext(d){
     const chains=Object.keys(d.roles).length
     if(o.pocket)add('isolate')
     if(multi)add('focus','saveSelection','variantBatch')
-    if(region&&!multi)add('loops')
+    if(region&&!multi)add('loops','antibodyLibrary')
     if(r?.hetero&&!/^(HOH|WAT|H2O|DOD)$/.test(r.name))add('pockets')
     if(flexible)add('conformation')
     if(r)add('shell5','focus','shell8','contacts5','measure','saveSelection')
@@ -104,7 +105,7 @@ export function selectionContext(d){
     if(Number.isFinite(angles.phi))add('phiHelix')
     if(d.reference)add('compare')
     if(chains>1)add('interfaceView','partner')
-    if(antibody)add('loops','fab','pairReview','numbering')
+    if(antibody)add('antibodyLibrary','loops','fab','pairReview','numbering')
     if(r&&!r.hetero)add('edit','variantBatch')
     add('pockets','docking','prepare','surfaceArea','workbench','repair','review','fit','measure','campaigns','queue','evidence','scaffold')
     recommended.push(...[...ids].slice(0,3))

@@ -26,6 +26,7 @@ test('Antibody ranges, hetero sites and no selection have distinct recommendatio
   d.roles.A={role:'Heavy',cdrs:[{name:'CDR3',start:'2',end:'4'}]}
   d.options.selected=2
   assert.equal(selectionContext(d).recommended[0],'loops')
+  assert.ok(selectionContext(d).recommended.includes('antibodyLibrary'))
   d.options.selected=0
   assert.notEqual(selectionContext(d).recommended[0],'loops')
   d.model.residues[0]={...d.model.residues[0],hetero:true,name:'LIG'}
