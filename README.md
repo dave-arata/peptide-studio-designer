@@ -1,4 +1,4 @@
-# Peptide Studio – Designer 0.20.1
+# Peptide Studio – Designer 0.21.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Suite roadmap](SUITE-ROADMAP.md) · [Roadmap and acceptance tests](ROADMAP.md) · [BioLuminate manual comparison](BIOLUMINATE-GAPS.md) · [Example sources and CDR mappings](examples/README.md)
 
@@ -6,7 +6,19 @@ Desktop CAD for peptides, proteins and antibodies. This is a local engineering p
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
 
-## New in 0.20.1 · Agent actions, archive search and a project table preview
+## Designer 0.21.0
+
+**Projects** collects the open tabs into one table. Import CSV or TSV properties using entry IDs or unambiguous names. Plot a numeric property, group entries or apply the table order to tabs. **File → Save workspace** writes a .psworkspace file. Opening it adds the entries alongside your existing tabs. Use **Save project** for a single .psdesign entry. Calculations and their output files remain with Scheduler.
+
+**Layers** beside Structure opens scene controls. Add another tab to the scene, color or label it, and change its representation. Use a named atom set for a smaller region. Combine sets, expand a selection by bond steps or limit it to visible atoms. Near and far clipping affect display only. Overlays start in their original coordinate frames. Use Compare structures to evaluate an alignment.
+
+![Two structures shown together with the scene layer controls](scene-layers.png)
+
+**Easy-Scaffold** starts new sketches on a 1 Å grid when the reference fits the 200,000-cell limit. Show the reference by amino acid or by general requirement. Choose any of the 20 standard residue shapes, or specify a broader requirement. Generate layouts, inspect misses and compare grids. Select **Generate peptide candidates → Add peptide to Designer** to open a draft with its reference. The draft uses a rigid fit of an idealized backbone to the selected layout. Check the reported RMS distance and inspect clashes. A geometric match alone cannot establish binding or biological activity.
+
+![Peptide draft and the requirements palette in Easy-Scaffold](scaffold-sequence.png)
+
+## Agent actions and structure context
 
 Click **Agent** in the top bar to open Cancer Hitman, then choose **Agent** in the panel. **Run steps automatically** starts checked. The offline guide accepts short, explicit instructions. On the bundled Fab example, try the following.
 
@@ -14,7 +26,11 @@ Click **Agent** in the top bar to open Cancer Hitman, then choose **Agent** in t
 - “Show 5 Å shell”
 - “Open the project table then set Plot to Atoms then set Order to Highest first”
 
-**Chat** only explains. In Agent mode each run displays its steps and can be stopped with **Stop** or **Esc**. Uncheck automatic execution to review each suggested command. Designer sends the configured provider a catalog of available commands, their arguments, the current selection and a limited view of the workspace. Providers can request another decision after a step. A single request allows up to eight decisions or sixteen actions. The offline guide recognizes specific command names and short sequences. Free-form planning requires a configured model.
+**Work in background** is on for automatic Agent turns. One request runs at a time in a private copy of the starting workspace. Keep Designer open. You can switch tabs, use another window or keep editing. Compatible results return to their source. If your selection or revision changes, the agent places its result in a separate tab. Turn off background work to follow dialogs in the foreground. Use **Stop** in the agent pane to end a request.
+
+The agent receives PDB source annotations when present, even with no selection. Local file paths, project labels and full coordinates are excluded from the model context. With the offline guide, try “Select H:100,L:31” or “Highlight ligand contacts”. The contact command selects protein residues within 4 Å and lists the closest occupied heavy-atom distances. Specify the component with a command such as “ligand-contacts A:901” when several are present. An automatic choice uses a selected ligand, the sole component with at least eight heavy atoms, or the only nonwater component. Check the reported identity. A cofactor may meet this criterion too.
+
+**Chat** only explains. In Agent mode each run displays its steps and can be stopped with **Stop** or **Esc**. Uncheck automatic execution to review each suggested command. Designer sends the configured provider a catalog of available commands, their arguments, the current selection and a limited view of the workspace. Providers can request another decision after a step. A single request allows up to twelve decisions or twenty actions. The offline guide recognizes specific command names and short sequences. Free-form planning requires a configured model.
 
 **Full access** is off by default. Enable it under **Agent** for the current tab and provider to let the agent apply structural edits and submit jobs without a review prompt. New Designer jobs start on the configured computers subject to queue availability. Try “scheduler then queue inspection” with the offline guide. Turn off Full access to restore review. Switching to Chat, turning off automatic steps or restarting Designer also resets access for this conversation.
 
@@ -26,11 +42,7 @@ Click empty space in the 3D view to deselect. **Ctrl+A** selects every residue a
 
 Archive browsing works without Scheduler. Public searches send the chosen terms and filters to RCSB. Assembly thumbnails and coordinate previews request an entry by ID. Metadata may be available for structures that Designer cannot open. Direct coordinate import supports compatible proteins up to 100,000 atoms and a 12 MB download limit. When a legacy PDB file is unavailable the browser can try mmCIF. An archive assembly image and a trace of the first deposited model can show different structures.
 
-**Projects** opens the first 0.21 workspace feature. Filter, group and plot entries from the current tabs, switch to an entry, compare it with the active tab or export the visible rows as CSV. Bars are relative to the largest displayed value. The table leaves the tab order and original coordinates intact. Persistent multi-entry projects, property import and independent scene layers are still in development.
-
-The Easy-Scaffold layout engine and its report contract remain at 0.20.0 for compatibility with Investigator 0.7.0.
-
-Desktop checks from source use `npm run proof -- --auto-agent`, `--hitman`, `--project-table`, `--pdb-live` and `--molecules` as separate runs. Only the archive check requires internet access among the new tests. The Scheduler check uses an isolated copy of a configured installation. Model adapter tests use simulated responses.
+Run `npm run proof -- --workspace` from the source directory. Repeat with `--background`, `--scaffold`, `--full-access`, `--auto-agent`, `--hitman`, `--project-table`, `--pdb-live` or `--molecules` to test the other workflows. Only the archive check requires internet access among the new tests. The Scheduler check uses an isolated copy of a configured installation. Model adapter tests use simulated responses.
 
 ## New in 0.20.0 · Easy-Scaffold and Google sign-in
 

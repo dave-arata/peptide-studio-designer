@@ -1,4 +1,5 @@
 import extra from './agent-catalog.json' with {type:'json'}
+import {structureFacts,directSelection} from './agent-structure.js'
 
 const clean=x=>String(x??'').replace(/[^a-zA-Z0-9_.-]/g,'').slice(0,16)
 const types={representation:['cartoon','sticks','spheres','backbone'],color:['chain','residue','element','secondary']}
@@ -33,22 +34,21 @@ export function agentContext(ctx,d,docs){
   const {model,options:o}=d,{chains,ranges}=summary(model)
   const byId=new Map(ctx.tools.map(t=>[t.id,{...t,auto:t.id!=='campaigns'}]))
   for(const t of extraCommands(d))if(!byId.has(t.id))byId.set(t.id,t)
-  const roles=Object.entries(d.roles).filter(([,v])=>['Heavy','Light','Antigen','Peptide','Protein'].includes(v.role))
-    .slice(0,12).map(([k,v])=>clean(k)+' '+v.role).join(', ')
   const overview=docs.slice(0,12).map((tab,i)=>(i+1)+(tab===d?'*':'')+': '+tab.model.residues.length+' residues, '+summary(tab.model).chains.slice(0,6).join('/')).join(' | ')
   return {...ctx,tools:[...byId.values()],state:{
+    structure:structureFacts(d),
     chains,residues:model.residues.length,atoms:model.atoms.length,tabs:docs.length,
     marked:o.marked?.length||0,preview:!!d.preview,representation:o.style,
     summary:('Active tab '+(docs.indexOf(d)+1)+'. '+overview+'. Ranges '+ranges+'. Color '+o.color+', '+o.mode+
       ', water '+!!o.water+', ligands '+!!o.ligands+', interface '+!!d.interfaceView+', shell '+(o.pocket?o.radius+' Å':'off')+
       ', saved views '+d.bookmarks.views.length+', saved selections '+d.bookmarks.selections.length+'.').slice(0,980),
-    capabilities:['Chain assignments '+roles.slice(0,116),
+    capabilities:['See structure for chain roles and component addresses. Selection is separate from source identity.',
       'Saved view and selection numbers start at 1. Edit a copy via duplicate. Use differences to compare two tabs.',
       'The project table plots open entries. Use roadmap to look up release goals. Use evidence for observed and predicted results.',
       'A structure search is available via pdb-search. Fetch opens the archive. The browser also offers related entries.',
       'Use select-site with a chain ID, author number and optional insertion code. Chain IDs are case-sensitive.',
       'Open a tool first. Set one live control and inspect the next snapshot. A blocked control needs the user.',
-      'A project switch or new tab ends the run. Do not infer measurements from a display.',
+      'Use ligand-contacts directly to find and highlight contacts. Use select-sites for explicit lists. Do not estimate from the display.',
       'Scheduler handles analysis, trajectories, task histories, devices, docking, dynamics and queued jobs.',
       'File writes, accounts and settings require the user. Chat and permissions stay outside automatic control.']
   }}
@@ -84,6 +84,11 @@ export function commandBridge({docs,current,act,cad,close,document=globalThis.do
       return i
     }
     switch(id){
+      case 'select-sites':case 'ligand-contacts':{
+        const result=directSelection(d,id,value)
+        await act('highlightSites',result)
+        return result.detail
+      }
       case 'select-site':case 'find-site':return act('select',resolveSite(d.model,id,value))
       case 'chain':
         if(!summary(d.model).chains.includes(value))throw Error('Unknown chain.')

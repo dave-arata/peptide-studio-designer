@@ -31,6 +31,7 @@ const buttons=names(`
   scHelp scHelpClose scGrid scDims scPane scPaletteToggle scHome scFit scFocus scIn scOut
   scedit scadd scpaint scpick scAtSite scCopy
   dkFit dkAll dkWire dkSelection dkNext dkPrevious dkCompare dkBackToPoses
+  dkMark dkFind dkMeasure dkFrom dkBoundBox scGeneric scSpecific scRun scCompare scSequences scDone
   vbFit vbPrev vbNext ptFit ptSetup ptHistory bmFit evClose trajFit trajPlay trajBack
   trajNext trajResetMap ensClose taskDatabaseCancel taskLeft taskRight ptbClose
 `)
@@ -46,6 +47,7 @@ const fields=names(`
   evFilter evGroup evRun evSiteCode editMode editChain editStart editCount editLetters editFlank
   editJoin editSplit editShape editScope editAxis editDegrees editLock editGhost chemKind chemPartner
   scReference scRegions scSnap scSeed scCandidate bmStyle bmBox bmDocked bmCrystal
+  scCamera scPriority scTolerance scDirection scSequence dkSource
   dkStyle dkLigand dkPad dkFrom dkModes dkSeeds dkRange dkEffort dkRadius dkOverlay dkSites
   dkCrossSeed dkCrossBase vbParent vbChain vbFilter vbCutoff vbSort ptStyle ptGhost ptKind ptMode
   ptFixed ptMobile ptSamples ptModes ptSeed trajStyle trajOverlay trajMode trajSpeed trajScrub
@@ -124,6 +126,8 @@ function automatic(n,set){
   }
   if(n.closest('#projectTable .ptbEntry')&&/^Compare with project \d+$/.test(n.getAttribute('aria-label')))return true
   if(n.closest('#scKinds')&&n.dataset.kind)return true
+  if(n.closest('#scAminos')&&n.dataset.amino)return true
+  if(n.matches('button')&&n.closest('#dkContacts,#dkFound'))return true
   return buttons.has(n.id)||/^dkTab\d+$|^evTab-(?:timed|remote|independent|recovery|assays)$/.test(n.id)
 }
 function disabled(n){

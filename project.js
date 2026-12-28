@@ -11,6 +11,9 @@ import {readDocking} from './dock-model.js'
 import {applyLigand} from './ligand.js'
 import {applyLoop,rangeName} from './loop-ensemble.js'
 import {surfaceSettings} from './surface.js'
+import {normalizeProperties,normalizeEntryId} from './entry-properties.js'
+import {readLayers} from './scene-layers.js'
+import {readSketches} from './scaffold-model.js'
 
 export const samples={
   antibody:{id:'1FDL',name:'D1.3 Fab',description:'Fab D1.3 bound to lysozyme',roles:{L:'Light',H:'Heavy',Y:'Antigen'},site:['H',100]},
@@ -79,6 +82,7 @@ export function makeProject(input,info={}) {
   const options={style:model.residues.length<6?'sticks':'cartoon',color:'chain',mode:'orbit',selected,atom:-1,
     hidden:[],water:false,ligands:true,distance:[],speed:1,highlight:[],radius:5,marked:[]}
   return {input,example:sample?info.example:null,name,description,source,model,roles,options,bookmarks:readBookmarks(),
+    entryId:normalizeEntryId(info.entryId),properties:normalizeProperties(info.properties),
     original:{model,roles},reference:null,preview:null,compare:false,measuring:false,interfaceView:false,
     docking:readDocking(),token:null,camera:null,history:[],cursor:0,saved:generated?-1:0,dirty:generated,cache:new Map()}
 }
@@ -256,6 +260,7 @@ export function highlights(doc) {
 export function serialize(doc,forRecovery=false) {
   const {name,example,input,description,source,options,history,cursor,camera,interfaceView,compare,measuring}=doc
   return {format:'peptide-studio-designer',version:1,name,description,source,example,input,options,
+    entryId:doc.entryId,properties:doc.properties,layers:doc.layers,sketch:doc.sketch,
     ...(doc.observation?{observation:structuredClone(doc.observation)}:{}),
     bookmarks:doc.bookmarks,docking:doc.docking,partnerGroups:doc.partnerGroups,history,cursor,camera,interfaceView,compare,measuring,saved:forRecovery?doc.saved:cursor}
 }
@@ -264,6 +269,8 @@ export function restore(data,forRecovery=false) {
      !Number.isInteger(data.cursor)||data.cursor<0||data.cursor>data.history.length)
     throw Error('Unsupported or damaged Designer project.')
   const doc=makeProject(data.input,data)
+  if(data.layers)doc.layers=readLayers(data.layers)
+  if(data.sketch)doc.sketch=readSketches(data.sketch)
   if(data.observation)doc.observation=structuredClone(data.observation)
   doc.bookmarks=readBookmarks(data.bookmarks)
   doc.docking=readDocking(data.docking)

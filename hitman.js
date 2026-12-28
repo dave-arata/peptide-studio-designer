@@ -82,7 +82,7 @@ export function matches(stamp,doc,ctx){
   return !!doc&&stamp===identity(doc,ctx)
 }
 
-export function mountHitman({io,current,context,execute,revision}){
+export function mountHitman({io,current,context,execute,revision,workspace,merge,visit}){
   const css=el('link')
   Object.assign(css,{rel:'stylesheet',href:new URL('./hitman.css',import.meta.url).href})
   document.head.append(css)
@@ -117,6 +117,17 @@ export function mountHitman({io,current,context,execute,revision}){
   automatic.type='checkbox'
   automatic.checked=true
   const automation=wrap('label','hmAuto',automatic,'Run steps automatically')
+  const background=named('Background',el('input'))
+  background.type='checkbox'
+  background.checked=!!io.agentStart
+  const bgLabel=wrap('label','hmAuto',background,'Work in background')
+  bgLabel.title='Use a private copy of this tab. A conflicting result opens in a separate tab. Uncheck to watch the tools in this window.'
+  const activity=button('Activity','',async()=>{
+    try{await visit(sending?.entryId||lastEntry)}
+    catch(e){report(shortError(e),true)}
+  },'hmActivity')
+  let lastEntry
+  activity.hidden=true
   automation.title='Execute supported steps until a review or stop. Uncheck to review each command.'
   const full=named('Full',el('input'))
   full.type='checkbox'
@@ -153,7 +164,7 @@ export function mountHitman({io,current,context,execute,revision}){
   const cancel=button('Stop','Stop',stop,'outline')
   cancel.hidden=true
   const bottom=wrap('div','hmCompose',status,composer,line(disclosure,cancel,send))
-  pane.append(header,wrap('div','hmTop',bar,automation,fullLabel,warning),site,log,bottom)
+  pane.append(header,wrap('div','hmTop',bar,automation,bgLabel,fullLabel,warning,activity),site,log,bottom)
   let config={provider:'offline',plugins:[]},loading,mode='chat',sending=null,running=false
   let shown=null,prior='',configured=false
   const threads=new WeakMap()
@@ -213,6 +224,9 @@ export function mountHitman({io,current,context,execute,revision}){
     composer.focus()
   }
   function sync(){
+    background.disabled=!!sending||running||!automatic.checked
+    toggle.classList.toggle('hmBusy',!!sending)
+    activity.hidden=!lastEntry||current()?.entryId===lastEntry
     send.disabled=!configured||!!sending||running||!composer.value.trim()
     cancel.hidden=!sending
     send.hidden=!!sending
@@ -251,7 +265,7 @@ export function mountHitman({io,current,context,execute,revision}){
     else if(halt.parentNode!==modal)modal.append(halt)
   }
   document.addEventListener('keydown',event=>{
-    if(event.key==='Escape'&&sending){
+    if(event.key==='Escape'&&sending&&(!sending.background||pane.contains(event.target))){
       event.preventDefault()
       event.stopImmediatePropagation()
       stop()
@@ -297,7 +311,10 @@ export function mountHitman({io,current,context,execute,revision}){
         })])
       }finally{clearInterval(timer)}
       if(dialog())pending.catch(error=>report(shortError(error),true))
-    }else await pending
+    }else{
+      const result=await pending
+      if(typeof result==='string'&&['ligand-contacts','select-sites'].includes(item.id))return result
+    }
     await settle()
     displayStop()
     const title=dialog()?.querySelector('h2')?.textContent
@@ -324,6 +341,7 @@ export function mountHitman({io,current,context,execute,revision}){
       b.disabled=!!sending||running
       block.append(b)
     }
+    if(msg.copy)add('Open result tab',()=>visit(msg.copy),'hmVisit')
     if(canUndo(doc,msg.edit))add('Undo edit · back to r'+msg.edit.from,async()=>{
       if(!canUndo(doc,msg.edit))throw Error('This revision changed. Use the revision history.')
       await revision(msg.edit.from)
@@ -380,12 +398,12 @@ export function mountHitman({io,current,context,execute,revision}){
         const byline=line(el('b',role),el('small',msg.site))
         const block=wrap('article','hmTurn '+msg.role,byline,el('p',msg.text))
         for(const receipt of msg.receipts||[]){
-          block.append(wrap('div','hmReceipt'+(receipt.detail?' failed':''),el('b',receipt.status),el('small',receipt.label+(receipt.detail?' · '+receipt.detail:''))))
+          block.append(wrap('div','hmReceipt'+(receipt.status==='Stopped'?' failed':''),el('b',receipt.status),el('small',receipt.label+(receipt.detail?' · '+receipt.detail:''))))
         }
         if(mode==='agent'&&msg.role==='assistant'&&msg.actions?.length){
           for(const tool of msg.actions)block.append(actionButton(tool,msg.stamp,doc,ctx))
         }
-        if(msg.edit||msg.jobs)recoveryButtons(block,msg,doc)
+        if(msg.edit||msg.jobs||msg.copy)recoveryButtons(block,msg,doc)
         if(msg.failed)block.classList.add('hmError')
         log.append(block)
       }
@@ -425,7 +443,7 @@ export function mountHitman({io,current,context,execute,revision}){
     selection.textContent=ctx.selection||'Whole structure'
     meta.textContent='Revision '+ctx.revision
     site.title=selection.textContent+' · '+meta.textContent
-    fullLabel.hidden=automation.hidden=mode!=='agent'
+    bgLabel.hidden=fullLabel.hidden=automation.hidden=mode!=='agent'
     full.checked=!!(shown.full&&automatic.checked&&mode==='agent')
     warning.hidden=!full.checked
     chat.setAttribute('aria-pressed',String(mode==='chat'))
@@ -435,7 +453,7 @@ export function mountHitman({io,current,context,execute,revision}){
     composer.placeholder=mode==='chat'?'Ask about this selection…':'What do you want to do?'
     const where={offline:'Runs on this computer',antigravity:'Sent via Google Antigravity',ollama:'Local Ollama server',gemini:'Sent to Google Gemini',codex:'Sent through Codex CLI'}
     info.textContent=where[config.provider]
-    privacy.textContent='Sends recent messages, selection, chain IDs, structure counts and tools. Agent also sends available controls, choices and step results. No project files. Avoid sensitive details.'
+    privacy.textContent='Sends recent messages, selection, PDB metadata, chain roles, component IDs, structure counts and tools. Agent also sends available controls, choices and step results. No project files. Avoid sensitive details.'
     renderLog(ctx)
     sync()
   }
@@ -445,7 +463,8 @@ export function mountHitman({io,current,context,execute,revision}){
     pending.cancelled=true
     cancel.disabled=true
     try{
-      await call('cancel')
+      if(pending.background&&pending.auto)await io.agentStop()
+      else await call('cancel')
     }catch(e){if(sending===pending)report(shortError(e),true)}
     finally{
       cancel.disabled=false
@@ -459,6 +478,7 @@ export function mountHitman({io,current,context,execute,revision}){
     const siteLabel=(ctx.selection||'Structure')+' · r'+ctx.revision
     const provider=config.provider
     const request={cancelled:false,auto:mode==='agent'&&automatic.checked,thread,
+      background:!io.agentCopy&&(mode==='chat'||automatic.checked&&background.checked),entryId:doc.entryId,
       full:mode==='agent'&&automatic.checked&&thread.full===true}
     sending=request
     thread.messages.push({role:'user',site:siteLabel,text:question})
@@ -468,11 +488,37 @@ export function mountHitman({io,current,context,execute,revision}){
     const progress=message=>{
       if(thread===shown)report(message)
       update(true)
-      displayStop()
+      if(!request.background)displayStop()
+      if(io.agentCopy)io.agentReply('progress',message)
       log.scrollTop=log.scrollHeight
     }
+    lastEntry=doc.entryId
+    activity.textContent='Working · '+doc.name
     progress('Waiting for '+providers[provider]+'…')
     try{
+      if(mode==='chat'){
+        const answer=await call('ask',{mode,messages,context:ctx})
+        if(!request.cancelled)thread.messages.push({role:'assistant',site:siteLabel,provider,text:answer.text})
+        if(thread===shown)report(request.cancelled?'Stopped.':'')
+        return
+      }
+      if(request.background){
+        if(doc.preview||ctx.state.preview)throw Error('Finish the current preview before starting a background run.')
+        const frozen=workspace(),before=frozen.docs[frozen.active],originalStamp=anchor(doc,ctx)
+        const answer=await io.agentStart({workspace:frozen,full:request.full,messages,provider})
+        const responses=answer.messages
+        const applied=merge(doc,before,answer)
+        for(const m of responses){
+          delete m.edit
+          if(m.actions?.some(x=>x.control))m.actions=[]
+          if(m.actions?.length)m.stamp=originalStamp
+        }
+        if(!responses.length)responses.push({role:'assistant',site:siteLabel,provider,text:'No steps completed.'})
+        Object.assign(responses.at(-1),applied)
+        thread.messages.push(...responses)
+        if(thread===shown)report(applied.copy?'Result in a new tab. Your changes are preserved.':request.cancelled?'Stopped.':'')
+        return
+      }
       let stamp,modal,signature
       let userInput=0
       const userChanged=e=>{
@@ -497,7 +543,7 @@ export function mountHitman({io,current,context,execute,revision}){
         },
         ask:context=>call('ask',{mode,messages,context}),
         active,unchanged:()=>!request.intervened&&modal===dialog()&&signature===signatureFor(context()),
-        cancelled:()=>request.cancelled,auto:request.auto,progress,
+        cancelled:()=>request.cancelled,auto:request.auto,progress,replan:provider!=='offline',
         perform:async item=>{
           const before=userInput
           const result=await step(item)
@@ -526,6 +572,7 @@ export function mountHitman({io,current,context,execute,revision}){
       }else if(!thread.draft)thread.draft=question
     }finally{
       request.endWatch?.()
+      activity.textContent='View response · '+doc.name
       sending=null
       halt.remove()
       if(thread.messages.length>60)thread.messages.splice(0,thread.messages.length-60)
@@ -685,7 +732,7 @@ export function mountHitman({io,current,context,execute,revision}){
       }
       if(provider.value!=='offline'){
         const where={codex:'Codex',antigravity:'Google Antigravity',ollama:'your local Ollama server',gemini:'Google Gemini'}
-        controls.append(note('On Send, '+where[provider.value]+' receives recent messages, the selection, structure summary, available tools and in Agent mode, eligible control labels, choices and results. No project files are attached. Avoid confidential information.'))
+        controls.append(note('On Send, '+where[provider.value]+' receives recent messages, the selection, PDB annotations, chain roles, component IDs, available tools and in Agent mode, eligible control labels, choices and results. No project files are attached. Avoid confidential information.'))
       }
     }
     provider.onchange=providerControls
@@ -771,6 +818,23 @@ export function mountHitman({io,current,context,execute,revision}){
       toggle.click()
     }
   },true)
+  async function runCopy(task){
+    await loading
+    if(!configured||config.provider!==task.provider)throw Error('The provider changed. Please try again.')
+    mode='agent'
+    open()
+    const thread=conversation()
+    thread.full=task.full===true
+    thread.messages=task.messages.slice(0,-1)
+    fill(task.messages.at(-1).text)
+    await submit()
+    return thread.messages.slice(task.messages.length)
+  }
+  io.onProgress?.(text=>{
+    if(!sending?.background)return
+    if(shown===sending.thread)report(text)
+    activity.textContent=text
+  })
   refresh()
-  return {open,close,update,commands,runCommand}
+  return {open,close,update,commands,runCommand,runCopy,stop}
 }

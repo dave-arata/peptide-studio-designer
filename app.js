@@ -15,12 +15,15 @@ import {pocketSites} from './neighborhood.js'
 import {importRecords} from './dock-model.js'
 import {extendSelection,saveBookmark,removeBookmark,recallBookmark} from './bookmarks.js'
 import {mountSelection} from './cad.js'
+import {mountLayers,readLayers} from './scene-layers.js'
+import {packWorkspace,unpackWorkspace} from './workspace.js'
+import {draftPeptide} from './scaffold-amino.js'
 
 const io=window.studio, host=document.getElementById('viewport')
 const ui=createUI(send), docs=[]
 const playback=mountPlayback(io,()=>docs)
 let active=-1,view,rendered=null,timer,starting=true,closingTab=false
-let cad,hitman
+let cad,hitman,layers
 const current=()=>docs[active]
 function report(error) {
   console.error(error.stack||error)
@@ -94,6 +97,7 @@ function render(status='',switching=false) {
   const model=d.preview?.model??d.model
   const options=d.preview?{...d.options,ghost:d.model,atom:-1,distance:[]}:{...d.options,ghost:d.compare?d.reference:null}
   options.isolate=neighborhood(d,model)
+  options.layers=layers?.options(d,model)
   ui.render(state(status))
   const badge=document.getElementById('obsBadge')
   badge.hidden=!d.observation
@@ -109,9 +113,71 @@ function render(status='',switching=false) {
     rendered=model
     if(prior) view.setCamera(prior)
   } else view.update(options)
+  layers?.refresh()
   cad?.update()
   hitman?.update()
   schedule()
+}
+// Compare to the exact submitted document. A user edit, including a different
+// branch at the same cursor, must not be overwritten by a late result.
+function mergeAgent(source,before,result){
+  const after=result.data
+  camera()
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
+  const different=k=>!same(before[k],after[k])
+  const revisions=['cursor','history'],meta=['sketch','layers','bookmarks','docking','properties']
+  const geometry=revisions.some(different)
+  const metadata=meta.filter(different)
+  const fields=['selected','atom','marked','distance','hidden','ligands','water','pocket','radius','style','color','mode','surface']
+  const changed=fields.filter(k=>!same(before.options[k],after.options[k]))
+  const selection=changed.some(k=>['selected','atom','marked'].includes(k))
+  const followCamera=result.viewChanged&&same(source.camera,before.camera)&&different('camera')
+  const looking=changed.length||different('interfaceView')||different('compare')||different('measuring')||followCamera
+  const changes=geometry||metadata.length||looking
+  const unsafe=!docs.includes(source)||source.preview||source.entryId!==before.entryId||
+    revisions.some(k=>!same(before[k],source[k]))||metadata.some(k=>!same(before[k],source[k]))||
+    current()===source&&(cad?.camera()||document.querySelector('dialog[open]'))
+  const moved=fields.some(k=>!same(before.options[k],source.options[k]))
+  const openCopy=data=>{
+    const copy=restore(data,true)
+    copy.entryId=crypto.randomUUID()
+    copy.name=(copy.name+' · Agent').slice(0,90)
+    copy.saved=-1
+    copy.dirty=true
+    docs.push(copy)
+    return copy
+  }
+  let copy,edit
+  if(changes){
+    if(unsafe||moved&&(geometry||looking)){
+      copy=openCopy(after)
+    }else{
+      if(geometry){
+        const updated=restore(after,true)
+        for(const k of ['model','original','reference','cache','cursor','history','roles','dirty','saved','options'])source[k]=updated[k]
+        if(source.cursor>before.cursor)edit={from:before.cursor,to:source.cursor,last:source.history[source.cursor-1]}
+      }else for(const k of changed){
+        if(after.options[k]===undefined)delete source.options[k]
+        else source.options[k]=after.options[k]
+      }
+      for(const k of metadata)source[k]=after[k]
+      if(followCamera)source.camera=after.camera
+      if(metadata.length){source.saved=-1;source.dirty=true}
+      for(const k of ['interfaceView','compare','measuring'])if(different(k))source[k]=after[k]
+    }
+  }
+  if(result.extra)copy=openCopy(result.extra)
+  if(copy||changes){
+    const text=copy?'Agent result opened in a separate tab':selection?'Agent highlighted '+(source.options.marked.length||(source.options.selected>=0?1:0))+' sites':'Agent updated '+source.name
+    if(source===current()&&!copy){
+      render(text)
+      if(followCamera)view.setCamera(source.camera)
+    }
+    else if(!document.querySelector('dialog[open]')&&!cad?.camera())ui.render(state(text))
+    else ui.toast(text)
+    schedule()
+  }
+  return {edit,copy:copy?.entryId}
 }
 function show(index) {
   if(!docs[index]||active===index) return
@@ -122,6 +188,7 @@ function show(index) {
   render('',true)
 }
 function add(doc) {
+  if(docs.some(d=>d.entryId===doc.entryId))doc.entryId=crypto.randomUUID()
   docs.push(doc)
   show(docs.length-1)
 }
@@ -132,6 +199,14 @@ async function example(kind) {
 async function opened(file) {
   if(!file) return
   const {name,ext,text,token}=file
+  if(ext==='.psworkspace'){
+    const loaded=unpackWorkspace(JSON.parse(text),docs)
+    const offset=docs.length
+    docs.push(...loaded.docs)
+    show(offset+loaded.active)
+    ui.toast('Opened '+loaded.docs.length+' entries alongside your existing tabs')
+    return true
+  }
   if(['.mol','.sdf'].includes(ext)) {
     const d=current()
     if(d.preview)throw Error('Apply or cancel the mutation preview first.')
@@ -154,7 +229,7 @@ async function save(doc,as=false) {
   const data=serialize(doc)
   const result=await io.write('psdesign',doc.name,JSON.stringify(data),as?null:doc.token)
   if(!result) return false
-  doc.saved=doc.bookmarks===data.bookmarks&&doc.docking===data.docking?data.cursor:-1
+  doc.saved=['bookmarks','docking','properties','layers','sketch'].every(k=>doc[k]===data[k])?data.cursor:-1
   doc.dirty=doc.cursor!==doc.saved
   doc.token=result.token
   render('Saved '+result.name)
@@ -237,11 +312,40 @@ async function act(action,payload) {
       if(current()!==d||d.preview||document.querySelector('dialog[open]'))return
       return projectTable({docs,current,act,io})
     }
+    case 'saveWorkspace': {
+      camera()
+      const text=JSON.stringify(packWorkspace(docs,active))
+      const result=await io.write('psworkspace',d.name+' workspace',text,null)
+      if(result)ui.toast('Saved '+result.name)
+      return !!result
+    }
+    case 'openWorkspace':return opened(await io.open('workspace'))
+    case 'refreshWorkspace':render('Workspace updated');return true
+    case 'layers':return layers.open()
     case 'scaffold': {
       if(d.preview)throw Error('Apply or cancel the mutation preview first.')
       const {openScaffold}=await import('./scaffold.js')
       if(current()!==d||d.preview||document.querySelector('dialog[open]'))return
-      return openScaffold({doc:d,io,report})
+      view.release()
+      try{
+        return await openScaffold({doc:d,io,report,changed:()=>render('Sketch updated'),
+          addPeptide:(sequence,layout)=>{
+            const {rms,shape,text}=draftPeptide(sequence,layout)
+            const draft=makeProject({kind:'pdb',text},{name:'Scaffold · '+sequence.slice(0,26),
+              source:'Easy-Scaffold · idealized '+shape,
+              description:'Unrelaxed draft · Cα distance to layout targets (RMS) '+rms.toFixed(2)+' Å. Inspect clashes before further use.'})
+            draft.layers=readLayers({version:1,sets:[],entries:[{entryId:d.entryId,name:d.name.slice(0,60),color:'#9aafbf',style:'cartoon'}]})
+            draft.options.style='sticks'
+            draft.options.mode=d.options.mode
+            draft.properties={'Draft sequence':sequence,'Layout RMS (Å)':+rms.toFixed(3)}
+            draft.dirty=true
+            draft.saved=-1
+            add(draft)
+          }})
+      }finally{
+        view.release()
+        if(!document.querySelector('dialog[open]'))host.focus({preventScroll:true})
+      }
     }
     case 'evidence': {
       const {evidence}=await import('./evidence.js')
@@ -259,7 +363,7 @@ async function act(action,payload) {
       if(file)await opened(file)
       return
     }
-    case 'observation':return observationReview({io,docs,current,add,render,focus:ri=>{
+    case 'observation':return observationReview({io,docs,current,add,render,act,focus:ri=>{
       select(ri)
       render('Investigator · mapped residue')
       view.focus(ri)
@@ -346,6 +450,19 @@ async function act(action,payload) {
     case 'fit':view.fit();schedule();return
     case 'focus':view.focus();schedule();return
     case 'select':select(payload);break
+    case 'highlightSites':{
+      const sites=[...new Set(payload.sites)]
+      if(!sites.length||sites.some(i=>!Number.isInteger(i)||!d.model.residues[i]))throw Error('Choose valid sites in this revision.')
+      if(o.pocket)exitPocket(o)
+      select(sites.at(-1))
+      o.distance=[]
+      if(sites.length>1)o.marked=sites
+      const chains=new Set(sites.map(i=>d.model.residues[i].chain))
+      if(payload.ligand!=null){o.ligands=true;chains.add(d.model.residues[payload.ligand].chain)}
+      o.hidden=o.hidden.filter(id=>!chains.has(id))
+      render('Selected '+sites.length+' sites')
+      return true
+    }
     case 'clearSelection':
       select(-1)
       o.distance=[]
@@ -517,18 +634,20 @@ async function receiveDrafts() {
   finally{receiving=false;if(again){again=false;receiveDrafts()}}
 }
 async function start() {
+  const task=io.agentCopy?await io.agentCopy():null
+  if(io.agentCopy&&!task)throw Error('Stopped by user.')
   view=new Viewport(host,{pick,hover,empty:()=>send('clearSelection')})
   mountSurface(view,send)
+  layers=mountLayers({docs,current,view,render})
   let recovered=null
   try {
-    const text=await io.restore()
-    const session=text&&JSON.parse(text)
+    const session=task?task.workspace:JSON.parse((await io.restore())||'null')
     if(session?.version===1&&session.docs?.length) {
       const prior=session.docs.map(data=>restore(data,true))
       docs.push(...prior)
       recovered=docs[session.active]?session.active:0
     }
-  } catch(err) {report(err)}
+  } catch(err) {if(task)throw err;report(err)}
   if(!docs.length) docs.push(...await Promise.all(Object.keys(samples).map(example)))
   show(recovered??0)
   cad=mountSelection({io,current,act,view,host,report,
@@ -538,14 +657,27 @@ async function start() {
   const {mountHitman}=await import('./hitman.js')
   const {commandBridge,agentContext}=await import('./agent-bridge.js')
   hitman=mountHitman({io,current,revision:index=>act('revision',index),context:()=>agentContext(cad.context(),current(),docs),
+    workspace:()=>JSON.parse(snapshot()),merge:(source,before,result)=>mergeAgent(source,before,result),
+    visit:id=>{const i=docs.findIndex(d=>d.entryId===id);if(i<0)throw Error('This tab is closed.');return act('tab',i)},
     execute:commandBridge({docs,current,act,cad,close:()=>hitman.close(false)})})
   hitman.update()
+  if(task){
+    const doc=current()
+    io.onStop(hitman.stop)
+    const messages=await hitman.runCopy(task)
+    camera()
+    const result={messages,data:serialize(doc,true),viewChanged:messages.some(m=>m.receipts?.some(r=>r.camera&&r.status==='Done'))}
+    if(!task.workspace.docs.some(d=>d.entryId===current().entryId))result.extra=serialize(current(),true)
+    await io.agentReply('done',result)
+    return
+  }
   starting=false
   io.onDraft(receiveDrafts)
   await receiveDrafts()
   if(location.search==='?proof=1') window.proof={docs,current,view,state,send:act,flush,pick,restore,serialize,opened,playback,cad,hitman}
 }
 start().catch(err=>{
+  if(io.agentCopy){io.agentReply('failed',err.message);return}
   const loading=document.getElementById('loading')
   loading.hidden=false
   loading.textContent='Could not open Designer. '+err.message

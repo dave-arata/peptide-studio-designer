@@ -1,5 +1,6 @@
 const {contextBridge,ipcRenderer} = require('electron')
 const call=channel=>(...args)=>ipcRenderer.invoke(channel,...args)
+const background=location.search==='?agent=1'
 const shared={
   pdbArchive:call('pdb-archive'),
   campaignFile:call('campaign-file'),compute:call('compute'),pane:call('pane'),connect:call('connect-scheduler'),
@@ -7,6 +8,14 @@ const shared={
 }
 contextBridge.exposeInMainWorld('studio',location.pathname.endsWith('/pane.html')?shared:{
   ...shared,
+  ...(background?{
+    pane:async action=>action==='status'?'hidden':undefined,
+    agentCopy:call('agent-copy'),agentReply:call('agent-reply'),
+    onStop:fn=>ipcRenderer.once('agent-stop',fn)
+  }:{
+    agentStart:call('agent-start'),agentStop:call('agent-stop'),
+    onProgress:fn=>ipcRenderer.on('agent-progress',(_,msg)=>fn(msg))
+  }),
   takeHitman:call('take-hitman'),assistant:call('assistant'),takeCampaigns:call('take-campaigns'),cachedProtein:call('cached-protein'),
   takeReference:call('take-reference'),returnReceipt:call('return-receipt'),
   roadmap:call('suite-roadmap'),openInvestigator:call('open-investigator'),takeDraft:call('take-draft'),

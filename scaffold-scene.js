@@ -1,5 +1,6 @@
 import * as T from './node_modules/three/build/three.module.js'
-import {amino,kinds,addToFace,resizeBox} from './scaffold-model.js'
+import {amino,kinds,addToFace,resizeBox,region,priority} from './scaffold-model.js'
+import {aminoBlocks,requirementFor} from './scaffold-amino.js'
 
 const V=(...n)=>new T.Vector3(...n)
 const direction=(i,s)=>V().setComponent(i,s)
@@ -24,7 +25,7 @@ function paint(color){
 function gridHit(ray,ref){
   const {min,max,sites,grid}=ref
   const bounds=new T.Box3(V(...min),V(...max))
-  const point=ray.intersectBox(bounds,V())
+  const point=bounds.containsPoint(ray.origin)?ray.origin.clone():ray.intersectBox(bounds,V())
   if(!point)return
   const dir=ray.direction.toArray()
   const pos=point.toArray().map((v,i)=>Math.floor((v+.00001*dir[i])/grid))
@@ -46,7 +47,40 @@ function gridHit(ray,ref){
 }
 export function sceneFor(canvas,ink,model,ui){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false})
-  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,4000000)
+  const scene=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,.01,4000000)
+  const fly=new T.PerspectiveCamera(48,1,.04,4000000)
+  let camera=ortho,flightFrame=0,lastMove=0
+  const keys=new Set()
+  const distance=()=>h/(2*scale*Math.tan(fly.fov*Math.PI/360))
+  function setMode(value){
+    stopFlight()
+    camera=value==='fly'?fly:ortho
+    updateCamera()
+    canvas.focus({preventScroll:true})
+  }
+  function stopFlight(){keys.clear();cancelAnimationFrame(flightFrame);flightFrame=0}
+  function move(time){
+    flightFrame=0
+    if(!keys.size||camera!==fly||ui.busy())return stopFlight()
+    const dt=clamp((time-lastMove)/1000,.001,.06)
+    lastMove=time
+    const down=code=>Number(keys.has(code))
+    const travel=V().addScaledVector(right,down('KeyD')-down('KeyA')).addScaledVector(camDir,down('KeyS')-down('KeyW'))
+    travel.z+=down('Space')-Math.max(down('ControlLeft'),down('ControlRight'))
+    aim.addScaledVector(travel.normalize(),dt*clamp(distance()*.45,3,90)*(down('ShiftLeft')||down('ShiftRight')?4:1))
+    updateCamera()
+    flightFrame=requestAnimationFrame(move)
+  }
+  canvas.onkeydown=e=>{
+    if(camera!==fly||e.altKey||e.metaKey||!/^Key[WASD]$|^Space$|^(Control|Shift)(Left|Right)$/.test(e.code))return
+    e.preventDefault()
+    e.stopPropagation()
+    keys.add(e.code)
+    if(!flightFrame){lastMove=performance.now();flightFrame=requestAnimationFrame(move)}
+  }
+  canvas.onkeyup=e=>keys.delete(e.code)
+  canvas.onblur=stopFlight
+  window.addEventListener('blur',stopFlight)
   const ctx=ink.getContext('2d')
   const sun=new T.DirectionalLight(0xffffff,1.8)
   sun.position.set(6,-4,12)
@@ -90,7 +124,7 @@ export function sceneFor(canvas,ink,model,ui){
       range=Math.max(range,aim.distanceTo(V(...ref.min))+1000,aim.distanceTo(V(...ref.max))+1000)
       for(const box of boxes)range=Math.max(range,aim.distanceTo(center(box))+10000)
     }
-    camera.position.copy(aim).addScaledVector(camDir,range)
+    camera.position.copy(aim).addScaledVector(camDir,camera===fly?distance():range)
     camera.up.set(0,0,1)
     camera.lookAt(aim)
     camera.left=-w/scale/2
@@ -98,7 +132,8 @@ export function sceneFor(canvas,ink,model,ui){
     camera.top=h/scale/2
     camera.bottom=-camera.top
     // Keep a tight clipping range for depth precision at 1 Å.
-    camera.near=1
+    camera.near=camera===fly?.04:1
+    camera.aspect=w/h
     camera.far=range*2
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
@@ -267,12 +302,12 @@ export function sceneFor(canvas,ink,model,ui){
       text(label,tip.x,tip.y)
     }
   }
-  function makeCells(cells,mat,color){
+  function makeCells(cells,mat,color,step=ref.grid){
     const inst=new T.InstancedMesh(cube,mat,cells.length)
-    const matrix=new T.Matrix4().makeScale(ref.grid,ref.grid,ref.grid)
+    const matrix=new T.Matrix4().makeScale(step,step,step)
     const tint=new T.Color()
     cells.forEach((cell,i)=>{
-      matrix.setPosition(...cell.map(v=>(v+.5)*ref.grid))
+      matrix.setPosition(...cell.map(v=>(v+.5)*step))
       inst.setMatrixAt(i,matrix)
       if(color)inst.setColorAt(i,tint.set(color(i)))
     })
@@ -306,6 +341,18 @@ export function sceneFor(canvas,ink,model,ui){
     settings({reference:show,grid:showGrid,dimensions:dims})
   }
   function settings({reference,grid,dimensions}){
+    if(reference!==show||assembly.userData.scheme!==reference){
+      assembly.instanceColor=colors
+      let i=0
+      const tint=new T.Color()
+      for(const v of ref.sites.values()){
+        const code=model.residues[v.ri].name
+        assembly.setColorAt(i++,tint.set(!Object.hasOwn(amino,code)?'#939bad':
+          reference==='requirements'?kinds[requirementFor(code)][1]:amino[code]))
+      }
+      colors.needsUpdate=true
+      assembly.userData.scheme=reference
+    }
     show=reference
     showGrid=grid
     dims=dimensions
@@ -321,13 +368,29 @@ export function sceneFor(canvas,ink,model,ui){
     removeInstances(path)
     path=null
     if(cells.length){
-      const palette=new Map(placements.map(({region,cell})=>[cell.join(','),kinds[boxes[region].kind][1]]))
+      // A residue can move within its tolerance. Draw the cells actually
+      // assigned to the route, leaving the sketch itself unchanged.
+      const palette=new Map()
+      for(const {region,cell,body} of placements){
+        const r=boxes[region]
+        const color=r.amino?amino[r.amino]:kinds[r.kind][1]
+        for(const p of body||[cell])palette.set(p.join(','),color)
+      }
       path=makeCells(cells,solid,i=>palette.get(cells[i].join(','))||'#24dbc1')
     }
-    for(const m of picks)m.visible=!path||boxes[m.userData.i].kind==='avoid'
+    for(const m of picks){
+      const i=m.userData.i
+      m.visible=!path||priority(boxes[i])==='excluded'
+      draft.children[i*2+1].visible=!boxes[i].amino||!m.visible
+    }
     schedule()
   }
   function display(obj,box){
+    if(obj.isInstancedMesh){
+      obj.position.set(...box.min)
+      obj.updateMatrixWorld()
+      return
+    }
     obj.position.copy(center(box))
     obj.scale.set(...box.size)
     obj.updateMatrixWorld()
@@ -335,15 +398,17 @@ export function sceneFor(canvas,ink,model,ui){
   function regions(data,index){
     boxes=data
     selected=index
+    for(const p of picks)if(p.isInstancedMesh)p.dispose()
     picks=[]
     draft.clear()
     for(const [i,r] of data.entries()){
-      const mesh=new T.Mesh(cube,blockMats[r.kind])
-      mesh.visible=!path||r.kind==='avoid'
+      const mesh=r.amino?makeCells(aminoBlocks(r.amino,[0,0,0],r.direction),solid,()=>priority(r)==='excluded'?kinds.avoid[1]:amino[r.amino],1):new T.Mesh(cube,blockMats[priority(r)==='excluded'?'avoid':r.kind])
+      mesh.visible=!path||priority(r)==='excluded'
       mesh.userData.i=i
       display(mesh,r)
       picks.push(mesh)
       const lines=new T.LineSegments(edge,normal)
+      lines.visible=!r.amino||!mesh.visible
       display(lines,r)
       draft.add(mesh,lines)
     }
@@ -359,7 +424,7 @@ export function sceneFor(canvas,ink,model,ui){
   }
   function hitAt(point){
     const ray=rayAt(point)
-    const h=ray.intersectObjects(picks,false)[0]
+    const h=ray.intersectObjects(picks.filter(m=>m.visible),false)[0]
     const refHit=show==='hidden'?null:gridHit(ray.ray,ref)
     if(h&&(!refHit||show==='gray'||h.distance<=ray.ray.origin.distanceTo(refHit.point)+.001))
       return {index:h.object.userData.i,point:h.point,normal:h.face.normal}
@@ -372,7 +437,13 @@ export function sceneFor(canvas,ink,model,ui){
     return {x:event.clientX-b.x,y:event.clientY-b.y}
   }
   function next(hit){
-    if(hit)return addToFace(hit.point.toArray(),hit.normal.toArray(),ref.grid,ui.kind())
+    if(!hit)return
+    const box=addToFace(hit.point.toArray(),hit.normal.toArray(),ref.grid,ui.kind())
+    const code=ui.amino?.()
+    if(!code)return box
+    const r=region({...box,amino:code})
+    r.min=r.min.map((v,i)=>v-(hit.normal.getComponent(i)<0?r.size[i]-ref.grid:hit.normal.getComponent(i)?0:Math.floor((r.size[i]-ref.grid)/2)))
+    return r
   }
   function mode(){
     ghost.visible=false
@@ -402,9 +473,9 @@ export function sceneFor(canvas,ink,model,ui){
     if(e.button===0&&side){orient(side.i,side.s);return}
     const hit=e.button===0?hitAt(p):null
     const tool=ui.tool()
-    const orbit=e.button===2||(e.button===0&&tool==='edit'&&hit?.index==null)
+    const orbit=e.button===2||(e.button===0&&((tool==='edit'&&hit?.index==null)||(camera===fly&&(tool!=='edit'||hit?.index==null))))
     const pan=e.button===1||e.button===2&&e.shiftKey
-    drag={p,hit,tool,aim:aim.clone(),az,alt,orbit,pan,shift:e.shiftKey}
+    drag={p,hit,tool,aim:aim.clone(),eye:camera.position.clone(),az,alt,orbit,pan,shift:e.shiftKey}
     if(!pan&&!orbit&&hit?.index!=null&&tool==='edit'){
       const axis=hit.normal.toArray().findIndex(n=>n!==0)
       const sign=hit.normal.getComponent(axis)
@@ -432,7 +503,7 @@ export function sceneFor(canvas,ink,model,ui){
       if(ui.tool()==='add'&&hit){
         try{
           const b=next(hit)
-          ghost.material.color.set(kinds[b.kind][1])
+          ghost.material.color.set(b.amino?amino[b.amino]:kinds[b.kind][1])
           display(ghost,b)
           ghost.visible=true
         }catch{}
@@ -450,11 +521,15 @@ export function sceneFor(canvas,ink,model,ui){
     }else if(d.orbit){
       az=d.az-dx*.009
       alt=clamp(d.alt+dy*.009,-1.55,1.55)
+      if(camera===fly){
+        alt=clamp(d.alt-dy*.005,-1.55,1.55)
+        aim.copy(d.eye).addScaledVector(V(Math.cos(az)*Math.cos(alt),Math.sin(az)*Math.cos(alt),Math.sin(alt)),-distance())
+      }
       updateCamera()
     }else if(d.box){
       let proposed=d.box
       const step=ref.grid
-      if(d.shift){
+      if(d.shift||d.box.amino){
         const plane=new T.Plane(d.hit.normal,-d.hit.normal.dot(d.hit.point))
         const pos=rayAt(p).ray.intersectPlane(plane,V())
         if(!pos)return
@@ -498,14 +573,17 @@ export function sceneFor(canvas,ink,model,ui){
     }
     if(hit?.index!=null){
       if(tool==='delete')ui.remove(hit.index)
-      else if(tool==='paint')ui.change(hit.index,{...boxes[hit.index],kind:ui.kind()})
-      else if(tool==='pick')ui.pick(boxes[hit.index].kind)
+      else if(tool==='paint')ui.change(hit.index,region({...boxes[hit.index],kind:ui.kind(),amino:ui.amino?.()}))
+      else if(tool==='pick')ui.pick(boxes[hit.index].kind,boxes[hit.index].amino)
       return
     }
     if(orbit)ui.select(-1)
     if(hit?.ri!=null)ui.site(hit.ri)
   }
   function destroy(){
+    stopFlight()
+    window.removeEventListener('blur',stopFlight)
+    for(const p of picks)if(p.isInstancedMesh)p.dispose()
     observer.disconnect()
     cancelAnimationFrame(frameId)
     gridMesh?.dispose()
@@ -519,5 +597,5 @@ export function sceneFor(canvas,ink,model,ui){
     renderer.dispose()
     renderer.forceContextLoss()
   }
-  return {setReference,regions,settings,result,fit,zoom,orient,destroy,mode}
+  return {setReference,regions,settings,result,fit,zoom,orient,destroy,mode,setMode}
 }

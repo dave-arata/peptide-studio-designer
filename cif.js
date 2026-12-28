@@ -338,7 +338,18 @@ export function parseCIF(text) {
   const links=[],ranges=[],bonds=[],modified=[],warnings=new Set()
   const {m,atomLookup,residueLookup,components,models,add}=coordinateReader(warnings)
   let title,entry
+  const annotations={}
+  const fields={_entity:'pdbx_description',_entity_src_gen:'pdbx_gene_src_scientific_name',
+    _entity_src_nat:'pdbx_organism_scientific',_exptl:'method',_refine:'ls_d_res_high',
+    _em_3d_reconstruction:'resolution'}
   const block=readRows(text,(category,row)=>{
+    if(Object.hasOwn(fields,category)){
+      const field=fields[category],value=row[field]
+      if(value){
+        const group=annotations[category.slice(1)+'.'+field]??=[]
+        if(group.length<30&&!group.includes(value))group.push(value)
+      }
+    }
     if (category==='_atom_site') add(row)
     if (category==='_struct') title=row.title
     if (category==='_entry') entry=row.id
@@ -361,6 +372,7 @@ export function parseCIF(text) {
     warnings.add('PDB export rounds coordinates to 0.001 Å and occupancy and B factors to two decimals. The project keeps the imported precision.')
   for (let i=0;i<m.atoms.length;i++) Object.assign(model.atoms[i],m.atoms[i])
   model.title=title?.replace(/\s+/g,' ').trim() || block.toUpperCase() || 'Imported mmCIF'
+  model.archive={...annotations,'entry.id':[entry||block]}
   secondary(model,residueLookup,ranges,warnings)
   if (bonds.length && m.residues.some(r=>!r.hetero && standard.has(r.name)))
     warnings.add('Standard amino acids in ATOM records use editable protein templates. Component bond orders for those residues are omitted.')

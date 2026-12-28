@@ -163,6 +163,7 @@ test('Agent accepts exact navigation arguments, never arbitrary parameters or mi
   const req=conversation(snapshot())
   const answer=actions=>decode(JSON.stringify({text:'ok',actions,continue:true}),req)
   const cases={'select-site':'H:100B','find-site':'HEM',project:'2',chain:'H',radius:'8',
+      'select-sites':'H:100B,L:31','ligand-contacts':'HEM',
     representation:'sticks',color:'chain',example:'peptide',view:'1',selection:'1','pdb-search':'1UBQ'}
   assert.deepEqual(navigation.filter(t=>t.argument).map(t=>t.id).sort(),Object.keys(cases).sort())
   for(const [id,value] of Object.entries(cases)){

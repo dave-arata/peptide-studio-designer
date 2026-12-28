@@ -118,6 +118,62 @@ module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
     console.log('PDB_ARCHIVE_OK')
   }
   if(process.argv.includes('--pdb-live'))return verifyArchive()
+  if(process.argv.includes('--workspace'))return require('./workspace-proof.cjs')({win,run,action,waitFor,choose,idClick,capture,wait,assert})
+  if(process.argv.includes('--background')){
+    const start=async text=>{
+      await run("hmInput.value="+JSON.stringify(text)+";hmInput.dispatchEvent(new Event('input'));hmSend.click();true")
+    }
+    const finish=async()=>{
+      await waitFor('!hmSend.hidden')
+      const err=await run("document.querySelector('.hmError,.hmReceipt.failed')?.innerText")
+      if(err)throw Error(err)
+    }
+    await action('tab',0)
+    await action('clearSelection')
+    await idClick('hmToggle')
+    await start('Give me an overview of this current model')
+    await finish()
+    assert.match(await run('hmLog.innerText'),/1FDL/)
+    await action('selectAll')
+    await start('Give me an overview of this current model')
+    await finish()
+    assert.match(await run('hmLog.innerText'),/All sites selected/)
+    await idClick('hmAgent')
+    assert.ok(await run('hmBackground.checked'))
+    await start('Select H:100,H:101')
+    await action('tab',1)
+    await action('select',4)
+    await finish()
+    assert.equal(await run('proof.current().options.selected'),4)
+    assert.equal(await run('proof.docs[0].options.marked.length'),2)
+    await start('Select A:12')
+    await action('select',16)
+    await finish()
+    assert.equal(await run('proof.current().options.selected'),16)
+    assert.equal(await run('proof.docs.length'),4)
+    assert.equal(await run('proof.docs[3].model.residues[proof.docs[3].options.selected].number'),12)
+    await action('tab',0)
+    await start('Select H:100 then sticks then color by residue')
+    await action('tab',2)
+    await finish()
+    assert.equal(await run("proof.docs[0].options.style"),'sticks')
+    assert.equal(await run('proof.state().active'),2)
+    if(process.env.DESIGNER_TEST_PDB){
+      const text=await fs.readFile(process.env.DESIGNER_TEST_PDB,'utf8')
+      await run('proof.opened('+JSON.stringify({name:'Example',ext:'.pdb',text})+')')
+      await action('clearSelection')
+      await start('identify residues most important for inhibitor binding and highlight them')
+      await finish()
+      assert.ok(await run('proof.current().options.marked.length>0'),await run('hmLog.innerText'))
+      console.log('Highlighted',await run('proof.current().options.marked.length'),'sites')
+      win.setContentSize(1410,880)
+      await waitFor("!proof.view.resizeFrame&&!proof.view.frame&&!hmStop.offsetHeight")
+      await wait(300)
+      await capture('background-highlights')
+    }
+    console.log('BACKGROUND_OK')
+    return
+  }
   if(process.argv.includes('--selection')){
     win.webContents.focus()
     const shortcut=()=>{
@@ -204,6 +260,7 @@ module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
     await ask('show sticks')
     assert.equal(await run('proof.current().options.style'),'cartoon')
     await idClick('hmAgent')
+    if(process.argv.includes('--auto-agent'))await idClick('hmBackground')
     if(process.argv.includes('--full-access')){
       const source=path.resolve(process.env.DESIGNER_TEST_SCHEDULER||path.join(__dirname,'..','scheduler-public'))
       const copy=path.join(path.dirname(recovery),'proof-scheduler')

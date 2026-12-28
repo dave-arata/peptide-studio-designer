@@ -4,13 +4,14 @@ import {verifyLink,checkedLink,receiptOf,attachInspection,inspectionPDB,createLi
 import {siteMap} from './reports.js'
 import {deviceLabel} from './pane-state.js'
 import {toolAPI} from './tool-api.js'
+import {observationTarget,openObservation} from './workspace.js'
 
 const pretty=x=>JSON.stringify(x,null,2)
 const siteName=m=>'Chain '+(m.chain||'(blank)')+' · '+m.number+(m.icode||'')+' · insertion '+(m.icode||'(none)')
 const siteKey=m=>[m.chain,m.number,m.icode].join(':')
 const get=id=>document.getElementById('obs'+id)
 
-export async function observationReview({io,docs,current,add,render,focus},payload={}){
+export async function observationReview({io,docs,current,add,render,focus,act},payload={}){
   const dialog=get('Dialog')
   if(dialog.open||current().preview)throw Error('Finish the current review first.')
   let reference,link,doc,rows=[],source,selected,busy=false
@@ -41,6 +42,7 @@ export async function observationReview({io,docs,current,add,render,focus},paylo
   }
   const click=(key,fn)=>{get(key).onclick=()=>run(fn)}
   const layout=mode=>{
+    get('Candidates')?.remove()
     get('Ref').hidden=!reference
     get('Mapping').hidden=mode!=='map'
     get('Linked').hidden=mode!=='linked'
@@ -207,19 +209,58 @@ export async function observationReview({io,docs,current,add,render,focus},paylo
     status('Sent to Investigator. Review the matching observation there before accepting.')
     get('Status').scrollIntoView({block:'nearest'})
   })
+  async function showTarget(target){
+    if(target.doc.observation?.checksum!==target.link.checksum){
+      if(!docs.includes(target.doc)||target.doc.model!==target.model||target.doc.cursor!==target.cursor)
+        throw Error('The source entry changed. Open the link again.')
+      const source=restore({...serialize(target.doc),cursor:target.link.revision})
+      return openCopy(source,target.link)
+    }
+    await openObservation(target,docs,current,act)
+    doc=target.doc
+    link=target.link
+    return linked()
+  }
+  async function resolveTargets(targets){
+    if(!targets.length)return false
+    if(targets.length===1){await showTarget(targets[0]);return true}
+    layout('missing')
+    status('Ambiguous link. '+targets.length+' entries match the observation. Choose the exact entry and revision to open.')
+    const block=document.createElement('section')
+    block.id='obsCandidates'
+    const label=document.createElement('label')
+    label.textContent='Matching entry'
+    const select=document.createElement('select')
+    select.id='obsLinkedEntry'
+    select.add(new Option('Choose an entry…',''))
+    for(const [i,t] of targets.entries()){
+      const text='Tab '+(docs.indexOf(t.doc)+1)+' · '+t.doc.name+' · r'+t.link.revision+' · '+siteName(t.link.site)
+      select.add(new Option(text,String(i)))
+    }
+    const button=document.createElement('button')
+    button.id='obsUseEntry'
+    button.textContent='Open linked entry'
+    button.className='primary'
+    button.disabled=true
+    select.onchange=()=>{button.disabled=!select.value}
+    button.onclick=()=>run(()=>showTarget(targets[Number(select.value)]))
+    label.append(select)
+    block.append(label,button)
+    get('Status').after(block)
+    return true
+  }
   async function reconnect(raw,own=false){
     const value=await checkedLink(raw)
     reference=value.reference
     link=value
     layout('missing')
     status('Looking for the original structure revision…')
-    for(const candidate of own?[current()]:[current(),...docs.filter(d=>d!==current())]){
-      if(candidate.preview||candidate.cursor!==link.revision)continue
-      try{await verifyLink(candidate,link)}catch{continue}
-      if(!own)return openCopy(candidate,link)
-      doc=candidate
-      return linked()
+    const targets=[]
+    for(const candidate of own?[current()]:docs){
+      try{targets.push(await observationTarget(candidate,link))}catch{continue}
     }
+    const attached=targets.filter(t=>t.doc.observation?.checksum===link.checksum)
+    if(await resolveTargets(attached.length?attached:targets))return
     status('Source missing or changed. Locate the original project at r'+link.revision+
       ' or close this window and return to that revision. The source file is never requested over the network.')
   }
@@ -241,6 +282,7 @@ export async function observationReview({io,docs,current,add,render,focus},paylo
   get('Close').onclick=()=>dialog.close()
   dialog.onclose=()=>{
     if(dialog.open)return
+    get('Candidates')?.remove()
     for(const id of ['Raw','PayloadText','Receipt','Portable','Report','Sequence','Label','Revision'])get(id).textContent=''
     for(const e of dialog.querySelectorAll('button,select,input,details'))e.onclick=e.oninput=e.onchange=e.ontoggle=null
     dialog.onclose=dialog.oncancel=null
@@ -252,14 +294,16 @@ export async function observationReview({io,docs,current,add,render,focus},paylo
   await run(async()=>{
     if(payload.reference){
       reference=validateReference(payload.reference)
+      const targets=[]
       for(const tab of docs){
         const saved=tab.observation
         if(saved?.reference?.referenceId===reference.referenceId){
           const original=await checkedLink(saved)
           if(pretty(original.reference)!==pretty(reference))throw Error('The original sequence or isoform has changed. Send a new reference version.')
+          try{targets.push(await observationTarget(tab,original))}catch{continue}
         }
       }
-      map(current())
+      if(!await resolveTargets(targets))map(current())
     }else if(payload.link)await reconnect(payload.link)
     else if(current().observation)await reconnect(current().observation,true)
   })

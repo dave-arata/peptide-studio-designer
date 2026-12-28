@@ -59,7 +59,29 @@
 #scKinds button[aria-pressed=true] span { outline:1.5px solid var(--blue); outline-offset:1.5px }
 #scInspector .scNew { margin-top:13px; justify-content:space-between }
 #scaffold #scAtSite,#scaffold #scExport,#scaffold #scStop,#scaffold #scHelpClose { border:1px solid #cbd6e7; min-height:29px }
-#scRun,#scStop { width:100% }
+#scInspector .scSearch {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+#scaffold .scSearch button,#scaffold #scStop {width:100%;padding:4px 3px;gap:4px;font-size:12px}
+#scaffold #scCompare,#scaffold #scSequences,#scaffold #scAddPeptide {border:1px solid #b6c8e3;color:#163f99}
+#scInspector .scLimits {display:grid;grid-template-columns:1.2fr 1fr .7fr;gap:6px;margin-top:10px}
+#scInspector .scLimits label {display:flex;flex-direction:column;gap:4px;align-items:start}
+#scInspector .scLimits :is(input,select) {width:100%;height:29px;padding:2px 4px;font-size:12px}
+#scInspector #scConstraintNote,#scInspector #scDrafts p {font-size:12px;color:var(--muted);margin:7px 0 0;line-height:1.35}
+#scInspector .scTabs {border-bottom:1px solid var(--line);margin:-6px 0 7px}
+#scInspector .scTabs button {flex:1;font-size:12px;padding:4px;border-bottom:2px solid transparent;border-radius:0}
+#scInspector .scTabs button[aria-pressed=true] {background:white;border-color:var(--blue);font-weight:600}
+#scAminos {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px 2px}
+#scAminos button {font-size:11px;min-width:0;padding:3px 0;gap:3px}
+#scAminos button span {width:9px;height:13px;flex:none;border-radius:2px}
+#scAminos button[aria-pressed=true] {outline:1px solid var(--blue)}
+#scDrafts {margin-top:8px}
+#scLetters {display:block;user-select:text;overflow-wrap:anywhere;font-family:Consolas,monospace;margin-top:6px;font-size:14px}
+#scaffold #scSequence,#scaffold #scSequences,#scaffold #scAddPeptide {width:100%}
+#scaffold #scAddPeptide {margin-top:7px;background:var(--blue);color:white}
+#scaffold #scExport {margin-top:7px}
+#scaffold .scMiss {padding:4px 2px;margin-bottom:4px;min-height:22px;font-size:12px;color:#914018;white-space:normal;text-align:left;justify-content:start}
+#scComparison .scGridResult {border-top:1px solid var(--line);padding:7px 0;font-size:12px}
+#scComparison {margin-top:8px}
+#scCamera {width:76px}
 #scaffold #scExample { color:#174fc6; margin-top:8px; border:1px solid #c4d4ed; min-height:28px }
 #scFeedback,#scDetails { font-size:12px; color:#455b76; margin-top:8px; overflow-wrap:anywhere }
 #scFeedback.scError { color:#a73419 }
@@ -73,6 +95,7 @@
 #scGuide p { margin:12px 0; line-height:1.5 }
 @media(max-width:1100px),(max-height:740px){
   #scaffold .scBar kbd { display:none }
+  #scRun svg {display:none}
   #scInspector { width:282px }
   #scInspector .scSection { padding:10px 12px }
   #scInspector .scCap { margin-bottom:6px }

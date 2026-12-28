@@ -17,10 +17,11 @@ export function resolveActions(actions,ctx){
   return result
 }
 
-export async function runAgent({snapshot,unchanged,ask,perform,log,progress,cancelled,active,auto}){
+export async function runAgent({snapshot,unchanged,ask,perform,log,progress,cancelled,active,auto,replan=false}){
   const results=[],seen=new Set()
+  let retries=0
   const check=()=>{if(cancelled())throw Error('Stopped by user.')}
-  for(let round=0;round<8&&results.length<16;round++){
+  rounds:for(let round=0;round<12&&results.length<20;round++){
     check()
     const ctx=snapshot()
     const reply=await ask({...ctx,results:[...results],auto})
@@ -38,21 +39,33 @@ export async function runAgent({snapshot,unchanged,ask,perform,log,progress,canc
         message.actions=actions.slice(i)
         return auto?'Review the next action to continue.':'Choose an action to run.'
       }
-      if(results.length>=16)return 'Stopped at the 16-step limit.'
+      if(results.length>=20)return 'Stopped at the 20-step limit.'
       const signature=JSON.stringify([ctx.scope,ctx.selection,ctx.revision,action.control?action.label:action.id,action.value,ctx.state?.summary])
       if(seen.has(signature))return 'Stopped before repeating the same action.'
       seen.add(signature)
       const label=action.label+(action.value!==undefined?' · '+action.value:'')
       progress('Step '+(results.length+1)+' · '+label)
       const receipt={label,status:'Running'}
+      if(['focus','fit','view','shell5','shell8','isolate','contacts5','selection'].includes(action.id))receipt.camera=true
       message.receipts.push(receipt)
       try{
         const detail=await perform(action)
         receipt.status='Done'
-        results.push({id:action.id,status:'done',detail:(label+(typeof detail==='string'?' · '+detail:'')).slice(0,240)})
+        const measured=['ligand-contacts','select-sites'].includes(action.id)
+        if(measured&&typeof detail==='string')receipt.detail=detail
+        results.push({id:action.id,status:'done',detail:(label+(typeof detail==='string'?' · '+detail:'')).slice(0,measured?1600:240)})
       }catch(e){
         receipt.status='Stopped'
         receipt.detail=String(e?.message||'Unavailable').slice(0,220)
+        if(replan&&retries<2&&active()&&unchanged(ctx)&&
+           (/^The control changed\./.test(receipt.detail)||['select-site','select-sites','find-site','ligand-contacts','chain','selection','view'].includes(action.id))){
+          check()
+          receipt.status='Retry'
+          retries++
+          results.push({id:action.id,status:'unavailable',detail:receipt.detail})
+          progress('Checking other available commands…')
+          continue rounds
+        }
         return receipt.detail
       }
       check()

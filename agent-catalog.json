@@ -1,4 +1,9 @@
 [
+  {"id":"select-sites","label":"Select multiple residues","description":"Highlight exact sites together in the model and sequence.","auto":true,"argument":"Comma separated addresses such as H:27,H:31,L:42A"},
+  {"id":"ligand-contacts","label":"Highlight ligand contacts","description":"Select all protein residues within 4 Å of a bound component and report nearest heavy-atom distances. Auto uses one selected ligand or the only component with 8+ heavy atoms.","auto":true,"argument":"Component code, chain:position, or auto"},
+  {"id":"layers","label":"Scene layers","description":"Show or hide entries, atom sets, colors, labels and clipping planes.","auto":true},
+  {"id":"saveWorkspace","label":"Save workspace","description":"Save the open entries and their scene settings together.","auto":false},
+  {"id":"openWorkspace","label":"Open workspace","description":"Add all entries from a saved workspace.","auto":false},
   {"id":"selectAll","label":"Select all","description":"Select all residues and particles in the current project tab, including hidden sites.","auto":true},
   {"id":"clearSelection","label":"Clear selection","description":"Clear the current tab's selection and distance picks.","auto":true},
   {"id":"select-site","label":"Select residue","description":"Select by chain, author number and optional insertion code. Use find-site for unknown numbers.","auto":true,"argument":"H:100 or A:42B"},

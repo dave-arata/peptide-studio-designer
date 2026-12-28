@@ -1,4 +1,5 @@
-import {amino,kinds,gridSizes,identity,history,exampleRegions,parseScaffold,region,serializeScaffold,voxels} from './scaffold-model.js'
+import {amino,kinds,gridSizes,identity,history,exampleRegions,parseScaffold,region,serializeScaffold,voxels,priority,directions} from './scaffold-model.js'
+import {aminoCodes,requirementFor,sequenceFor} from './scaffold-amino.js'
 import {sceneFor} from './scaffold-scene.js'
 import {solve,exportCheck} from './layout-engine.js'
 
@@ -55,6 +56,7 @@ function body(){
   <div class="scBar">
     ${Object.entries(names).map(([key,name],i)=>button(key,key,name+' ('+(i+1)+')',name+'<kbd>'+(i+1)+'</kbd>')).join('')}
     <span class="scSpace"></span>
+    <select id="scCamera" aria-label="Camera controls"><option value="orbit">Orbit</option><option value="fly">Fly</option></select>
     ${button('Grid','grid','Show grid','Grid')}
     <label>Snap<select id="scSnap" aria-label="Grid size">${gridSizes.map(g=>'<option value="'+g+'">'+g+' Å</option>').join('')}</select></label>
     ${button('Dims','dimensions','Show selected dimensions','Dimensions')}
@@ -65,7 +67,7 @@ function body(){
       <canvas id="scWorld" tabindex="0" aria-label="3D scaffold. Right drag to orbit. Middle drag to pan. Scroll to zoom."></canvas>
       <canvas id="scInk" aria-hidden="true"></canvas>
       <div class="scView">
-        <div class="scFloat">${icon('lock')}<select id="scReference" aria-label="Reference style"><option value="amino">Amino acids</option><option value="gray">Gray ghost</option><option value="hidden">Hide reference</option></select></div>
+        <div class="scFloat">${icon('lock')}<select id="scReference" aria-label="Reference style"><option value="amino">Amino acids</option><option value="requirements">Requirements</option><option value="gray">Gray ghost</option><option value="hidden">Hide reference</option></select></div>
         <button id="scPaletteToggle">Color key</button>
       </div>
       <div id="scPalette" class="scFloat" hidden></div>
@@ -82,42 +84,59 @@ function body(){
         ${button('Copy','copy','Duplicate region')}${button('Remove','delete','Delete selected region')}</div>
         ${inputs('Dimensions','Size',1,10000)}
         ${inputs('Position · min','Min',-1000000,1000000)}
+        <div class="scLimits">
+          <label>Rule<select id="scPriority"><option value="required">Required</option><option value="optional">Optional</option><option value="excluded">Excluded</option></select></label>
+          <label>Direction<select id="scDirection">${directions.map(d=>'<option value="'+d+'">'+(d==='any'?'Any':d)+'</option>').join('')}</select></label>
+          <label>± Å<input id="scTolerance" type="number" min="0" max="30" step="1" aria-label="Tolerance in Å"></label>
+        </div>
+        <p id="scConstraintNote"></p>
       </div>
       <div class="scSection">
-        <div class="scCap">Requirement<span id="scMode"></span></div>
+        <div class="scCap">Place a region<span id="scMode"></span></div>
+        <div class="scRow scTabs"><button id="scGeneric" aria-controls="scKinds">Requirements</button><button id="scSpecific" aria-controls="scAminos">Amino acids</button></div>
         <div id="scKinds">${Object.entries(kinds).map(([key,[label,color]])=>'<button data-kind="'+key+'"><span style="background:'+color+'"></span>'+label+'</button>').join('')}</div>
+        <div id="scAminos" hidden>${aminoCodes.map(code=>'<button data-amino="'+code+'" title="'+code+' · '+kinds[requirementFor(code)][0]+'"><span style="background:'+amino[code]+'"></span>'+code+'</button>').join('')}</div>
         <div class="scRow scNew">${button('AtSite','add','Add a region above this site','Above site')}<span id="scSite"></span></div>
       </div>
       <div class="scSection">
         <div class="scCap">Candidate layouts<label>Seed <input id="scSeed" type="number" value="17" min="1" max="999999"></label></div>
-        ${button('Run','run','Generate candidate layouts','Generate layouts')}
+        <div class="scRow scSearch">${button('Run','run','Generate candidate layouts','Generate layouts')}<button id="scCompare" title="Compare 1, 5, 10 and 30 Å grids">Compare grids</button></div>
         <button id="scStop" hidden>Stop</button>
         <div id="scFeedback" role="status"></div><button id="scExample">Try example</button>
         <div id="scResult" hidden>
           <select id="scCandidate" aria-label="Preview layout"></select>
-          <p id="scDetails"></p>
+          <p id="scDetails"></p><div id="scMisses"></div>
+          <button id="scSequences">Generate peptide candidates</button>
+          <div id="scDrafts" hidden>
+            <select id="scSequence" aria-label="Peptide candidate"></select>
+            <code id="scLetters"></code>
+            <p>Idealized starting model. Check the fit, clashes and geometry in Designer.</p>
+            <button id="scAddPeptide">Add peptide to Designer</button>
+          </div>
           ${button('Export','save','Export layout check','Export check')}
         </div>
+        <div id="scComparison" aria-live="polite" hidden></div>
       </div>
       <div class="scSection scHelp">
         <div>Orbit<span>Right drag</span></div><div>Pan<span>Middle drag</span></div><div>Zoom<span>Scroll</span></div>
       </div>
     </div>
   </div>
-  <div class="scFoot"><span id="scHint"></span><span class="scSpace"></span><span id="scOccupancy"></span><i></i><span>Orthographic</span></div>
+  <div class="scFoot"><span id="scHint"></span><span class="scSpace"></span><span id="scOccupancy"></span><i></i><span id="scProjection"></span></div>
   <div class="scGuide scFloat" hidden id="scGuide" role="region" aria-label="Controls and methods">
     <h2>Working in Å</h2>
     <p>1 Edit · 2 Add · 3 Delete · 4 Paint · 5 Pick</p>
     <p>Orbit with right drag. Use middle drag or Shift + right drag to pan. Click a view cube face for an orthographic view. Press F to fit all.</p>
     <p>Click the protein to select a residue. <b>Above site</b> starts a block above the highest occupied cell at that site’s X and Y. Alternatively click any face or the grid in Add mode. Resize with a face drag, Shift-drag to move or type coordinates. Position is the lower XYZ corner.</p>
     <p>The locked reference uses all non-water heavy atoms. At 1 Å, cells within 1.4 Å of an atom center are filled. Coarser grids use the cell containing each center. The closest atom sets the residue color. Changing snap resamples the reference and preserves exact sketch coordinates.</p>
-    <p>Fit favors more targets first, then shorter routes. Each target needs a distinct block. Anchors must share a face with the reference. Keep clear excludes every grid cell the region overlaps.</p>
+    <p>Required targets come first, then optional targets and shorter routes. Excluded cells stay clear. An anchor shares a face with the reference. Tolerance expands a box on each side or lets a residue move by whole grid steps.</p>
+    <p>Choose a direction to require a one-cell extension from a target, or to orient a residue template. Amino acids have fixed dimensions. Shift-drag to move one. Reference requirements are illustrative group labels.</p>
     <p>Use two or more targets to compare paths. Flexible, nonpolar and H-bond labels describe your intent. Layouts check space only. They cannot verify chemistry, folding or binding.</p>
-    <p>Save a sketch to keep it after closing Designer. Open it against the same coordinates.</p>
+    <p>The sketch stays with these coordinates when you save the project. Save here to export it separately. Fly uses WASD, Space and Ctrl with Shift for speed.</p>
     <button id="scHelpClose">Close</button>
   </div>`
 }
-export async function openScaffold({doc,io}){
+export async function openScaffold({doc,io,changed,addPeptide}){
   if(document.getElementById('scaffold'))return
   if(!document.getElementById('scaffoldCSS')){
     const link=document.createElement('link')
@@ -140,14 +159,21 @@ export async function openScaffold({doc,io}){
   const sessions=remembered.get(doc)||new Map()
   const memory=sessions.get(digest)
   const same=!!memory
-  let active=same?memory.history:history({grid:5,regions:[],seed:17})
+  const prior=doc.sketch?.[digest]
+  let active=same?memory.history:history(prior||{grid:1,regions:[],seed:17})
   const state=()=>active.current
   const serialized=()=>serializeScaffold(state(),digest)
   let saved=same?memory.saved:serialized()
-  let selected=same?memory.selected:-1,site=doc.options.selected
+  let selected=same?memory.selected:prior?.regions.length?0:-1,site=doc.options.selected
+  let residue=null,draft=null,sequences=[]
   let tool='edit',kind='flexible',drawGrid=true,dims=true,busy=false,file=false,controller,ref,input,results=[]
   const name=r=>r?[r.chain,r.name,r.number+(r.icode||'')].join(' '):'No site'
-  const initial=voxels(model,state().grid)
+  let initial
+  try{initial=voxels(model,state().grid)}catch(e){
+    if(state().grid!==1||!e.message.includes('200,000'))throw e
+    active=history({...state(),grid:5})
+    initial=voxels(model,5)
+  }
   const hasSelection=()=>!!state().regions[selected]
   const message=(text,error=false)=>{
     $('Feedback').textContent=text
@@ -162,16 +188,16 @@ export async function openScaffold({doc,io}){
   let view
   function refresh(){
     const {grid,regions,seed}=state()
-    $('State').textContent=serialized()!==saved?'Unsaved sketch':''
+    $('State').textContent=serialized()!==saved?'Updated in project':''
     $('Snap').value=grid
     $('Seed').value=seed
     $('Undo').disabled=!active.canUndo
     $('Redo').disabled=!active.canRedo
     $('Example').hidden=regions.length!==0
-    $('Run').disabled=!regions.some(r=>r.kind!=='avoid')
+    $('Compare').disabled=$('Run').disabled=!regions.some(r=>priority(r)!=='excluded')
     $('Count').textContent=regions.length+(regions.length===1?' region':' regions')
     $('Occupancy').textContent=ref.sites.size.toLocaleString()+' occupied · '+grid+' Å'
-    $('Regions').replaceChildren(new Option('No selection',-1),...regions.map((r,i)=>new Option((i+1)+' · '+kinds[r.kind][0],i)))
+    $('Regions').replaceChildren(new Option('No selection',-1),...regions.map((r,i)=>new Option((i+1)+' · '+(r.amino||kinds[r.kind][0])+' · '+priority(r),i)))
     $('AtSite').disabled=!model.residues[site]||regions.length>=64
     $('Site').textContent=name(model.residues[site])
     select(selected)
@@ -179,7 +205,7 @@ export async function openScaffold({doc,io}){
   function dimensions(box){
     for(const i of [0,1,2])for(const k of ['Min','Size']){
       const el=$(k+i)
-      el.disabled=!box
+      el.disabled=!box||!!box.amino&&k==='Size'
       el.value=box?box[k.toLowerCase()][i]:''
     }
   }
@@ -188,23 +214,47 @@ export async function openScaffold({doc,io}){
     $('Regions').value=selected
     $('Focus').disabled=$('Remove').disabled=!hasSelection()
     $('Copy').disabled=!hasSelection()||state().regions.length>=64
-    if(tool==='edit'&&hasSelection())setKind(state().regions[selected].kind)
-    dimensions(state().regions[selected])
+    const box=state().regions[selected]
+    if(tool==='edit'&&box)setKind(box.kind,box.amino)
+    dimensions(box)
+    for(const id of ['Priority','Direction','Tolerance'])$(id).disabled=!box
+    $('Priority').value=box?priority(box):'required'
+    $('Direction').value=box?.direction||'any'
+    $('Tolerance').value=box?.tolerance||0
+    $('Direction').disabled=!box||!box.amino&&priority(box)==='excluded'
+    $('ConstraintNote').textContent=!box?'Select a region to change its constraints.':priority(box)==='excluded'?
+      'Keep this region and its margin clear.':box.amino?'Fixed shape. Orient the side chain or set translation tolerance.':
+      'Direction adds a one-cell exit. Tolerance extends each side.'
     view.regions(state().regions,selected)
   }
-  function setKind(v){
+  function palette(specific){
+    $('Aminos').hidden=!specific
+    $('Kinds').hidden=specific
+    press('Generic',!specific)
+    press('Specific',specific)
+  }
+  function setKind(v,code=null){
     kind=v
-    for(const b of $('Kinds').children)b.setAttribute('aria-pressed',String(b.dataset.kind===v))
+    residue=code
+    palette(!!code)
+    for(const b of $('Kinds').children)b.setAttribute('aria-pressed',String(!code&&b.dataset.kind===v))
+    for(const b of $('Aminos').children)b.setAttribute('aria-pressed',String(b.dataset.amino===code))
   }
   function setTool(v){
     tool=v
     for(const key of Object.keys(names))press(key,key===tool)
-    $('Hint').textContent=guides[v]
+    $('Hint').textContent=$('Camera').value==='fly'?'WASD · Space up · Ctrl down · Shift fast · Drag to look':guides[v]
     $('Mode').textContent=tool==='edit'?'Selected / new':'Brush'
-    if(tool==='edit'&&hasSelection())setKind(state().regions[selected].kind)
+    if(tool==='edit'&&hasSelection())setKind(state().regions[selected].kind,state().regions[selected].amino)
     view.mode()
   }
-  function afterEdit(data,index,fit=false){
+  function afterEdit(data,index,fit=false,initial=false){
+    if(!initial){
+      doc.sketch={...doc.sketch,[digest]:structuredClone(state())}
+      doc.saved=-1
+      doc.dirty=true
+      changed?.()
+    }
     if(data){
       ref=data
       view.setReference(ref)
@@ -214,6 +264,8 @@ export async function openScaffold({doc,io}){
     input=null
     view.result()
     $('Result').hidden=true
+    $('Comparison').hidden=true
+    $('Comparison').replaceChildren()
     message(state().regions.length?'Geometric fit only. Chemistry and folding are untested.':'Add a target on a face or use Above site.')
     refresh()
     if(fit)view.fit()
@@ -242,7 +294,7 @@ export async function openScaffold({doc,io}){
     regions[i]=box
     commit({regions},i)
   }
-  function add(box){commit({regions:[...state().regions,box]},state().regions.length)}
+  function add(box){commit({regions:[...state().regions,{amino:residue,...box}]},state().regions.length)}
   function remove(i){
     if(!state().regions[i])return
     commit({regions:state().regions.filter((_,j)=>j!==i)},-1)
@@ -251,11 +303,13 @@ export async function openScaffold({doc,io}){
     const r=model.residues[site],g=ref.grid
     const a=r.atoms.map(i=>model.atoms[i]).find(a=>a.name==='CA')||model.atoms[r.atoms[0]]
     const min=[a.x,a.y,a.z].map(v=>Math.floor(v/g)*g)
+    const {size}=region({kind,min,size:[g,g,g],amino:residue})
+    if(residue)for(const j of [0,1])min[j]-=g*Math.floor(size[j]/(2*g))
     for(const {cell:[x,y,z]} of ref.sites.values())
-      if(x*g===min[0]&&y*g===min[1])min[2]=Math.max(min[2],(z+1)*g)
-    for(const b of state().regions)if([0,1].every(i=>min[i]<b.min[i]+b.size[i]&&min[i]+g>b.min[i]))
+      if([x,y].every((c,j)=>c*g<min[j]+size[j]&&(c+1)*g>min[j]))min[2]=Math.max(min[2],(z+1)*g)
+    for(const b of state().regions)if([0,1].every(i=>min[i]<b.min[i]+b.size[i]&&min[i]+size[i]>b.min[i]))
       min[2]=Math.max(min[2],b.min[2]+b.size[2])
-    add({kind,min,size:[g,g,g]})
+    add({kind,min,size})
     setTool('edit')
     view.fit()
   }
@@ -269,19 +323,39 @@ export async function openScaffold({doc,io}){
   }
   function settings(){
     view.settings({grid:drawGrid,dimensions:dims,reference:$('Reference').value})
+    const legend=$('Reference').value==='requirements'?
+      Object.fromEntries(Object.entries(kinds).filter(([id])=>id!=='avoid').map(([,v])=>v)):amino
+    $('Palette').innerHTML=Object.entries({...legend,Other:'#939bad'}).map(([name,color])=>
+      '<div><span style="background:'+color+'"></span>'+name+'</div>').join('')
     press('Grid',drawGrid)
     press('Dims',dims)
   }
   function preview(){
     const c=results[+$('Candidate').value]
     view.result(c?.cells,c?.placements)
-    const missed=c&&state().regions.flatMap((r,i)=>r.kind!=='avoid'&&!c.placements.some(p=>p.region===i)?[i+1]:[])
-    $('Details').textContent=c?c.hits+' / '+c.total+' targets · '+c.blocks+' blocks'+(missed.length?' · Missed '+missed.join(', '):''):'Sketch only'
+    $('Details').textContent=c?counts(c):'Sketch only'
+    $('Misses').replaceChildren()
+    $('Drafts').hidden=true
+    sequences=[]
+    $('Sequences').disabled=!c||c.requiredHits!==c.required
+    $('Sequences').title=c&&c.requiredHits!==c.required?'Resolve missed required regions first.':'Generate up to three starting sequences'
+    if(c)explain(c,$('Misses'))
+  }
+  const counts=c=>c.hits+' / '+c.total+' targets · '+c.requiredHits+'/'+c.required+' required · '+c.blocks+' blocks'
+  function explain(c,parent){
+    for(const {region:i,reason} of c.misses){
+      const b=document.createElement('button'),r=state().regions[i]
+      b.textContent='Region '+(i+1)+' ('+priority(r)+') · '+reason
+      b.className='scMiss'
+      b.onclick=()=>{select(i);view.fit(true);$('Regions').focus()}
+      parent.append(b)
+    }
   }
   function lock(value){
     busy=value
     for(const el of dialog.querySelectorAll('.scTop,.scBar,.scView,.scSection:not(:has(#scRun)),#scSeed'))el.inert=value
-    $('Run').hidden=value
+    $('Run').hidden=$('Compare').hidden=value
+    $('Result').inert=$('Comparison').inert=value
     $('Stop').hidden=!value
   }
   async function generate(){
@@ -299,11 +373,65 @@ export async function openScaffold({doc,io}){
       $('Candidate').replaceChildren(...results.map((c,i)=>new Option('Layout '+c.index+' · fit '+c.score.toFixed(3),i)),new Option('Sketch only',-1))
       $('Result').hidden=false
       preview()
-      message('Teal paths join targets. Labels describe intent only.')
+      message(results[0].requiredHits===results[0].required?'Teal paths join targets. Geometry only.':'Required regions were missed. Select a reason to inspect the region.')
       $('Export').scrollIntoView({block:'nearest'})
       view.fit()
     }catch(e){if(e.name==='AbortError')message('Stopped.');else err(e)}
     finally{controller=null;lock(false)}
+  }
+  async function compare(){
+    if(busy||file)return
+    controller=new AbortController()
+    const {signal}=controller
+    lock(true)
+    const host=$('Comparison')
+    host.hidden=false
+    host.replaceChildren()
+    const {regions,seed}=state()
+    try{
+      for(const grid of gridSizes){
+        const row=document.createElement('div')
+        row.className='scGridResult'
+        host.append(row)
+        row.textContent=grid+' Å · Checking…'
+        row.scrollIntoView({block:'nearest'})
+        try{
+          const sampled=grid===ref.grid?ref:voxels(model,grid)
+          const occupied=Array.from(sampled.sites.values(),v=>v.cell)
+          const [best]=await solve({grid,regions,seed,occupied},{signal,
+            onProgress:p=>message('Comparing grids · '+grid+' Å · '+Math.round(p*100)+'%')})
+          row.textContent=grid+' Å · '+counts(best)
+          explain(best,row)
+        }catch(e){
+          if(signal.aborted)throw e
+          row.textContent=grid+' Å · '+e.message
+        }
+      }
+      message('Same coordinates and seed. Compare required coverage across grids.')
+      host.scrollIntoView({block:'nearest'})
+    }catch(e){if(signal.aborted)message('Stopped.');else err(e)}
+    finally{controller=null;lock(false)}
+  }
+  const letters=()=>$('Letters').textContent=sequences[+$('Sequence').value]||''
+  $('Sequence').onchange=letters
+  $('Sequences').onclick=()=>{
+    const c=results[+$('Candidate').value]
+    if(!c||c.requiredHits<c.required)return
+    try{
+      sequences=[...new Set([0,1,2].map(v=>sequenceFor(c,state().regions,state().grid,v)))]
+      $('Sequence').replaceChildren(...sequences.map((s,i)=>new Option('Candidate '+(i+1)+' · '+s.length+' residues',i)))
+      letters()
+      $('Drafts').hidden=false
+      $('AddPeptide').disabled=typeof addPeptide!=='function'
+      $('AddPeptide').scrollIntoView({block:'nearest'})
+      $('Sequence').focus({preventScroll:true})
+    }catch(e){err(e)}
+  }
+  $('AddPeptide').onclick=()=>{
+    const c=results[+$('Candidate').value],sequence=sequences[+$('Sequence').value]
+    if(!c||!sequence||busy||file||!addPeptide||doc.model!==model)return
+    draft={sequence,layout:{...c,grid:state().grid}}
+    done()
   }
   async function ioAction(fn){
     if(file||busy)return
@@ -337,7 +465,6 @@ export async function openScaffold({doc,io}){
   })
   function done(){
     if(busy||file)return
-    if(saved!==serialized()&&!confirm('Keep this sketch in this session only? Use Save before closing Designer or changing the structure to keep your work.'))return
     sessions.set(digest,{history:active,selected,saved})
     remembered.set(doc,sessions)
     dialog.close()
@@ -345,6 +472,23 @@ export async function openScaffold({doc,io}){
   $('Done').onclick=done
   $('Regions').onchange=()=>select(+$('Regions').value)
   $('Snap').onchange=()=>commit({grid:+$('Snap').value})
+  $('Camera').value=doc.options.mode==='fly'?'fly':'orbit'
+  $('Camera').onchange=()=>{
+    view.setMode($('Camera').value)
+    $('Projection').textContent=$('Camera').value==='fly'?'Perspective':'Orthographic'
+    setTool(tool)
+    $('World').focus({preventScroll:true})
+  }
+  for(const id of ['Priority','Direction','Tolerance'])$(id).onchange=()=>{
+    const box=state().regions[selected],input=$(id)
+    if(!box)return
+    if(input.value===''||!input.checkValidity()){refresh();message('Use a tolerance from 0 to 30 Å.',true);return}
+    const key=id.toLowerCase()
+    const next={...box,[key]:id==='Tolerance'?+input.value:input.value}
+    if(id==='Priority'&&next.kind==='avoid'&&next.priority!=='excluded')next.kind='flexible'
+    if(priority(next)==='excluded'&&!next.amino)delete next.direction
+    change(selected,next)
+  }
   $('Seed').onchange=()=>{
     if(!$('Seed').value||!$('Seed').checkValidity()){refresh();message('Choose a seed from 1 to 999999.',true);return}
     commit({seed:+$('Seed').value})
@@ -376,8 +520,8 @@ export async function openScaffold({doc,io}){
     $('Inspector').hidden=!$('Inspector').hidden
     press('Pane',!$('Inspector').hidden)
   }
-  $('Palette').innerHTML=Object.entries({...amino,Other:'#939bad'}).map(([name,color])=>
-    '<div><span style="background:'+color+'"></span>'+name+'</div>').join('')
+  $('Generic').onclick=()=>palette(false)
+  $('Specific').onclick=()=>palette(true)
   function toggle(button,id){
     $(id).hidden=!$(id).hidden
     $(button).setAttribute('aria-expanded',String(!$(id).hidden))
@@ -389,9 +533,10 @@ export async function openScaffold({doc,io}){
   }
   $('HelpClose').onclick=()=>{$('Help').click();$('Help').focus()}
   for(const id of Object.keys(names))$(id).onclick=()=>setTool(id)
-  for(const b of $('Kinds').children)b.onclick=()=>{
-    setKind(b.dataset.kind)
-    if(hasSelection()&&tool==='edit')change(selected,{...state().regions[selected],kind})
+  for(const b of [...$('Kinds').children,...$('Aminos').children])b.onclick=()=>{
+    const code=b.dataset.amino
+    setKind(code?requirementFor(code):b.dataset.kind,code)
+    if(hasSelection()&&tool==='edit')change(selected,{...state().regions[selected],kind,amino:residue})
     else if(tool!=='paint')setTool('add')
   }
   $('Home').onclick=()=>{view.orient();view.fit()}
@@ -409,6 +554,7 @@ export async function openScaffold({doc,io}){
     }catch(e){err(e)}
   }
   $('Run').onclick=generate
+  $('Compare').onclick=compare
   $('Stop').onclick=()=>controller?.abort()
   $('Candidate').onchange=preview
   dialog.oncancel=e=>{
@@ -441,22 +587,25 @@ export async function openScaffold({doc,io}){
   $('Name').textContent=doc.name+' · r'+doc.cursor
   try{
     view=sceneFor($('World'),$('Ink'),model,{
-      tool:()=>tool,kind:()=>kind,busy:()=>busy||file,error:err,select,change,add,remove,dimensions,hover,
-      pick:v=>{setKind(v);setTool('paint')},
+      tool:()=>tool,kind:()=>kind,amino:()=>residue,busy:()=>busy||file,error:err,select,change,add,remove,dimensions,hover,
+      pick:(v,code)=>{setKind(v,code);setTool('paint')},
       site:ri=>{site=ri;$('Site').textContent=name(model.residues[ri]);$('AtSite').disabled=state().regions.length>=64}
     })
-    afterEdit(initial,selected,true)
+    $('Camera').onchange()
+    afterEdit(initial,selected,true,true)
     setTool(tool)
-    setKind(kind)
+    setKind(kind,residue)
     settings()
     press('Pane',true)
     $('World').focus()
     requestAnimationFrame(()=>{if(dialog.open)view.fit()})
-    if(!same&&sessions.size)message('Coordinates changed. Return to the prior revision for its sketch.')
-    return await new Promise(resolve=>{dialog.onclose=()=>resolve()})
+    if(!same&&!prior&&(sessions.size||Object.keys(doc.sketch||{}).length))message('Coordinates changed. Return to the prior revision for its sketch.')
+    if(!prior&&!same&&initial.grid===5)message('This reference exceeds 200,000 cells at 1 Å. Showing a 5 Å grid.')
+    await new Promise(resolve=>{dialog.onclose=()=>resolve()})
   }finally{
     controller?.abort()
     view?.destroy()
     dialog.remove()
   }
+  if(draft)return addPeptide(draft.sequence,draft.layout)
 }

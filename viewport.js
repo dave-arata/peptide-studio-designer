@@ -230,6 +230,56 @@ function distanceMark(group, points, text) {
   group.add(label)
 }
 
+function layerLabel(group,box,text,tint) {
+  if (!text || box.isEmpty() || !globalThis.document?.createElement) return
+  const canvas=document.createElement('canvas')
+  canvas.width=512
+  canvas.height=68
+  const g=canvas.getContext('2d')
+  g.fillStyle='#14343f'
+  g.beginPath()
+  g.roundRect(0,0,512,68,12)
+  g.fill()
+  g.fillStyle=tint||'#75dcca'
+  g.fillRect(14,12,12,44)
+  g.fillStyle='#fff'
+  g.font='600 32px Segoe UI, sans-serif'
+  g.textBaseline='middle'
+  g.fillText(text,41,34,453)
+  const map=new THREE.CanvasTexture(canvas)
+  map.colorSpace=THREE.SRGBColorSpace
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map,depthTest:false,sizeAttenuation:false,fog:false}))
+  box.getCenter(sprite.position)
+  sprite.position.y=box.max.y
+  sprite.center.set(.5,-.12)
+  sprite.renderOrder=11
+  group.add(sprite)
+}
+
+// Named sets may contain a fraction of one residue. A trace without a CA
+// or a single point falls back to sticks using only the included atoms.
+function drawLayer(group,layer,model,ids) {
+  if(!ids.length)return
+  const tint=layer.color?parseInt(layer.color.slice(1),16):null
+  const paint=id=>tint??elementColors[element(model.atoms[id])]??0xa267bc
+  const spheres=layer.style==='spheres'
+  if(layer.style==='cartoon'||layer.style==='backbone'){
+    const visible=model.residues.map(()=>false)
+    for(const id of ids){
+      const a=model.atoms[id]
+      if(a.name.trim()==='CA')visible[a.ri]=true
+    }
+    const {paths}=traces(model,visible)
+    const drawn=new Set()
+    for(const path of paths){
+      group.add(ribbon(path,paint,layer.style==='backbone',false,ids.length<90000))
+      for(const site of path)drawn.add(site.ri)
+    }
+    ids=ids.filter(i=>!drawn.has(model.atoms[i].ri))
+  }
+  drawAtoms(group,model,ids,paint,id=>(radii[element(model.atoms[id])]||1.6)*(spheres?1.01:.21),spheres?0:.183)
+}
+
 const defaults = {
   style: 'cartoon', color: 'chain', mode: 'orbit', selected: -1, atom: -1,
   hidden: [], water: false, ligands: true, ghost: null, distance: [], speed: 1, highlight: [], marked: [],
@@ -273,7 +323,9 @@ export class Viewport {
     this.selection = new THREE.Group()
     this.reference = new THREE.Group()
     this.marks = new THREE.Group()
-    this.scene.add(this.base,this.reference,this.selection,this.marks)
+    this.overlays = new THREE.Group()
+    this.layerLabels = new THREE.Group()
+    this.scene.add(this.base,this.reference,this.selection,this.marks,this.overlays,this.layerLabels)
     this.keys = new Set()
     this.ray = new THREE.Raycaster()
     this.tick = this.tick.bind(this)
@@ -303,7 +355,10 @@ export class Viewport {
     this.camera.aspect = w/h
     this.camera.updateProjectionMatrix()
     if (this.autoFit && this.model) this.fit()
-    this.request()
+    // setSize clears the drawing buffer. Redraw in this resize frame so a
+    // throttled background window never waits on another frame to refill it.
+    if(this.model)this.render()
+    else this.request()
   }
 
   setModel(model,options = {}) {
@@ -322,10 +377,11 @@ export class Viewport {
       this.release()
       if (this.options.mode === 'orbit') this.orientOrbit()
     }
-    if (changed(['hidden','style','water','ligands','color','highlight','isolate','residueColors'])) this.rebuild()
+    const layerChange=prev.layers?.base!==this.options.layers?.base||prev.layers?.items!==this.options.layers?.items
+    if (layerChange||changed(['hidden','style','water','ligands','color','highlight','isolate','residueColors'])) this.rebuild()
     else {
       if (changed(['ghost'])) this.drawReference()
-      if (changed(['selected','atom','distance','marked'])) this.drawSelection()
+      if (changed(['selected','atom','distance','marked'])||prev.layers?.selected!==this.options.layers?.selected) this.drawSelection()
       if (changed(['surface','selected','marked'])) {
         showSurface(this,this.surfaceChains,elementColors)
         if (this.autoFit && (prev.surface?.enabled!==this.options.surface?.enabled ||
@@ -339,6 +395,8 @@ export class Viewport {
     dispose(this.base)
     dispose(this.selection)
     if (!keepReference) dispose(this.reference)
+    if(this.overlays)dispose(this.overlays)
+    if(this.layerLabels)dispose(this.layerLabels)
     dispose(this.marks)
     this.box = new THREE.Box3()
     const {model,options:o} = this
@@ -346,15 +404,18 @@ export class Viewport {
     const chains = new Map(), highlight = new Set(o.highlight)
     const hidden = new Set(o.hidden)
     const isolate=o.isolate?new Set(o.isolate):null
+    const base=o.layers?.base, style=base?.style||o.style
+    const tint=base?.color?parseInt(base.color.slice(1),16):null
     this.visible = model.residues.map((r,i) => {
       if (!chains.has(r.chain)) chains.set(r.chain,colors[chains.size % colors.length])
-      if (isolate && !isolate.has(i)) return false
+      if (isolate && !isolate.has(i) || base?.visible===false || base?.included===false) return false
       return !hidden.has(r.chain) && (water(r) ? o.water : !r.hetero || o.ligands)
     })
     const paint = (id, band=false) => {
       const a = model.atoms[id], r = model.residues[a.ri], e = element(a)
       if (highlight.has(a.ri)) return 0xc74288
       if (o.trajectory && o.residueColors) return o.residueColors[a.ri]
+      if (tint!==null) return tint
       if (o.color === 'element' || (!band && (e !== 'C' || water(r)))) return elementColors[e] || 0xa267bc
       if (r.hetero) return 0xbb55a2
       if (o.color === 'residue') return residueColor(r)
@@ -367,23 +428,45 @@ export class Viewport {
       ids.push(i)
       this.box.expandByPoint(atom)
     })
-    this.box.getCenter(this.center)
-    this.radius = Math.max(4,this.box.getBoundingSphere(new THREE.Sphere()).radius)
-    if (o.style === 'sticks' || o.style === 'spheres') {
-      const spheres = o.style === 'spheres'
+    if(base?.label)layerLabel(this.layerLabels,this.box,base.name,base.color)
+    if (style === 'sticks' || style === 'spheres') {
+      const spheres = style === 'spheres'
       drawAtoms(this.base,model,ids,paint,id => (radii[element(model.atoms[id])] || 1.6) * (spheres ? 1 : .151), spheres ? 0 : .148)
     } else {
       const {paths,loose} = traces(model,this.visible)
       for (const path of paths) {
-        this.base.add(ribbon(path,paint,o.style === 'backbone',false,ids.length < 90000))
+        this.base.add(ribbon(path,paint,style === 'backbone',false,ids.length < 90000))
       }
       drawAtoms(this.base,model,loose.flatMap(ri => model.residues[ri].atoms),paint,
         id => (radii[element(model.atoms[id])] || 1.6)*.215,.17)
     }
-    this.drawSelection()
     this.surfaceChains=chains
     showSurface(this,chains,elementColors)
     if (!keepReference) this.drawReference()
+    this.visibleAtoms=o.layers?new Set(ids):null
+    for(const layer of o.layers?.items||[]){
+      const m=layer.model||model
+      const box=new THREE.Box3()
+      const indices=layer.indices.filter(i=>{
+        const a=m.atoms[i]
+        if(!a||m.hiddenAtoms?.has(i))return false
+        if(!layer.model){
+          if(isolate&&!isolate.has(a.ri))return false
+          this.visibleAtoms.add(i)
+          this.visible[a.ri]=true
+        }
+        box.expandByPoint(a)
+        return true
+      })
+      // Other entries have independent numbering. Never send their atom
+      // indices to the active entry's mutation, selection or measurement UI.
+      drawLayer(layer.model?this.overlays:this.base,layer,m,indices)
+      this.box.union(box)
+      if(layer.label)layerLabel(this.layerLabels,box,layer.name,layer.color)
+    }
+    this.box.getCenter(this.center)
+    this.radius = Math.max(4,this.box.getBoundingSphere(new THREE.Sphere()).radius)
+    this.drawSelection()
     this.request()
   }
 
@@ -435,17 +518,20 @@ export class Viewport {
     dispose(this.marks)
     const {model,options:o} = this
     if (!model) return
-    const marked = o.distance.filter(id => this.visible[model.atoms[id]?.ri])
+    const shown=id=>this.visible[model.atoms[id]?.ri]&&(!this.visibleAtoms||this.visibleAtoms.has(id))
+    const marked = o.distance.filter(shown)
     const sites = o.marked.length ? o.marked : [o.selected]
     const active = new Set(marked)
-    if (this.visible[model.atoms[o.atom]?.ri]) active.add(o.atom)
-    const ids = [...new Set([...sites.flatMap(i=>this.visible[i]?model.residues[i].atoms:[]), ...active])]
+    if (shown(o.atom)) active.add(o.atom)
+    const chosen=o.layers?.selected||sites.flatMap(i=>this.visible[i]?model.residues[i].atoms:[])
+    const ids = [...new Set([...chosen.filter(shown), ...active])]
+    const style=o.layers?.base?.style||o.style
     const paint = id => active.has(id) ? 0xff5e09 : model.atoms[id].ri===o.selected ? (o.selectionTint??accent) : 0x00acc5
     drawAtoms(this.selection,model,ids,paint,id => {
       const r = radii[element(model.atoms[id])] || 1.6
-      if (o.style === 'spheres') return r + (active.has(id) ? .17 : .05)
+      if (style === 'spheres') return r + (active.has(id) ? .17 : .05)
       return active.has(id) ? .61 : r*.255
-    },o.style === 'spheres' ? 0 : .2)
+    },style === 'spheres' ? 0 : .2)
     if (marked.length >= 2 && marked.length === o.distance.length) distanceMark(this.marks,marked.map(i => point(model.atoms[i])),measure(model,marked))
   }
 
@@ -522,6 +608,7 @@ export class Viewport {
     const slope = Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2))
     const d = this.shell?.drawing ? 2+this.shell.settings.probe : this.options.style === 'spheres' ? 2 : 1.2
     let dist = 0
+    if(this.options.layers)dist=half.z+Math.max((half.x+2)/this.camera.aspect,half.y+2)*1.08/slope
     if (this.model) for (const a of this.model.atoms) {
       if (!this.visible[a.ri]) continue
       const height = Math.max((Math.abs(a.x-this.center.x)+d)/this.camera.aspect, Math.abs(a.y-this.center.y)+d)
@@ -534,7 +621,8 @@ export class Viewport {
 
   focus(ri,region) {
     const sites = region ?? (ri!==undefined ? [ri] : this.options.marked.length ? this.options.marked : [this.options.selected])
-    const atoms = sites.flatMap(i=>this.model&&this.visible[i]?this.model.residues[i].atoms:[])
+    const atoms = (region==null&&ri==null&&this.options.layers?.selected || sites.flatMap(i=>this.model&&this.visible[i]?this.model.residues[i].atoms:[]))
+      .filter(i=>!this.visibleAtoms||this.visibleAtoms.has(i))
     if (!atoms.length) return this.fit()
     this.autoFit = false
     this.target.set(0,0,0)
@@ -557,9 +645,23 @@ export class Viewport {
     const dist = this.center.distanceTo(camera.position)
     camera.far = Math.max(100,dist + radius*1.4+10)
     camera.near = Math.max(.04, (dist-radius-5)*.4)
+    const {near=0,far=0}=this.options.layers||{}
+    if((near||far)&&!this.box.isEmpty()){
+      const direction=camera.getWorldDirection(new V())
+      const depth=direction.dot(this.center.clone().sub(camera.position))
+      const half=this.box.getSize(new V()).multiplyScalar(.5)
+      const span=Math.abs(direction.x)*half.x+Math.abs(direction.y)*half.y+Math.abs(direction.z)*half.z+2
+      if(near)camera.near=Math.max(camera.near,depth+span*(near/50-1))
+      if(far)camera.far=Math.max(camera.near+.02,depth+span*(1-far/50))
+      camera.far=Math.max(camera.far,camera.near+.02)
+    }
     camera.updateProjectionMatrix()
     this.scene.fog.near = Math.max(6,dist - radius*.35)
     this.scene.fog.far = this.scene.fog.near + Math.max(26,radius*2.35)
+    for(const sprite of this.layerLabels?.children||[]){
+      const h=12/Math.max(100,this.host.clientHeight)
+      sprite.scale.set(h*512/68,h,1)
+    }
     for (const mark of this.marks.children) if (mark.isSprite) {
       const h = 13.5 / Math.max(100,this.host.clientHeight)
       mark.scale.set(h*320/88,h,1)
@@ -611,10 +713,11 @@ export class Viewport {
     const xy = new THREE.Vector2((x-rect.left)/rect.width*2-1,1-(y-rect.top)/rect.height*2)
     this.camera.updateMatrixWorld()
     this.ray.setFromCamera(xy,this.camera)
+    const cosine=this.camera.getWorldDirection(new V()).dot(this.ray.ray.direction)
+    this.ray.near=this.camera.near/cosine
+    this.ray.far=this.camera.far/cosine
     const first = this.ray.intersectObjects([this.base,this.selection],true)[0]
     if (this.shell?.settings.pick && this.shell.drawing) {
-      const direction=this.camera.getWorldDirection(new V())
-      const cosine=direction.dot(this.ray.ray.direction)
       const id=surfaceHit(this.ray.ray,this.model,this.shell.atoms,this.shell.settings.probe,
         this.camera.near/cosine,Math.min(first?.distance??Infinity,this.camera.far/cosine))
       if (id>=0) return id
@@ -773,7 +876,7 @@ export class Viewport {
     this.observe.disconnect()
     if(this.resizeFrame)cancelAnimationFrame(this.resizeFrame)
     if (this.frame) cancelAnimationFrame(this.frame)
-    for (const group of [this.selection,this.base,this.reference,this.marks]) dispose(group)
+    for (const group of [this.selection,this.base,this.reference,this.marks,this.overlays,this.layerLabels]) dispose(group)
     if(this.guides)dispose(this.guides)
     if(this.shell) {
       dispose(this.shell.group)

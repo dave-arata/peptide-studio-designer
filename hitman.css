@@ -98,3 +98,6 @@ main:has(#hmPane:not([hidden])) #inspector {display:none}
 #hmPane .hmAuto:has(#hmFull:checked) {color:#913614;font-weight:650;padding-bottom:3px}
 #hmPane #hmWarning {margin:0 var(--hm-pad) 8px;font-size:12px;line-height:1.4;color:#75371b}
 #hmPane .hmCancelJob {color:#913614}
+#hmToggle.hmBusy:after {content:'';width:8px;height:8px;background:#00cba6;border-radius:50%}
+#hmActivity {margin:0 var(--hm-pad) 6px;max-width:calc(100% - 2 * var(--hm-pad));overflow:hidden;text-overflow:ellipsis;display:block;white-space:nowrap;color:var(--green);font-size:12px}
+#hmActivity[hidden] {display:none}

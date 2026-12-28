@@ -1,7 +1,8 @@
 import {normalize} from './layout-core.js'
 const digest=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
   new TextEncoder().encode(JSON.stringify(data)))),v=>v.toString(16).padStart(2,'0')).join('')
-export async function exportCheck(input,candidates,revision){
+export async function exportCheck(input,candidates,revision,designer='0.21.0'){
+  if(!['0.20.0','0.21.0'].includes(designer))throw Error('Unsupported Designer check version.')
   const data=normalize(input)
   if(!Number.isSafeInteger(revision)||revision<0||!Array.isArray(candidates)||candidates.length<1||candidates.length>12)
     throw Error('Choose a valid revision and generate layouts first.')
@@ -10,7 +11,7 @@ export async function exportCheck(input,candidates,revision){
       !Number.isFinite(score)||score<0||score>1)throw Error('Invalid layout report.')
     return {index,blocks,overlap,score}
   })
-  const payload={format:'peptide-studio/design-check/1',designer:'0.20.0',revision,inputSha256:await digest(data),
+  const payload={format:'peptide-studio/design-check/1',designer,revision,inputSha256:await digest(data),
     settings:{grid:data.grid,seed:data.seed},results}
   return {...payload,sha256:await digest(payload)}
 }

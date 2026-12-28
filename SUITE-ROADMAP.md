@@ -20,15 +20,17 @@ Checked items describe implemented features. Open items include acceptance tests
 
 ## Proposed releases in order
 
-Designer 0.20.1 and Investigator 0.7.0 are the current builds. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
+Designer 0.21.0 and Investigator 0.7.0 are the current builds. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
 
 ### Designer 0.21.0 and Investigator 0.8.0 · Compare structures in one workspace
 
-- [ ] **Maestro project table (p. 9).** Extend the 0.20.1 open-tab preview to a persistent multi-entry project and import properties. Keep the original entry, revision, task and observations linked when rows move.
-- [ ] **Scene layers (BioLuminate, pp. 10–24).** Give entries and named atom sets independent visibility, labels, colors and representations. Separate hiding, removing from the scene and deleting. Combine selections, expand by bond steps and limit the scope to visible atoms. Add Maestro clipping planes (pp. 8–9).
-- [ ] **Easy-Scaffold.** Mark required, optional and excluded regions. Set orientations and tolerances. Explain each miss and compare the same sketch across grid sizes.
-- [ ] **Investigator.** Open a pinned observation at the matching entry and revision. Show which entry a comparison uses and flag ambiguous links.
-- [ ] **Release test.** Load three structures with overlapping residue numbers, sort the table, hide one layer and change another. Save and reopen. Verify the original coordinates, selection, style, sketch and observation link by keyboard.
+- [x] **Maestro project table (p. 9).** Save a multi-entry workspace, import CSV or TSV properties, plot values and reorder tabs. Each entry keeps its own identity, revisions, tasks and links.
+- [x] **Scene layers (BioLuminate, pp. 10–24).** Show multiple entries and named atom sets with independent visibility, labels, colors and representations. Hide, remove or delete separately. Combine sets, expand by bonds, restrict to visible atoms and adjust the near and far clipping planes.
+- [x] **Easy-Scaffold.** Set priorities, orientation and tolerances. Inspect misses and compare four grids. Place any standard amino acid, review sequence drafts and open an idealized model alongside the template.
+- [x] **Investigator links in Designer.** Verify the source entry and revision, resolve duplicate observations and identify the reference in comparisons.
+- [x] **Background agent.** Send work to an isolated snapshot. Keep simultaneous edits, verify the source title and select contacts directly.
+- [x] **Release test.** Open three structures with overlapping residue numbers, reorder tabs, change two layers, save and reopen. Check coordinates, selection, styles, sketch, task, pin, keyboard navigation and visible structures.
+- [ ] **Investigator 0.8.0.** Add the corresponding multi-entry comparison and revision chooser to the Investigator application.
 
 ### Designer 0.22.0 and Investigator 0.9.0 · Inspect any residue from a plot
 

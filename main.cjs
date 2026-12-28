@@ -5,6 +5,7 @@ const crypto = require('node:crypto')
 const proof = !app.isPackaged && process.argv.includes('--proof')
 const examples = {antibody:'1FDL',protein:'1UBQ',peptide:'1L2Y'}
 const formats = {
+  psworkspace:'Designer workspace',
   psscaffold:'Easy-Scaffold sketch',json:'Designer check report',psevidence:'Frozen evidence review',psdesign:'Designer project',pslink:'Investigator structure link', pdb:'Protein Data Bank coordinates',
   png:'Viewport image', csv:'Data table', sdf:'Structure data file', mol:'MDL molecule'
 }
@@ -89,7 +90,7 @@ function handle(channel,fn) {
   ipcMain.handle(channel,(event,...args)=>{
     const detached=floating&&!floating.isDestroyed()&&event.sender===floating.webContents
     const shared=detached&&['compute','pane','connect-scheduler','campaign-file','pdb-archive'].includes(channel)
-    if ((!shared && (!win||win.isDestroyed()||event.sender!==win.webContents)) ||
+    if ((!shared && (!win||win.isDestroyed()||event.sender!==win.webContents)&&!agentWindow.accepts(event.sender,channel,args)) ||
         event.senderFrame!==event.sender.mainFrame)
       throw Error('This request is outside the Designer window.')
     return fn(...args)
@@ -190,6 +191,7 @@ const assistant=require('./assistant.cjs').createAssistant({
   proof
 })
 handle('assistant',assistant.request)
+const agentWindow=require('./agent-window.cjs')({handle,owner:()=>win,cancel:assistant.cancel})
 app.on('before-quit',assistant.cancel)
 handle('example',async kind=>{
   if(kind==='remote')return fs.readFile(path.join(__dirname,'cpu-study','remote-comparison.json'),'utf8')
@@ -232,8 +234,8 @@ handle('fetch-id',async id=>{
 })
 handle('open',async(kind)=>{
   const ligands={name:'Ligands (V2000)',extensions:['mol','sdf']}
-  const choice = await dialog.showOpenDialog(win,{properties:['openFile'],filters:kind==='reference'?[{name:formats.pslink,extensions:['pslink']}]:kind==='ligand'?[ligands]:[
-    {name:'Structures and projects',extensions:['psdesign','pslink','pdb','ent','cif','mmcif','fasta','fa','faa','mol','sdf']},ligands,
+  const choice = await dialog.showOpenDialog(win,{properties:['openFile'],filters:kind==='workspace'?[{name:formats.psworkspace,extensions:['psworkspace']}]:kind==='reference'?[{name:formats.pslink,extensions:['pslink']}]:kind==='ligand'?[ligands]:[
+    {name:'Structures and projects',extensions:['psworkspace','psdesign','pslink','pdb','ent','cif','mmcif','fasta','fa','faa','mol','sdf']},ligands,
     {name:formats.psdesign,extensions:['psdesign']},
     {name:'Coordinates',extensions:['pdb','ent','cif','mmcif']},{name:'FASTA',extensions:['fa','fasta','faa']}
   ]})
@@ -242,13 +244,15 @@ handle('open',async(kind)=>{
   if(kind==='reference'&&ext!=='.pslink')throw Error('Choose a .pslink file.')
   if(ext==='.pslink'&&(await fs.stat(file)).size>64000)throw Error('Invalid link size.')
   if(kind==='ligand'&&!['.mol','.sdf'].includes(ext))throw Error('Choose an SDF or MOL file.')
-  if ((await fs.stat(file)).size>(ext==='.psdesign'?96000000:12000000)) throw Error('File too large for this release.')
+  if(kind==='workspace'&&ext!=='.psworkspace')throw Error('Choose a .psworkspace file.')
+  if ((await fs.stat(file)).size>(ext==='.psworkspace'?240000000:ext==='.psdesign'?96000000:12000000)) throw Error('File too large for this release.')
   return {ext,name:path.basename(file,path.extname(file)),text:await fs.readFile(file,'utf8'),
     token:ext==='.psdesign'?grant(file):null}
 })
 handle('write',async (ext,name,data,token)=>{
   if (!Object.hasOwn(formats,ext)||typeof data!=='string') throw Error('Unsupported format.')
-  if (Buffer.byteLength(data)>96000000) throw Error('Export exceeds the 96 MB limit.')
+  const limit=ext==='psworkspace'?240000000:96000000
+  if (Buffer.byteLength(data)>limit) throw Error('Export exceeds the '+limit/1000000+' MB limit.')
   let file=ext==='psdesign'?grants.get(token):null
   if (!file) {
     const safe = String(name).replace(/[<>:"/\\|?*\x00-\x1F]/g,'_').slice(0,90)
@@ -313,6 +317,7 @@ async function start() {
     if(!closing) {closing=true;win.webContents.send('leaving')}
   })
   win.on('closed',()=>{
+    agentWindow.close()
     const child=floating
     floating=null
     if(child&&!child.isDestroyed())child.destroy()

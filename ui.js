@@ -140,7 +140,7 @@ const menus = {
   newMenu:[...createItems, ...examples],
   exportMenu:exportsList,
   fileMenu:[...createItems, ['project-table','Project table…','projectTable'], ['molecules','Browse peptide database…','database',null,'Browse structures (Ctrl+Shift+B)'], ['campaigns','Research Campaigns…','queue',null,'Open Research Campaigns (Ctrl+Shift+G)'], ['investigator','Open Investigator','open'], ['evidence','Evaluate predictions…','compare',null,'Evidence review (Ctrl+Shift+E)'], ['observation','Observation link…','review',null,'Review a linked structure (Ctrl+Shift+O)'], ['roadmap','Suite roadmap…','review'], null, ['save','Save project','save'], ['saveAs','Save as…','save'],
-    ['duplicate','Duplicate project','duplicate'], ...examples, 'Export', ...exportsList]
+    ['duplicate','Duplicate project','duplicate'],null,['saveWorkspace','Save workspace…','save'],['openWorkspace','Open workspace…','open'],['layers','Scene layers…','projectTable'], ...examples, 'Export', ...exportsList]
 }
 
 export function createUI(send) {

@@ -1,6 +1,9 @@
 // Å Cartesian coordinates in the structure's original frame. A voxel with
 // index i occupies [i*grid,(i+1)*grid), including to the left of the origin.
+import {aminoBlocks} from './scaffold-amino.js'
 export const gridSizes=[1,5,10,30]
+export const directions=['any','+X','-X','+Y','-Y','+Z','-Z']
+export const priority=r=>r.kind==='avoid'?'excluded':r.priority??'required'
 export const kinds={
   flexible:['Flexible','#5a73ed'],donor:['H-bond donor','#bc57a5'],
   acceptor:['H-bond acceptor','#169c99'],nonpolar:['Nonpolar','#e58c30'],
@@ -58,20 +61,46 @@ const triple=(v,min,max)=>Array.isArray(v)&&v.length===3&&v.every(x=>Number.isSa
 export function region(r){
   check(r&&typeof r.kind==='string'&&Object.hasOwn(kinds,r.kind),'Choose a known region type.')
   check(triple(r.min,-1e6,1e6)&&triple(r.size,1,10000),'Use whole Å coordinates and positive sizes up to 10,000 Å.')
-  return {kind:r.kind,min:r.min.slice(),size:r.size.slice()}
+  const out={kind:r.kind,min:r.min.slice(),size:r.size.slice()}
+  check(['required','optional','excluded'].includes(r.priority??'required'),'Choose required, optional or excluded.')
+  check(directions.includes(r.direction??'any'),'Choose one of the six axis directions or Any.')
+  check(Number.isInteger(r.tolerance??0)&&(r.tolerance??0)>=0&&(r.tolerance??0)<=30,'Use a tolerance from 0 to 30 Å.')
+  // Preserve the original v1 representation and checksums for default boxes.
+  if(priority(r)!=='required'&&r.kind!=='avoid')out.priority=priority(r)
+  if(r.direction&&r.direction!=='any')out.direction=r.direction
+  if(r.tolerance)out.tolerance=r.tolerance
+  if(r.amino!=null){
+    check(typeof r.amino==='string'&&Object.hasOwn(amino,r.amino),'Choose a standard amino acid.')
+    out.amino=r.amino
+    const cells=aminoBlocks(r.amino,[0,0,0],r.direction)
+    out.size=[0,1,2].map(j=>1+Math.max(...cells.map(p=>p[j])))
+  }
+  return out
 }
 export function parseScaffold(text,digest){
   let data
   try{data=JSON.parse(text)}catch{throw Error('Choose a valid Easy-Scaffold file.')}
-  check(data?.format==='Easy-Scaffold'&&data.version===1&&gridSizes.includes(data.grid),'Choose a version 1 Easy-Scaffold file.')
+  check(data?.format==='Easy-Scaffold'&&[1,2].includes(data.version)&&gridSizes.includes(data.grid),'Choose a supported Easy-Scaffold file.')
   check(data.structureSha256===digest,'The structure or coordinates differ. Reopen the original revision first.')
   check(Array.isArray(data.regions)&&data.regions.length<=64,'Use up to 64 regions.')
   check(Number.isInteger(data.seed)&&data.seed>=1&&data.seed<=999999,'Choose a seed from 1 to 999999.')
   return {grid:data.grid,regions:data.regions.map(region),seed:data.seed}
 }
 export function serializeScaffold(state,digest){
-  return JSON.stringify({format:'Easy-Scaffold',version:1,structureSha256:digest,
-    grid:state.grid,seed:state.seed,regions:state.regions.map(region)},null,2)
+  const regions=state.regions.map(region)
+  const version=regions.some(r=>r.priority||r.direction||r.amino||r.tolerance)?2:1
+  return JSON.stringify({format:'Easy-Scaffold',version,structureSha256:digest,
+    grid:state.grid,seed:state.seed,regions},null,2)
+}
+export function readSketches(input){
+  if(input==null)return {}
+  check(typeof input==='object'&&!Array.isArray(input)&&Object.keys(input).length<=5001,'Invalid project sketches.')
+  const out={}
+  for(const [digest,data] of Object.entries(input)){
+    check(/^[0-9a-f]{64}$/.test(digest),'Invalid sketch coordinate identity.')
+    out[digest]=parseScaffold(JSON.stringify({format:'Easy-Scaffold',version:2,structureSha256:digest,...data}),digest)
+  }
+  return out
 }
 export function resizeBox(original,axis,direction,steps,grid){
   const box=region(original)

@@ -51,7 +51,8 @@ test('negative coordinates and unmapped targets are retained in coverage, empty 
 })
 test('reproducible Designer check, no coordinates in report and seed-sensitive input identity',async()=>{
   const check=await exportCheck(input,layouts(input),3)
-  assert.deepEqual(check,example('check'))
+  assert.equal(check.designer,'0.21.0')
+  assert.deepEqual(await verify({input,revision:3},example('check')),example('check'))
   const {sha256,...body}=check
   assert.equal(sha256,createHash('sha256').update(JSON.stringify(body)).digest('hex'))
   assert.doesNotMatch(JSON.stringify(check),/cells|occupied|donor|placements|regions/)
@@ -64,6 +65,21 @@ test('search can be stopped before starting a background worker',async()=>{
   const c=new AbortController()
   c.abort()
   await assert.rejects(solve(input,{signal:c.signal}),{name:'AbortError'})
+})
+test('required beats optional, tolerance frees a target and an obstructed exit is explained',()=>{
+  const r=target(0),optional={...r,priority:'optional'}
+  const [tie]=layouts({...view,regions:[optional,r]})
+  assert.equal(tie.requiredHits,1)
+  assert.equal(tie.placements[0].region,1)
+  assert.match(tie.misses[0].reason,/overlap/)
+  const [moved]=layouts({...view,occupied:[[0,0,0]],regions:[{...r,tolerance:1}]})
+  assert.ok(moved.cells.some(p=>delta(p,[0,0,0])>0))
+  const directed={...r,direction:'+X'}
+  assert.deepEqual(layouts({...view,regions:[directed]})[0].cells.map(String).sort(),['0,0,0','1,0,0'])
+  const excluded={...target(1),priority:'excluded'}
+  assert.throws(()=>layouts({...view,regions:[directed,excluded]}),/exit is obstructed/)
+  const [blocked]=layouts({...view,regions:[r,excluded,target(1)]})
+  assert.match(blocked.misses[0].reason,/excluded region 2/)
 })
 
 test('a saved molecular project and sketch reproduce their report, reject a stale project and cannot pass with edited scores',async()=>{

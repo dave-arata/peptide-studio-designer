@@ -14,7 +14,7 @@ export async function fromSketch(project,sketch){
   return {input:{grid,regions,seed,occupied},revision:doc.cursor}
 }
 export async function verify({input,revision},expected){
-  const actual=await exportCheck(input,layouts(input),revision)
+  const actual=await exportCheck(input,layouts(input),revision,expected.designer)
   if(!isDeepStrictEqual(actual,expected))
     throw Error('Mismatch in the input, revision, settings, report or result. Keep the original files together.')
   return actual

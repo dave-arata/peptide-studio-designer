@@ -1,0 +1,65 @@
+// One isolated Designer renderer per automatic request. It receives a frozen
+// in-memory workspace, never the foreground file grants or recovery writer.
+const path=require('node:path')
+const {BrowserWindow}=require('electron')
+module.exports=function({handle,owner,cancel}){
+  let task=null
+  function finish(result,error){
+    const t=task
+    if(!t)return
+    task=null
+    clearTimeout(t.timer)
+    if(!t.child.isDestroyed())t.child.destroy()
+    if(error){cancel();t.reject(Error(error))}
+    else t.resolve(result)
+  }
+  function stop(){
+    if(!task)return
+    cancel()
+    task.stopped=true
+    task.child.webContents.send('agent-stop')
+    clearTimeout(task.timer)
+    task.timer=setTimeout(()=>finish(null,'Stopped by user.'),10000)
+  }
+  handle('agent-start',data=>{
+    if(task)throw Error('Finish the current background request first.')
+    if(!Array.isArray(data?.workspace?.docs)||!data.workspace.docs[data.workspace.active])throw Error('Missing background workspace.')
+    const child=new BrowserWindow({show:false,width:1440,height:925,skipTaskbar:true,focusable:false,
+      webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,
+        sandbox:true,webSecurity:true,backgroundThrottling:false}})
+    child.webContents.setWindowOpenHandler(()=>({action:'deny'}))
+    child.webContents.on('will-navigate',e=>e.preventDefault())
+    const fail=()=>{if(task?.child===child)finish(null,'Background Designer closed. Your workspace is unchanged.')}
+    child.on('closed',fail)
+    child.webContents.on('render-process-gone',fail)
+    return new Promise((resolve,reject)=>{
+      task={child,data,resolve,reject,timer:setTimeout(()=>finish(null,'Background request timed out.'),40*60000)}
+      child.loadFile('index.html',{query:{agent:'1'}}).catch(fail)
+    })
+  })
+  handle('agent-stop',stop)
+  handle('agent-copy',()=>task?.stopped?null:task?.data)
+  handle('agent-reply',(kind,data)=>{
+    if(!task)return
+    if(kind==='progress')owner()?.webContents.send('agent-progress',String(data).slice(0,300))
+    else setImmediate(()=>{if(task)finish(data,kind==='failed'?String(data).slice(0,320):null)})
+  })
+  return {
+    close:()=>finish(null,'Designer closed.'),
+    accepts(sender,channel,args){
+      if(!task||task.child.isDestroyed()||sender!==task.child.webContents)return false
+      const [op,data]=args
+      if(channel==='agent-copy'||channel==='agent-reply')return true
+      if(task.stopped)return false
+      if(channel==='assistant')return ['ask','settings','cancel'].includes(op)
+      if(channel==='scheduler')return ['location','history','status'].includes(op)||task.data.full&&op==='submit'
+      if(channel==='compute'){
+        if(op==='change')return task.data.full&&data?.action==='release'&&!data.confirm
+        if(!['queue','docking','partner','ensemble','request','playback'].includes(op))return false
+        if(op==='request'&&!['catalog','submit'].includes(data?.action))return false
+        return !['submit','pair'].includes(data?.action)||task.data.full
+      }
+      return ['example','suite-roadmap','pdb-archive','cached-protein','fetch-id'].includes(channel)
+    }
+  }
+}
