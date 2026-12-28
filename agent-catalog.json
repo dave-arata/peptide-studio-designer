@@ -51,6 +51,8 @@
   {"id":"benchmark","label":"Experimental pose recovery","description":"Inspect pose-recovery benchmarks.","auto":true},
   {"id":"observation","label":"Observation link","description":"Review Investigator links to this structure.","auto":true},
   {"id":"investigator","label":"Toggle Investigator","description":"Toggle the local patient pane. Patient charts are private.","auto":false},
+  {"id":"correspondence","label":"Align & compare entries","description":"Review corresponding sites and recurring molecules.","auto":true},
+  {"id":"gridReview","label":"Scaffold grid review","description":"Compare scaffold layout with atom-level contacts by grid size.","auto":true},
   {"id":"residuePlots","label":"Residue plots","description":"Open linked Ramachandran, residue properties and chain quality plots.","auto":true},
   {"id":"inspectStructure","label":"Inspect structure","description":"Inspect hydrogen bonds, symmetry mates, assembly contacts and B factors.","auto":true},
   {"id":"prepareCopy","label":"Preparation preview","description":"Review changes on a copy with unresolved choices and input warnings.","auto":true},

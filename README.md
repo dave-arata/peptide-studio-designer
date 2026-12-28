@@ -1,4 +1,4 @@
-# Peptide Studio – Designer 0.22.0
+# Peptide Studio – Designer 0.23.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Suite roadmap](SUITE-ROADMAP.md) · [Roadmap and acceptance tests](ROADMAP.md) · [BioLuminate manual comparison](BIOLUMINATE-GAPS.md) · [Example sources and CDR mappings](examples/README.md)
 
@@ -6,14 +6,26 @@ Desktop CAD for peptides, proteins and antibodies. This is a local engineering p
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
 
-## Designer 0.22.0 · Patient workspace and residue inspection
+## Designer 0.23.0 and Investigator 0.10.0
+
+**Working with a finding.** Choose a chart, then open **Proteins & NGS**. Selecting a protein opens Peptide Explorer with the gene filled in. Try **Specific change** to check a substitution, or **With inhibitor** to find related complexes. The same browser opens from a new structure, the task form and a compatible standalone Scheduler. The divider arrows expand either workspace. Select the divider and use the arrow keys, Home, End or Enter to resize or restore the split.
+
+**Choosing a structure.** Use **Agent → Set filters** to turn a request such as “human EGFR with inhibitor, best resolution” into editable filters. **Compare page** works locally. **Ask agent** sends your question and metadata from the displayed public results to the configured provider. Keep identifying details out of the question. Inhibitor labels use text and component evidence. Check the ligand, binding site and cited experiment yourself. Specific substitutions are matched locally against up to 1,200 candidate entries with reported mutations. Missing annotations, differences in numbering or the search limit can hide a match.
+
+**When a model is missing.** For a chart substitution, choose **Model variant**, verify the reviewed human UniProt accession and residue, then **Queue on local CPU**. The default applies one substitution to an AlphaFold DB reference and relaxes local side chains with the backbone fixed. Original confidence values describe the reference only. The alternative full prediction uses a locally installed ColabFold engine and weights for sequences of up to 600 residues. Open the ticket in **Proteins & NGS** and select **Open model in Designer** to inspect the result at the changed residue. Treat each model as a hypothesis.
+
+**Compare entries.** Open **Align & compare** from Tools or Investigator to align up to 12 open entries. Check the matched atoms and exclusions, then review recurring waters, ions and ligands in the reference frame. Missing coordinates may reflect incomplete observation. Save the original projects along with the report. **Grid review** compares Easy-Scaffold layouts with observed heavy-atom contacts at four grid sizes. Select a missed or extra contact to locate its atoms. For observed regions, review up to 32 residues at a time.
+
+**Imaging & anatomy.** Rotate the volume to inspect the depth of each registered finding. The spheres indicate locations only. Their radius does not measure lesion size. Use **See through** to find an occluded site, then check the slice guide or select a finding in the list.
+
+### Patient workspace and residue inspection
 
 ![Synthetic registered biopsy markers in the native image and 3D view above the Designer viewport](patient-imaging.png)
 
 **Investigator** opens above Designer. Choose a patient in the header. Drag the horizontal divider, use its arrow keys or double-click to reset it. Collapse Investigator to give the model the whole window. Both Windows shortcuts now use the same application. Designer tabs remain available across chart changes. Each chart has its own findings, notes, model links and residue pins.
 
 * **Imaging & anatomy** shows the native image grid alongside a rotatable threshold surface. Scroll through the volume or change planes. A colored marker shows the measured log₂ fold change at a registered biopsy. No values are interpolated between sites. Positions always refer to the uploaded native volume. The display does no registration or anatomical reorientation.
-* **Proteins & NGS** filters by gene, site or substitution. Pick a protein to browse experimental RCSB structures. The search uses the gene symbol. Model downloads use the PDB code. Review the reported construct, ligand IDs and chain. WT-like means zero reported changes for the matching gene. A listed ligand or DrugBank component alone does not establish binding to that gene product. Filters apply to the current result page.
+* **Proteins & NGS** filters by gene, site or substitution. Pick a protein to browse experimental RCSB structures. The search uses the gene symbol. Model downloads use the PDB code. Review the reported construct, ligand IDs and chain. WT-like means zero reported changes for the matching gene. A listed ligand or DrugBank component alone does not establish binding to that gene product. Archive filters run before pagination. Agent recommendations cover the displayed page.
 * **Variant review** offers a preview when a simple substitution matches the gene, author chain and residue identity, with compatible UniProt DBREF endpoints. Check isoform and numbering before applying it. Ambiguous or missing annotations leave the original coordinates available for inspection. A generated substitution is an unrelaxed proposal.
 * **Plots** links the Ramachandran map and residue properties to the sequence and 3D selection. Drag a region or select an outlier. Save PNG or CSV. A pin retains the entry ID, source hash, revision, chain, insertion code, measurement and missing values. Reopen the original revision to locate the pin. The approximate 2° reference contours use [Top8000](https://github.com/rlabduke/reference_data/tree/master/Top8000/Top8000_ramachandran_pct_contour_grids) from the Richardson Lab under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See residue-plots-contours.js for changes and attribution.
 * **Tools → Inspect structure** separates crystal copies and assembly contacts, filters hydrogen-bond candidates and displays B-factor tubes. **Preview preparation** creates a copy and exports decisions, including unresolved protonation and tautomer proposals. Proposed chemical states require external application and validation. No simulation starts from this preview.

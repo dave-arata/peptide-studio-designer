@@ -118,8 +118,8 @@ module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
     console.log('PDB_ARCHIVE_OK')
   }
   if(process.argv.includes('--pdb-live')&&!process.argv.includes('--clinic'))return verifyArchive()
-  for(const [flag,file] of Object.entries({'--live-agent':'live-agent','--clinic':'clinic','--plots':'residue-plots','--inspection':'inspection'})){
-    if(process.argv.includes(flag))return require('./'+file+'-proof.cjs')({win,run,action,waitFor,choose,idClick,capture,wait,assert,saved:()=>saved,deliver})
+  for(const [flag,file] of Object.entries({'--map-depth':'patient-map','--grid-review':'grid-review','--correspondence':'correspondence','--explorer':'explorer','--live-agent':'live-agent','--clinic':'clinic','--plots':'residue-plots','--inspection':'inspection'})){
+    if(process.argv.includes(flag))return require('./'+file+'-proof.cjs')({win,run,action,waitFor,choose,idClick,capture,wait,assert,saved:()=>saved,deliver,profile:path.dirname(recovery)})
   }
   if(process.argv.includes('--workspace'))return require('./workspace-proof.cjs')({win,run,action,waitFor,choose,idClick,capture,wait,assert})
   if(process.argv.includes('--background')){

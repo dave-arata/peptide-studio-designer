@@ -36,6 +36,20 @@ function buildQuery({query='',start=0,filters={}}={}) {
     add('entity_poly.rcsb_sample_sequence_length','less_or_equal',50)
   }
   if(family==='Antibody'||family==='Kinase')words(family.toLowerCase())
+  const state=filters.state||''
+  if(!['','reference','mutant','compound','inhibitor','drug','apo','exact','affinity'].includes(state))throw Error('Choose a supported structure filter.')
+  if(state==='reference'||state==='mutant')add('entity_poly.rcsb_mutation_count',state==='reference'?'equals':'greater',0)
+  if(state==='apo')add('rcsb_entry_info.nonpolymer_entity_count','equals',0)
+  if(['compound','drug','inhibitor'].includes(state))add('rcsb_entry_info.nonpolymer_entity_count','greater',0)
+  if(state==='compound')add('chem_comp.formula_weight','greater_or_equal',150)
+  if(state==='drug')add('drugbank_container_identifiers.drugbank_id','exists')
+  if(state==='inhibitor')words('inhibitor')
+  if(state==='affinity')add('rcsb_binding_affinity.type','exists')
+  if(state==='exact'){
+    if(!/^[ACDEFGHIKLMNPQRSTVWY][1-9][0-9]{0,4}[ACDEFGHIKLMNPQRSTVWY]$/.test(filters.change||''))throw Error('Enter one change such as G696A.')
+    if(field!=='gene'||!/^[A-Z][A-Z0-9-]{0,30}$/.test(upper))throw Error('For a specific change, choose Gene and enter a gene symbol.')
+    add('entity_poly.rcsb_mutation_count','greater',0)
+  }
   if(method)add('exptl.method','exact_match',METHODS[method])
   if(resolution)add('rcsb_entry_info.resolution_combined','less_or_equal',Number(resolution))
   if(chains)add('rcsb_entry_info.deposited_polymer_entity_instance_count',chains==='single'?'equals':'greater',1)
@@ -64,7 +78,7 @@ async function get(url,limit=4_000_000) {
   }
   return Buffer.concat(parts)
 }
-const fields='rcsb_id struct{title} exptl{method} rcsb_accession_info{initial_release_date} '+
+const fields='rcsb_id struct{title} rcsb_primary_citation{title} rcsb_binding_affinity{comp_id type} exptl{method} rcsb_accession_info{initial_release_date} '+
   'rcsb_entry_info{resolution_combined deposited_atom_count} '+
   'polymer_entities{rcsb_polymer_entity{pdbx_description pdbx_mutation} entity_poly{rcsb_mutation_count pdbx_strand_id type rcsb_sample_sequence_length} '+
   'rcsb_entity_source_organism{ncbi_scientific_name rcsb_gene_name{value}} rcsb_polymer_entity_container_identifiers{uniprot_ids}} '+
@@ -89,16 +103,38 @@ function hit(rec){
     chains:p.entity_poly?.pdbx_strand_id,count:p.entity_poly?.rcsb_mutation_count??null,changes:p.rcsb_polymer_entity?.pdbx_mutation||''}))
   const compounds=(rec.nonpolymer_entities||[]).map(p=>p.nonpolymer_comp).filter(c=>c?.chem_comp?.id).map(c=>({
     id:c.chem_comp.id,name:c.chem_comp.name,weight:c.chem_comp.formula_weight,drugbank:c.drugbank?.drugbank_container_identifiers?.drugbank_id}))
-  return {code,constructs,compounds,title:rec.struct?.title||code,detail:[...how,res&&res+' Å',date?.slice(0,4)].filter(Boolean).join(' · '),
+  const evidence=(rec.rcsb_binding_affinity||[]).map(x=>[x.comp_id,x.type].filter(Boolean).join(' '))
+  return {code,constructs,compounds,evidence,citation:rec.rcsb_primary_citation?.title||'',resolution:res,title:rec.struct?.title||code,detail:[...how,res&&res+' Å',date?.slice(0,4)].filter(Boolean).join(' · '),
     chains,protein:proteins.length>0,components:ligands.join(', '),organisms:organisms.join(', '),
     names:names.join(' · ').slice(0,650),genes,accessions,ligands,date,atoms}
 }
 async function search(data,read=get){
   const body=buildQuery(data)
+  const exact=data.filters?.state==='exact'
+  if(exact)body.request_options.paginate={start:0,rows:1200}
   const results=await read('https://search.rcsb.org/rcsbsearch/v2/query?json='+encodeURIComponent(JSON.stringify(body)))
   if(!results)return {hits:[],total:0}
   const {result_set=[],total_count}=JSON.parse(results)
-  const ids=result_set.slice(0,PAGE).map(x=>normalizeCode(x.identifier))
+  let ids=result_set.slice(0,exact?1200:PAGE).map(x=>normalizeCode(x.identifier))
+  let total=total_count
+  if(exact){
+    // The text index cannot search pdbx_mutation. Match gene-specific annotations locally.
+    if(total_count>ids.length)throw Error('Over 1,200 candidate entries. Narrow method or resolution first.')
+    const gene=data.query.trim().toUpperCase(),accepted=new Set()
+    for(let i=0;i<ids.length;i+=90){
+      const batch=ids.slice(i,i+90)
+      const filter='{entries(entry_ids:'+JSON.stringify(batch)+'){rcsb_id polymer_entities{rcsb_polymer_entity{pdbx_mutation} rcsb_entity_source_organism{rcsb_gene_name{value}}}}}'
+      const chunk=await read('https://data.rcsb.org/graphql?query='+encodeURIComponent(filter))
+      const result=chunk&&JSON.parse(chunk).data?.entries
+      if(!Array.isArray(result)||batch.some(code=>!result.some(e=>e?.rcsb_id===code)))throw Error('Incomplete mutation metadata. Try narrower filters.')
+      for(const e of result)if(e?.polymer_entities?.some(p=>p.rcsb_entity_source_organism?.some(o=>
+        o.rcsb_gene_name?.some(g=>g.value.toUpperCase()===gene))&&
+        (p.rcsb_polymer_entity?.pdbx_mutation||'').toUpperCase().split(/[^A-Z0-9]+/).includes(data.filters.change)))accepted.add(e.rcsb_id)
+    }
+    const start=data.start||0
+    total=accepted.size
+    ids=ids.filter(code=>accepted.has(code)).slice(start,start+PAGE)
+  }
   if(!ids.length)return {hits:[],total:0}
   const q='{entries(entry_ids:'+JSON.stringify(ids)+'){'+fields+'}}'
   const records=await read('https://data.rcsb.org/graphql?query='+encodeURIComponent(q))
@@ -106,7 +142,7 @@ async function search(data,read=get){
   if(!Array.isArray(entries))throw Error('RCSB could not return structure details. Please retry.')
   const rows=entries.filter(Boolean).map(hit)
   const byCode=new Map(rows.map(r=>[r.code,r]))
-  return {total:total_count,hits:ids.map(code=>byCode.get(code)||{code,title:'Metadata unavailable',detail:'Retry search',protein:false})}
+  return {total,hits:ids.map(code=>byCode.get(code)||{code,title:'Metadata unavailable',detail:'Retry search',protein:false})}
 }
 async function coordinates(id,read=get){
   const code=normalizeCode(id)
@@ -124,7 +160,18 @@ async function coordinates(id,read=get){
   if(!found||normalizeCode(found)!==code)throw Error('Unexpected mmCIF identifier in the response.')
   return {name:code,ext:'.cif',text,source:'RCSB PDB '+code}
 }
+async function reference(gene,read=get){
+  if(typeof gene!=='string'||!/^[A-Z][A-Z0-9-]{0,30}$/.test(gene))throw Error('Use a human gene symbol.')
+  const q='(gene_exact:'+gene+' AND organism_id:9606 AND reviewed:true)'
+  const raw=await read('https://rest.uniprot.org/uniprotkb/search?query='+encodeURIComponent(q)+'&fields=accession,gene_names,protein_name,sequence&size=20&format=json')
+  const records=JSON.parse(raw).results
+  return records.filter(r=>r.genes?.some(g=>[g.geneName,...(g.synonyms||[])].some(n=>n?.value?.toUpperCase()===gene))).map(r=>({
+    accession:r.primaryAccession,gene:r.genes[0].geneName?.value,name:r.proteinDescription?.recommendedName?.fullName?.value,
+    sequence:r.sequence.value
+  }))
+}
 async function request(data){
+  if(data?.action==='reference')return reference(data.gene)
   if(data?.action==='search')return search(data)
   if(data?.action==='coordinates')return coordinates(data.code)
   if(data?.action==='image'){
@@ -136,4 +183,4 @@ async function request(data){
   }
   throw Error('Unknown PDB browser action.')
 }
-module.exports={request,buildQuery,search,coordinates,normalizeCode,hit}
+module.exports={reference,request,buildQuery,search,coordinates,normalizeCode,hit}

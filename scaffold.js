@@ -132,6 +132,7 @@ function body(){
     <p>Required targets come first, then optional targets and shorter routes. Excluded cells stay clear. An anchor shares a face with the reference. Tolerance expands a box on each side or lets a residue move by whole grid steps.</p>
     <p>Choose a direction to require a one-cell extension from a target, or to orient a residue template. Amino acids have fixed dimensions. Shift-drag to move one. Reference requirements are illustrative group labels.</p>
     <p>Use two or more targets to compare paths. Flexible, nonpolar and H-bond labels describe your intent. Layouts check space only. They cannot verify chemistry, folding or binding.</p>
+    <p>To check contacts in a known complex, choose Done, then Tools → Scaffold grid review. Choose the known partner and Project sketch. The search leaves the partner out and compares the resulting target contacts with its observed atoms.</p>
     <p>The sketch stays with these coordinates when you save the project. Save here to export it separately. Fly uses WASD, Space and Ctrl with Shift for speed.</p>
     <button id="scHelpClose">Close</button>
   </div>`
@@ -407,7 +408,7 @@ export async function openScaffold({doc,io,changed,addPeptide}){
           row.textContent=grid+' Å · '+e.message
         }
       }
-      message('Same coordinates and seed. Compare required coverage across grids.')
+      message('Same coordinates and seed. To check atomic contacts, choose Done, then Tools → Scaffold grid review.')
       host.scrollIntoView({block:'nearest'})
     }catch(e){if(signal.aborted)message('Stopped.');else err(e)}
     finally{controller=null;lock(false)}

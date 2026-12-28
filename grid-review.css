@@ -1,0 +1,87 @@
+#gridReview[open] {
+  width:min(1180px,96vw);
+  height:min(810px,94vh);
+  max-width:none;
+  max-height:none;
+  display:flex;
+  flex-direction:column;
+  overflow:auto;
+  font-variant-numeric:tabular-nums;
+  --matched:#137767;
+  --missed:#a94b14;
+  --false:#804399;
+}
+#gridReview header { padding:12px 18px; gap:10px }
+#grTitle span { color:var(--muted); font-weight:500 }
+#gridReview .flex { flex:1; min-width:0 }
+#grControls { display:flex; align-items:end; gap:10px; padding:12px 18px 8px }
+#grControls label { flex:1; flex-direction:column; gap:4px; align-items:stretch; min-width:0; font-size:12px; font-weight:600 }
+#grControls label:first-child { flex:1.45 }
+#grControls label:last-of-type { flex:0 0 88px }
+#grControls #grWindowLabel { flex:0 0 100px }
+#grControls select,#grControls input { height:31px; font-size:13px }
+#grHint { padding:0 18px 13px; color:var(--muted); border-bottom:1px solid var(--line); font-size:12px }
+#grBlank { display:flex; align-items:center; justify-content:center; text-align:center; flex-direction:column; flex:1; gap:10px; background:var(--shade); padding:24px }
+#grBlank p { max-width:480px; color:var(--muted); line-height:1.55 }
+#grResults { display:flex; flex-direction:column; min-height:350px; flex:1 }
+#grSummary { padding:11px 18px 8px; font-weight:600 }
+#grGrids { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; padding:0 18px 14px }
+#grGrids button { display:flex; flex-direction:column; align-items:stretch; gap:8px; padding:10px 12px; border:1px solid var(--line); text-align:left }
+#grGrids button[aria-pressed=true] { border-color:var(--teal); box-shadow:inset 0 0 0 1px var(--teal); background:#f0faf7 }
+#grGrids button>span { display:flex; align-items:center; justify-content:space-between }
+#grGrids strong { font-size:16px }
+#grGrids small,#grDetail small { color:var(--muted); font-size:12px }
+#grGrids .grBar { height:7px; background:#e6edef; overflow:hidden; border-radius:3px; justify-content:flex-start }
+.grBar i { height:100%; background:currentColor }
+.grLegend { font-size:12px; font-weight:600 }
+.gr-hit { color:var(--matched) }
+.gr-miss,.grError { color:var(--missed) }
+.gr-falseMatch { color:var(--false) }
+.gr-clear,.gr-missing,.gr-excluded { color:var(--muted) }
+#grReview { display:grid; grid-template-columns:minmax(0,1fr) minmax(270px,29%); min-height:0; flex:1; border-top:1px solid var(--line) }
+#grList { display:flex; flex-direction:column; min-height:0; min-width:0 }
+#grFilter,#grPager,#grFoot { display:flex; align-items:center; gap:8px; padding:8px 18px; font-size:12px }
+#grFilter strong { font-size:14px }
+#grScroll { overflow:auto; flex:1; border-block:1px solid var(--rule) }
+#grScroll table { border-collapse:collapse; width:100%; white-space:nowrap; text-align:left }
+#grScroll th { position:sticky; top:0; background:#eaf1f3; font-size:12px; color:var(--muted); z-index:1 }
+#grScroll th,#grScroll td { padding:6px 10px }
+#grScroll :is(th,td):first-child { text-align:center; width:76px }
+#grScroll :is(th,td):nth-child(4) { text-align:right; padding-right:22px }
+#grScroll td:last-child { font-weight:600 }
+#grScroll td { border-bottom:1px solid var(--rule) }
+#grScroll td:first-child { padding:1px }
+#grScroll tbody tr { cursor:pointer }
+#grScroll tbody tr:hover { background:var(--shade) }
+#grScroll tr:has(button[aria-pressed=true]) { background:var(--light); box-shadow:inset 3px 0 var(--teal) }
+#grScroll button { min-width:46px; color:var(--teal); font-weight:650 }
+#grEmpty { padding:18px; color:var(--muted); line-height:1.7 }
+#grDetail { background:var(--shade); overflow:auto; padding:16px 18px; border-left:1px solid var(--line); overflow-wrap:anywhere; user-select:text }
+#grDetail h3 { font-size:14px }
+#grDetail p { margin:7px 0 14px; color:var(--muted); font-size:12px; line-height:1.55 }
+#grDistance { padding-top:12px; font-size:17px; font-weight:600; border-top:1px solid var(--line) }
+#grSource { display:grid; gap:3px; margin-bottom:14px }
+#grSource small { margin-top:10px }
+#grSource code { color:var(--muted); font:12px var(--mono) }
+#grDetail #grReason { margin:12px 0 0 }
+#grPager { color:var(--muted); padding-block:4px }
+#grFoot { border-top:1px solid var(--line); color:var(--muted) }
+#grMethods { color:var(--green) }
+#grExplanation { background:var(--shade); padding:12px 18px; border-top:1px solid var(--line); font-size:12px }
+#grExplanation p+p { margin-top:6px }
+@media(max-width:1020px) {
+  #grGrids { gap:6px; padding-inline:10px }
+  #grGrids button { padding:7px }
+  #grGrids small,.grLegend { font-size:11px }
+  #grControls { padding-inline:10px; gap:6px }
+  #grControls #grWindowLabel { flex-basis:80px }
+  #grFilter,#grFoot,#grDetail { padding:8px 10px }
+  #grScroll th,#grScroll td { font-size:12px; padding-inline:5px }
+}
+@media(max-width:815px) {
+  #grControls { flex-wrap:wrap }
+  #grControls label { min-width:130px }
+  #grGrids { grid-template-columns:repeat(2,1fr) }
+  #grResults { min-height:515px }
+  #grTitle span { display:none }
+}

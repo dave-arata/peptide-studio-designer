@@ -45,9 +45,10 @@ module.exports=async({win,run,action,waitFor,choose,idClick,capture,wait,assert,
   }
   if(process.argv.includes('--pdb-live')){
     await click('#pcList button.pcFinding')
-    await waitFor("!!document.querySelector('.pcResult[data-code=\"6KZD\"]')")
+    await waitFor("!!document.querySelector('.teHit[data-code=\"6KZD\"]')")
     await capture('patient-models')
-    await click('.pcResult[data-code="6KZD"]')
+    await click('.teHit[data-code="6KZD"]')
+    await idClick('taskFetch')
     await waitFor("patientDialog.open && pcTitle.innerText.includes('Check G696A')")
     await click('#patientDialog>div:nth-child(2) button')
     await waitFor('!!proof.current().preview')

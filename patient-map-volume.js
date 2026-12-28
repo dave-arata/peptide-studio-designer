@@ -182,20 +182,28 @@ export function cameraFrame(size,yaw,pitch,zoom,width,height) {
     }
     return [width/2+x,height/2-y]
   }
-  return {right,up,front,scale,project}
+  // Positive depth points towards the viewer. Distances stay in native
+  // spacing units, including for scans whose slices are farther apart.
+  function depth(coord){
+    return front.reduce((z,f,i)=>z+f*(coord[i]-.5)*size[i],0)
+  }
+  return {right,up,front,scale,project,depth,size,width,height}
 }
 
 // Orthographic first-hit intensity surface. A bounded software renderer also
 // works when the molecular viewport owns the available graphics context.
-export function renderSurface(grid,camera,width,height,threshold) {
+export function renderSurface(grid,camera,width,height,threshold,depth) {
   const {dims,data,smooth,size}=grid
   const {front,right,up,scale}=camera
   const [nx,ny,nz]=dims,slab=nx*ny
   const rates=dims.map((d,i)=>d/size[i])
   const step=1/Math.max(...rates.map((r,i)=>r*Math.abs(front[i])))
   const [dx,dy,dz]=front.map((f,i)=>-f*step*rates[i])
-  const [rx,ry,rz]=right.map((f,i)=>f*rates[i]/scale)
-  const [ux,uy,uz]=up.map((f,i)=>f*rates[i]/scale)
+  // The preview texture can be smaller than the viewport. Use the actual
+  // camera along both axes so rounding its dimensions never moves a site.
+  const [rx,ry,rz]=right.map((f,i)=>f*rates[i]/scale*camera.width/width)
+  const [ux,uy,uz]=up.map((f,i)=>f*rates[i]/scale*camera.height/height)
+  depth?.fill(-Infinity)
   const pixels=new Uint8ClampedArray(width*height*4)
   const speed=[dx,dy,dz]
   const low=speed.map((d,i)=>d>0?0:dims[i])
@@ -221,6 +229,7 @@ export function renderSurface(grid,camera,width,height,threshold) {
         const lit=Math.max(0,(gx*light[0]+gy*light[1]+gz*light[2])/normal)
         const l=(.32+.45*lit)*(.87+tone/1400)
         const offset=(j*width+i)*4
+        if(depth)depth[j*width+i]=-k*step
         pixels[offset]=139*l
         pixels[offset+1]=205*l
         pixels[offset+2]=220*l

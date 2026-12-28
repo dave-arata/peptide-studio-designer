@@ -1,9 +1,9 @@
 .pm-map {
   min-width:0;
-  min-height:290px;
+  min-height:206px;
   display:grid;
-  grid-template-rows:auto minmax(160px,1fr) auto auto;
-  container-type:inline-size;
+  grid-template-rows:auto minmax(122px,1fr) auto auto;
+  container-type:size;
   font-size:12px;
   color:var(--ink);
   background:var(--paper);
@@ -54,6 +54,8 @@
   position:relative;
   flex:1 1 0;
   min-width:0;
+  min-height:0;
+  container-type:inline-size;
   background:#000;
   overflow:hidden;
   color:#e3f2f6;
@@ -72,6 +74,18 @@
   text-shadow:0 1px 2px #000,0 0 4px #000;
 }
 .pm-panel .pm-hint { top:auto; bottom:6px; color:#b6ccd6; font:11.5px/1.3 "Segoe UI",sans-serif }
+.pm-panel .pm-through {
+  position:absolute;
+  top:4px;
+  right:6px;
+  padding:2px 5px;
+  font:11.5px/1.3 "Segoe UI",sans-serif;
+  border-radius:4px;
+  background:#071a23dc;
+  gap:5px;
+  cursor:pointer;
+}
+.pm-panel .pm-through input { accent-color:#80dfd4 }
 .pm-map .pm-panel .pm-markers button {
   position:absolute;
   pointer-events:auto;
@@ -95,6 +109,8 @@
   background:#081520df;
   border-left:2px solid var(--sample);
 }
+.pm-map .pm-panel .pm-markers .pm-tag.pm-focus:not(:focus-visible) { opacity:0; pointer-events:none }
+.pm-map .pm-panel .pm-markers .pm-tag span { color:#d3e5ed; font-weight:400; margin-left:6px }
 .pm-map .pm-panel .pm-markers .pm-tag:is([aria-pressed=true],:hover,:focus-visible) {
   outline:1px solid var(--sample);
   outline-offset:0;
@@ -135,6 +151,24 @@
   .pm-map :is(.pm-tools,.pm-controls,.pm-legend) { gap:5px 9px; padding-inline:6px }
   .pm-map .pm-scale i { width:52px }
   .pm-panel .pm-hint { font-size:10.5px }
+}
+@container (aspect-ratio < 4/5) and (height >= 480px) {
+  .pm-map .pm-views { flex-direction:column }
+}
+@container (height < 300px) {
+  .pm-map :is(.pm-tools,.pm-controls,.pm-legend) { gap:3px 8px; padding-block:3px }
+  .pm-map .pm-tools select,.pm-map .pm-tools .pm-reset { height:23px; min-height:23px }
+  .pm-map .pm-legend { font-size:10.5px }
+}
+@container (width < 300px) {
+  .pm-map .pm-panel .pm-markers button.pm-tag { font-size:10px; padding:2px 3px }
+  .pm-panel .pm-through { top:3px; right:3px; font-size:10.5px }
+  .pm-panel .pm-caption { left:5px; font-size:10.5px }
+}
+@container (width < 195px) {
+  .pm-map .pm-panel .pm-markers .pm-tag span { display:none }
+  .pm-panel .pm-through { top:auto; bottom:3px }
+  .pm-model .pm-hint { display:none }
 }
 @container (width < 440px) {
   .pm-map .pm-legend { font-size:10.5px }

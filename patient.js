@@ -1,3 +1,5 @@
+import {hashText} from './observation-link.js'
+import {createSplit} from './patient-split.js'
 import {createPatientMap,loadPatientScan} from './patient-map.js'
 import {blank,demo,sample,parseRows,matchingSites,classify,verifyPoint,geneOK} from './patient-model.js'
 const el=(tag,text,cls)=>{
@@ -22,7 +24,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   dialog.setAttribute('aria-labelledby','pcTitle')
   root.innerHTML=`
     <div id="pcHeader">
-      <strong>Investigator</strong>
+      <strong title="Investigator 0.10.0 · Designer 0.23.0">Investigator</strong>
       <label>Patient <select id="pcChoose"></select></label>
       <button id="pcNew" title="Create a local chart">+ New</button>
       <div id="pcViews" role="group" aria-label="Chart view">
@@ -68,23 +70,8 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
     return area
   }
   dialog.onclose=()=>{if(!dialog.open)dialogVersion++}
-  let size=Number(localStorage.getItem('patientHeight'))||420
-  function resize(h=size){
-    const actual=Math.min(Math.max(185,h),Math.max(190,innerHeight-330))
-    root.style.height=actual+'px'
-    handle.setAttribute('aria-valuenow',actual)
-    handle.setAttribute('aria-valuemin','185')
-    handle.setAttribute('aria-valuemax',Math.max(190,innerHeight-330))
-    return actual
-  }
-  function setSize(h){size=resize(h);localStorage.setItem('patientHeight',size)}
-  handle.onpointerdown=e=>{handle.setPointerCapture(e.pointerId);e.preventDefault()}
-  handle.onpointermove=e=>{if(handle.hasPointerCapture(e.pointerId))setSize(e.clientY+4)}
-  handle.ondblclick=()=>setSize(420)
-  handle.onkeydown=e=>{
-    if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();setSize(root.offsetHeight+(e.key==='ArrowUp'?-24:24))}
-  }
-  window.addEventListener('resize',()=>resize())
+  const split=createSplit(root,handle)
+  const resize=split.resize
   const group=(text,items)=>{
     if(!items.length)return
     const g=el('optgroup');g.label=text
@@ -182,7 +169,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       b.setAttribute('aria-current',s.id===selected)
       const r=row(b)
       if(hasPoint(s)){
-        const go=btn('◎',()=>{selected=s.id;setMode('image');list(page)})
+        const go=btn('◎',()=>{selected=s.id;setMode('image');map.show({...patient,scan},selected,{locate:true});list(page)})
         go.title='Locate '+s.label+' in the scan';go.setAttribute('aria-label',go.title)
         r.append(go)
       }
@@ -229,12 +216,17 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
     if(mode==='data'&&map){map.destroy();map=null}
     showMap();list(-1)
     const pins=$('pcPins')
-    pins.replaceChildren(row(el('h4','Residue pins'),action('Open plots',()=>act('residuePlots'))))
+    pins.replaceChildren(el('h4','Compare entries'),row(action('Align & compare',()=>act('correspondence')),action('Grid review',()=>act('gridReview'))),
+      row(el('h4','Residue pins'),action('Open plots',()=>act('residuePlots'))))
     if(!p.pins.length)pins.append(el('p','Choose a residue in Plots and pin a measurement here.'))
     for(const item of [...p.pins].reverse()){
       const b=action('',()=>pointDetails(item),'pcPin')
       b.append(el('strong',pointName(item)),el('span',pointValue(item)),el('small',item.title+' · r'+item.revision))
       pins.append(b)
+    }
+    if(p.foldJobs?.length){
+      pins.append(el('h4','Variant models · Scheduler'))
+      for(const t of [...p.foldJobs].reverse())pins.append(action(t.gene+' '+t.change+' · '+t.method,()=>foldResult(t)))
     }
     pins.append(el('h4','Linked structures'))
     for(const item of [...(p.models||[])].reverse()){
@@ -305,89 +297,122 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       await save({...patient,peptides:[...(patient.peptides||[]),item]})
     },'primary'))
   }
-  function models(s){
+  async function models(s){
+    if(current()?.preview)throw Error('Finish the current preview before switching structures.')
     selected=s.id
     list(-1);showMap()
-    const {gene}=s
-    const variants=[...new Set(patient.sites.filter(r=>r.gene===gene&&r.mutation&&r.mutation!=='—').map(r=>r.mutation))]
-    const change=s.mutation||(variants.length===1?variants[0]:'')
-    const area=popup(gene+(change?' · '+change:'')+'   /   PDB structures')
-    const epoch=dialogVersion,filter=el('select'),results=el('div'),footer=el('div'),notice=el('p')
-    filter.setAttribute('aria-label','Structure type')
-    for(const [v,name] of [['all','All models'],['reference','WT-like'],['exact','Reported '+(change||'variant')],['compound','With ligand'],['drug','With DrugBank component']]){
-      if(v==='exact'&&!change)continue
-      filter.append(new Option(name,v))
-    }
-    const search=action('Search RCSB',()=>fetchPage(0),'primary')
-    search.id='pcQuery'
-    if(variants.length>1){
-      const variant=el('select')
-      variant.setAttribute('aria-label','Variant from this chart')
-      variant.append(new Option('Select variant',''))
-      for(const v of variants)variant.append(new Option(v,v))
-      variant.value=change
-      variant.onchange=safe(()=>models({...s,mutation:variant.value}))
-      area.append(variant)
-    }
-    area.append(row(search,filter),el('small','Only the gene symbol goes to RCSB for search. The selected PDB code is sent on download. Mutation and ligand filters run locally on this page.'),notice,results,footer)
-    notice.textContent='Compare deposited structures. WT-like means no changes reported for the matching gene. A component can be a buffer or cofactor.'
-    let hits=[],page=0,total=0
-    const alive=()=>dialog.open&&dialogVersion===epoch
-    async function fetchPage(n){
-      if(!alive())return
-      search.disabled=true
-      notice.textContent='Looking up '+gene+'…'
-      results.replaceChildren();footer.replaceChildren()
+    const p=patient,{gene}=s
+    const variants=[...new Set(p.sites.filter(r=>r.gene===gene&&r.mutation&&r.mutation!=='—').map(r=>r.mutation))]
+    const {browseProject}=await import('./task-editor.js')
+    const choice=await browseProject(io,current(),{archive:true,query:gene,filters:{field:'gene',limit:'human'},
+      defer:!patient.demo&&!studies().length,chart:{gene,variants,change:s.mutation||(variants.length===1?variants[0]:'')}})
+    if(!choice||patient!==p)return
+    if(choice.fold)return variantModel(gene,choice.change)
+    const {file,hit,change}=choice
+    if(current()?.preview)throw Error('Finish the current mutation preview first.')
+    split.showDesigner()
+    await opened(file)
+    const doc=current()
+    const m=classify(hit,gene,change)
+    if(!m.target.length){status('Opened '+hit.code+' separately. The target gene could not be verified.');return}
+    const link={gene,mutation:change,code:hit.code,entryId:doc.entryId,id:s.id}
+    await save({...patient,models:[...(patient.models||[]),link]})
+    if(!change||change==='—')return
+    const matches=matchingSites(file.text,doc,m,change)
+    if(!matches.length){status('Opened '+hit.code+' · No verified number match for '+change+'.');return}
+    await act('highlightSites',{sites:matches.map(r=>r.ri)})
+    view.focus()
+    const menu=popup('Check '+change+' in '+hit.code)
+    menu.append(el('p','Candidate positions use matching chain, residue, and UniProt DBREF endpoints. Verify isoform and sequence numbering before editing.'))
+    for(const r of matches)menu.append(action(r.label+' · '+(r.letter===r.to?'Focus deposited residue':'Preview '+change),async()=>{
+      await act('select',r.ri);view.focus(r.ri)
+      if(r.letter!==r.to)await act('preview',{letter:r.to,rotamer:0})
+      dialog.close()
+    }))
+  }
+  async function variantModel(gene,change){
+    const pane=popup('Model '+gene+' · '+change)
+    const msg=el('p','Checking the reviewed human reference from UniProt…')
+    const token=dialogVersion
+    pane.append(msg)
+    const refs=await io.pdbArchive({action:'reference',gene})
+    if(!dialog.open||token!==dialogVersion)return
+    if(!refs.length)throw Error('No reviewed human reference found. Check the symbol.')
+    const access=el('select'),model=el('select'),detail=el('p'),limit=el('p')
+    for(const r of refs)access.append(new Option(r.accession+' · '+r.gene+' · '+r.sequence.length+' aa',r.accession))
+    for(const name of ['AlphaFold DB + OpenMM','ColabFold single sequence'])model.append(new Option(name,name))
+    access.setAttribute('aria-label','UniProt reference')
+    model.setAttribute('aria-label','Prediction method')
+    model.id='pcModelMethod'
+    msg.textContent='Check the canonical sequence, isoform and residue numbering before submitting.'
+    const request=action('Queue on local CPU',async()=>{
+      const ref=refs[access.selectedIndex]
+      const protein=await hashText(ref.sequence)
+      if(!dialog.open||token!==dialogVersion)return
+      request.disabled=true
+      const params={method:model.value,accession:ref.accession,change,digest:protein}
+      const ticket={gene,...params}
+      const chart=patient
+      pane.inert=true
       try{
-        const data=await io.pdbArchive({action:'search',query:gene,start:n,filters:{field:'gene',limit:'human'}})
-        if(!alive())return
-        page=n;total=data.total
-        hits=data.hits.map(r=>({...r,...classify(r,gene,change)}))
-        showResults()
-      }catch(e){if(alive())notice.textContent=e.message}
-      finally{search.disabled=false}
+        const result=await io.compute('request',{action:'submit',kind:'design_variant_fold',params,
+          target:'local',hold:false,name:params.accession+' '+change+' · variant model'})
+        ticket.id=result.id
+        if(patient!==chart)throw Error('Model queued. Check Compute Scheduler for '+result.id+'.')
+        await save({...chart,foldJobs:[...(chart.foldJobs||[]),ticket]})
+        setMode('data')
+        status('Queued '+gene+' '+change+' · Open the modeling ticket to check progress.')
+      }finally{pane.inert=false;if(!ticket.id)request.disabled=false}
+    },'primary')
+    request.id='pcSubmitModel'
+    function check(){
+      const r=refs[access.selectedIndex],pos=Number(change.slice(1,-1)),actual=r.sequence[pos-1]
+      detail.textContent=r.name+' · '+r.accession+' · '+(actual||'Missing')+' at '+pos
+      const valid=actual===change[0]&&change.at(-1)!==actual
+      const fresh=model.selectedIndex===1
+      request.disabled=!valid||r.sequence.length>(fresh?600:1600)
+      limit.textContent=!valid?'Reference mismatch. Check the transcript and numbering.':request.disabled?'Sequence exceeds the selected method’s local limit.':fresh?
+        'New single-sequence AlphaFold2 prediction on CPU. Requires a preinstalled colabfold_batch environment and weights. No remote MSA. Long runs can require considerable RAM.':
+        'Use an AlphaFold DB v6 reference. Build the substitution and minimize nearby side-chain geometry with OpenMM while the backbone stays fixed. This cannot predict a new fold.'
     }
-    function showResults(){
-      const visible=hits.filter(m=>filter.value==='all'||(filter.value==='compound'?m.compounds.length:m[filter.value]))
-        .sort((a,b)=>Number(b.exact)-Number(a.exact)||Number(b.reference)-Number(a.reference))
-      results.replaceChildren()
-      notice.textContent=visible.length+' matches on this page · '+total+' archive entries. Verify sequence, chain and ligand contacts.'
-      for(const m of visible){
-        const b=action('',async()=>{
-          if(current()?.preview)throw Error('Finish the current mutation preview first.')
-          b.disabled=true
-          try{
-            const file=await io.pdbArchive({action:'coordinates',code:m.code})
-            if(!alive())return
-            await opened(file)
-            const doc=current(),matches=matchingSites(file.text,doc,m,change)
-            const link={gene,mutation:change,code:m.code,entryId:doc.entryId,id:s.id}
-            await save({...patient,models:[...(patient.models||[]),link]})
-            if(!change||change==='—')return
-            if(!matches.length){status('Opened '+m.code+' · No verified number match for '+change+'.');return}
-            await act('highlightSites',{sites:matches.map(r=>r.ri)})
-            view.focus()
-            const menu=popup('Check '+change+' in '+m.code)
-            menu.append(el('p','Candidate positions use matching chain, residue, and UniProt DBREF endpoints. Verify isoform and sequence numbering before editing.'))
-            for(const r of matches)menu.append(action(r.label+' · '+(r.letter===r.to?'Focus deposited residue':'Preview '+change),async()=>{
-              await act('select',r.ri);view.focus(r.ri)
-              if(r.letter!==r.to)await act('preview',{letter:r.to,rotamer:0})
-              dialog.close()
-            }))
-          }finally{b.disabled=false}
-        },'pcResult')
-        b.dataset.code=m.code
-        b.append(el('b',m.code+'   ·   '+m.label+'   ·   '+m.detail),el('span',m.title),el('small',
-          m.compounds.map(c=>c.id+(c.drugbank?' ('+c.drugbank+')':'')).join(' · ')||'No components ≥150 Da listed'))
-        b.title=m.compounds.map(c=>c.id+' · '+c.name).join('\n')
-        results.append(b)
+    model.onchange=access.onchange=check
+    pane.append(row(access,model),detail,limit,el('small','The job stores accession and change in Scheduler. Only the public reference ID is used for model downloads. These models do not establish stability, binding or clinical effects.'),request)
+    check()
+  }
+  async function foldResult(ticket){
+    const pane=popup(ticket.accession+' · '+ticket.change)
+    const msg=el('p','Checking Compute Scheduler…')
+    pane.append(msg)
+    const epoch=dialogVersion
+    const poll=async()=>{
+      if(!dialog.open||dialogVersion!==epoch)return
+      const result=await io.compute('request',{action:'foldResult',id:ticket.id})
+      if(!dialog.open||dialogVersion!==epoch)return
+      msg.textContent=[result.state,Number.isFinite(result.progress)?Math.round(result.progress)+'%':'',result.message].filter(Boolean).join(' · ')
+      if(!result.report){
+        if(!['Cancelled','Failed','Interrupted'].includes(result.state))setTimeout(safe(poll),5000)
+        return
       }
-      const prev=action('Previous',()=>fetchPage(page-15)),next=action('Next',()=>fetchPage(page+15))
-      prev.disabled=!page;next.disabled=page+15>=total
-      footer.replaceChildren(row(prev,el('small','Page '+(1+page/15)),next))
+      const data=result.report
+      if(['accession','change','method','digest'].some(k=>data.params[k]!==ticket[k]))throw Error('Job inputs changed. Do not link this model to the selected finding.')
+      pane.append(el('p',data.method),el('p',data.caveat),el('small',data.source))
+      if(Number.isFinite(data.templateSitePLDDT))pane.append(el('p','Reference site pLDDT '+data.templateSitePLDDT.toFixed(1)))
+      pane.append(action('Open model in Designer',async()=>{
+        if(current()?.preview)throw Error('Finish the active mutation preview first.')
+        const i=docs.findIndex(d=>d.entryId===ticket.entryId)
+        split.showDesigner()
+        if(i>=0)await act('tab',i)
+        else{
+          await opened({name:ticket.accession+' '+ticket.change+' · model',ext:'.pdb',text:result.text,source:ticket.method+' · predicted'})
+          const entryId=current().entryId
+          await save({...patient,foldJobs:patient.foldJobs.map(t=>t.id===ticket.id?{...t,entryId}:t)})
+        }
+        dialog.close()
+        const ri=current().model.residues.findIndex(r=>r.chain==='A'&&+r.number===Number(ticket.change.slice(1,-1))&&r.letter===ticket.change.at(-1))
+        if(ri>=0){await act('select',ri);view.focus(ri)}
+      },'primary'))
     }
-    filter.onchange=showResults
-    if(patient.demo||studies().length)return fetchPage(0)
+    await poll()
   }
   function newChart(){
     const a=popup('New research chart'),code=el('input')
@@ -456,13 +481,13 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   }
   function hide(){
     if(dialog.open)dialog.close()
-    root.hidden=true
+    root.hidden=true;resize()
     $('patientToggle').setAttribute('aria-expanded','false')
     localStorage.setItem('chartOpen','no')
     map?.destroy();map=null
   }
   async function open(){
-    if(!root.hidden&&patient)return
+    if(!root.hidden&&patient){split.showChart();return}
     if(!index)await catalog()
     root.hidden=false;resize()
     $('patientToggle').setAttribute('aria-expanded','true')
@@ -482,5 +507,5 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   $('pcImport').onclick=imports
   $('pcHide').onclick=hide
   $('pcSearch').oninput=$('pcFilter').onchange=()=>list()
-  return {open,toggle:()=>root.hidden?open():hide(),pin}
+  return {open,toggle:()=>root.hidden?open():hide(),pin,showDesigner:split.showDesigner}
 }

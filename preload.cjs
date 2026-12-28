@@ -2,7 +2,7 @@ const {contextBridge,ipcRenderer} = require('electron')
 const call=channel=>(...args)=>ipcRenderer.invoke(channel,...args)
 const background=location.search==='?agent=1'
 const shared={
-  pdbArchive:call('pdb-archive'),
+  pdbArchive:call('pdb-archive'),explorerAdvice:call('explorer-advice'),
   campaignFile:call('campaign-file'),compute:call('compute'),pane:call('pane'),connect:call('connect-scheduler'),
   onPane:fn=>ipcRenderer.on('pane-change',(_,data)=>fn(data))
 }
@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld('studio',location.pathname.endsWith('/pane.html'
     agentCopy:call('agent-copy'),agentReply:call('agent-reply'),
     onStop:fn=>ipcRenderer.once('agent-stop',fn)
   }:{
-    patientCharts:call('patient-charts'),takeChart:call('take-chart'),
+    takePick:call('take-pick'),finishPick:call('finish-pick'),patientCharts:call('patient-charts'),takeChart:call('take-chart'),
     agentStart:call('agent-start'),agentStop:call('agent-stop'),
     onProgress:fn=>ipcRenderer.on('agent-progress',(_,msg)=>fn(msg))
   }),

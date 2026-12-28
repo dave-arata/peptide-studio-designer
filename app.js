@@ -373,6 +373,12 @@ async function act(action,payload) {
     }},payload)
     case 'roadmap':return suiteRoadmap(io)
     case 'investigator':return clinic?.toggle()
+    case 'correspondence':case 'gridReview':{
+      if(d.preview)throw Error('Finish the mutation preview before comparing entries.')
+      const ctx={docs,current,act,view,io,clinic}
+      if(action==='correspondence')return (await import('./correspondence.js')).openCorrespondence(ctx)
+      return (await import('./grid-review.js')).openGridReview(ctx)
+    }
     case 'residuePlots':{
       if(d.preview)throw Error('Apply or cancel the mutation preview to inspect a saved revision.')
       const {createResiduePlots}=await import('./residue-plots.js')
@@ -620,6 +626,16 @@ async function receiveDrafts() {
   receiving=true
   try{
     for(;;){
+      const pickId=await io.takePick?.()
+      if(pickId){
+        let code=null
+        try{
+          while(document.querySelector('dialog[open]'))await new Promise(done=>setTimeout(done,300))
+          const {browseProject}=await import('./task-editor.js')
+          code=await browseProject(io,current(),{pickCode:true})
+        }finally{await io.finishPick(pickId,code)}
+        continue
+      }
       if(await io.takeChart?.()){await clinic?.open();continue}
       if(await io.takeHitman?.()){
         while(current()?.preview||document.querySelector('dialog[open]'))await new Promise(done=>setTimeout(done,400))

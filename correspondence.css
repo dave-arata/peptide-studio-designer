@@ -1,0 +1,69 @@
+#corDialog[open] {
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  width:min(1460px,96vw);height:min(920px,94vh);max-height:none;max-width:none;
+  overflow:hidden;
+}
+#corDialog header {padding:11px 16px}
+.corBody {display:grid;grid-template-columns:clamp(211px,18vw,260px) minmax(0,1fr) clamp(344px,32vw,500px);min-height:0}
+#corSetup {overflow:auto;display:flex;flex-direction:column;gap:9px;padding:16px;border-right:1px solid var(--line)}
+#corSetup>* {flex:none}
+#corSetup h4:not(:first-child) {margin-top:6px}
+#corSetup select {max-width:100%}
+#corSetup input[type=number] {width:66px}
+#corEntries {display:grid;gap:7px;max-height:164px;overflow:auto}
+#corEntries label {min-width:0;cursor:pointer}
+#corEntries span,.corGroup .row span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
+#corBinding,#corSelected {display:grid;gap:7px}
+#corAtoms {height:135px;font:12px var(--mono)}
+#corSelected button {font-size:12px;padding:0 5px}
+#corSetup details {font-size:12px;color:var(--muted)}
+#corSetup details small {display:block;margin-top:7px}
+#corSetup[aria-busy=true] #corRun {background:#963f21}
+.corScene {display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;min-height:0;min-width:0}
+.corBand {display:flex;align-items:center;gap:6px;padding:9px 11px;border-bottom:1px solid var(--line);min-width:0}
+.corBand select {min-width:0}
+#corCanvas {position:relative;min-height:0;min-width:0;background:#f3f7fa;overflow:hidden}
+#corKey {position:absolute;top:11px;left:13px;display:flex;gap:15px;background:#ffffffed;padding:6px 9px;border:1px solid var(--line);border-radius:5px;font-size:12px;pointer-events:none}
+#corKey span::before {display:inline-block;content:'';width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--swatch)}
+.corTeal {--swatch:#067971}
+.corOrange {--swatch:#bc5925}
+.corPink {--swatch:#973472}
+#corSequence {overflow-x:auto;border-top:1px solid var(--line)}
+.corTracks {display:flex;align-items:stretch;padding:6px 9px;min-width:max-content}
+.corTrackLabels,.corTracks button {display:grid;gap:0;font:600 12px/17px var(--mono);padding:0 3px;color:var(--teal);border-radius:2px}
+.corTrackLabels {position:sticky;left:0;background:white;padding-right:9px}
+.corTracks span:last-child {color:#a04415}
+.corTracks .corGap {background:#f4e9de}
+.corTracks .corDifferent {background:#f9e6ae}
+.corTracks button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--teal)}
+#corSummary {padding:13px 16px;max-height:170px;overflow:auto;border-top:1px solid var(--line);user-select:text}
+#corSummary strong {font-size:15px;color:var(--green)}
+#corSummary p {margin-top:4px;font-size:12px;color:var(--muted)}
+.corReview {min-height:0;min-width:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;border-left:1px solid var(--line)}
+.corReview .corBand button {padding:0 7px}
+#corInfo,.corEmpty {padding:10px 13px;color:var(--muted);font-size:12px}
+#corInfo {background:var(--shade);border-bottom:1px solid var(--rule)}
+#corList {overflow:auto;min-height:0}
+.corAtom,.corGroup {border-bottom:1px solid var(--rule);padding:5px 10px}
+.corAtom {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(112px,1.4fr);align-items:center;gap:4px}
+.corAtom>span {padding-left:5px;color:var(--muted)}
+#corDialog .corSource {display:block;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;color:var(--teal);padding:3px 5px;font:600 12px var(--mono);min-height:26px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#9cc7c2}
+#corSummary .corSource {display:inline-block;vertical-align:middle}
+.corAtom button:last-child {padding:2px 5px;text-align:right;justify-content:flex-end;font-size:12px;white-space:normal}
+.corDistance {font-family:var(--mono)}
+.corReason,.corError,#corSummary strong.corError {color:#96471b}
+.corGroup {padding:9px 14px}
+.corGroupHead {color:var(--ink);font-weight:650;padding:2px 5px;justify-content:flex-start;width:100%}
+.corGroup small {display:block;padding:2px 5px;overflow-wrap:anywhere;user-select:text}
+.corGroup .row span {font-size:12px;color:var(--muted)}
+.corActive {background:#e7f5f2;box-shadow:inset 3px 0 var(--teal)}
+#corPages,.corFoot {border-top:1px solid var(--line);border-bottom:0}
+.corFoot {min-height:43px;padding:9px 16px;font-size:12px}
+#corStatus {user-select:text;max-height:54px;overflow:auto}
+@media(max-width:1130px){
+  #corSetup {padding:12px}
+  .corBand {padding:7px;gap:4px}
+  .corReview .corBand button {padding:0 5px}
+  .corAtom {padding:5px 6px;gap:1px}
+  #corSummary {padding:10px 12px;max-height:130px}
+}

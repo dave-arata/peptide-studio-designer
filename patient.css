@@ -1,7 +1,7 @@
 body:has(#patientDesk:not([hidden])){grid-template-rows:auto auto minmax(0,1fr) auto auto}
 .tabbar:has(#patientToggle) #tabs{min-width:0;flex:1}
 .tabbar #patientToggle[aria-expanded=true]{background:#2e5662;color:#a2efdc}
-#patientDesk{display:grid;grid-template-rows:46px minmax(0,1fr) 9px;min-width:0;background:white}
+#patientDesk{display:grid;grid-template-rows:46px minmax(0,1fr) 19px;min-width:0;background:white}
 #pcHeader,.pcRow,#pcViews{display:flex;align-items:center;gap:6px}
 #pcHeader{background:#edf4f5;border-bottom:1px solid #cadadd;padding:0 12px;gap:8px;overflow-x:auto;white-space:nowrap}
 #pcHeader>strong{font-size:15px;letter-spacing:-.2px;margin-right:7px}
@@ -12,8 +12,18 @@ body:has(#patientDesk:not([hidden])){grid-template-rows:auto auto minmax(0,1fr) 
 #pcViews button{border-radius:0;height:100%;padding:0 13px;border-bottom:3px solid transparent}
 #pcViews [aria-pressed=true]{color:#005952;border-color:#09776c;background:#fff;font-weight:640}
 #pcHide{font-size:21px}
-#pcResize{cursor:ns-resize;background:#d4e1e4;touch-action:none;display:grid;place-items:center}
-#pcResize:after{content:"";width:58px;height:3px;background:#75929d;border-radius:2px}
+#pcResize{cursor:ns-resize;background:#d4e1e4;touch-action:none;display:flex;justify-content:center;align-items:center;border-block:1px solid #b6cbd2}
+#pcResize button{padding:0 14px;font-size:11px;color:#204951;min-height:17px;height:17px;border-radius:2px}
+#pcResize button:disabled{opacity:.36}
+#pcResize button:enabled:hover{background:#117368;color:white}
+#pcGrip{height:100%;display:grid;place-content:center;width:106px}
+#pcGrip:after{content:"";width:66px;height:3px;background:#658795;border-radius:2px}
+#patientDesk[data-compact=yes]{grid-template-rows:0 minmax(0,1fr) 19px;overflow:hidden}
+#patientDesk[data-compact=yes] #pcHeader,#patientDesk[data-compact=yes] #pcBody{visibility:hidden}
+body:has(#patientDesk:not([hidden]):is([data-lower=hidden],[data-lower=tiny],[data-lower=short]))>:is(#sequence,footer),
+body:has(#patientDesk:not([hidden])[data-lower=hidden])>:is(header,main),
+body:has(#patientDesk:not([hidden])[data-lower=tiny])>header>nav{display:none!important}
+#pcPins>.pcRow{flex-wrap:wrap}
 #pcBody{display:grid;grid-template-columns:minmax(176px,16%) minmax(360px,1fr) minmax(292px,25%);min-height:0;overflow:auto}
 #pcBody[data-view=data]{grid-template-columns:minmax(205px,20%) minmax(380px,1fr) minmax(275px,28%)}
 #pcSummary,#pcPins{padding:12px 14px;background:#f7fafb;overflow-wrap:anywhere}

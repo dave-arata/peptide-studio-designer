@@ -9,6 +9,14 @@ Designer is a free, open-source desktop CAD application for **peptides, proteins
 
 The boxes below are acceptance criteria. Check a box only when the complete item passes a repeatable test. Partial implementations belong in release notes. The first milestone below records the original design goal.
 
+## Designer 0.23.0 · Investigator 0.10.0 and site comparison
+
+- [x] Compare corresponding sites across open entries and inspect support for aligned waters, ligands and ions. Verify coordinates and source revisions on reopening.
+- [x] Review Easy-Scaffold contact errors at 1, 5, 10 and 30 Å and navigate from Investigator to the measured atoms.
+- [x] Restore either pane from the divider, locate findings in the native 3D volume and use one Peptide Explorer across the suite.
+- [x] Check a single missense substitution, run the reference-based Scheduler job and reopen its model at the changed residue.
+- [ ] Independently exercise the optional full prediction engine with local ColabFold weights.
+
 ## Designer 0.22.0 · Investigator and linked inspection
 
 - [x] Choose a local research chart, examine a registered image and open a model from an RNA or NGS finding.
