@@ -9,6 +9,15 @@ Designer is a free, open-source desktop CAD application for **peptides, proteins
 
 The boxes below are acceptance criteria. Check a box only when the complete item passes a repeatable test. Partial implementations belong in release notes. The first milestone below records the original design goal.
 
+## Designer 0.30.0 · Investigator 0.17.0 and portable projects
+
+- [x] Verify a project, linked observation, site, sketch and one selected Scheduler archive. Restore a separate copy and repeat a CPU report on a second Windows computer.
+- [x] Test monitor reattachment during a simulated SSH outage and coordinator restart while retaining one remote launch.
+- [x] Compare fixed-pose reranking and discrete receptor motion on a new ligand panel. All methods missed the primary endpoint. Keep experimental methods out of routine docking.
+- [x] Rehearse keyboard restoration at increased zoom, fresh installation, upgrade, rollback and reversible retirement.
+- [ ] Repeat live assistant requests under a signed-in provider on the second Windows host. Offline checks passed on both.
+- [ ] Test an ensemble of ligand conformers, optimizer convergence and ranking separately on the next untouched panel.
+
 ## Designer 0.29.0 · Investigator 0.16.0 and prediction review
 
 - [x] Compare frozen forecasts with measured outcomes in original units. Preserve failed cases, group related observations, show paired uncertainty and export an alias-only table.
@@ -99,8 +108,8 @@ The project table now keeps the model, variant and experimental reference togeth
 | 0.26.0 | Manage antibody templates and compare paired-chain models and human references. | Investigator 0.13.0 links specimen pairs to the library version and numbering scheme. |
 | 0.27.0 | Animate normal modes and compare peptide helicity across runs. | Investigator 0.14.0 links collection windows to independently selected simulation intervals. |
 | 0.28.0 | Compare global and symmetric partner docking results and test recovery on unfamiliar complexes. | Report clustered poses and independent failures. |
-| **0.29.0** | Determine which pocket, scaffold and energy measurements support predictions. | Compare against held-out observations in Investigator. |
-| 0.30.0 | Move an entire project between installations and recover interrupted campaigns. | Verify offline restoration and worker reconnection. |
+| 0.29.0 | Determine which pocket, scaffold and energy measurements support predictions. | Compare against held-out observations in Investigator. |
+| **0.30.0** | Move an entire project between installations and recover interrupted campaigns. | Verify offline restoration and worker reconnection. |
 
 The [suite checklist](SUITE-ROADMAP.md#proposed-releases-in-order) defines a release test for each row. The [BioLuminate manual comparison](BIOLUMINATE-GAPS.md) links gaps to printed pages and current source. These are proposed targets. The numbered P0–P3 items below track broader goals across releases.
 

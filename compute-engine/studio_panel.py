@@ -287,6 +287,9 @@ def _request(q,req):
     if action.startswith('colab') and not fleet.has_cloud():
         raise ValueError('Colab is not installed in this Scheduler.')
     if action=='evaluation':
+        if req.get('kind')=='analysis_flex_validation':
+            import studio_flex_validation
+            return studio_flex_validation.reports(q,req)
         if req.get('kind')=='analysis_docking_audit':
             import studio_docking_audit
             return studio_docking_audit.reports(q,req)

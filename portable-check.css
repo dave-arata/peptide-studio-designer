@@ -1,0 +1,35 @@
+#portableCheck[open] {
+  width:min(850px,95vw);max-height:94vh;display:flex;flex-direction:column;
+  overflow:hidden;font-variant-numeric:tabular-nums
+}
+#portableCheck header,#portableInfo,#portableActions {display:flex;align-items:center;gap:12px;padding:10px 17px;flex:none}
+#portableInfo,#portableActions {background:var(--shade);border-bottom:1px solid var(--line)}
+#portableInfo>div {flex:1;min-width:0}
+#portableInfo strong {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#portableMain {display:grid;grid-template-columns:1.1fr 1fr;min-height:0}
+#portableMain section {min-width:0;overflow:auto;padding:16px 18px}
+#portableReview {border-left:1px solid var(--line);user-select:text;overflow-wrap:anywhere}
+#portableOptions {padding:0;border:none;min-width:0;margin:0}
+#portableOptions label {align-items:flex-start;gap:10px;line-height:1.35;cursor:pointer;margin:13px 0}
+#portableOptions label:has(input:disabled) {cursor:default;color:var(--muted)}
+#portableOptions input {margin-top:2px;width:15px;height:15px;flex:none}
+#portableCheck small {display:block;margin-top:2px}
+#portablePrivacy {font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+#portableJob {width:100%;margin-bottom:10px}
+#portableReview h3 {margin:13px 0 9px;color:var(--teal)}
+#portableReview p,#portableReview small,#portableReview details {margin:10px 0}
+#portableReview summary {font-weight:600;color:var(--green)}
+#portableReview code {font-family:var(--mono);font-size:12px}
+#portableDetails>div {display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;border-bottom:1px solid var(--rule);padding:8px 0}
+#portableActions {border-top:1px solid var(--line);border-bottom:none}
+#portableStatus {flex:1;min-width:0;max-height:68px;overflow:auto;font-size:12px;overflow-wrap:anywhere}
+#portableStatus.portableError {color:#962e18}
+@media(max-width:660px){
+  #portableMain {display:block;overflow:auto}
+  #portableReview {border-left:none;border-top:1px solid var(--line)}
+  #portableActions {flex-wrap:wrap;gap:6px}
+  #portableStatus {flex-basis:100%}
+}
+@media(max-height:470px){
+  #portableCheck header,#portableInfo,#portableActions {padding-block:4px}
+}

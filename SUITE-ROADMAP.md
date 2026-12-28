@@ -16,13 +16,15 @@ Checked items describe implemented features. Open items include acceptance tests
 | Connect a legacy pin to a structure | **Legacy Investigator** → Pinned observations → Link to Designer | A verified reference sequence, accession, isoform and residue position. Review and open a copy, then use the Investigator link button in Designer to return. |
 | Build or edit a peptide, protein or antibody | **Designer** → open a structure or start from a sequence | Local editing works offline. An Investigator peptide draft opens as an idealized model in a new tab. |
 | Run a calculation from a design | **Designer** → Tools → Compute Scheduler | Review the source revision, settings and destination. Release held jobs when ready. |
+| Transfer a project to another installation | **File** or **Proteins & NGS** → Portable project | Include the source to replay supported edits without the original file. Verify the package before opening a copy. |
+| Compare rigid and flexible pose ranking | **Tools → Receptor flexibility and ranking** | Read the bundled study offline or use Scheduler for a local CPU replay. |
 | Manage devices, jobs and checkpoints | **Compute Scheduler** → Tasks, Queue, History or Settings | The docked pane and detachable suite window use the same queue. |
 | Plan dependent jobs | **Designer** → File → Research Campaigns, or **Scheduler** → Campaigns | Use the built-in Scheduler. Save a draft or review and launch a run. |
 | Check an unattended study | **Research Campaigns** → Run queue, Analyses and reports, or Validation and messages | A separately configured coordinator, workers, study plan and storage. The standard Scheduler installation starts with an empty queue. |
 
 ## Proposed releases in order
 
-Peptide Studio includes Designer 0.29.0, Investigator 0.16.0, Compute Scheduler and Research Campaigns in one window. A single Peptide Studio shortcut opens the suite. Earlier Investigator projects can be imported read-only. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
+Peptide Studio includes Designer 0.30.0, Investigator 0.17.0, Compute Scheduler and Research Campaigns in one window. A single Peptide Studio shortcut opens the suite. Earlier Investigator projects can be imported read-only. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
 
 ### Designer 0.21.0 and Investigator 0.8.0 · Compare structures in one workspace
 
@@ -120,12 +122,20 @@ Release check. The reference comparisons use published measurements or geometric
 
 - [ ] **Further validation.** Check simulation parameters and convergence directly from source files. Repeat the revised protocol on a new frozen panel before considering a change to routine docking defaults.
 
-### Designer 0.30.0 · Reproduce a project on a second computer
+### Designer 0.30.0 and Investigator 0.17.0 · Reproduce a project on a second computer
 
-- [ ] **Scheduler and Research Campaigns.** Restart the coordinator during a prolonged SSH outage. Distinguish a lost worker from a dropped monitor connection. Recover job identity and checkpoints without duplicate launches.
-- [ ] **Portable projects.** Include opt-in source projects, sketches and verified Scheduler archives in the check package. Keep machine details and unrelated records out. Verify links in Investigator on a second installation.
-- [ ] **Assistant checks.** With consent, test live model choices, service limits and cancellation on a synthetic project. Repeat on a second Windows installation.
-- [ ] **Release test.** Install on a clean Windows profile. Restore a synthetic project offline, reproduce a CPU report and verify the original revision. Repeat by keyboard at increased display scaling. Test upgrade, rollback and removal without losing saved work.
+- [x] **Scheduler and Research Campaigns.** Restore monitoring of a tracked SSH worker after a coordinator restart without relaunching it. Distinguish a dropped connection from a lost worker. A rehearsal with a local worker and simulated SSH transport covered 384 seconds offline, one verified result and one successor.
+- [x] **Portable projects.** Include an optional source, sketch, Investigator links and one verified Scheduler inspection or surface archive. Restore into a separate tab. The synthetic revision, two links and 12 layouts matched on two Windows computers.
+- [x] **Assistant checks.** Simulate model changes, an unavailable model, provider limits, cancellation and retry on both installations. Test a live Antigravity default and explicit model with a synthetic prompt and local cancellation on the laptop.
+- [ ] **Second live assistant check.** Repeat with a configured provider on the second computer. A live quota limit was not deliberately triggered.
+- [x] **Release test.** Install into a clean isolated Windows profile directory. Reproduce the CPU report offline and verify revision 1. Rehearse keyboard navigation at 150% app zoom and verify upgrade, shortcut rollback and reversible retirement without loss of saved files.
+- [x] **Independent docking study.** Freeze the scoring changes before evaluating four new ligand complexes. All three methods scored 0/12 at rank one. The [report](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/flex-study) separates failed sampling and failed ranking. Routine docking is unchanged.
+
+### Proposed follow-up · Designer 0.31 and Investigator 0.18
+
+- [ ] **Ligand geometry.** Generate multiple conformers without using the reference pose. Report symmetry-aware errors alongside the original named-atom metric and count nonconverged refinements explicitly.
+- [ ] **Evidence.** Validate the next ranking change on new receptor families. Report per-complex paired errors and preserve failures. Do not use the 0.30 cases as unseen data again.
+- [ ] **Portability.** Support additional verified archive types and more edit histories. Rehearse a clean OS account and physical network outage with dedicated test workers.
 
 ## Implemented milestones
 

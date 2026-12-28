@@ -172,10 +172,13 @@ def main():
         action=sys.argv[1]
         if action in ('probe','add','idle'):
             print(json.dumps(probe(json.loads(sys.stdin.buffer.read()),action)))
-        elif action=='run':
+        elif action in ('run','attach'):
             run(Path(sys.argv[2]).resolve(),action)
         else:
             raise ValueError('Expected probe, idle, add or run.')
+    except Unconfirmed as exc:
+        print(str(exc)+' No automatic relaunch. Local checkpoints retained.',flush=True)
+        raise SystemExit(78)
     except Exception as exc:
         print(json.dumps(dict(error=str(exc) or type(exc).__name__)),flush=True)
         raise SystemExit(1)
@@ -356,7 +359,9 @@ def synchronize(pc,folder,out,status,known):
             blob=pc.read(folder+'/out/'+name)
         except FileNotFoundError:
             if status['state']=='running' and '/state_' in name:
-                continue  # superseded during transfer
+                # A newer block superseded this checkpoint while it was being read.
+                # Keep the verified local prefix until a fresh manifest can be copied.
+                return False
             raise
         if len(blob)!=size or hashlib.sha256(blob).hexdigest()!=digest:
             raise ValueError('Corrupt download '+name)
@@ -367,18 +372,38 @@ def synchronize(pc,folder,out,status,known):
         if name not in current and '/state_' in name:
             artifact(out,name).unlink(missing_ok=True)
             del known[name]
+    return True
 
 
 def paused(out):
     return any((out/name).exists() for name in ('pause.request','cancel.request'))
 
 
-def remote(device,task,out):
+class Unconfirmed(RuntimeError):
+    """The host responded, but the original worker could not be verified."""
+
+
+def identity(stamp,folder,token):
+    return hashlib.sha256(json.dumps([stamp,folder,token]).encode()).hexdigest()
+
+
+def remote(device,task,out,attach=False):
     session=out/'ssh-session.json'
     out.mkdir(exist_ok=True,parents=True)
     d=descriptor(device)
     stamp=hashlib.sha256(json.dumps([d,task],sort_keys=True).encode()).hexdigest()
     record=json.loads(session.read_bytes()) if session.exists() else {}
+    if attach:
+        # A restart cannot take the launch path, even if markers disappear mid-recovery.
+        token=record.get('run','')
+        if (record.get('monitor')!=1 or record.get('stamp')!=stamp or
+                not re.fullmatch('[a-f0-9]{32}',token) or
+                record.get('identity')!=identity(stamp,record.get('folder'),token)):
+            raise Unconfirmed('SSH session identity changed or missing.')
+        if record.get('active') is not True:
+            if record.get('active') is False and (out/'paused').is_file():
+                return  # Previously acknowledged stop. Complete any local verification.
+            raise Unconfirmed('No active SSH run to monitor.')
     if record and record['stamp']!=stamp:
         raise ValueError('Resume with the original settings and SSH device.')
     folder=record.get('folder','jobs/'+secrets.token_hex(16))
@@ -404,35 +429,64 @@ def remote(device,task,out):
                     except FileNotFoundError:
                         pass
             token=secrets.token_hex(16)
-            record=dict(stamp=stamp,folder=folder,active=True,run=token)
+            record=dict(stamp=stamp,folder=folder,active=True,run=token,monitor=1,
+                        identity=identity(stamp,folder,token))
             pc_link.commit(session,json.dumps(record).encode())
-            launch(pc,folder,token)
-        started=time.monotonic()
+            try:
+                launch(pc,folder,token)
+            except (EOFError,OSError,paramiko.SSHException,RuntimeError) as exc:
+                if isinstance(exc,RuntimeError) and not str(exc).startswith('PC process exited -1:'):
+                    raise
+                if isinstance(exc,(paramiko.AuthenticationException,paramiko.BadHostKeyException,PermissionError)) or 'fingerprint' in str(exc):
+                    raise
+                # The host may already have created the detached worker. Never retry launch.
+                pc.close()
+                pc=None
+                print('SSH_WAIT Launch acknowledgement lost. Checking the original run.',flush=True)
+        started=None
         previous=None
         requested=False
+        disconnected=attach or pc is None
         while True:
             try:
                 if not pc:
                     pc=connect(d)
-                if paused(out) and not requested:
+                if not attach and paused(out) and not requested:
                     upload(pc,folder+'/out/pause.request',b'pause')
                     requested=True
                 try:
                     data=json.loads(pc.read(folder+'/status.json'))
                 except FileNotFoundError:
                     data={}
+                now=time.monotonic()
                 if data.get('run')!=record['run']:
-                    if time.monotonic()-started>120:
-                        raise RuntimeError('SSH worker did not start in '+folder)
+                    if started is None or previous is not None:
+                        started=now
+                        previous=None
+                        disconnected=True
+                        print('SSH_WAIT Host online. Waiting for the original SSH worker identity.',flush=True)
+                    if now-started>120:
+                        raise Unconfirmed('SSH host online. Original worker missing or replaced.')
                     time.sleep(2)
                     continue
+                if data.get('state') not in ('running','paused','done','failed') or data.get('heartbeat') is None:
+                    raise Unconfirmed('SSH host returned an invalid worker status.')
+                if attach and data['state']=='running' and paused(out) and not requested:
+                    upload(pc,folder+'/out/pause.request',b'pause')
+                    requested=True
                 if data['heartbeat']!=previous:
-                    started=time.monotonic()
+                    started=now
                     previous=data['heartbeat']
-                elif time.monotonic()-started>180:
-                    raise RuntimeError('SSH worker heartbeat stopped. Inspect '+folder+'/worker.log.')
+                elif now-started>180 and data['state']=='running':
+                    raise Unconfirmed('SSH host online. Worker heartbeat unchanged for over 3 minutes.')
+                if disconnected or last is None:
+                    print('SSH_OK Original SSH session confirmed.',flush=True)
+                    disconnected=False
                 if data['progress']!=last or data['state']!='running':
-                    synchronize(pc,folder,out,data,known)
+                    if not synchronize(pc,folder,out,data,known):
+                        last=None
+                        time.sleep(4)
+                        continue
                     last=data['progress']
                     if task['kind']!='vina':
                         print(last,flush=True)
@@ -445,15 +499,23 @@ def remote(device,task,out):
                         pc_link.commit(session,json.dumps(record).encode())
                     return
                 time.sleep(4)
-            except (paramiko.AuthenticationException,paramiko.BadHostKeyException,FileNotFoundError,PermissionError):
+            except (paramiko.AuthenticationException,paramiko.BadHostKeyException) as exc:
+                raise Unconfirmed('SSH connection no longer verified. Check the registered device.') from exc
+            except (FileNotFoundError,PermissionError):
                 raise
             except (EOFError,OSError,paramiko.SSHException) as exc:
-                if 'fingerprint' in str(exc) or (isinstance(exc,OSError) and exc.errno==28):
+                if 'fingerprint' in str(exc):
+                    raise Unconfirmed('SSH fingerprint mismatch. Verify the original device.') from exc
+                if isinstance(exc,OSError) and exc.errno==28:
                     raise
                 if pc:
                     pc.close()
                 pc=None
-                print('SSH reconnecting. Detached job retained. '+str(exc),flush=True)
+                # Do not count time with no connection against the worker heartbeat.
+                known.clear()  # Revalidate saved files against the next remote inventory.
+                started=previous=last=None
+                disconnected=True
+                print('SSH_WAIT SSH disconnected. Retaining the original run and checkpoints. Retrying in 12 s.',flush=True)
                 time.sleep(12)
     finally:
         if pc:
@@ -471,7 +533,7 @@ def run(out,action):
         lane='gpu' if task['params'].get('platform','CUDA')=='CUDA' else 'cpu'
         if lane!=task['device']:
             raise ValueError('Selected device and remote OpenMM platform disagree.')
-    remote(device,task,out)
+    remote(device,task,out,attach=action=='attach')
 
 
 if __name__=='__main__':

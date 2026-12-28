@@ -5,7 +5,7 @@ const crypto = require('node:crypto')
 const proof = !app.isPackaged && process.argv.includes('--proof')
 const examples = {antibody:'1FDL',protein:'1UBQ',peptide:'1L2Y'}
 const formats = {
-  psworkspace:'Designer workspace',
+  pscheck:'Peptide Studio check package',psworkspace:'Designer workspace',
   psscaffold:'Easy-Scaffold sketch',json:'Designer check report',psevidence:'Frozen evidence review',psdesign:'Designer project',pslink:'Investigator structure link', pdb:'Protein Data Bank coordinates',
   png:'Viewport image', csv:'Data table', sdf:'Structure data file', mol:'MDL molecule'
 }
@@ -204,7 +204,7 @@ handle('pane',async(action,detail={})=>{
     floating=null
     if(child&&!child.isDestroyed())child.close()
     focusDesigner()
-  }else if(action==='new'||action==='play'||action==='loopReview'||action==='motionReview'||action==='recoveryReview'||action==='dockingAudit'){
+  }else if(action==='new'||action==='play'||action==='loopReview'||action==='motionReview'||action==='recoveryReview'||action==='dockingAudit'||action==='flexReview'){
     if(action!=='new'&&!/^[a-f0-9]{32}$/.test(detail?.id))throw Error('Unknown calculation.')
     if(action==='motionReview'&&!['modes','helicity'].includes(detail?.tab))throw Error('Unknown motion report.')
     if(detail?.analysis&&!/^[a-f0-9]{32}$/.test(detail.analysis))throw Error('Unknown analysis.')
@@ -333,18 +333,19 @@ handle('fetch-id',async id=>{
 })
 handle('open',async(kind)=>{
   const ligands={name:'Ligands (V2000)',extensions:['mol','sdf']}
-  const choice = await dialog.showOpenDialog(win,{properties:['openFile'],filters:kind==='workspace'?[{name:formats.psworkspace,extensions:['psworkspace']}]:kind==='reference'?[{name:formats.pslink,extensions:['pslink']}]:kind==='ligand'?[ligands]:[
+  const choice = await dialog.showOpenDialog(win,{properties:['openFile'],filters:kind==='pscheck'?[{name:formats.pscheck,extensions:['pscheck']}]:kind==='workspace'?[{name:formats.psworkspace,extensions:['psworkspace']}]:kind==='reference'?[{name:formats.pslink,extensions:['pslink']}]:kind==='ligand'?[ligands]:[
     {name:'Structures and projects',extensions:['psworkspace','psdesign','pslink','pdb','ent','cif','mmcif','fasta','fa','faa','mol','sdf']},ligands,
     {name:formats.psdesign,extensions:['psdesign']},
     {name:'Coordinates',extensions:['pdb','ent','cif','mmcif']},{name:'FASTA',extensions:['fa','fasta','faa']}
   ]})
   if(choice.canceled) return null
   const file=choice.filePaths[0],ext=path.extname(file).toLowerCase()
+  if(kind==='pscheck'&&ext!=='.pscheck')throw Error('Choose a .pscheck file.')
   if(kind==='reference'&&ext!=='.pslink')throw Error('Choose a .pslink file.')
   if(ext==='.pslink'&&(await fs.stat(file)).size>64000)throw Error('Invalid link size.')
   if(kind==='ligand'&&!['.mol','.sdf'].includes(ext))throw Error('Choose an SDF or MOL file.')
   if(kind==='workspace'&&ext!=='.psworkspace')throw Error('Choose a .psworkspace file.')
-  if ((await fs.stat(file)).size>(ext==='.psworkspace'?240000000:ext==='.psdesign'?96000000:12000000)) throw Error('File too large for this release.')
+  if ((await fs.stat(file)).size>(ext==='.psworkspace'?240000000:(ext==='.psdesign'||ext==='.pscheck')?96000000:12000000)) throw Error('File too large for this release.')
   return {ext,name:path.basename(file,path.extname(file)),text:await fs.readFile(file,'utf8'),
     token:ext==='.psdesign'?grant(file):null}
 })

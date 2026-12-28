@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "code": "9R4G",
+      "title": "T4 lysozyme L99A · indole",
+      "split": "test",
+      "group": "c1ccc2[nH]ccc2c1",
+      "track": "ligand",
+      "inputs": [
+        "4W51",
+        "IND"
+      ]
+    },
+    {
+      "code": "4J0R",
+      "title": "BRD4 · dimethylisoxazole",
+      "split": "test",
+      "group": "c1ccc(Cc2cccc(-c3cnoc3)c2)cc1",
+      "track": "ligand",
+      "inputs": [
+        "4LYI",
+        "1H2"
+      ]
+    },
+    {
+      "code": "1UY7",
+      "title": "HSP90α · purine derivative",
+      "split": "test",
+      "group": "c1ccc(Cc2nc3cncnc3[nH]2)cc1",
+      "track": "ligand",
+      "inputs": [
+        "1YER",
+        "PU4"
+      ]
+    },
+    {
+      "code": "2BXD",
+      "title": "Serum albumin · warfarin",
+      "split": "test",
+      "group": "O=c1oc2ccccc2cc1Cc1ccccc1",
+      "track": "ligand",
+      "inputs": [
+        "1AO6",
+        "RWF"
+      ]
+    }
+  ],
+  "seeds": [
+    137,
+    383,
+    593
+  ],
+  "threshold": 2,
+  "samples": 4096,
+  "keep": 5,
+  "sources": {
+    "IND.cif": "e40e1c1b797a76646eaf3f357f78b51b121ba490c09bbf9c9975ea29840ffc67",
+    "IND_ideal.sdf": "a13c07128b33be1835ebdb139038328f426b9401788d36afd080885a0605a986",
+    "4W51.pdb": "c29fb4231e260cf91f9aea321f3241233e2dda3653b79eabbf23d8dc6127f4f1",
+    "9R4G.pdb": "b97f19dc5c17fc0454ee5f5cbdfeca436fc85b66530af3390a6d6732c568e093",
+    "1H2.cif": "27fd858c056efa559b9dc3c4f0f1172b76fa5a85c9b1046d19d088f71b05aa8d",
+    "1H2_ideal.sdf": "351f7700c6fe4a48cfdc98ee4b8d0d8c9f7e0d5c05cbc57fcdeb7574db79b472",
+    "4LYI.pdb": "6ab1d48adc5fa415421205d290d1e4e6604ba0038c65aa899e3145f756df93af",
+    "4J0R.pdb": "09e794c3910bcbc773fde7eae82582c1b678a590915b7b982b69260cf9b82d1c",
+    "PU4.cif": "d1db0abaccde9bec0d43b6a63ef9dc1563146f60c44e06bd00f05f29963b3e5a",
+    "PU4_ideal.sdf": "2de4ba313b4bc9401144348dfdae16c5b5874c1a59a940061fa9333a0bc93028",
+    "1YER.pdb": "ac3378549c66c53cb505abcdb85ded4d074e61275572abf9a1e3d2f8d0ed1d7e",
+    "1UY7.pdb": "2e559ba5c804f9ef26c1176796a5fecfa4d30fb3ead59f7c0af203b105c703be",
+    "RWF.cif": "b9d24b476138b2b562012e4009c87c0ec6d25dc08907b5477354c754693918dc",
+    "RWF_ideal.sdf": "70d2779675ca551e209d70d338f9337292f11aec1f90cd7f708bee62e095034e",
+    "1AO6.pdb": "cbbd4651ac15938855d269d6def85da14568b7874521c9e3eca9dfc9d62b9140",
+    "2BXD.pdb": "adcb2c5ca0d169e6dc563fd9105ad34cfc351a8f24422456f21aabcb9f3994a5"
+  },
+  "inputs": "88fb8c0d9b0b77cb14a2ef3b35fc2a6d097b6c13c6cff36eef7db66cfeba63f5",
+  "answers": "f96a0ac0511048177054b45c10f661d72eb2b4662987d04976aca21d8d22844b"
+}

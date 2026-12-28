@@ -49,11 +49,15 @@ def new_job(name):
 import studio_fleet as fleet
 
 
-def worker(key,name):
+def own_process(name):
     handle=open_job(1,False,name)
     if not handle or not join(handle,wt.HANDLE(-1)):
         raise ct.WinError(ct.get_last_error())
     close(handle)
+
+
+def worker(key,name):
+    own_process(name)
     out=q.HOME/'jobs'/key
     ticket=json.loads((out/'task.json').read_bytes())
     spec=q.catalog()[ticket['kind']]
@@ -67,6 +71,9 @@ def worker(key,name):
     import studio_link
     frozen=studio_link.before(q,key,p)
     module.run(ticket['kind'],p,out)
+    if ticket['kind']=='analysis_flex_validation':
+        import studio_flex_validation
+        studio_flex_validation.seal(q,key,out)
     if ticket['kind']=='analysis_docking_audit':
         import studio_docking_audit
         studio_docking_audit.seal(q,key,out)
@@ -79,6 +86,75 @@ def worker(key,name):
     studio_link.after(q,frozen,p,out)
     studio_transfer.finish(out,ticket)
     print('Saved in',out,flush=True)
+
+
+def monitor(key,name,action):
+    """Own the local monitor tree. The detached SSH worker survives a restart."""
+    own_process(name)
+    # Wait for the dispatch transaction to commit. Never launch from a rolled-back claim.
+    with q.db(True) as c:
+        row=c.execute(q.ROWS+"WHERE j.id=?",(key,)).fetchone()
+        if not row or row['state'] not in q.ACTIVE:
+            raise ValueError('The original SSH job is no longer active.')
+        check_target(row,devices.registry(c))
+    out=q.folder(row).resolve()
+    if row['kind'] in ('md_benchmark','analysis_cpu_panel'):
+        return sp.run([str(devices.SSH_PY),'-X','utf8','-B','-u',str(q.ROOT/'studio_ssh.py'),action,str(out)],
+                      cwd=q.ROOT,stdin=sp.DEVNULL,creationflags=sp.CREATE_NO_WINDOW).returncode
+    import studio_transfer
+    return studio_transfer.remote_run(out,attach=action=='attach')
+
+
+def check_target(r,config):
+    out=q.folder(r)
+    host=r['assigned']
+    if host in ('','local','colab') or host not in config or r['kind'] not in devices.REMOTE:
+        raise ValueError('Missing original SSH device.')
+    saved=json.loads((out/'target.json').read_bytes())
+    if any(saved.get(k)!=config[host].get(k) for k in ('id','host','port','os','user','key','fingerprint')):
+        raise ValueError('The registered SSH device changed.')
+    ticket=json.loads((out/'task.json').read_bytes())
+    if (ticket.get('target')!=host or ticket.get('params')!=json.loads(r['params']) or
+            any(ticket.get(k)!=r[k] for k in ('id','kind','device','created'))):
+        raise ValueError('The saved SSH ticket changed.')
+
+
+def spawn_monitor(r,action):
+    name='Local\\StudioMonitor-'+uuid.uuid4().hex
+    handle=new_job(name)
+    try:
+        with (q.folder(r)/'task.log').open('ab') as log:
+            if action=='attach':
+                log.write(b'\nSSH_WAIT Coordinator restarted. Reconnecting to the original SSH worker.\n')
+                log.flush()
+            env=dict(os.environ,PYTHONIOENCODING='utf-8',OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1')
+            proc=sp.Popen([str(q.PY['main']),'-X','utf8','-B','-u',str(Path(__file__).resolve()),'monitor',
+                           r['id'],name,action],cwd=q.ROOT,env=env,stdout=log,stderr=log,stdin=sp.DEVNULL,
+                          creationflags=sp.CREATE_NO_WINDOW|sp.BELOW_NORMAL_PRIORITY_CLASS)
+        return proc,handle
+    except BaseException:
+        close(handle)
+        raise
+
+
+def reattach(c,r,config,active):
+    """A new monitor may observe one saved run. It must never create a new remote launch."""
+    key=r['id']
+    try:
+        check_target(r,config)
+        out=q.folder(r)
+        session=json.loads((out/'ssh-session.json').read_bytes())
+        if session.get('monitor')!=1 or not (session.get('active') or (out/'paused').exists()):
+            raise ValueError('No recoverable SSH monitor lease.')
+        if r['state'] in ('Pausing','Cancelling'):
+            (out/'pause.request').touch(exist_ok=True)
+            if r['state']=='Cancelling':
+                (out/'cancel.request').touch(exist_ok=True)
+        active[key]=spawn_monitor(r,'attach')
+    except Exception as exc:
+        q.setstate(c,key,'Interrupted','SSH identity not verified. No relaunch. '+str(exc)[:220])
+        return
+    q.setstate(c,key,r['state'],'Reconnecting to the same SSH job. Checkpoints retained.')
 
 
 def start(r,d):
@@ -115,6 +191,8 @@ def start(r,d):
     if target!='local':
         python,script=devices.SSH_PY,'studio_ssh.py'
         (out/'target.json').write_text(json.dumps(devices.safe_fields(d)),encoding='utf-8')
+        if target!='colab' and r['kind'] in devices.REMOTE:
+            return spawn_monitor(r,'run')
         with (out/'task.log').open('ab') as log:
             if r['kind'] in ('inspect','design_relax','analysis_replicas','analysis_surface','analysis_variants','analysis_loops','analysis_volume','partner_search','md_prepare','md_dynamics'):
                 python,script=q.PY['main'],'studio_transfer.py'
@@ -179,7 +257,7 @@ def progress(c,r,proc,handle,config):
     host=r['assigned'] or 'local'
     if state=='Running' and code is None and host in config:
         blocked=devices.idle_block(c,config[host])
-        if handle and not r['pausable']:
+        if host=='local' and handle and not r['pausable']:
             if bool(blocked)!=bool(r['idle']):
                 try:
                     suspend_local(proc,bool(blocked))
@@ -195,13 +273,14 @@ def progress(c,r,proc,handle,config):
             c.execute('UPDATE routes SET idle=1 WHERE id=?',(key,))
             q.setstate(c,key,state,'Idle policy · Waiting for a safe stopping point.')
     if state in ('Pausing','Cancelling') and code is None:
-        if r['pausable'] or not handle:
+        if host!='local' or r['pausable'] or not handle:
             (out/'pause.request').touch(exist_ok=True)
             if state=='Cancelling' and host!='local':
                 (out/'cancel.request').touch(exist_ok=True)
         else:
             terminate(handle,100)
-        return False
+        if host in ('local','colab'):
+            return False
     text=''
     try:
         with (out/'task.log').open('rb') as log:
@@ -212,6 +291,10 @@ def progress(c,r,proc,handle,config):
     if code is not None:
         if not (r['idle'] and state=='Pausing' and not code and (out/'paused').exists()):
             c.execute('UPDATE routes SET idle=0 WHERE id=?',(key,))
+        if code==78 and host not in ('local','colab'):
+            c.execute("UPDATE placement SET pending='' WHERE id=?",(key,))
+            q.setstate(c,key,'Interrupted',text.splitlines()[-1][:320] if text else 'SSH worker no longer confirmed. No relaunch.')
+            return True
         if fleet.stopped(q,c,r,code,host,out):
             return True
         if state=='Cancelling':
@@ -226,6 +309,17 @@ def progress(c,r,proc,handle,config):
             c.execute('UPDATE jobs SET pct=100 WHERE id=?',(key,))
             q.setstate(c,key,'Complete','Results saved in the output folder.')
         return True
+    if host not in ('local','colab'):
+        markers=re.findall(r'^SSH_(WAIT|OK) ([^\n]*)',text,re.M)
+        if markers and markers[-1][0]=='WAIT':
+            message=(('' if state=='Running' else state+' · ')+markers[-1][1])[:300]
+            if r['message']!=message:
+                q.setstate(c,key,state,message)
+            return False
+        if state in ('Pausing','Cancelling'):
+            if 'SSH disconnected' in r['message'] or 'Reconnecting' in r['message']:
+                q.setstate(c,key,state,state+' · Waiting for the original worker to acknowledge stop.')
+            return False
     matches=re.findall(r'^PROGRESS ([0-9.]+)[ \t]*([^\n]*)',text,re.M)
     if matches:
         n,detail=matches[-1]
@@ -258,7 +352,10 @@ def tick(active):
             key=r['id']
             if r['state'] in q.ACTIVE:
                 if key not in active:
-                    q.setstate(c,key,'Interrupted','Monitor stopped. Check the original device and files before restarting.')
+                    if r['assigned'] not in ('','local','colab') and r['kind'] in devices.REMOTE:
+                        reattach(c,r,config,active)
+                    else:
+                        q.setstate(c,key,'Interrupted','Monitor stopped. Check the original device and files before restarting.')
                 elif q.setting(c,'pause')!='1' and active[key][0].poll() is None and fleet.consider(c,r,busy,config):
                     continue
                 elif progress(c,r,*active[key],config):
@@ -318,6 +415,8 @@ def dispatch():
 
 
 if __name__=='__main__':
+    if sys.argv[1:2]==['monitor']:
+        raise SystemExit(monitor(*sys.argv[2:]))
     if sys.argv[1:2]==['run']:
         worker(*sys.argv[2:])
     else:

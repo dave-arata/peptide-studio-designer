@@ -130,7 +130,7 @@ def normalize(out,ticket):
     md._write(path,record)
 
 
-def remote_run(out):
+def remote_run(out,attach=False):
     import studio_queue as q
     import studio_devices as devices
     import studio_link
@@ -140,11 +140,13 @@ def remote_run(out):
     p=q.validate(q.catalog()[task['kind']],task['params'])
     frozen=studio_link.before(q,task['id'],p)
     cloud=task['target']=='colab'
-    if not (cloud and (out/'cloud-uncertain').exists()):
+    if attach and cloud:
+        raise ValueError('SSH recovery needs the original SSH target.')
+    if not attach and not (cloud and (out/'cloud-uncertain').exists()):
         arrive(out,task)
     (out/'colab-held-verified').unlink(missing_ok=True)
     python,script=(devices.COLAB_PY,'studio_colab.py') if cloud else (devices.SSH_PY,'studio_ssh.py')
-    code=subprocess.run([str(python),'-X','utf8','-B','-u',str(q.ROOT/script),'run',str(out)],
+    code=subprocess.run([str(python),'-X','utf8','-B','-u',str(q.ROOT/script),'attach' if attach else 'run',str(out)],
                         cwd=q.ROOT,stdin=subprocess.DEVNULL,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).returncode
     if code==75 and cloud and (out/'colab-held-verified').is_file() and not (out/'cloud-uncertain').exists():
         (out/'paused').touch()

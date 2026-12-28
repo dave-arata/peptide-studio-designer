@@ -540,6 +540,8 @@ def _resume(q,key,st,checkpoint,root):
     """Only campaign-held jobs and an interrupted, local MD job can auto-resume."""
     interrupted=st['jobstate']=='Interrupted'
     if interrupted:
+        if (st['assigned'] or st['target']) not in ('','local','colab'):
+            raise ValueError(st['message'] or 'SSH worker unavailable. No automatic relaunch.')
         _check(st['kind']=='md_dynamics' and (st['assigned'] or st['target'])=='local' and
                not st['continuations'] and checkpoint and st['state'] not in ('Pausing','Cancelling') and
                not any((root/f).exists() for f in ('pause.request','cancel.request','paused')),

@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$Launch,[ValidateSet('Standard','Minimal','CUDA')][string]$ComputeProfile='Standard',[switch]$Docking,[switch]$SkipCompute)
+param([switch]$Launch,[ValidateSet('Standard','Minimal','CUDA')][string]$ComputeProfile='Standard',[switch]$Docking,[switch]$SkipCompute,[string]$ProfileRoot)
 $ErrorActionPreference = 'Stop'
 $source = $PSScriptRoot
 $runtime = Join-Path $source 'node_modules\electron\dist'
@@ -8,7 +8,15 @@ if (!(Test-Path -LiteralPath (Join-Path $runtime 'electron.exe'))) {
 }
 $name = 'Peptide Studio - Designer'
 $version = (Get-Content -LiteralPath (Join-Path $source 'package.json') -Raw | ConvertFrom-Json).version
-$base = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs\Peptide Studio Designer'
+$studioLocal=$env:LOCALAPPDATA
+$studioData=$env:APPDATA
+if ($ProfileRoot) {
+  if (!$SkipCompute -or $Launch) { throw 'Isolated rehearsal requires -SkipCompute and no -Launch.' }
+  $ProfileRoot=[IO.Path]::GetFullPath($ProfileRoot)
+  $studioLocal=Join-Path $ProfileRoot 'LocalAppData'
+  $studioData=Join-Path $ProfileRoot 'AppData'
+}
+$base = Join-Path $studioLocal 'Programs\Peptide Studio Designer'
 $target = Join-Path $base $version
 $exe = Join-Path $target "$name.exe"
 if ((Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe })) {
@@ -16,8 +24,8 @@ if ((Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.P
 }
 $code = Join-Path $target 'resources\app'
 # Keep the selected workspace on upgrades, including device settings, task history and jobs.
-$computeConfig=Join-Path $env:APPDATA 'Peptide Studio Designer\scheduler-location.json'
-$managed=Join-Path $env:LOCALAPPDATA 'Peptide Studio\Compute'
+$computeConfig=Join-Path $studioData 'Peptide Studio Designer\scheduler-location.json'
+$managed=Join-Path $studioLocal 'Peptide Studio\Compute'
 if (!$SkipCompute) {
   $location=if (Test-Path -LiteralPath $computeConfig) {(Get-Content -LiteralPath $computeConfig -Raw | ConvertFrom-Json).root} else {$managed}
   & (Join-Path $source 'install-engine.ps1') -ComputeProfile $ComputeProfile -Docking:$Docking
@@ -52,6 +60,8 @@ foreach ($item in @('package.json','index.html','app.js','project.js','model.js'
     'scaffold.js','scaffold-model.js','scaffold-scene.js','scaffold.css','layout-engine.js','layout-core.js','layout-worker.js',
     'antigravity.cjs','check-layout.mjs','EASY-SCAFFOLD.md','BIOLUMINATE-GAPS.md','scaffold-example.png','pose-transfer',
     'patient-split.js','patient-map-spheres.js','explorer.js','patient-registration.js','studio-dock.js',
+    'portable-check.png','flex-review.png','assistant-check.cjs','maintenance.ps1','portable-model.js','portable-check.js','portable-check.css','portable-verify.mjs',
+    'flex-api.js','flex-review.js','flex-review.css','flex-reference.json',
     'comparison-model.js','comparison-studio.js','comparison-studio.css','comparison-study.json','comparison-study.png',
     'docking-audit.js','docking-audit.css','docking-audit-api.js','docking-audit-reference.json','docking-audit.png','docking-audit-inputs.png',
     'partner-clusters.png','patient-contacts.png','recovery-review.png','recovery-review.js','recovery-review.css','recovery-api.js','recovery-reference.json',
@@ -70,8 +80,8 @@ foreach ($item in @('package.json','index.html','app.js','project.js','model.js'
   Copy-Item -LiteralPath (Join-Path $source $item) -Destination $code -Recurse -Force
 }
 # Migrate only the known public Investigator 0.7 teaching pack, never the chart database.
-$studies = Join-Path $env:LOCALAPPDATA 'Peptide Studio\Studies'
-$previous = Join-Path $env:LOCALAPPDATA 'Programs\Peptide Studio Investigator\0.7.0\resources\app\dist\studies'
+$studies = Join-Path $studioLocal 'Peptide Studio\Studies'
+$previous = Join-Path $studioLocal 'Programs\Peptide Studio Investigator\0.7.0\resources\app\dist\studies'
 $manifest = Join-Path $previous 'checksums.json'
 if (!(Test-Path -LiteralPath $studies) -and (Test-Path -LiteralPath $manifest -PathType Leaf)) {
   if ((Get-FileHash -LiteralPath $manifest).Hash -eq '131AE568AC8553B4849E8B4ECEFAFE0894C2F38741D51665395DAC01C79187FD') {
@@ -110,6 +120,10 @@ function Test-SuiteShortcutTarget([string]$Path) {
 }
 foreach ($folder in @('Programs','Desktop')) {
   $where = [Environment]::GetFolderPath($folder)
+  if ($ProfileRoot) {
+    $where=Join-Path $ProfileRoot $folder
+    $null=New-Item -ItemType Directory -Path $where -Force
+  }
   $link = Join-Path $where 'Peptide Studio.lnk'
   $shortcut = $shell.CreateShortcut($link)
   if ((Test-Path -LiteralPath $link) -and !(Test-SuiteShortcutTarget $shortcut.TargetPath)) {

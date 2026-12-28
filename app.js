@@ -301,9 +301,17 @@ async function act(action,payload) {
     throw Error('Open the parent project at revision '+payload.revision+' to review these loop models.')
   }
   if(action==='motionFrame')return playback.open(payload.id,null,payload)
+  if(action==='flexReview'){
+    playback.pause()
+    return (await import('./flex-review.js')).flexReview({io,act},payload??{})
+  }
   if(action==='dockingAudit'){
     playback.pause()
     return (await import('./docking-audit.js')).dockingAudit({io,act},payload??{})
+  }
+  if(action==='portableCheck'){
+    playback.pause()
+    return (await import('./portable-check.js')).openPortable({io,current,add,act})
   }
   if(action==='comparisonStudio'){
     playback.pause()

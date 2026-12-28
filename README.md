@@ -6,6 +6,34 @@ Desktop CAD for peptides, proteins and antibodies. This is a local engineering p
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
 
+## Designer 0.30.0 and Investigator 0.17.0
+
+### Move a verified project between computers
+
+Open **File → Portable project** or **Investigator → Proteins & NGS → Portable project**. Select what to include. **Source project** makes the package self-contained for supported edits. Without it, open the matching original revision on the other computer. A saved Easy-Scaffold sketch, selected Investigator site, linked observation and one completed inspection or surface report are optional. **Save check** (Alt+S) writes a .pscheck file. On the second computer choose **Open check** (Alt+O), review the verified items and select **Open verified copy**. The original tab stays open.
+
+![Select portable project components and inspect verification status](portable-check.png)
+
+Project titles, unrelated charts, machine settings and the live queue are omitted. A source can contain sensitive coordinates. An observation includes identifiers and sequence. Review your selections before sharing. This is a verification package for a revision, not a full workspace backup. Unsupported edit histories require the original project. The verifier recomputes contacts and scaffold layouts and checks surface result consistency without rerunning the surface calculation.
+
+For a command-line check run `node portable-verify.mjs --example sample.pscheck` once, then `node portable-verify.mjs sample.pscheck` on each computer. With no embedded source, supply the matching .psdesign as a second argument. A synthetic project restored revision 1, both Investigator links and 12 layouts with identical coordinates and report digests on two Windows machines.
+
+### Review receptor flexibility and ranking
+
+**Tools → Receptor flexibility and ranking** compares three scoring methods on the same 4,096 placements per run. Select a seed to compare the best sampled geometry, first-ranked pose, side-chain changes and optimizer warnings. **Queue study · local CPU** reproduces the six-case report through Scheduler. Four independent cases and two prior controls are reported separately.
+
+![Side-by-side comparison of ranked and closest placements](flex-review.png)
+
+No first-ranked pose met the 2 Å criterion in the 12 new runs. Six had a close placement somewhere in the search and three returned one among the five retained poses. The experimental changes are confined to this study. [Inputs, ablations and limitations](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/flex-study).
+
+### Resume an interrupted campaign
+
+On restart, Scheduler can reattach to a recorded SSH worker without launching the job again. A disconnected monitor waits for the same device and job. A missing session record, changed worker or stale connected worker requires review. Check the Queue or campaign message before taking action. Older untracked sessions cannot be reattached automatically.
+
+Run `.\maintenance.ps1` in PowerShell to list installed builds. Close the app before switching both shortcuts with `.\maintenance.ps1 -Action Use -Version 0.29.0`. Use the same command with 0.30.0 to switch back. **Remove** retires an inactive version to a recovery folder and preserves its files. It does not reclaim disk space. Project files, charts and the compute engine remain separate. Run `.\install-rehearsal.ps1` from a source checkout for an isolated upgrade and rollback rehearsal.
+
+The assistant test uses synthetic data. `node assistant-check.cjs` tests model choice, unavailable models, quota errors, cancellation and retry offline. Only `node assistant-check.cjs --allow-live` requests live Antigravity responses. An optional model ID follows the flag. A live test uses provider quota. Cancellation stops the local client and cannot confirm how the provider accounts for the request.
+
 ## Designer 0.29.0 and Investigator 0.16.0
 
 ### Why did the docking search miss?
@@ -716,7 +744,7 @@ npm test
 npm start
 ```
 
-To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates a Peptide Studio shortcut on the desktop and in the Start menu, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.29.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
+To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates a Peptide Studio shortcut on the desktop and in the Start menu, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.30.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
 
 Use `-ComputeProfile Minimal` for basic inspection, `-ComputeProfile CUDA` for CUDA-enabled OpenMM or `-Docking` to add the optional Python environment. Vina must be supplied separately in the docking environment. Use `-SkipCompute` only for an editor-only installation or when the runtime is already installed. Keep previous compute workspaces and user data if they contain active jobs, charts or results.
 
