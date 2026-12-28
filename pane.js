@@ -101,6 +101,7 @@ function deviceOf(item,devices){
 }
 const motionTab=item=>item.kind==='analysis_normal_modes'?'modes':item.kind==='analysis_helicity'?'helicity':null
 function labelFor(action,item){
+  if(action==='dockingAudit')return 'Open docking diagnostics'
   if(action==='recoveryReview')return 'Open recovery report'
   if(action==='motionReview')return 'Open motion report'
   if(action==='release'){
@@ -445,8 +446,9 @@ export function setupPane(host={}) {
     }
     if(item.tool==='loops'&&item.state==='Complete'&&(!record||item.jobId))actions.unshift('loopReview')
     const recovery=item.kind==='analysis_blind_recovery'
-    const canReview=(recovery||motionTab(item))&&item.state==='Complete'&&(!record||tab==='history'&&item.jobId)
-    if(canReview)actions.unshift(recovery?'recoveryReview':'motionReview')
+    const audit=item.kind==='analysis_docking_audit'
+    const canReview=(recovery||audit||motionTab(item))&&item.state==='Complete'&&(!record||tab==='history'&&item.jobId)
+    if(canReview)actions.unshift(audit?'dockingAudit':recovery?'recoveryReview':'motionReview')
     if(item.canLog)actions.push('log')
     if(!record&&item.canOpen)actions.push('output')
     const key=JSON.stringify([tab,item.id,actions,item.state,item.target,item.up,item.down])
@@ -465,7 +467,7 @@ export function setupPane(host={}) {
         b.textContent=name
         if(action==='play')b.prepend(svg('play'))
         if(action==='cancel')b.className='queueCancel'
-        if(['recoveryReview','motionReview','loopReview','play','pause','hold','release','resume','backup'].includes(action)||action==='results'&&!canReview&&!item.playable&&item.tool!=='loops')b.className='primary'
+        if(['dockingAudit','recoveryReview','motionReview','loopReview','play','pause','hold','release','resume','backup'].includes(action)||action==='results'&&!canReview&&!item.playable&&item.tool!=='loops')b.className='primary'
       }
       b.onclick=()=>command(action)
       return b
@@ -619,6 +621,7 @@ export function setupPane(host={}) {
     const all=action==='pauseQueue'||action==='startQueue'
     if(!all&&!job)return
     if(action==='loopReview')return send('loopReview',{id:job.jobId||job.id,revision:job.revision})
+    if(action==='dockingAudit')return send('dockingAudit',{id:job.jobId||job.id})
     if(action==='recoveryReview')return send('recoveryReview',{id:job.jobId||job.id})
     if(action==='motionReview')return send('motionReview',{id:job.jobId||job.id,tab:motionTab(job)})
     if(action==='play')return send('play',job.analysisSource?
@@ -724,6 +727,10 @@ export function setupPane(host={}) {
     if(event.action==='loopReview'){
       if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog before reviewing a prediction.',true)
       return host.send('loopReview',{id:event.id,revision:event.revision})
+    }
+    if(event.action==='dockingAudit'){
+      if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog to review docking diagnostics.',true)
+      return host.send('dockingAudit',{jobId:event.id})
     }
     if(event.action==='recoveryReview'){
       if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog to review recovery.',true)

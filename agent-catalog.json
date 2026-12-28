@@ -52,6 +52,8 @@
   {"id":"observation","label":"Observation link","description":"Review Investigator links to this structure.","auto":true},
   {"id":"investigator","label":"Toggle Investigator","description":"Toggle the local patient pane. Patient charts are private.","auto":false},
   {"id":"correspondence","label":"Align & compare entries","description":"Review corresponding sites and recurring molecules.","auto":true},
+  {"id":"comparisonStudio","label":"Compare predictions and measurements","description":"Review measured outcomes, original units, held cases and uncertainty in a private comparison window.","auto":false},
+  {"id":"dockingAudit","label":"Docking diagnostics","description":"Inspect frozen search and ranking errors alongside an exploratory replay.","auto":false},
   {"id":"recoveryReview","label":"Blinded complex recovery","description":"Open the frozen reference panel and inspect recovery by complex, seed and placement cluster.","auto":false},
   {"id":"motionStudio","label":"Motion and helicity","description":"Open motion and helicity in the foreground to inspect reports or calculation settings.","auto":false},
   {"id":"variantReview","label":"Variants and surface patches","description":"Review substitutions, homologs, motif flags, candidate disulfide pairs and surface patch membership.","auto":true},

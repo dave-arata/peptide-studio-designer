@@ -31,7 +31,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   dialog.setAttribute('aria-labelledby','pcTitle')
   root.innerHTML=`
     <div id="pcHeader">
-      <strong title="Investigator 0.15.0 · Designer 0.28.0">Investigator</strong>
+      <strong title="Investigator 0.16.0 · Designer 0.29.0">Investigator</strong>
       <label>Patient <select id="pcChoose"></select></label>
       <button id="pcNew" title="Create a local chart">+ New</button>
       <div id="pcViews" role="group" aria-label="Chart view">
@@ -261,7 +261,9 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
     time.id='pcTimeline'
     const compare=action('Complex contacts',compareComplexes,'outline')
     compare.id='pcContacts'
-    pins.replaceChildren(time,antibodies,compare,el('h4','Compare entries'),row(action('Align & compare',()=>act('correspondence')),action('Grid review',()=>act('gridReview'))),
+    const predictions=action('Prediction comparison',()=>act('comparisonStudio'),'outline')
+    predictions.id='pcPredictions'
+    pins.replaceChildren(time,antibodies,compare,predictions,el('h4','Compare entries'),row(action('Align & compare',()=>act('correspondence')),action('Grid review',()=>act('gridReview'))),
       row(el('h4','Residue pins'),action('Open plots',()=>act('residuePlots'))))
     if(!p.pins.length)pins.append(el('p','Choose a residue in Plots and pin a measurement here.'))
     for(const item of [...p.pins].reverse()){

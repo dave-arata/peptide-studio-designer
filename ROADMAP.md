@@ -9,6 +9,13 @@ Designer is a free, open-source desktop CAD application for **peptides, proteins
 
 The boxes below are acceptance criteria. Check a box only when the complete item passes a repeatable test. Partial implementations belong in release notes. The first milestone below records the original design goal.
 
+## Designer 0.29.0 · Investigator 0.16.0 and prediction review
+
+- [x] Compare frozen forecasts with measured outcomes in original units. Preserve failed cases, group related observations, show paired uncertainty and export an alias-only table.
+- [x] Review seven examples spanning residue interactions, stability, aggregation, binding, cavity detection, scaffold shape and pose recovery. Hold all seven for insufficient evidence.
+- [x] Replay the seven-complex search from a local CPU queue. Separate sampling failures from ranking failures and audit the reference placement after scoring.
+- [ ] Validate revised docking on new complexes. Separate the contributions of sample count, scoring, pocket geometry and receptor flexibility.
+
 ## Designer 0.28.0 · Investigator 0.15.0 and complex recovery
 
 - [x] Compare contact maps, review ambiguous chain assignments and locate the two residues in Designer.
@@ -91,8 +98,8 @@ The project table now keeps the model, variant and experimental reference togeth
 | 0.25.0 | Compare variant scans, disulfides, reactive sites and surface patches. | Investigator 0.12.0 compares paired specimens. Retain parent links and failed cases. |
 | 0.26.0 | Manage antibody templates and compare paired-chain models and human references. | Investigator 0.13.0 links specimen pairs to the library version and numbering scheme. |
 | 0.27.0 | Animate normal modes and compare peptide helicity across runs. | Investigator 0.14.0 links collection windows to independently selected simulation intervals. |
-| **0.28.0** | Compare global and symmetric partner docking results and test recovery on unfamiliar complexes. | Report clustered poses and independent failures. |
-| 0.29.0 | Determine which pocket, scaffold and energy measurements support predictions. | Compare against held-out observations in Investigator. |
+| 0.28.0 | Compare global and symmetric partner docking results and test recovery on unfamiliar complexes. | Report clustered poses and independent failures. |
+| **0.29.0** | Determine which pocket, scaffold and energy measurements support predictions. | Compare against held-out observations in Investigator. |
 | 0.30.0 | Move an entire project between installations and recover interrupted campaigns. | Verify offline restoration and worker reconnection. |
 
 The [suite checklist](SUITE-ROADMAP.md#proposed-releases-in-order) defines a release test for each row. The [BioLuminate manual comparison](BIOLUMINATE-GAPS.md) links gaps to printed pages and current source. These are proposed targets. The numbered P0–P3 items below track broader goals across releases.

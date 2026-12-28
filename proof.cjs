@@ -121,6 +121,8 @@ module.exports=async (win,{writeSafe,recovery,deliver})=>{
   if(process.argv.includes('--patient-contacts'))return require('./patient-contacts-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})
   if(process.argv.includes('--partner-global'))return require('./partner-global-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})
   if(process.argv.includes('--recovery-review'))return require('./recovery-review-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})
+  if(process.argv.includes('--comparison'))return require('./comparison-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})
+  if(process.argv.includes('--docking-audit'))return require('./docking-audit-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})
   if(process.argv.includes('--motion-studio'))return require('./motion-studio-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})
   if(process.argv.includes('--patient-time'))return require('./patient-time-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})
   if(process.argv.includes('--antibody-library'))return require('./antibody-library-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})

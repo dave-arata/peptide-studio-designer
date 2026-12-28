@@ -133,8 +133,8 @@ const exportsList = [
 const menus = {
   toolsMenu:[['correspondence','Align & compare entries…','compare'],['gridReview','Scaffold grid review…','review'],['residuePlots','Residue plots…','review'],['inspectStructure','Inspect structure…','focus'],['prepareCopy','Preview preparation…','peptide'],null,['scaffold','Easy-Scaffold…','peptide',null,'Block layout editor (Ctrl+Shift+K)'],['evidence','Evaluate predictions…','compare',null,'Evidence review (Ctrl+Shift+E)'],null,['templates','Templates, fragments and refinement…','compare'],['workbench','Edit structure and sequence…','peptide'],['repair','Repair geometry…','review'],
     ['variantBatch','Batch variant design…','compare'],['variantReview','Variants and surface patches…','review'],
-    ['motionStudio','Motion and helicity…','ribbon'],null,
-    ['docking','Ligands and docking…','peptide'],['partner','Protein partner docking…','pair'],['recoveryReview','Blinded complex recovery…','review'],['benchmark','Experimental pose recovery…','compare'],['surfaceArea','Solvent-accessible area…','focus'],['pockets','Find binding pockets…','focus'],null,
+    ['comparisonStudio','Compare predictions and measurements…','compare'],['motionStudio','Motion and helicity…','ribbon'],null,
+    ['docking','Ligands and docking…','peptide'],['partner','Protein partner docking…','pair'],['recoveryReview','Blinded complex recovery…','review'],['dockingAudit','Docking diagnostics…','review'],['benchmark','Experimental pose recovery…','compare'],['surfaceArea','Solvent-accessible area…','focus'],['pockets','Find binding pockets…','focus'],null,
     ['numbering','Number antibody chains','antibody'],['fab','Antibody workbench…','antibody'],
     ['loops','Predict loop conformations…','ribbon',null,'Predict loop conformations (Ctrl+Shift+L)'],['pairReview','Pairing and germline review…','pair'],
     ['antibodyLibrary','Antibody reference library…','pair'],null,

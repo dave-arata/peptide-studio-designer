@@ -14,6 +14,7 @@ const layout=[
   '<header><h2 id="rrTitle">Independent recovery</h2><label>Report<select id="rrJob"></select></label><button id="rrRefresh">Refresh</button>',
   '<button class="outline" id="rrExport" disabled>Save CSV</button><button id="rrClose">Done</button></header>',
   '<div id="rrScope"><strong id="rrTotal">Loading frozen panel…</strong><span id="rrPanel"></span>',
+  '<button class="outline" id="rrAudit" title="Inspect the original search and ranking errors for this complex">Docking diagnostics…</button>',
   '<label>Cases<select id="rrSplit"><option value="all">All splits</option><option value="test">Held out</option><option value="development">Development</option></select></label></div>',
   '<div id="rrLayout"><section id="rrList" aria-label="Cases by evaluation track"></section>',
   '<section id="rrDetail" aria-label="Selected complex" tabindex="0"><div id="rrHeading"></div>',
@@ -22,7 +23,7 @@ const layout=[
   '<div class="rrActions"><span id="rrStatus" role="status"></span><button id="rrQueue" hidden>Show in Scheduler</button>',
   '<button id="rrSubmit" class="primary">Queue repeat · local CPU</button></div>'].join('')
 
-export function recoveryReview({io},payload={}){
+export function recoveryReview({io,act},payload={}){
   if(document.querySelector('dialog[open]'))return
   document.querySelector('dialog#recoveryReview:not([open])')?.remove()
   if(!document.getElementById('recoveryStyle'))document.head.append(Object.assign(document.createElement('link'),{
@@ -32,7 +33,7 @@ export function recoveryReview({io},payload={}){
   dialog.setAttribute('aria-labelledby','rrTitle')
   dialog.innerHTML=layout
   const $=id=>dialog.querySelector('#rr'+id)
-  let jobs=[],report,selected,seed,rank=0,epoch=0,timer,submitting=false
+  let jobs=[],report,selected=payload.code?{code:payload.code}:null,seed=payload.seed,rank=0,epoch=0,timer,submitting=false
   const status=(text,error=false)=>{
     $('Status').textContent=text
     $('Status').classList.toggle('rrWarn',error)
@@ -227,6 +228,12 @@ export function recoveryReview({io},payload={}){
     }
   })
   $('Close').onclick=()=>dialog.close()
+  $('Audit').hidden=!act
+  $('Audit').onclick=()=>{
+    const selection={code:selected?.code,seed,originJobId:$('Job').value}
+    dialog.close()
+    return act('dockingAudit',selection)
+  }
   dialog.addEventListener('close',()=>{++epoch;clearTimeout(timer);dialog.remove()},{once:true})
   document.body.append(dialog)
   dialog.showModal()

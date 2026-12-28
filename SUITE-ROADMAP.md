@@ -22,7 +22,7 @@ Checked items describe implemented features. Open items include acceptance tests
 
 ## Proposed releases in order
 
-Peptide Studio includes Designer 0.28.0, Investigator 0.15.0, Compute Scheduler and Research Campaigns in one window. A single Peptide Studio shortcut opens the suite. Earlier Investigator projects can be imported read-only. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
+Peptide Studio includes Designer 0.29.0, Investigator 0.16.0, Compute Scheduler and Research Campaigns in one window. A single Peptide Studio shortcut opens the suite. Earlier Investigator projects can be imported read-only. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
 
 ### Designer 0.21.0 and Investigator 0.8.0 · Compare structures in one workspace
 
@@ -109,12 +109,16 @@ Release check. A clean Scheduler queue reproduced the frozen report byte for byt
 
 ### Designer 0.29.0 and Investigator 0.16.0 · Establish what scores can predict
 
-- [ ] **Investigator.** Export a de-identified comparison of measured outcomes and model predictions with units, confidence intervals and a record of exclusions.
+- [x] **Investigator.** Export a de-identified comparison of measured outcomes and model predictions with units, confidence intervals and a record of exclusions.
 
-- [ ] **Scientific validation (BioLuminate, chs. 4, 7 and 13).** Evaluate residue energy terms, aggregation predictions, mutation stability and binding changes against independent observations. Check ligand parameters, convergence, replicate uncertainty and confidence calibration across successes and failures.
-- [ ] **Pocket and scaffold review.** Compare pocket assessments (SiteMap reference, p. 2) and user-supplied reference candidates against held-out examples. Report false matches and exclusions. Require a separate evidence review before molecular proposals or affinity ranking.
-- [ ] **Investigator.** Report errors in the original units, assay limitations, family-level uncertainty and where evidence is insufficient. Show descriptive measurements even when ranking is unavailable.
-- [ ] **Release test.** Reproduce an independent comparison with a simple baseline. Check that a failed benchmark, incompatible units or insufficient examples leave unsupported claims disabled.
+- [x] **Scientific validation (BioLuminate, chs. 4, 7 and 13).** Evaluate residue energy terms, aggregation predictions, mutation stability and binding changes against independent observations. Check reported ligand parameter and convergence status, replicate uncertainty and confidence calibration across successes and failures.
+- [x] **Pocket and scaffold review.** Compare pocket assessments (SiteMap reference, p. 2) and user-supplied reference candidates against held-out examples. Report false matches and exclusions. Require a separate evidence review before molecular proposals or affinity ranking.
+- [x] **Investigator.** Report errors in the original units, assay limitations, family-level uncertainty and where evidence is insufficient. Show descriptive measurements even when ranking is unavailable.
+- [x] **Release test.** Reproduce an independent comparison with a simple baseline. Check that a failed benchmark, incompatible units or insufficient examples leave unsupported claims disabled.
+
+Release check. The reference comparisons use published measurements or geometric controls. All seven remain on hold. Missing parameter checks and convergence attestations prevent eligibility. The alias-only export keeps excluded cases. The Scheduler replay reproduced the original five retained poses for each seed and recovered two of twelve top poses with revised search settings, both on one previously examined ligand complex. [Full audit and interpretation](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/comparison-study).
+
+- [ ] **Further validation.** Check simulation parameters and convergence directly from source files. Repeat the revised protocol on a new frozen panel before considering a change to routine docking defaults.
 
 ### Designer 0.30.0 · Reproduce a project on a second computer
 

@@ -106,9 +106,11 @@ function body(){
         <div id="scResult" hidden>
           <select id="scCandidate" aria-label="Preview layout"></select>
           <p id="scDetails"></p><div id="scMisses"></div>
-          <button id="scSequences">Generate peptide candidates</button>
+          <button id="scSequences" aria-describedby="scEvidenceHold">Generate sequence drafts</button>
+          <p id="scEvidenceHold">Geometry drafts only. Molecular recommendations and affinity rankings are withheld.</p>
+          <button id="scEvidence" class="outline" aria-haspopup="dialog" aria-describedby="scEvidenceHold">Review evidence</button>
           <div id="scDrafts" hidden>
-            <select id="scSequence" aria-label="Peptide candidate"></select>
+            <select id="scSequence" aria-label="Sequence draft"></select>
             <code id="scLetters"></code>
             <p>Idealized starting model. Check the fit, clashes and geometry in Designer.</p>
             <button id="scAddPeptide">Add peptide to Designer</button>
@@ -415,7 +417,7 @@ export async function openScaffold({doc,io,changed,addPeptide}){
     if(!c||c.requiredHits<c.required)return
     try{
       sequences=[...new Set([0,1,2].map(v=>sequenceFor(c,state().regions,state().grid,v)))]
-      $('Sequence').replaceChildren(...sequences.map((s,i)=>new Option('Candidate '+(i+1)+' · '+s.length+' residues',i)))
+      $('Sequence').replaceChildren(...sequences.map((s,i)=>new Option('Draft '+(i+1)+' · '+s.length+' residues',i)))
       letters()
       $('Drafts').hidden=false
       $('AddPeptide').disabled=typeof addPeptide!=='function'
@@ -435,6 +437,10 @@ export async function openScaffold({doc,io,changed,addPeptide}){
     try{await fn()}catch(e){err(e)}
     finally{file=false}
   }
+  $('Evidence').onclick=()=>ioAction(async()=>{
+    const {openComparison}=await import('./comparison-studio.js')
+    if(dialog.open)openComparison({io},{kind:'scaffold',review:true})
+  })
   $('Save').onclick=()=>ioAction(async()=>{
     const text=serialized()
     if(await io.write('psscaffold','Easy-Scaffold',text)){

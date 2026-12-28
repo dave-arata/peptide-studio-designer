@@ -52,6 +52,8 @@ foreach ($item in @('package.json','index.html','app.js','project.js','model.js'
     'scaffold.js','scaffold-model.js','scaffold-scene.js','scaffold.css','layout-engine.js','layout-core.js','layout-worker.js',
     'antigravity.cjs','check-layout.mjs','EASY-SCAFFOLD.md','BIOLUMINATE-GAPS.md','scaffold-example.png','pose-transfer',
     'patient-split.js','patient-map-spheres.js','explorer.js','patient-registration.js','studio-dock.js',
+    'comparison-model.js','comparison-studio.js','comparison-studio.css','comparison-study.json','comparison-study.png',
+    'docking-audit.js','docking-audit.css','docking-audit-api.js','docking-audit-reference.json','docking-audit.png','docking-audit-inputs.png',
     'partner-clusters.png','patient-contacts.png','recovery-review.png','recovery-review.js','recovery-review.css','recovery-api.js','recovery-reference.json',
     'patient-contacts.js','patient-contacts-model.js','patient-contacts-worker.js',
     'motion-modes.png','patient-time.png','motion-api.js','motion-studio.js','motion-studio.css','patient-time-model.js','patient-time.js',

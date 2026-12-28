@@ -1,0 +1,776 @@
+{
+  "version": 1,
+  "panels": [
+    {
+      "endpoint": "Unfolding ΔΔG (variant minus WT)",
+      "unit": "kcal/mol",
+      "kind": "stability",
+      "source": "Rothfuss et al. (2023), Table 1. Chemical unfolding of UBA(1) at 25 °C. Positive is stabilizing.",
+      "reference": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10626973/",
+      "method": "Published EmCAST estimates from WT 6W2H. Baseline assumes no stability change. Selected variants share one protein family.",
+      "cases": [
+        {
+          "id": "T168R",
+          "family": "UBA(1)",
+          "observed": 0.56,
+          "predicted": 0.49,
+          "baseline": 0
+        },
+        {
+          "id": "E176T",
+          "family": "UBA(1)",
+          "observed": 0.5,
+          "predicted": 0.73,
+          "baseline": 0
+        },
+        {
+          "id": "Y188G",
+          "family": "UBA(1)",
+          "observed": 0.55,
+          "predicted": 0.77,
+          "baseline": 0
+        },
+        {
+          "id": "H192E",
+          "family": "UBA(1)",
+          "observed": 0.49,
+          "predicted": 0.44,
+          "baseline": 0
+        },
+        {
+          "id": "Y188G/H192E",
+          "family": "UBA(1)",
+          "observed": 1.21,
+          "predicted": 1.21,
+          "baseline": 0
+        },
+        {
+          "id": "Y188G/E176T",
+          "family": "UBA(1)",
+          "observed": 1.25,
+          "predicted": 1.5,
+          "baseline": 0
+        },
+        {
+          "id": "Y188G/E176T/T168R",
+          "family": "UBA(1)",
+          "observed": 1.82,
+          "predicted": 1.99,
+          "baseline": 0
+        },
+        {
+          "id": "Y188G/E176T/T168R/H192E",
+          "family": "UBA(1)",
+          "observed": 2.42,
+          "predicted": 2.43,
+          "baseline": 0
+        }
+      ],
+      "tolerance": 1
+    },
+    {
+      "endpoint": "Helix side-chain coupling (i, i+4)",
+      "unit": "kcal/mol",
+      "kind": "energy",
+      "source": "Fisinger et al. (2001), Table 4. Coupling inferred from circular dichroism at pH 5 and 278 K. Negative favors helix formation.",
+      "reference": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2373962/",
+      "method": "Published Perla estimates (303 K sampling) vs calibrated experimental values. Baseline assumes zero coupling. One related peptide series.",
+      "cases": [
+        {
+          "id": "FI",
+          "family": "Helical peptide series",
+          "observed": 0,
+          "predicted": -0.24,
+          "baseline": 0
+        },
+        {
+          "id": "KI",
+          "family": "Helical peptide series",
+          "observed": -0.1,
+          "predicted": -0.27,
+          "baseline": 0
+        },
+        {
+          "id": "TI",
+          "family": "Helical peptide series",
+          "observed": -0.26,
+          "predicted": -0.35,
+          "baseline": 0
+        }
+      ],
+      "tolerance": 1
+    },
+    {
+      "kind": "aggregation",
+      "endpoint": "Thermal aggregation class",
+      "unit": "0/1",
+      "tolerance": 0.5,
+      "reference": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5397608/",
+      "source": "van der Kant et al., Table 4. Wild types only. Class 1 is high aggregation propensity under thermal stress.",
+      "method": "Illustrative rule on published Solubis scores ≥100 against an always-low baseline. Retrospective study. Antibodies 1 and 6 were excluded by the authors.",
+      "cases": [
+        {
+          "id": "mAb2",
+          "family": "mAb2",
+          "predicted": 1,
+          "observed": 1,
+          "baseline": 0
+        },
+        {
+          "id": "mAb3",
+          "family": "mAb3",
+          "predicted": 0,
+          "observed": 0,
+          "baseline": 0
+        },
+        {
+          "id": "mAb4",
+          "family": "mAb4",
+          "predicted": 0,
+          "observed": 0,
+          "baseline": 0
+        },
+        {
+          "id": "mAb5",
+          "family": "mAb5",
+          "predicted": 1,
+          "observed": 1,
+          "baseline": 0
+        },
+        {
+          "id": "mAb7",
+          "family": "mAb7",
+          "predicted": 1,
+          "observed": 1,
+          "baseline": 0
+        },
+        {
+          "id": "mAb8",
+          "family": "mAb8",
+          "predicted": 0,
+          "observed": 0,
+          "baseline": 0
+        },
+        {
+          "id": "mAb9",
+          "family": "mAb9",
+          "predicted": 0,
+          "observed": 1,
+          "baseline": 0
+        },
+        {
+          "id": "mAb10",
+          "family": "mAb10",
+          "predicted": 0,
+          "observed": 0,
+          "baseline": 0
+        },
+        {
+          "id": "mAb11",
+          "family": "mAb11",
+          "predicted": 0,
+          "observed": 0,
+          "baseline": 0
+        }
+      ]
+    },
+    {
+      "kind": "binding",
+      "endpoint": "Change in binding Kd vs wild type",
+      "unit": "nM",
+      "tolerance": 1,
+      "reference": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5397608/",
+      "source": "van der Kant et al., Table 2. Thermophoresis changes relative to 3.7 nM WT. Single antibody series.",
+      "method": "Cross-assay check. SPR change from 4.22 nM WT predicts thermophoresis change. Zero-change baseline. No simulated affinity. Non-binders have no numeric Kd.",
+      "cases": [
+        {
+          "id": "SL50K",
+          "family": "mAb2",
+          "observed": 4.6,
+          "predicted": 3.66,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "SL50D",
+          "family": "mAb2",
+          "observed": 0.7,
+          "predicted": 0.46,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "SL52R",
+          "family": "mAb2",
+          "observed": -0.5,
+          "predicted": -1.36,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "VH100R",
+          "family": "mAb2",
+          "observed": null,
+          "predicted": null,
+          "baseline": 0,
+          "reason": "Non-binder by thermophoresis"
+        },
+        {
+          "id": "FH101P",
+          "family": "mAb2",
+          "observed": null,
+          "predicted": null,
+          "baseline": 0,
+          "reason": "Non-binder by thermophoresis"
+        },
+        {
+          "id": "SL50K SH21R SH85R",
+          "family": "mAb2",
+          "observed": 53.4,
+          "predicted": null,
+          "baseline": 0,
+          "reason": "SPR unavailable"
+        },
+        {
+          "id": "SL50K FH101P",
+          "family": "mAb2",
+          "observed": null,
+          "predicted": null,
+          "baseline": 0,
+          "reason": "Non-binder by thermophoresis"
+        },
+        {
+          "id": "SL50K SH21R SH85R FH101P",
+          "family": "mAb2",
+          "observed": null,
+          "predicted": null,
+          "baseline": 0,
+          "reason": "Non-binder by thermophoresis"
+        },
+        {
+          "id": "SL52R FH101P",
+          "family": "mAb2",
+          "observed": null,
+          "predicted": null,
+          "baseline": 0,
+          "reason": "Non-binder by thermophoresis"
+        },
+        {
+          "id": "SL52R SH21R SH85R FH101P",
+          "family": "mAb2",
+          "observed": null,
+          "predicted": null,
+          "baseline": 0,
+          "reason": "Non-binder by thermophoresis"
+        }
+      ]
+    },
+    {
+      "endpoint": "Pocket center within 4 Å",
+      "kind": "pocket",
+      "unit": "binary",
+      "reference": "https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/recovery-study",
+      "tolerance": 0.5,
+      "source": "Designer cavity search on unbound chains. Each family is a receptor. Four Å is an internal center-distance cutoff.",
+      "method": "Predict only cavity 1 as the deposited site. Compare up to five centers with the receptor-aligned ligand centroid. Baseline calls none. Other cavities could bind other ligands.",
+      "cases": [
+        {
+          "id": "3PTB cavity 1",
+          "family": "3PTB",
+          "split": "development",
+          "observed": 0,
+          "predicted": 1,
+          "baseline": 0
+        },
+        {
+          "id": "3PTB cavity 2",
+          "family": "3PTB",
+          "split": "development",
+          "observed": 1,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "3PTB cavity 3",
+          "family": "3PTB",
+          "split": "development",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "3PTB cavity 4",
+          "family": "3PTB",
+          "split": "development",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "1STP cavity 1",
+          "family": "1STP",
+          "split": "test",
+          "observed": 1,
+          "predicted": 1,
+          "baseline": 0
+        },
+        {
+          "id": "1STP cavity 2",
+          "family": "1STP",
+          "split": "test",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "3HS4 cavity 1",
+          "family": "3HS4",
+          "split": "development",
+          "observed": 1,
+          "predicted": 1,
+          "baseline": 0
+        },
+        {
+          "id": "3HS4 cavity 2",
+          "family": "3HS4",
+          "split": "development",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "3HS4 cavity 3",
+          "family": "3HS4",
+          "split": "development",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "3HS4 cavity 4",
+          "family": "3HS4",
+          "split": "development",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "3HS4 cavity 5",
+          "family": "3HS4",
+          "split": "development",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "2DRI cavity 1",
+          "family": "2DRI",
+          "split": "test",
+          "observed": 0,
+          "predicted": 1,
+          "baseline": 0
+        },
+        {
+          "id": "2DRI cavity 2",
+          "family": "2DRI",
+          "split": "test",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "2DRI cavity 3",
+          "family": "2DRI",
+          "split": "test",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "2DRI cavity 4",
+          "family": "2DRI",
+          "split": "test",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "2DRI cavity 5",
+          "family": "2DRI",
+          "split": "test",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "2DRI missed site",
+          "family": "2DRI",
+          "split": "test",
+          "observed": 1,
+          "predicted": 0,
+          "baseline": 0
+        }
+      ]
+    },
+    {
+      "endpoint": "Scaffold shape retrieval",
+      "kind": "scaffold",
+      "unit": "binary",
+      "reference": "https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/recovery-study",
+      "tolerance": 0.5,
+      "source": "Four CCD ideal conformers against PDB heavy-atom shapes. Held out by receptor. All conformers are available as reference choices.",
+      "method": "Compare 19 pair-distance quantiles without atom names. A match requires mean absolute difference ≤0.5 Å. Baseline rejects every match. Identity checks retrieval, not activity.",
+      "cases": [
+        {
+          "id": "3PTB · BEN",
+          "family": "3PTB",
+          "split": "development",
+          "observed": 1,
+          "predicted": 1,
+          "baseline": 0
+        },
+        {
+          "id": "3PTB · BTN",
+          "family": "3PTB",
+          "split": "development",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "3PTB · AZM",
+          "family": "3PTB",
+          "split": "development",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "3PTB · RIP",
+          "family": "3PTB",
+          "split": "development",
+          "observed": 0,
+          "predicted": 1,
+          "baseline": 0
+        },
+        {
+          "id": "1STP · BEN",
+          "family": "1STP",
+          "split": "test",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "1STP · BTN",
+          "family": "1STP",
+          "split": "test",
+          "observed": 1,
+          "predicted": 1,
+          "baseline": 0
+        },
+        {
+          "id": "1STP · AZM",
+          "family": "1STP",
+          "split": "test",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "1STP · RIP",
+          "family": "1STP",
+          "split": "test",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "3HS4 · BEN",
+          "family": "3HS4",
+          "split": "development",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "3HS4 · BTN",
+          "family": "3HS4",
+          "split": "development",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "3HS4 · AZM",
+          "family": "3HS4",
+          "split": "development",
+          "observed": 1,
+          "predicted": 1,
+          "baseline": 0
+        },
+        {
+          "id": "3HS4 · RIP",
+          "family": "3HS4",
+          "split": "development",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "2DRI · BEN",
+          "family": "2DRI",
+          "split": "test",
+          "observed": 0,
+          "predicted": 1,
+          "baseline": 0
+        },
+        {
+          "id": "2DRI · BTN",
+          "family": "2DRI",
+          "split": "test",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "2DRI · AZM",
+          "family": "2DRI",
+          "split": "test",
+          "observed": 0,
+          "predicted": 0,
+          "baseline": 0
+        },
+        {
+          "id": "2DRI · RIP",
+          "family": "2DRI",
+          "split": "test",
+          "observed": 1,
+          "predicted": 1,
+          "baseline": 0
+        }
+      ]
+    },
+    {
+      "endpoint": "Top pose within 2 Å",
+      "kind": "recovery",
+      "unit": "binary",
+      "tolerance": 0.5,
+      "reference": "https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/recovery-study",
+      "source": "Exploratory replay of the previously assessed structures. Each complex is one family. Seeds share its coordinates.",
+      "method": "Development hit rate with one pseudo-hit and one pseudo-miss per track. Predict the majority class. Confidence is its probability. Baseline always predicts a miss.",
+      "cases": [
+        {
+          "id": "1AHW · 127",
+          "family": "1AHW",
+          "split": "development",
+          "predicted": 0,
+          "observed": 0,
+          "confidence": 0.8,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "1AHW · 331",
+          "family": "1AHW",
+          "split": "development",
+          "predicted": 0,
+          "observed": 0,
+          "confidence": 0.8,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "1AHW · 557",
+          "family": "1AHW",
+          "split": "development",
+          "predicted": 0,
+          "observed": 0,
+          "confidence": 0.8,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "1WEJ · 127",
+          "family": "1WEJ",
+          "split": "test",
+          "predicted": 0,
+          "observed": 0,
+          "confidence": 0.8,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "1WEJ · 331",
+          "family": "1WEJ",
+          "split": "test",
+          "predicted": 0,
+          "observed": 0,
+          "confidence": 0.8,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "1WEJ · 557",
+          "family": "1WEJ",
+          "split": "test",
+          "predicted": 0,
+          "observed": 0,
+          "confidence": 0.8,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "3MXW · 127",
+          "family": "3MXW",
+          "split": "test",
+          "predicted": 0,
+          "observed": 0,
+          "confidence": 0.8,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "3MXW · 331",
+          "family": "3MXW",
+          "split": "test",
+          "predicted": 0,
+          "observed": 0,
+          "confidence": 0.8,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "3MXW · 557",
+          "family": "3MXW",
+          "split": "test",
+          "predicted": 0,
+          "observed": 0,
+          "confidence": 0.8,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "3PTB · 127",
+          "family": "3PTB",
+          "split": "development",
+          "predicted": 0,
+          "observed": 1,
+          "confidence": 0.5,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "3PTB · 331",
+          "family": "3PTB",
+          "split": "development",
+          "predicted": 0,
+          "observed": 0,
+          "confidence": 0.5,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "3PTB · 557",
+          "family": "3PTB",
+          "split": "development",
+          "predicted": 0,
+          "observed": 1,
+          "confidence": 0.5,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "1STP · 127",
+          "family": "1STP",
+          "split": "test",
+          "predicted": 0,
+          "observed": 1,
+          "confidence": 0.5,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "1STP · 331",
+          "family": "1STP",
+          "split": "test",
+          "predicted": 0,
+          "observed": 1,
+          "confidence": 0.5,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "1STP · 557",
+          "family": "1STP",
+          "split": "test",
+          "predicted": 0,
+          "observed": 0,
+          "confidence": 0.5,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "3HS4 · 127",
+          "family": "3HS4",
+          "split": "development",
+          "predicted": 0,
+          "observed": 0,
+          "confidence": 0.5,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "3HS4 · 331",
+          "family": "3HS4",
+          "split": "development",
+          "predicted": 0,
+          "observed": 0,
+          "confidence": 0.5,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "3HS4 · 557",
+          "family": "3HS4",
+          "split": "development",
+          "predicted": 0,
+          "observed": 1,
+          "confidence": 0.5,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "2DRI · 127",
+          "family": "2DRI",
+          "split": "test",
+          "predicted": 0,
+          "observed": 0,
+          "confidence": 0.5,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "2DRI · 331",
+          "family": "2DRI",
+          "split": "test",
+          "predicted": 0,
+          "observed": 0,
+          "confidence": 0.5,
+          "baseline": 0,
+          "reason": ""
+        },
+        {
+          "id": "2DRI · 557",
+          "family": "2DRI",
+          "split": "test",
+          "predicted": 0,
+          "observed": 0,
+          "confidence": 0.5,
+          "baseline": 0,
+          "reason": ""
+        }
+      ]
+    }
+  ]
+}

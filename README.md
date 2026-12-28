@@ -6,6 +6,24 @@ Desktop CAD for peptides, proteins and antibodies. This is a local engineering p
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
 
+## Designer 0.29.0 and Investigator 0.16.0
+
+### Why did the docking search miss?
+
+Open **Tools → Docking diagnostics**. Select a complex and seed to compare the closest placement in the entire search with the first pose and the five returned to the user. **Input checks** shows the search region, pocket predictions and a separate control that uses the known answer. **Queue replay · local CPU** runs the seven frozen cases through Scheduler. The reference report also works offline without running a job.
+
+![Search coverage and rank by complex](docking-audit.png)
+
+Eleven of the original twelve held-out runs never generated a placement within 2 Å. The last one did, but ranked it 203rd. The exploratory replay found the correct top pose twice, both for biotin in 1STP. Ribose reached the target in three searches and still ranked poorly. The rigid receptor overlaps the known placement in that case. These four complexes are now familiar. Changes to sampling, scoring and refinement need an untouched test set before drawing conclusions about accuracy. This experiment leaves ordinary docking defaults unchanged. [Results, controls and reproduction](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/comparison-study).
+
+### Compare a prediction with a measurement
+
+Open **Tools → Compare predictions and measurements** or **Investigator → Proteins & NGS → Prediction comparison**. Start with one of seven examples, or download the templates and freeze your prediction table before loading measurements. Compare errors with a baseline, inspect excluded records and check the uncertainty across families. Use **Review evidence** in Easy-Scaffold and ligand docking to see what the examples support.
+
+![Comparison with measurements, baseline and exclusions](comparison-study.png)
+
+Export uses numbered cases and families. It omits identifiers, notes and free text. Review the numerical data before sharing it. None of these examples qualifies for affinity ranking. Parameter and convergence flags are declarations from the study author. The software cannot verify the underlying force field or simulation history from a CSV.
+
 ## Designer 0.28.0 and Investigator 0.15.0
 
 ### Dock and inspect partners
@@ -698,7 +716,7 @@ npm test
 npm start
 ```
 
-To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates a Peptide Studio shortcut on the desktop and in the Start menu, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.28.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
+To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates a Peptide Studio shortcut on the desktop and in the Start menu, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.29.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
 
 Use `-ComputeProfile Minimal` for basic inspection, `-ComputeProfile CUDA` for CUDA-enabled OpenMM or `-Docking` to add the optional Python environment. Vina must be supplied separately in the docking environment. Use `-SkipCompute` only for an editor-only installation or when the runtime is already installed. Keep previous compute workspaces and user data if they contain active jobs, charts or results.
 

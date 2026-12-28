@@ -164,6 +164,13 @@ module.exports=async function({win,action,run,capture,idClick,choose}){
   const sequence=await run('scLetters.textContent')
   assert.ok(sequence.length)
   await capture('scaffold-sequence')
+  await click('Evidence')
+  await until('document.querySelector("#comparisonStudio")?.open')
+  assert.match(await run('cvPanel.selectedOptions[0].text'),/scaffold/i)
+  assert.ok(await run('cvReview.getAttribute("aria-pressed")==="true"&&cvConfirm.disabled'))
+  await idClick('cvDone')
+  await until('!document.querySelector("#comparisonStudio")&&scaffold.open')
+  assert.equal(await run('scLetters.textContent'),sequence)
   await click('AddPeptide')
   await third
   assert.equal(await run("proof.current().properties['Draft sequence']"),sequence)

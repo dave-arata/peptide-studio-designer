@@ -144,7 +144,8 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
           <p class="dkHint">Coordinates share the original search box without additional fitting. Select a row to inspect its receptor and poses. To edit a different receptor, return to its project tab.</p>
         </div>
       </div>
-      <p id="dkHold" class="dkWarn" hidden></p>
+      <p id="dkHold" class="dkWarn" hidden><span id="dkHoldText"></span>
+        <button id="dkEvidence" class="outline" aria-haspopup="dialog" aria-describedby="dkHoldText">Review evidence</button></p>
     </section>
     </div>
     <section id="dkNearby">
@@ -173,7 +174,8 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
   let view,tab=-1,source=null,record=null,pose=null,job=null,jobs=[],cloud=[],worker,contacts=[],shown=null,grid
   let analysis=[],showOriginal=false,controller=0,clock,debounce,revision=0
   let runs=[],comparison=null,otherView=null,crossSequence=0
-  get('Hold').textContent=rankingHold
+  get('HoldText').textContent=rankingHold
+  on('Evidence',()=>api.showTool('comparisonStudio',{kind:'binding',review:true}))
   const isFile=()=>source?.startsWith('f')
   const isModel=()=>source?.startsWith('r')
   const files=()=>library().map(e=>({...parseSDF(e.mol)[0],fields:e.fields}))
