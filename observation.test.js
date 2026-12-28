@@ -39,6 +39,27 @@ test('inspection results require the mapped site, task ID, radius, digest and re
   for(const changed of [{id:'e'.repeat(32)},{revision:1},{digest:'0'.repeat(64)},{settings:{site:'B:2:',radius:6}},{settings:{site:'A:2:',radius:5}}])
     await assert.rejects(attachInspection(doc,saved,{...job,...changed},6),/does not belong/)
 })
+test('portable receipt saves only verified fields and respects cancellation and extension',async()=>{
+  const doc=fixture()
+  const receipt=receiptOf(await createLink(doc,ref,candidates(doc.model,ref)[0]))
+  const writes=[]
+  const write=(file,text)=>writes.push({file,text})
+  const file=path.join(os.tmpdir(),'observation.json')
+  const result=await transfer.saveReceipt(receipt,opts=>{
+    assert.deepEqual(opts.filters[0].extensions,['json'])
+    return {filePath:file}
+  },write)
+  assert.deepEqual(result,{name:'observation.json'})
+  assert.deepEqual(JSON.parse(writes[0].text),receipt)
+  assert.equal(writes[0].file,file)
+  assert.equal(receipt.sequence,undefined)
+  assert.equal(await transfer.saveReceipt(receipt,()=>({canceled:true,filePath:file}),write),null)
+  await assert.rejects(transfer.saveReceipt(receipt,()=>({filePath:'mapping.pslink'}),write),/\.json/)
+  for(const extra of [{sequence:'ACDE'},{taskId:'bad'},{revision:-1},{number:99999}]){
+    await assert.rejects(transfer.saveReceipt({...receipt,...extra},()=>assert.fail('Unexpected save prompt'),write),/Invalid receipt/)
+  }
+  assert.equal(writes.length,1)
+})
 test('one-use handoff omits sequence from command line and rejects unknown fields and expired tickets',async()=>{
   const base=await mkdtemp(path.join(os.tmpdir(),'designer-ref-'))
   const dir=path.join(base,'Peptide Studio Investigator','links')

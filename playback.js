@@ -40,6 +40,7 @@ function build() {
       <select id="trajMode" aria-label="Navigation"><option value="orbit">Orbit</option><option value="fly">Fly</option></select>
       <button id="trajFit" title="Fit the current structure to the window">Fit view</button>
       <button id="trajImage" title="Save this view as a PNG">PNG</button>
+      <button id="trajHelicity" class="outline" title="Compare α-helical geometry by residue, replica and frame">Helicity</button>
       <button id="trajAnalyze" class="outline">Analyze replicas</button>
     </div>
     <div id="trajStage">
@@ -69,7 +70,7 @@ function build() {
   return {context,panel}
 }
 
-export function mountPlayback(io,projects=()=>[]) {
+export function mountPlayback(io,projects=()=>[],onMotion=null) {
   const {context,panel}=build()
   let session
   function stop() {
@@ -98,9 +99,9 @@ export function mountPlayback(io,projects=()=>[]) {
     $('Scrub').value=session.index
     $('Next').disabled=$('Back').disabled=$('Play').disabled=$('Scrub').disabled=true
   }
-  async function open(id,analysis) {
+  async function open(id,analysis,frame) {
     close()
-    const s=session={id,index:0,playing:false,seq:0,ids:[]}
+    const s=session={id,index:0,playing:false,seq:0,ids:[],frame}
     document.body.classList.add('playingTrajectory')
     panel.hidden=context.hidden=false
     $('Tools').hidden=$('Transport').hidden=$('Clear').hidden=$('Legend').hidden=true
@@ -118,6 +119,16 @@ export function mountPlayback(io,projects=()=>[]) {
       $('Id').title='Submitted PDB · SHA-256 '+meta.digest
       $('Replica').replaceChildren(...meta.replicas.map(n=>new Option(String(n),String(n))))
       $('Replica').disabled=meta.replicas.length===1
+      if(frame){
+        const {token,replica,timePs}=frame
+        if(token!==meta.token||!meta.replicas.includes(replica)||!Number.isSafeInteger(timePs)||timePs<meta.stride||
+           timePs>meta.production||timePs%meta.stride){
+          delete s.meta
+          throw Error('The original trajectory or frame is unavailable. Check the source task and replica.')
+        }
+        $('Replica').value=String(replica)
+        s.index=meta.eq/meta.eqStride+timePs/meta.stride
+      }
       $('Style').value=meta.sites>350?'backbone':'sticks'
       $('Mode').value='orbit'
       $('Align').checked=$('Overlay').checked=true
@@ -189,10 +200,12 @@ export function mountPlayback(io,projects=()=>[]) {
       $('Rmsd').textContent=meta.fit+' RMSD  '+rmsd.toFixed(3)+' Å'+(s.align?'':' · unaligned')
       $('Rmsd').title='Root mean square displacement from the submitted coordinates'
       $('Phase').textContent=!time?'Minimized':time<=meta.eq?'Equilibration':'Production'
-      $('Time').textContent=time.toLocaleString()+' ps'
+      const production=time>meta.eq
+      $('Time').textContent=(production?time-meta.eq:time).toLocaleString()+' ps'
+      $('Time').title=production?'Production time · '+time.toLocaleString()+' ps including equilibration':'Elapsed simulation time'
       $('Frame').textContent='Frame '+(index+1).toLocaleString()+' / '+meta.frames.toLocaleString()
       $('Scrub').value=index
-      $('Scrub').setAttribute('aria-valuetext',$('Frame').textContent+', '+$('Time').textContent)
+      $('Scrub').setAttribute('aria-valuetext',$('Frame').textContent+', '+$('Phase').textContent+' '+$('Time').textContent)
       $('Back').disabled=index===0
       $('Next').disabled=index===meta.frames-1
       $('Scrub').disabled=$('Play').disabled=$('Fit').disabled=$('Image').disabled=false
@@ -259,9 +272,14 @@ export function mountPlayback(io,projects=()=>[]) {
     session.view.update({residueColors:null})
     updateSelection()
   }
+  $('Helicity').hidden=!onMotion
+  $('Helicity').onclick=()=>{
+    stop()
+    if(session?.meta)onMotion({tab:'helicity',id:session.id,token:session.meta.token,replica:session.replica,startPs:0,endPs:session.meta.production})
+  }
   $('Analyze').onclick=()=>analyze()
   $('Close').onclick=close
-  $('Retry').onclick=()=>session.meta?reload():open(session.id)
+  $('Retry').onclick=()=>session.meta?reload():open(session.id,null,session.frame)
   $('Align').onchange=$('Replica').onchange=reload
   $('Overlay').onchange=$('Mode').onchange=$('Style').onchange=()=>{
     session.view?.update(options())
@@ -306,5 +324,5 @@ export function mountPlayback(io,projects=()=>[]) {
     }
   })
   window.addEventListener('studio-playback',e=>open(e.detail.id,e.detail.analysis))
-  return {open,close}
+  return {open,close,pause:stop}
 }

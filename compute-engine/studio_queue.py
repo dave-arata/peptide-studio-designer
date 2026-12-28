@@ -19,7 +19,7 @@ import studio_protocols as protocols
 ROOT=Path(__file__).resolve().parent
 HOME=ROOT/'runs/studio-queue'
 PY={'main':ROOT/'.venv/Scripts/python.exe','dock':ROOT/'.dockenv/Scripts/python.exe'}
-MODULES=('studio_site_refine','studio_variant_fold','studio_evaluation','studio_template_check','studio_volume','studio_loops','studio_variants','studio_surface','studio_partner_task','studio_designer','studio_ensemble','studio_dynamics','studio_structure','studio_measurements','studio_visuals','studio_screening','studio_library')
+MODULES=('studio_modes','studio_motion','studio_site_refine','studio_variant_fold','studio_evaluation','studio_template_check','studio_volume','studio_loops','studio_variants','studio_surface','studio_partner_task','studio_designer','studio_ensemble','studio_dynamics','studio_structure','studio_measurements','studio_visuals','studio_screening','studio_library')
 TERMINAL=('Complete','Failed','Cancelled','Interrupted')
 ACTIVE=('Running','Pausing','Cancelling')
 ROWS="""SELECT j.*,COALESCE(r.target,'local') AS target,COALESCE(r.assigned,'') AS assigned,
@@ -334,6 +334,8 @@ def request(req):
         result=protocols.catalog_reply(engines,selection,req.get('adapt') is True)
         import studio_ensemble
         studio_ensemble.populate(result,sys.modules[__name__])
+        import studio_motion
+        studio_motion.populate(result,sys.modules[__name__])
         return dict(result,recent=recent,devices=devices.list_devices())
     if action in ('siteRefine','siteResult'):
         import studio_site_refine

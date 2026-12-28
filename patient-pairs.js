@@ -3,7 +3,7 @@
 import {geneOK,matchingSites} from './patient-model.js'
 import {pairedRecords} from './patient-antibody-model.js'
 
-function training(){
+export function training(){
   const sources=[
     ['Core A','2025-01-12'],['Core B','2025-04-06'],['Core C','2025-07-20']
   ]
@@ -105,7 +105,7 @@ const button=(id,text,fn,cls)=>{
 }
 const cell=(label,text)=>{const n=node('span');n.append(node('b',label),node('small',text));return n}
 
-export function createPairPanel({panel,chart,state,onClose,onImport,onModels,onSave,onLocate,onAntibodies,safe}){
+export function createPairPanel({panel,chart,state,onClose,onImport,onModels,onSave,onLocate,onAntibodies,onTime,safe}){
   const set=specimens(chart)
   if(!set.some(s=>s.id===state.a))state.a=set[0]?.id
   if(!set.some(s=>s.id===state.b)||state.b===state.a)state.b=set.findLast(s=>s.id!==state.a)?.id
@@ -192,6 +192,7 @@ export function createPairPanel({panel,chart,state,onClose,onImport,onModels,onS
     }
     details.append(node('p',row.reason?'Difference unavailable · '+row.reason:'B − A = '+row.delta))
     if(variant(s))details.append(node('small','A missing result does not establish absence of a variant.'))
+    if(onTime)details.append(button('pcPairTime','Observation timeline…',safe(()=>onTime({item:s})),'outline'))
     if(!s.test&&geneOK(s.gene)){
       const actions=node('div',null,'pcRow')
       if(variant(s)&&s.accession)actions.append(button('pcPairLocate','Locate residue…',safe(()=>onLocate(s)),'primary'))

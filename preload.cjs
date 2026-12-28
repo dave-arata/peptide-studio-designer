@@ -13,13 +13,13 @@ contextBridge.exposeInMainWorld('studio',location.pathname.endsWith('/pane.html'
     agentCopy:call('agent-copy'),agentReply:call('agent-reply'),
     onStop:fn=>ipcRenderer.once('agent-stop',fn)
   }:{
-    takePick:call('take-pick'),finishPick:call('finish-pick'),patientCharts:call('patient-charts'),antibodyVault:call('antibody-vault'),takeChart:call('take-chart'),
+    motionFile:call('motion-file'),takePick:call('take-pick'),finishPick:call('finish-pick'),patientCharts:call('patient-charts'),antibodyVault:call('antibody-vault'),takeChart:call('take-chart'),
     agentStart:call('agent-start'),agentStop:call('agent-stop'),
     onProgress:fn=>ipcRenderer.on('agent-progress',(_,msg)=>fn(msg))
   }),
   takeScheduler:call('take-scheduler'),takeHitman:call('take-hitman'),assistant:call('assistant'),takeCampaigns:call('take-campaigns'),cachedProtein:call('cached-protein'),
-  takeReference:call('take-reference'),returnReceipt:call('return-receipt'),
-  roadmap:call('suite-roadmap'),openInvestigator:call('open-investigator'),takeDraft:call('take-draft'),
+  takeReference:call('take-reference'),saveReceipt:call('save-receipt'),
+  roadmap:call('suite-roadmap'),takeDraft:call('take-draft'),
   onDraft:fn=>ipcRenderer.on('draft-ready',()=>fn()),
   scheduler:call('scheduler'),
   readScaffold:call('read-scaffold'),evidenceOpen:call('evidence-open'),example:call('example'),fetchID:call('fetch-id'),open:call('open'),write:call('write'),

@@ -6,6 +6,7 @@ import {registeredView,spaces,trainingScans} from './patient-registration.js'
 import {createPairPanel,localCandidates} from './patient-pairs.js'
 import {antibodyPanel} from './patient-antibody.js'
 import {publicTemplates} from './patient-antibody-model.js'
+import {timePanel} from './patient-time.js'
 import {blank,demo,sample,parseRows,matchingSites,classify,verifyPoint,geneOK} from './patient-model.js'
 const el=(tag,text,cls)=>{
   const n=document.createElement(tag)
@@ -29,7 +30,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   dialog.setAttribute('aria-labelledby','pcTitle')
   root.innerHTML=`
     <div id="pcHeader">
-      <strong title="Investigator 0.13.0 · Designer 0.26.0">Investigator</strong>
+      <strong title="Investigator 0.14.0 · Designer 0.27.0">Investigator</strong>
       <label>Patient <select id="pcChoose"></select></label>
       <button id="pcNew" title="Create a local chart">+ New</button>
       <div id="pcViews" role="group" aria-label="Chart view">
@@ -210,7 +211,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       if(map){map.destroy();map=null}
       return createPairPanel({panel:$('pcPaired'),chart:p,state:pair,safe,
         onClose:()=>{setMode('data');$('pcCompare').focus()},
-        onImport:imports,onModels:models,onLocate:locatePair,onAntibodies:antibodiesForChart,
+        onImport:imports,onModels:models,onLocate:locatePair,onAntibodies:antibodiesForChart,onTime:timeline,
         onSave:async paired=>{
           if(patient!==p)throw Error('Return to the original chart before saving.')
           await save({...p,paired})
@@ -255,7 +256,9 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
     const pins=$('pcPins')
     const antibodies=action('Antibody pairs · '+(p.demo?1:p.antibodies?.length||0),()=>antibodiesForChart(),'outline')
     antibodies.id='pcAntibodies'
-    pins.replaceChildren(antibodies,el('h4','Compare entries'),row(action('Align & compare',()=>act('correspondence')),action('Grid review',()=>act('gridReview'))),
+    const time=action('Observation timeline'+(p.timeLinks?.length?' · '+p.timeLinks.length:''),()=>timeline(),'outline')
+    time.id='pcTimeline'
+    pins.replaceChildren(time,antibodies,el('h4','Compare entries'),row(action('Align & compare',()=>act('correspondence')),action('Grid review',()=>act('gridReview'))),
       row(el('h4','Residue pins'),action('Open plots',()=>act('residuePlots'))))
     if(!p.pins.length)pins.append(el('p','Choose a residue in Plots and pin a measurement here.'))
     for(const item of [...p.pins].reverse()){
@@ -324,6 +327,22 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       b.id='pcConfirmPin'
       pane.append(b)
     })
+  }
+  async function timeline(selection={}){
+    const p=patient,panel=popup('Observation timeline'),epoch=dialogVersion
+    const active=()=>dialog.open&&panel.isConnected&&patient===p&&dialogVersion===epoch
+    const guard=()=>{if(!active())throw Error('The chart changed. Reopen the timeline.')}
+    return timePanel({panel,chart:p,io,active,safe,selection,onImport:imports,onSave:async(timeLinks,selected)=>{
+      guard()
+      await save({...p,timeLinks})
+      await timeline({selected})
+    },onNavigate:async(action,data)=>{
+      guard()
+      if(current()?.preview)throw Error('Finish the active preview first.')
+      dialog.close()
+      split.showDesigner()
+      await act(action,data)
+    }})
   }
   async function antibodiesForChart(selected){
     const p=patient,panel=popup('Paired antibody sequences'),epoch=dialogVersion

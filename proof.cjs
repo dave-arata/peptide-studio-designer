@@ -2,7 +2,7 @@ const path=require('node:path')
 const fs=require('node:fs/promises')
 const assert=require('node:assert/strict')
 const wait=n=>new Promise(resolve=>setTimeout(resolve,n))
-module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
+module.exports=async (win,{writeSafe,recovery,deliver})=>{
   const dir=path.join(__dirname,'preview')
   await fs.mkdir(dir,{recursive:true})
   const run=script=>win.webContents.executeJavaScript(script,true)
@@ -118,6 +118,8 @@ module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
     console.log('PDB_ARCHIVE_OK')
   }
   if(process.argv.includes('--pdb-live')&&!process.argv.includes('--clinic'))return verifyArchive()
+  if(process.argv.includes('--motion-studio'))return require('./motion-studio-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})
+  if(process.argv.includes('--patient-time'))return require('./patient-time-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})
   if(process.argv.includes('--antibody-library'))return require('./antibody-library-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})
   if(process.argv.includes('--patient-antibody'))return require('./patient-antibody-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})
   if(process.argv.includes('--variant-review'))return require('./variant-review-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,action,saved:()=>saved})
@@ -1089,11 +1091,13 @@ module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
       assert.equal(file.site.icode,'A')
       assert.ok(!JSON.stringify(file).includes('LOCAL-NOTE'))
       await run("document.querySelector('#obsPreview').open=true")
-      await idClick('obsSend')
+      await idClick('obsSaveReceipt')
       await settle()
-      assert.equal(receipt().taskId,file.taskId)
-      assert.equal(receipt().observationId,ref.observationId)
-      assert.equal(receipt().sequence,undefined)
+      const receipt=links.validate('receipt',JSON.parse(await fs.readFile(path.join(path.dirname(recovery),'Observation-receipt.json'),'utf8')))
+      assert.equal(receipt.taskId,file.taskId)
+      assert.equal(receipt.observationId,ref.observationId)
+      assert.equal(receipt.sequence,undefined)
+      assert.deepEqual(receipt,JSON.parse(await run('obsReceipt.textContent')))
       await idClick('obsClose')
       await wait(100)
       assert.equal(await run("document.getElementById('obsDialog').open"),false,'Close after receipt')
@@ -1128,7 +1132,7 @@ module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
       await waitFor(idle)
       assert.match(await run("document.querySelector('#obsError').textContent"),/reference sequence changed/)
       console.log('Reviewed mapping, exact site inspection, portable reconnect and stale sequence rejection passed')
-      console.log('TEST_RECEIPT '+JSON.stringify(receipt()))
+      console.log('TEST_RECEIPT '+JSON.stringify(receipt))
       return
     }
     if(process.argv.includes('--loops')){

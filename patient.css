@@ -171,3 +171,67 @@ body:has(#patientDesk:not([hidden])[data-lower=tiny])>header>nav{display:none!im
   .pcAbProps,.pcAbFields {grid-template-columns:minmax(0,1fr);gap:6px}
   .pcAbActions {flex-wrap:wrap}
 }
+
+/* Calendar observations and production samples use separate axes and units. */
+#pcPins #pcTimeline{display:flex;justify-content:center;padding:5px 9px;border:1px solid #a8c8c8;margin-bottom:6px}
+#pcPairTime{margin-top:8px}
+#patientDialog:has(#pcTime){width:min(1030px,95vw);max-height:95vh}
+#patientDialog>#pcTime{gap:0;padding:0;font-variant-numeric:tabular-nums;font-size:12.5px}
+.ptBar,.ptDates,.ptFoot,#ptPaging,.ptActions{display:flex;align-items:center;gap:8px;min-width:0}
+.ptBar,.ptFoot{padding:9px 15px;background:#f3f7f9}
+.ptBar{border-bottom:1px solid var(--line)}
+.ptBar strong{max-width:24%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.ptBar label{flex:1;min-width:0;white-space:nowrap;margin-left:auto;max-width:62%}
+.ptBar select{flex:1}
+#pcTime select{min-width:0;text-overflow:ellipsis}
+.ptMain{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(320px,1fr)}
+#pcTime h4{font-size:13.5px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--bar);margin:0}
+.ptCalendar,.ptSimulation{display:flex;min-width:0;flex-direction:column;padding:15px;gap:10px}
+.ptSimulation{background:#f7fafb;border-left:1px solid var(--line)}
+.ptSeries{display:grid;grid-template-columns:minmax(115px,32%) minmax(0,1fr);gap:8px}
+.ptDates{flex-wrap:wrap;gap:9px}
+.ptDates label{min-width:0;flex:1;font-weight:600;white-space:nowrap}
+.ptDates input{flex:1;min-width:0;width:0}
+#ptPlot{background:#f8fbfc;display:grid;place-items:center;color:var(--muted);min-height:56px;padding:3px}
+#ptPlot svg{width:100%;max-height:148px;display:block}
+#ptPlot circle{pointer-events:all;fill:var(--teal);stroke:white;stroke-width:1.5;cursor:pointer}
+#ptPlot circle:hover,#ptPlot .ptChosen{fill:#ae5808;stroke:#ffd29e;stroke-width:3px}
+#ptPlot text{fill:#294957;font:12px 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
+#ptSummary{font-weight:600;color:var(--teal)}
+.ptRows{max-height:188px;overflow:auto;min-height:26px}
+.ptRows table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}
+.ptRows th{position:sticky;top:0;background:#ecf3f5;color:#415f6c}
+.ptRows :is(th,td){padding:5px 8px;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.ptRows th:first-child{min-width:92px}
+.ptRows tbody tr{cursor:pointer}
+.ptRows tr[aria-selected=true]{background:#dff3ee;box-shadow:inset 3px 0 var(--teal)}
+.ptRows button{padding:0;min-height:18px;color:var(--teal)}
+.ptRows tr:hover{background:var(--shade)}
+#ptPaging{justify-content:flex-end}
+.ptNotice{padding:7px 9px;border-left:3px solid #b37323;color:#7b4910;background:#fff6e6;line-height:1.4}
+.ptNotice:empty{display:none}
+.ptSimulation p,#ptRunNote,.ptFoot{color:#45616c}
+#ptRunNote.ptWarn,.ptWarn{color:#8e4b0e}
+#ptRefresh{align-self:flex-start;font-size:12px}
+.ptBounds{display:grid;gap:8px;grid-template-columns:24% minmax(0,1fr) minmax(0,1fr)}
+.ptBounds label,#pcTime label.ptStack{display:grid;align-content:start;grid-template-columns:minmax(0,1fr);gap:3px;font-weight:600}
+#ptOptions{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+#ptPlayer{display:grid;gap:8px}
+#ptPlayer label,.ptFoot{justify-content:space-between}
+#ptInstant{color:#175780;font-size:14px;font-weight:650}
+#ptFrame{accent-color:#246993;width:100%}
+.ptActions{margin-top:6px}
+.ptActions button{flex:1}
+.ptFoot{border-top:1px solid var(--line);font-size:12px}
+.ptEmpty{padding:18px;display:grid;gap:10px;justify-items:start}
+@media(max-height:730px){
+  .ptCalendar,.ptSimulation{gap:7px;padding:10px 14px}
+  .ptRows{max-height:120px}
+  #ptPlot svg{max-height:112px}
+}
+@media(max-width:870px){
+  .ptMain{grid-template-columns:minmax(0,1fr)}
+  .ptBar{flex-wrap:wrap}
+  .ptBar strong{display:none}
+  .ptBar label{max-width:none}
+}

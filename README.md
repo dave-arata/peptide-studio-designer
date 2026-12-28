@@ -1,10 +1,40 @@
-# Peptide Studio – Designer 0.26.0
+# Peptide Studio
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Suite roadmap](SUITE-ROADMAP.md) · [Roadmap and acceptance tests](ROADMAP.md) · [BioLuminate manual comparison](BIOLUMINATE-GAPS.md) · [Example sources and CDR mappings](examples/README.md)
 
 ![D1.3 Fab bound to lysozyme, with heavy chain residue 100 selected in the 3D view, sequence and inspector](workspace.png)
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
+
+## Designer 0.27.0 and Investigator 0.14.0
+
+Open **Peptide Studio** on the Windows desktop or Start menu. Designer, Investigator, Compute Scheduler and Research Campaigns share one window. **Tools → Compute Scheduler** opens the queue. **File → Research Campaigns** opens the campaign editor. Background workers and campaign coordinators can run when the window closes.
+
+### Explore a structure’s motion
+
+Open a model, then **Tools → Motion and helicity → Normal modes**. Select a cutoff and mode count, queue the calculation and choose **Open motion report** in Scheduler. Select a mode and adjust its display amplitude or speed to inspect displacement against the original trace.
+
+The local CPU worker connects 4–1,000 standard protein Cα sites within a 6–20 Å cutoff using uniform springs. It reports up to 20 positive modes and excludes zero modes. This [anisotropic network model](https://pubmed.ncbi.nlm.nih.gov/11159421/) illustrates possible collective movements. The animation has no physical clock or calibrated frequency.
+
+![Ubiquitin trace and mode list in Motion and helicity](motion-modes.png)
+
+### Compare helicity across replicas
+
+Choose **Peptide helicity**, a finished Designer dynamics job, replicas and a production interval. Scheduler reads saved frames within the inclusive range. A start of zero includes the first saved production sample. Playback shows production time after equilibration. Hover over the clock for total elapsed simulation time.
+
+The estimate uses [consecutive backbone angles](https://pmc.ncbi.nlm.nih.gov/articles/PMC3115786/). This implementation requires at least three consecutive linked residues with φ from −90° to −30° and ψ from −77° to −17°. Missing backbone geometry and undefined angles are unmeasured. Missing intervals appear as gaps. Each replica's fraction counts helical states among measurable residue–frame pairs. The summary gives each measurable replica equal weight and displays a sample standard deviation when two or more contribute. Per-site summaries use the same rule.
+
+Choose a frame to inspect its coordinates in the original trajectory. **Save report** writes a checksummed `.psmotion` file with the selection, vectors or measured states and summaries. **Open report** works offline. Full 3D frame inspection requires the matching source trajectory. The helicity CSV uses `1` for helical, `0` for measured nonhelical and `.` for unavailable.
+
+### Review observations by collection date
+
+In **Investigator → Proteins & NGS → Observation timeline**, save a date window and optionally link one replica and an interval in production picoseconds. Specimen dates and simulation time remain independent. Fewer than three measured dates are flagged as sparse. The link checks the source before opening playback or helicity review.
+
+![Collection window with an independent trajectory time range](patient-time.png)
+
+### Upgrading
+
+The installer replaces recognized suite shortcuts with one **Peptide Studio** entry per location and keeps copies under `previous-shortcuts` in the version directory. It preserves custom launchers and remote coordinators. It can copy a verified Investigator 0.7 public example pack to `%LOCALAPPDATA%\Peptide Studio\Studies` for independent use. Fresh installations include synthetic examples. Earlier projects remain available for read-only import. Observation links can export a validated JSON receipt without launching another application.
 
 ## Designer 0.26.0 and Investigator 0.13.0
 
@@ -41,7 +71,7 @@ Chart and sequencing library identifiers stay in Investigator. **Public template
 
 Click **Agent** on the left edge to open Cancer Hitman. Drag the tab up or down to reposition it. The tab hides while the assistant is visible. **Detach** moves the conversation to its own window. **Dock** returns it to the left with the draft intact. Compute Scheduler opens on the right and can also detach. Both panels occupy the full window height. The divider resizes the chart and model between them. At widths below 1,280 pixels, the docks alternate to preserve room for the model. Detach a panel to see both at once.
 
-The **Peptide Studio Compute Scheduler** shortcut opens the queue in the suite. New installations use the built-in engine. Upgrades keep your selected compute workspace, including device settings, job history and checkpoints. **Scheduler → Settings → Advanced · Compute runtime** switches between an existing workspace and the suite engine. Each has its own queue. Switching does not migrate jobs or stop active work.
+Use **Tools → Compute Scheduler** to open the queue in the suite. New installations use the built-in engine. Upgrades keep your selected compute workspace, including device settings, job history and checkpoints. **Scheduler → Settings → Advanced · Compute runtime** switches between an existing workspace and the suite engine. Each has its own queue. Switching does not migrate jobs or stop active work.
 
 ### Ask about a PDB record
 
@@ -100,7 +130,7 @@ Choose a second series in **Imaging & anatomy**. The viewer uses NIfTI spatial t
 
 ![Synthetic registered biopsy markers in the native image and 3D view above the Designer viewport](patient-imaging.png)
 
-**Investigator** opens above Designer. Choose a patient in the header. Drag the horizontal divider, use its arrow keys or double-click to reset it. Collapse Investigator to give the model the whole window. Both Windows shortcuts now use the same application. Designer tabs remain available across chart changes. Each chart has its own findings, notes, model links and residue pins.
+**Investigator** opens above Designer. Choose a patient in the header. Drag the horizontal divider, use its arrow keys or double-click to reset it. Collapse Investigator to give the model the whole window. Designer tabs remain available across chart changes. Each chart has its own findings, notes, model links and residue pins.
 
 * **Imaging & anatomy** shows the native image grid alongside a rotatable threshold surface. Scroll through the volume or change planes. A colored marker shows the measured log₂ fold change at a registered biopsy. No values are interpolated between sites. Positions always refer to the uploaded native volume. Cross-series mapping requires reviewed spatial transforms. The viewer does not estimate anatomical registration.
 * **Proteins & NGS** filters by gene, site or substitution. Pick a protein to browse experimental RCSB structures. The search uses the gene symbol. Model downloads use the PDB code. Review the reported construct, ligand IDs and chain. WT-like means zero reported changes for the matching gene. A listed ligand or DrugBank component alone does not establish binding to that gene product. Archive filters run before pagination. Agent recommendations cover the displayed page.
@@ -234,7 +264,7 @@ Affinity ranking remains disabled. These tests measure geometry or agreement wit
 
 ## 0.17.1 · Plan a series of tasks
 
-Open **File → Research Campaigns** (Ctrl+Shift+G) or the desktop shortcut. Campaigns use the selected compute workspace.
+Open **File → Research Campaigns** (Ctrl+Shift+G). Campaigns use the selected compute workspace.
 
 1. Name the campaign and enter the maximum planned compute hours and storage in MB. Local execution is selected initially. Allow only the destinations you intend to use. **Automatic** permits every eligible enabled worker, including configured SSH computers.
 2. Choose **Add stage**. Select a task, fill in its normal Scheduler form, and choose the worker. Adjust the starting estimates for your system. They are planning allowances, not measured speeds or hard runtime limits.
@@ -640,7 +670,7 @@ npm test
 npm start
 ```
 
-To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates current-user shortcuts, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.26.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
+To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates a Peptide Studio shortcut on the desktop and in the Start menu, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.27.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
 
 Use `-ComputeProfile Minimal` for basic inspection, `-ComputeProfile CUDA` for CUDA-enabled OpenMM or `-Docking` to add the optional Python environment. Vina must be supplied separately in the docking environment. Use `-SkipCompute` only for an editor-only installation or when the runtime is already installed. Keep previous compute workspaces and user data if they contain active jobs, charts or results.
 

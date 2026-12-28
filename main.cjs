@@ -15,13 +15,13 @@ app.setAppUserModelId('PeptideStudio.Designer')
 if (proof) app.commandLine.appendSwitch('enable-unsafe-swiftshader')
 const recovery = path.join(app.getPath('userData'),'workspace.json')
 const grants = new Map()
-const {readDraft,openInvestigator}=require('./investigator.cjs')
+const {readDraft}=require('./investigator.cjs')
 const pendingDrafts=[]
 const links=require('./observation.cjs')
 const transferDir=proof?app.getPath('userData'):app.getPath('appData')
 const pendingRefs=[]
 const charts=require('./patient-store.cjs').patientStore(app.getPath('userData'),transferDir,
-  path.join(process.env.LOCALAPPDATA||'','Programs','Peptide Studio Investigator','0.7.0','resources','app','dist','studies'))
+  path.join(process.env.LOCALAPPDATA||'','Peptide Studio','Studies'))
 handle('patient-charts',charts.request)
 app.once('will-quit',charts.close)
 const pickFolder=path.join(app.getPath('userData'),'picks')
@@ -50,14 +50,10 @@ handle('take-campaigns',()=>{
   pendingCampaigns=false
   return requested
 })
-let proofReceipt
 handle('take-reference',()=>pendingRefs.shift()||null)
-handle('return-receipt',async value=>{
-  if(!proof)return openInvestigator({base:transferDir,value})
-  await links.send(transferDir,'receipt',value,async arg=>{
-    proofReceipt=await links.receive(transferDir,'receipt',[arg])
-  })
-})
+handle('save-receipt',value=>links.saveReceipt(value,options=>proof
+  ?{filePath:path.join(app.getPath('userData'),options.defaultPath)}
+  :dialog.showSaveDialog(win,options),writeSafe))
 async function acceptDraft(args,base=app.getPath('appData')){
   const pick=args.find(x=>/^--studio-pick=[a-f0-9]{32}$/.test(x))?.split('=')[1]
   if(pick&&!pendingPicks.includes(pick)&&!activePicks.has(pick)){
@@ -99,9 +95,28 @@ async function acceptDraft(args,base=app.getPath('appData')){
     }
   }catch(error){if(proof)throw error;dialog.showErrorBox('Investigator draft','The draft is missing, invalid or expired. Send it from Investigator again.')}
 }
+handle('motion-file',async(op,content)=>{
+  const saving=op==='save'
+  if(!saving&&op!=='open')throw Error('Choose a motion report.')
+  const filters=[{name:'Peptide Studio motion report',extensions:['psmotion']}]
+  let file=path.join(app.getPath('userData'),'proof.psmotion')
+  if(!proof){
+    const chosen=saving?await dialog.showSaveDialog(win,{filters,defaultPath:'Motion.psmotion'}):
+      await dialog.showOpenDialog(win,{filters,properties:['openFile']})
+    if(chosen.canceled)return null
+    file=saving?chosen.filePath:chosen.filePaths[0]
+  }
+  if(path.extname(file).toLowerCase()!=='.psmotion')throw Error('Select a .psmotion report.')
+  if(saving){
+    if(typeof content!=='string'||Buffer.byteLength(content)>20*1024*1024)throw Error('Motion report exceeds 20 MiB.')
+    await writeSafe(file,content)
+    return {name:path.basename(file)}
+  }
+  if((await fs.stat(file)).size>20*1024*1024)throw Error('Motion report exceeds 20 MiB.')
+  return fs.readFile(file,'utf8')
+})
 handle('antibody-vault',require('./antibody-store.cjs').createVaultStore(app.getPath('userData'),writeSafe))
 handle('suite-roadmap',()=>fs.readFile(path.join(__dirname,'SUITE-ROADMAP.md'),'utf8'))
-handle('open-investigator',()=>openInvestigator())
 handle('take-draft',()=>pendingDrafts.shift()||null)
 let win, closing = false, saved = false, writing = Promise.resolve()
 let floating=null, paneMode=proof?'hidden':'docked', paneWrite=Promise.resolve()
@@ -189,11 +204,13 @@ handle('pane',async(action,detail={})=>{
     floating=null
     if(child&&!child.isDestroyed())child.close()
     focusDesigner()
-  }else if(action==='new'||action==='play'||action==='loopReview'){
+  }else if(action==='new'||action==='play'||action==='loopReview'||action==='motionReview'){
     if(action!=='new'&&!/^[a-f0-9]{32}$/.test(detail?.id))throw Error('Unknown calculation.')
+    if(action==='motionReview'&&!['modes','helicity'].includes(detail?.tab))throw Error('Unknown motion report.')
     if(detail?.analysis&&!/^[a-f0-9]{32}$/.test(detail.analysis))throw Error('Unknown analysis.')
     focusDesigner()
-    win.webContents.send('pane-change',{action,id:action!=='new'?detail.id:null,analysis:detail?.analysis,revision:detail?.revision})
+    win.webContents.send('pane-change',{action,id:action!=='new'?detail.id:null,analysis:detail?.analysis,revision:detail?.revision,
+      tab:action==='motionReview'?detail.tab:undefined})
   }else if(action==='show'){
     if(paneMode==='hidden')paneState('docked')
     if(paneMode==='detached') await detach()
@@ -383,7 +400,7 @@ async function start() {
   }catch(err){if(err.code!=='ENOENT')log('Scheduler layout reset.')}
   if(pendingScheduler)paneMode='docked'
   win=new BrowserWindow({
-    title:'Peptide Studio – Designer',width:1366,height:850,minWidth:930,minHeight:580,
+    title:'Peptide Studio',width:1366,height:850,minWidth:930,minHeight:580,
     show:false,backgroundColor:'#f6f9fb',icon:path.join(__dirname,'peptide.ico'),
     webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,
       sandbox:true,webSecurity:true,backgroundThrottling:!proof}
@@ -430,7 +447,7 @@ async function start() {
   await win.loadFile('index.html',{query:proof?{proof:'1'}:{}})
   if(paneMode==='detached')await detach().catch(error=>{log(error.message);paneState('docked')})
   if(proof) {
-    await require('./proof.cjs')(win, {writeSafe, recovery, receipt:()=>proofReceipt, deliver:args=>acceptDraft(args,app.getPath('userData'))})
+    await require('./proof.cjs')(win, {writeSafe, recovery, deliver:args=>acceptDraft(args,app.getPath('userData'))})
     app.exit(0)
   }
 }
@@ -442,9 +459,6 @@ else {
   })
   app.on('window-all-closed',()=>app.quit())
   app.whenReady().then(async()=>{if(!proof){
-    const expire=()=>links.expire(transferDir,'receipt').catch(()=>{})
-    await expire()
-    setInterval(expire,300000).unref()
     await acceptDraft(process.argv)
   }
   await start()}).catch(error=>{log(error.stack);app.exit(1)})

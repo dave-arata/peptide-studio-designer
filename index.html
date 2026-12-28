@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Peptide Studio – Designer</title>
+<title>Peptide Studio</title>
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="evidence.css">
 <link rel="stylesheet" href="observation.css">
@@ -297,10 +297,10 @@
       </div>
       <p id="obsJob" role="status"></p>
       <pre id="obsReport" tabindex="0" hidden></pre>
-      <h3>Return to the original pin</h3>
-      <p>Only the fields below go back to Investigator. The full report stays in Scheduler.</p>
-      <details id="obsPreview"><summary>Review the return fields</summary><pre id="obsReceipt" tabindex="0"></pre>
-      <button id="obsSend" class="primary">Send to Investigator</button></details>
+      <h3>Observation receipt</h3>
+      <p>Save a JSON record of the identifiers, checksums, mapped site and revision. The sequence and inspection report stay out of this file. Use Export link to reopen the mapping.</p>
+      <details id="obsPreview"><summary>Review receipt fields and save</summary><pre id="obsReceipt" tabindex="0"></pre>
+      <button id="obsSaveReceipt" class="primary">Save receipt as JSON…</button></details>
     </section>
   </div>
 </dialog>
@@ -314,7 +314,7 @@
     <span id="suiteCount" role="status"></span>
   </div>
   <div id="suiteItems" tabindex="0" aria-label="Development checklist"></div>
-  <div class="suiteNote">Designer 0.26.0 · Investigator 0.13.0 · Project milestones. Future versions are provisional.</div>
+  <div class="suiteNote">Designer 0.27.0 · Investigator 0.14.0 · Project milestones. Future versions are provisional.</div>
 </dialog>
 </body>
 </html>

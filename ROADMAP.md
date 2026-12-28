@@ -9,6 +9,13 @@ Designer is a free, open-source desktop CAD application for **peptides, proteins
 
 The boxes below are acceptance criteria. Check a box only when the complete item passes a repeatable test. Partial implementations belong in release notes. The first milestone below records the original design goal.
 
+## Designer 0.27.0 · Investigator 0.14.0 and one suite launcher
+
+- [x] Queue Cα normal modes, inspect displacement against the input trace and vary display amplitude independently of speed.
+- [x] Review helicity by residue, frame and replica. Preserve unavailable intervals and source identity in portable reports.
+- [x] Keep specimen collection dates distinct from production time and mark sparse observations.
+- [x] Open the editor, charts, Scheduler and campaigns from one Peptide Studio shortcut. Keep background workers independent.
+
 ## Designer 0.26.0 · Investigator 0.13.0 and paired antibody references
 
 - [x] Create and search immutable versions of paired structures, framework segments and CDR sequence groups.
@@ -31,7 +38,7 @@ The boxes below are acceptance criteria. Check a box only when the complete item
 - [x] Save reusable residue and fragment definitions, compare donor loops of different lengths and undo a swap on a copy.
 - [x] Run a bounded side-chain or loop refinement through the built-in Scheduler. Verify the snapshot and region before applying results to a copy.
 - [x] Review scan transforms, approve or revoke shared biopsy markers and identify incompatible coordinate frames.
-- [x] Give Scheduler and Agent independent full-height docks. Start the suite from any of the three application shortcuts.
+- [x] Give Scheduler and Agent independent full-height docks. Retain earlier launch switches through the combined application.
 - [x] Default to a 0.5 Å grid where capacity permits. Test camera pitch and simultaneous Fly movement.
 
 ## Designer 0.23.0 · Investigator 0.10.0 and site comparison
@@ -73,8 +80,8 @@ The project table now keeps the model, variant and experimental reference togeth
 | **0.23.0** | Align corresponding sites, compare recurring waters, ions and ligands, and check scaffold fits against atoms. | Investigator 0.10.0 reports support and mismatches. |
 | 0.24.0 | Review protein templates, custom residues and local loop replacements. | Investigator 0.11.0 compares registered scans. |
 | 0.25.0 | Compare variant scans, disulfides, reactive sites and surface patches. | Investigator 0.12.0 compares paired specimens. Retain parent links and failed cases. |
-| **0.26.0** | Manage antibody templates and compare paired-chain models and human references. | Investigator 0.13.0 links specimen pairs to the library version and numbering scheme. |
-| 0.27.0 | Animate normal modes and compare peptide helicity across runs. | Reuse Scheduler and trajectory playback. |
+| 0.26.0 | Manage antibody templates and compare paired-chain models and human references. | Investigator 0.13.0 links specimen pairs to the library version and numbering scheme. |
+| **0.27.0** | Animate normal modes and compare peptide helicity across runs. | Investigator 0.14.0 links collection windows to independently selected simulation intervals. |
 | 0.28.0 | Compare global and symmetric partner docking results and test recovery on unfamiliar complexes. | Report clustered poses and independent failures. |
 | 0.29.0 | Determine which pocket, scaffold and energy measurements support predictions. | Compare against held-out observations in Investigator. |
 | 0.30.0 | Move an entire project between installations and recover interrupted campaigns. | Verify offline restoration and worker reconnection. |
@@ -85,7 +92,7 @@ The [suite checklist](SUITE-ROADMAP.md#proposed-releases-in-order) defines a rel
 
 ## Verified in the Windows 0.1.0 preview
 
-- [x] Launch Designer alongside Compute Scheduler from its own desktop executable and shortcuts. Neither process owns the other.
+- [x] Run Designer and Scheduler in the suite while keeping queue workers independent of the window.
 - [x] Open the Fab complex, ubiquitin and Trp-cage in three independent tabs. Branch, reorder and restore projects with their cameras, edit histories and selections.
 - [x] Read PDB, a PDB-compatible subset of mmCIF, and single-record FASTA. Fetch legacy PDB files by accession. Save a versioned project and reload its geometry.
 - [x] Render cartoon, backbone, stick and sphere views. Orbit, pan, zoom, fly with WASD, drag to look, boost, rise, descend, pick atoms and focus on a selection.

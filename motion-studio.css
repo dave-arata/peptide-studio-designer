@@ -1,0 +1,102 @@
+#motionStudio[open]{width:min(1130px,96vw);height:min(780px,95vh);max-width:none;max-height:none;display:flex;flex-direction:column;overflow:hidden;font-variant-numeric:tabular-nums;--mp:14px}
+#motionStudio header{padding:10px var(--mp);justify-content:flex-start}
+#msTitle{margin-right:auto}
+#msTabs,#msBar,#motionStudio .msLine,#motionStudio .msTransport,#motionStudio .msLegend,#motionStudio .msAxis{display:flex;align-items:center;gap:10px;padding:8px var(--mp);border-bottom:1px solid var(--line);flex:none}
+#msTabs{background:var(--shade);padding-block:0;gap:3px}
+#msTabs button{border-radius:0;min-height:36px;border-bottom:3px solid transparent}
+#msTabs button[aria-selected=true]{border-color:var(--teal);background:white;color:var(--green);font-weight:650}
+#msBar label,#msBar select,#motionStudio .flex,#msSeek{flex:1;min-width:0}
+#motionStudio label{white-space:nowrap}
+#motionStudio select{min-width:0;text-overflow:ellipsis}
+#msWork,#msStage,#msModePane,#msHelix,#msHeatPane,#msRight{min-width:0;min-height:0;flex:1;display:flex;flex-direction:column}
+#motionStudio .msColumns,#msGrid{display:grid;grid-template-columns:minmax(190px,22%) minmax(0,1fr);flex:1;min-height:0}
+#msStatus{min-height:31px;background:var(--shade);color:#245061;border-top:1px solid var(--line);flex:none;padding:7px var(--mp);line-height:1.45;font-size:12px;max-height:66px;overflow:auto;overflow-wrap:anywhere;user-select:text}
+#msStatus.msError{background:#fcedef;color:#8c2134}
+#msWork .msNotes,#msMissing{background:#fff5df;color:#784409;max-height:78px;overflow:auto;padding:5px var(--mp);font-size:12px}
+#msWork .msNotes p{margin:4px 0 0 12px}
+#msWork .msNotes summary{cursor:pointer;font-weight:600}
+#msModePane{border-right:1px solid var(--line)}
+#msModePane>.msLine{min-height:47px}
+#msModeInfo,#msWork .msNote{padding:10px var(--mp);font-size:12px;color:var(--muted);line-height:1.55}
+#msWork .msNote{border-top:1px solid var(--line)}
+#msWork .msLegend,#msWork .msAxis{font-size:12px;color:var(--muted);background:var(--shade);justify-content:space-between;padding-block:6px}
+#msList,#msTableWrap{overflow:auto;flex:1;min-height:0}
+#msList button{border-radius:0;border-bottom:1px solid var(--rule);border-left:3px solid transparent;width:100%;justify-content:space-between;padding:8px var(--mp);font-size:13px;min-height:38px}
+#msList button[aria-pressed=true]{border-left-color:var(--teal)}
+#msViewer,#msPlot{flex:1;min-height:0;position:relative}
+#msViewer{background:#f3f7fa}
+#msModel,#msGridCanvas{position:absolute;inset:0;width:100%;height:100%}
+#msModel canvas:focus-visible{outline:2px solid var(--teal)!important}
+#msModel p{margin-top:40px}
+#msTag,#msKey{position:absolute;pointer-events:none;left:var(--mp);font-size:12px;background:#ffffffdf;padding:4px 7px;line-height:1.3;color:var(--ink)}
+#msTag{top:10px}
+#msKey{bottom:10px;display:flex;align-items:center;gap:8px}
+#msKey i{display:inline-block;width:64px;height:8px;background:linear-gradient(90deg,#1c68a8,#039774)}
+#msAmplitude{width:125px}
+#msAmp,#msTime,#msLength{font-weight:620;color:var(--green);text-align:right}
+#msTime,#msLength{min-width:6.7em}
+#msGrid #msTime{min-width:5em}
+#motionStudio .msTransport{border-top:1px solid var(--line);gap:14px}
+#msPlay{min-width:82px}
+#msProfile{padding:0 var(--mp) 12px}
+#msProfile .msLine{border:0;padding-inline:0}
+#msBars{display:block;width:100%;height:clamp(48px,9vh,92px)}
+#msBars,#msGridCanvas{cursor:crosshair}
+#msSummary strong{color:var(--green);font-size:16px}
+#msSummary{min-height:45px}
+#msWindow{color:var(--muted)}
+#msGrid{grid-template-columns:minmax(0,1fr) minmax(370px,38%)}
+#msRight{border-left:1px solid var(--line)}
+#msReplicaBar{display:flex;gap:6px;padding:9px var(--mp);border-bottom:1px solid var(--line);overflow:auto;flex:none}
+#msReplicaBar button{border:1px solid var(--line);display:grid;text-align:left;grid-template-columns:1fr auto;row-gap:1px;font-size:12px;padding:5px 10px;min-width:140px}
+#msReplicaBar button[aria-pressed=true]{border-color:var(--teal)}
+#msReplicaBar strong{grid-column:2;grid-row:1/3;font-size:15px;font-weight:620}
+#msReplicaBar small{grid-row:2}
+#msHeatPane .msLine{font-size:12px}
+#msWork .msSwatch{width:12px;height:12px;margin-right:-5px}
+.msPositive{background:#0b8073}
+.msZero{background:#d4ebf0}
+.msNA{background:#bbc1c7}
+#msPlot{margin:6px var(--mp) 0 calc(var(--mp) + 32px)}
+#msYAxis{position:absolute;inset:0 auto 0 -35px;width:32px;display:flex;align-items:center;justify-content:space-between;flex-direction:column;color:var(--muted);font-size:11px}
+#msYAxis b{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:500}
+#msWork .msAxis{background:white;border-bottom:0;padding-left:calc(var(--mp) + 32px)}
+#msReading{border:none}
+#msWork .msTransport label{gap:5px}
+#msFilter{width:160px}
+#msResidues{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
+#msResidues th,#msResidues td{padding:5px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+#msResidues th{background:var(--shade);position:sticky;top:0;color:#365465;z-index:1}
+#msResidues :is(th,td):first-child{text-align:left;padding-left:var(--mp)}
+#msResidues td:first-child{padding-block:0}
+#msResidues button{width:100%;justify-content:flex-start;font-size:12px;padding-left:4px}
+#msResidues tr.msChosen{background:var(--light);color:var(--green)}
+#msResidues tr.msChosen td:first-child{box-shadow:inset 3px 0 var(--teal)}
+#msWork .msSetup{display:grid;grid-template-columns:1.3fr 1fr;align-items:stretch;overflow:auto;flex:1;min-height:0}
+#msWork .msSetup section{padding:26px clamp(20px,3.4vw,48px);min-width:0}
+#msWork .msSetup h3{font-size:18px}
+#msWork .msSetup p,#msWork .msPending p{margin:10px 0 20px;color:var(--muted);line-height:1.55}
+#msWork .msSetup :is(section,#msInputs)>label,#msInputs>div{display:grid;grid-template-columns:130px minmax(0,1fr);align-items:center;gap:12px;margin-top:10px;font-weight:550}
+#msInputs>div>b{font-weight:550}
+#msWork .msSetup .msLine{border:none;border-top:1px solid var(--line);padding:14px 0 0;margin-top:18px}
+#msWork .msSetup input[type=number]{max-width:140px}
+#msRuns{display:flex;flex-wrap:wrap;gap:8px 12px}
+#msDoc{white-space:normal;overflow-wrap:anywhere}
+#msGuide{background:var(--shade);border-left:1px solid var(--line)}
+#msGuide b{font-size:14px}
+#msWork .msPending{padding:26px var(--mp);width:min(620px,94%);margin-inline:auto}
+#msWork progress{width:100%;accent-color:var(--teal)}
+@media(max-width:1040px){
+  #motionStudio[open]{--mp:10px}
+  #motionStudio .msTransport{gap:8px}
+  #msGrid .msTransport label{font-size:12px}
+  #msGrid #msPlay{min-width:72px;padding-inline:7px}
+  #msResidues td,#msResidues th{padding-inline:5px}
+  #msWork .msSetup :is(section,#msInputs)>label,#msInputs>div{grid-template-columns:110px minmax(0,1fr)}
+}
+@media(max-height:700px){
+  #motionStudio header,#msBar,#msWork .msLine,#msWork .msTransport{padding-block:5px}
+  #msModeInfo,#msWork .msNote{padding-block:6px}
+  #msReplicaBar{padding-block:5px}
+  #msWork .msNotes,#msMissing{max-height:52px}
+}

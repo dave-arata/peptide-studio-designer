@@ -1,4 +1,4 @@
-// Both desktop apps enforce this narrow, offline protocol at their process boundary.
+// Legacy reference imports and portable receipts share the same allowlisted fields.
 const fs=require('node:fs/promises')
 const path=require('node:path')
 const {randomBytes}=require('node:crypto')
@@ -56,4 +56,13 @@ async function receive(base,type,args,now=Date.now()){
   if(!Number.isSafeInteger(created)||Math.abs(now-created)>300000)throw Error('Expired transfer. Send the link again.')
   return validate(type,value)
 }
-module.exports={send,receive,validate,expire}
+async function saveReceipt(value,choose,write){
+  const text=JSON.stringify(validate('receipt',value),null,2)+'\n'
+  const choice=await choose({title:'Save observation receipt',defaultPath:'Observation-receipt.json',
+    filters:[{name:'Observation receipt (JSON)',extensions:['json']}]})
+  if(choice.canceled)return null
+  if(path.extname(choice.filePath).toLowerCase()!=='.json')throw Error('Save the receipt as a .json file.')
+  await write(choice.filePath,text)
+  return {name:path.basename(choice.filePath)}
+}
+module.exports={send,receive,validate,expire,saveReceipt}

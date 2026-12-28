@@ -16,7 +16,7 @@ import time
 import studio_devices as devices
 import studio_fleet as fleet
 
-ACTIONS = frozenset(('siteRefine','siteResult','foldResult','evaluation','plans','catalog','structurePreview','search','fetch','import','submit','recover','deviceList',
+ACTIONS = frozenset(('motion','siteRefine','siteResult','foldResult','evaluation','plans','catalog','structurePreview','search','fetch','import','submit','recover','deviceList',
                      'deviceProbe','deviceSave','deviceRemove','deviceAdd',
                      'colabStatus','colabConnect','colabSwitch'))
 RATE = re.compile(r'(\d+(?:\.\d+)?)\s*ns/day\b')
@@ -279,6 +279,9 @@ def _catalog(q,req,result):
 
 def _request(q,req):
     action=req.get('action')
+    if action=='motion':
+        import studio_motion
+        return studio_motion.request(q,req)
     if not isinstance(action,str) or action not in ACTIONS:
         raise ValueError('Unsupported Scheduler request.')
     if action.startswith('colab') and not fleet.has_cloud():

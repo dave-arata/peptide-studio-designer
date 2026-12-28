@@ -99,7 +99,9 @@ function deviceOf(item,devices){
   if(item.campaign)return item.device
   return first(id==='auto'?'Automatic':'',d?.name,id)+' · '+(item.device||'').toUpperCase()
 }
+const motionTab=item=>item.kind==='analysis_normal_modes'?'modes':item.kind==='analysis_helicity'?'helicity':null
 function labelFor(action,item){
+  if(action==='motionReview')return 'Open motion report'
   if(action==='release'){
     if(item.target==='colab')return 'Launch T4'
     return item.state==='Paused'?'Resume':'Release'
@@ -441,6 +443,8 @@ export function setupPane(host={}) {
       actions.push('copy')
     }
     if(item.tool==='loops'&&item.state==='Complete'&&(!record||item.jobId))actions.unshift('loopReview')
+    const canReview=motionTab(item)&&item.state==='Complete'&&(!record||tab==='history'&&item.jobId)
+    if(canReview)actions.unshift('motionReview')
     if(item.canLog)actions.push('log')
     if(!record&&item.canOpen)actions.push('output')
     const key=JSON.stringify([tab,item.id,actions,item.state,item.target,item.up,item.down])
@@ -459,7 +463,7 @@ export function setupPane(host={}) {
         b.textContent=name
         if(action==='play')b.prepend(svg('play'))
         if(action==='cancel')b.className='queueCancel'
-        if(['loopReview','play','pause','hold','release','resume','backup'].includes(action)||action==='results'&&!item.playable&&item.tool!=='loops')b.className='primary'
+        if(['motionReview','loopReview','play','pause','hold','release','resume','backup'].includes(action)||action==='results'&&!canReview&&!item.playable&&item.tool!=='loops')b.className='primary'
       }
       b.onclick=()=>command(action)
       return b
@@ -613,6 +617,7 @@ export function setupPane(host={}) {
     const all=action==='pauseQueue'||action==='startQueue'
     if(!all&&!job)return
     if(action==='loopReview')return send('loopReview',{id:job.jobId||job.id,revision:job.revision})
+    if(action==='motionReview')return send('motionReview',{id:job.jobId||job.id,tab:motionTab(job)})
     if(action==='play')return send('play',job.analysisSource?
       {id:job.analysisSource,analysis:job.jobId||job.id}:{id:job.jobId||job.id})
     if(['edit','copy','repeat','template'].includes(action))return dialog('editor',{
@@ -716,6 +721,10 @@ export function setupPane(host={}) {
     if(event.action==='loopReview'){
       if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog before reviewing a prediction.',true)
       return host.send('loopReview',{id:event.id,revision:event.revision})
+    }
+    if(event.action==='motionReview'){
+      if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog before reviewing motion.',true)
+      return host.send('motionStudio',{tab:event.tab,jobId:event.id})
     }
     if(event.action==='play'){
       if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog before playing a trajectory.',true)

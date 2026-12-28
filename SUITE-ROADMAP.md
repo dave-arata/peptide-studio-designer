@@ -22,7 +22,7 @@ Checked items describe implemented features. Open items include acceptance tests
 
 ## Proposed releases in order
 
-Designer 0.26.0 includes the Investigator 0.13.0 patient workspace and the built-in Scheduler. Standalone Investigator 0.7 remains available for earlier projects. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
+Peptide Studio includes Designer 0.27.0, Investigator 0.14.0, Compute Scheduler and Research Campaigns in one window. A single Peptide Studio shortcut opens the suite. Earlier Investigator projects can be imported read-only. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
 
 ### Designer 0.21.0 and Investigator 0.8.0 · Compare structures in one workspace
 
@@ -89,11 +89,13 @@ The release test replayed a saved 1FDL comparison with 3HFM after its donor was 
 
 ### Designer 0.27.0 and Investigator 0.14.0 · Explore motion and peptide helicity
 
-- [ ] **Investigator.** Link observations to time ranges. Distinguish specimen collection dates from simulated time and retain uncertainty for sparse observations.
+- [x] **Investigator.** Link observations to time ranges. Distinguish specimen collection dates from simulated time and retain uncertainty for sparse observations.
 
-- [ ] **Normal modes (BioLuminate, ch. 8).** Add a Scheduler calculation and interactive mode list with displacement playback. Label the motion as an illustration of a mode and keep it distinct from a time trajectory.
-- [ ] **Peptide helicity (BioLuminate, ch. 9).** Compare per-residue and whole-sequence helical fractions across ensembles. Link the summary to frames and report missing intervals and variation between runs.
-- [ ] **Release test.** Replay the same report on another installation. Verify the selected mode, frame counts and summary values. Confirm that changing playback speed leaves the measurements unchanged.
+- [x] **Normal modes (BioLuminate, ch. 8).** Add a Scheduler calculation and interactive mode list with displacement playback. Label the motion as an illustration of a mode and keep it distinct from a time trajectory.
+- [x] **Peptide helicity (BioLuminate, ch. 9).** Compare per-residue and whole-sequence helical fractions across ensembles. Link the summary to frames and report missing intervals and variation between runs.
+- [x] **Release test.** Replay the same report on another installation. Verify the selected mode, frame counts and summary values. Confirm that changing playback speed leaves the measurements unchanged.
+
+Release check on Windows. The installed reader restored mode 3 of 6 from the CPU calculation on 1UBQ (76 Cα sites, 850 contacts). A synthetic two-replica helicity report restored four and two measured frames, the selected 14 ps frame, a mean of 0.375 and a sample SD of 0.53033. Both reports reopened without the source workspace. Playback speed left the measurements unchanged. Full trajectory playback still requires a verified source. Both new calculations run locally through Scheduler.
 
 ### Designer 0.28.0 and Investigator 0.15.0 · Evaluate complex recovery
 

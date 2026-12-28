@@ -67,6 +67,9 @@ def worker(key,name):
     import studio_link
     frozen=studio_link.before(q,key,p)
     module.run(ticket['kind'],p,out)
+    if ticket['kind'] in ('analysis_normal_modes','analysis_helicity'):
+        import studio_motion
+        studio_motion.seal(q,key,ticket['kind'],p,out)
     studio_link.after(q,frozen,p,out)
     studio_transfer.finish(out,ticket)
     print('Saved in',out,flush=True)

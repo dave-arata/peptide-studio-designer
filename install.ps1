@@ -52,6 +52,7 @@ foreach ($item in @('package.json','index.html','app.js','project.js','model.js'
     'scaffold.js','scaffold-model.js','scaffold-scene.js','scaffold.css','layout-engine.js','layout-core.js','layout-worker.js',
     'antigravity.cjs','check-layout.mjs','EASY-SCAFFOLD.md','BIOLUMINATE-GAPS.md','scaffold-example.png','pose-transfer',
     'patient-split.js','patient-map-spheres.js','explorer.js','patient-registration.js','studio-dock.js',
+    'motion-modes.png','patient-time.png','motion-api.js','motion-studio.js','motion-studio.css','patient-time-model.js','patient-time.js',
     'antibody-library.png','patient-antibody.png','antibody-library.js','antibody-library.css','antibody-comparison.js','antibody-compare-worker.js','antibody-store.cjs','antibody-vault.js','patient-antibody.js','patient-antibody-model.js',
     'chain-matching.js','patient-pairs.js','explorer-chat.cjs','variant-review.js','variant-review-model.js','variant-review-worker.js','variant-review.css',
     'template-model.js','template-studio.js','template-studio.css','template-alignment.png','suite-dock.png',
@@ -64,47 +65,78 @@ foreach ($item in @('package.json','index.html','app.js','project.js','model.js'
     'antibody-workbench.png','batch-variants.png','surface.png','receptor-comparison.png','workspace.png','replica-table.png','fluctuation-map.png','edit-sequence.png','variants.png','pockets.png','dock-results.png')) {
   Copy-Item -LiteralPath (Join-Path $source $item) -Destination $code -Recurse -Force
 }
+# Migrate only the known public Investigator 0.7 teaching pack, never the chart database.
+$studies = Join-Path $env:LOCALAPPDATA 'Peptide Studio\Studies'
+$previous = Join-Path $env:LOCALAPPDATA 'Programs\Peptide Studio Investigator\0.7.0\resources\app\dist\studies'
+$manifest = Join-Path $previous 'checksums.json'
+if (!(Test-Path -LiteralPath $studies) -and (Test-Path -LiteralPath $manifest -PathType Leaf)) {
+  if ((Get-FileHash -LiteralPath $manifest).Hash -eq '131AE568AC8553B4849E8B4ECEFAFE0894C2F38741D51665395DAC01C79187FD') {
+    $staging = "$studies-" + [guid]::NewGuid().ToString('N')
+    $null = New-Item -Path $staging -ItemType Directory -Force
+    $pack = (Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json).PSObject.Properties
+    foreach ($entry in $pack) {
+      $from = Join-Path $previous $entry.Name
+      $to = Join-Path $staging $entry.Name
+      $null = New-Item -ItemType Directory -Path ([IO.Path]::GetDirectoryName($to)) -Force
+      Copy-Item -LiteralPath $from -Destination $to
+      if ((Get-FileHash -LiteralPath $to).Hash -ne $entry.Value) { throw "Invalid public example $($entry.Name)" }
+    }
+    foreach ($note in 'checksums.json','mri\ATTRIBUTION.md','mri\manifest.json','omics\provenance.json') {
+      Copy-Item -LiteralPath (Join-Path $previous $note) -Destination (Join-Path $staging $note)
+    }
+    [IO.Directory]::Move($staging,$studies)
+    Write-Output "Verified public examples in $studies"
+  } else { Write-Warning 'The example pack has a different manifest. The original files have been left in place.' }
+}
+# Preserve custom launchers and standalone campaign coordinators.
 $shell = New-Object -ComObject WScript.Shell
+$aliases = @{
+  'Peptide Studio - Designer.lnk' = ''
+  'Peptide Studio - Investigator.lnk' = '--investigator'
+  'Peptide Studio - Research Campaigns.lnk' = '--campaigns'
+  'Peptide Studio - Campaign Editor.lnk' = '--campaigns'
+  'Peptide Studio Compute Scheduler.lnk' = '--scheduler'
+}
+function Test-SuiteShortcutTarget([string]$Path) {
+  if (!$Path) { return $false }
+  $parent = [IO.Path]::GetDirectoryName($Path)
+  return ([IO.Path]::GetFileName($Path) -eq "$name.exe" -and
+          [IO.Path]::GetDirectoryName($parent) -eq $base -and
+          [IO.Path]::GetFileName($parent) -match '^\d+\.\d+\.\d+$')
+}
 foreach ($folder in @('Programs','Desktop')) {
-  $link = Join-Path ([Environment]::GetFolderPath($folder)) "$name.lnk"
+  $where = [Environment]::GetFolderPath($folder)
+  $link = Join-Path $where 'Peptide Studio.lnk'
   $shortcut = $shell.CreateShortcut($link)
+  if ((Test-Path -LiteralPath $link) -and !(Test-SuiteShortcutTarget $shortcut.TargetPath)) {
+    throw "The existing $link belongs to a different application."
+  }
   $shortcut.TargetPath = $exe
   $shortcut.WorkingDirectory = $target
+  $shortcut.Arguments = ''
   $shortcut.IconLocation = (Join-Path $code 'peptide.ico') + ',0'
-  $shortcut.Description = 'Build and inspect peptide, protein and antibody structures'
+  $shortcut.Description = 'Designer, Investigator, Compute Scheduler and Research Campaigns'
   $shortcut.Save()
-  $schedulerLink = Join-Path ([Environment]::GetFolderPath($folder)) 'Peptide Studio Compute Scheduler.lnk'
-  $scheduler = $shell.CreateShortcut($schedulerLink)
-  $scheduler.TargetPath = $exe
-  $scheduler.WorkingDirectory = $target
-  $scheduler.Arguments = '--scheduler'
-  $scheduler.IconLocation = (Join-Path $code 'peptide.ico') + ',0'
-  $scheduler.Description = 'Open the queue, devices and task history in Peptide Studio'
-  $scheduler.Save()
-  Write-Output $schedulerLink
-  $chartLink = Join-Path ([Environment]::GetFolderPath($folder)) 'Peptide Studio - Investigator.lnk'
-  $chart = $shell.CreateShortcut($chartLink)
-  $chart.TargetPath = $exe
-  $chart.WorkingDirectory = $target
-  $chart.Arguments = '--investigator'
-  $chart.IconLocation = (Join-Path $code 'peptide.ico') + ',0'
-  $chart.Description = 'Open patient charts above the Designer workspace'
-  $chart.Save()
-  Write-Output $chartLink
-  $campaignLink = Join-Path ([Environment]::GetFolderPath($folder)) 'Peptide Studio - Research Campaigns.lnk'
-  $planner = $shell.CreateShortcut($campaignLink)
-  if ((Test-Path -LiteralPath $campaignLink) -and $planner.Arguments -ne '--campaigns') {
-    $campaignLink = Join-Path ([Environment]::GetFolderPath($folder)) 'Peptide Studio - Campaign Editor.lnk'
-    $planner = $shell.CreateShortcut($campaignLink)
+  $check = $shell.CreateShortcut($link)
+  if ($check.TargetPath -ne $exe -or $check.Arguments -or !(Test-Path -LiteralPath $exe -PathType Leaf)) {
+    throw "Unable to verify $link"
   }
-  $planner.TargetPath = $exe
-  $planner.WorkingDirectory = $target
-  $planner.Arguments = '--campaigns'
-  $planner.IconLocation = (Join-Path $code 'peptide.ico') + ',0'
-  $planner.Description = 'Plan reusable stages and monitor verified results in Compute Scheduler'
-  $planner.Save()
-  Write-Output $campaignLink
   Write-Output $link
+  foreach ($file in $aliases.Keys) {
+    $oldPath = Join-Path $where $file
+    if (!(Test-Path -LiteralPath $oldPath -PathType Leaf)) { continue }
+    $oldLink = $shell.CreateShortcut($oldPath)
+    if ((Test-SuiteShortcutTarget $oldLink.TargetPath) -and $oldLink.Arguments -eq $aliases[$file]) {
+      $backup = Join-Path $target "previous-shortcuts\$folder"
+      $null = New-Item -Path $backup -ItemType Directory -Force
+      $copy = Join-Path $backup $file
+      Copy-Item -LiteralPath $oldPath -Destination $copy -Force
+      if ((Get-FileHash -LiteralPath $copy).Hash -ne (Get-FileHash -LiteralPath $oldPath).Hash) {
+        throw "Could not verify shortcut backup for $oldPath"
+      }
+      Remove-Item -LiteralPath $oldPath
+    }
+  }
 }
 Write-Output $exe
 if ($Launch) {Start-Process -FilePath $exe -WorkingDirectory $target -WindowStyle Normal}

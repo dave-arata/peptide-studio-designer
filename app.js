@@ -21,7 +21,7 @@ import {draftPeptide} from './scaffold-amino.js'
 
 const io=window.studio, host=document.getElementById('viewport')
 const ui=createUI(send), docs=[]
-const playback=mountPlayback(io,()=>docs)
+const playback=mountPlayback(io,()=>docs,payload=>act('motionStudio',payload).catch(report))
 let active=-1,view,rendered=null,timer,starting=true,closingTab=false
 let cad,hitman,layers,clinic,plots,inspection
 const current=()=>docs[active]
@@ -299,6 +299,11 @@ async function act(action,payload) {
       return act('loops',{jobId:payload.id})
     }
     throw Error('Open the parent project at revision '+payload.revision+' to review these loop models.')
+  }
+  if(action==='motionFrame')return playback.open(payload.id,null,payload)
+  if(action==='motionStudio'){
+    playback.pause()
+    return (await import('./motion-studio.js')).openMotionStudio({io,current,docs,act,notify:ui.toast,playback},payload??{})
   }
   if(action==='playback') return playback.open(payload.id)
   playback.close()

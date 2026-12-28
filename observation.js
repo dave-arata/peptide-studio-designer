@@ -202,11 +202,11 @@ export async function observationReview({io,docs,current,add,render,focus,act},p
     if(await io.write('pslink','Observation-'+link.reference.referenceId,pretty(verified),null))
       status('Link exported. Reconnect it using this exact revision of the project.')
   })
-  click('Send',async()=>{
-    if(!get('Preview').open)throw Error('Review the return fields first.')
+  click('SaveReceipt',async()=>{
+    if(!get('Preview').open)throw Error('Review the receipt fields first.')
     const verified=await verifyLink(doc,link)
-    await io.returnReceipt(receiptOf(verified))
-    status('Sent to Investigator. Review the matching observation there before accepting.')
+    const file=await io.saveReceipt(receiptOf(verified))
+    status(file?'Saved '+file.name+'. The patient chart is unchanged.':'Receipt export canceled.')
     get('Status').scrollIntoView({block:'nearest'})
   })
   async function showTarget(target){
@@ -289,7 +289,7 @@ export async function observationReview({io,docs,current,add,render,focus,act},p
   }
   layout('empty')
   clear()
-  status('Choose a pinned observation in Investigator and send a reference, or open a portable .pslink file.')
+  status('Open a portable .pslink file to review its mapped residue and save an observation receipt.')
   dialog.showModal()
   await run(async()=>{
     if(payload.reference){
