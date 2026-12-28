@@ -1,0 +1,143 @@
+.pm-map {
+  min-width:0;
+  min-height:290px;
+  display:grid;
+  grid-template-rows:auto minmax(160px,1fr) auto auto;
+  container-type:inline-size;
+  font-size:12px;
+  color:var(--ink);
+  background:var(--paper);
+}
+.pm-map:has(.pm-empty:not([hidden]))>*:not(.pm-empty) { display:none }
+.pm-map .pm-empty {
+  grid-row:1/-1;
+  display:grid;
+  align-content:center;
+  justify-content:center;
+  padding:20px;
+  text-align:center;
+  color:#b2c8d2;
+  background:#0b1924;
+}
+.pm-map :is(.pm-tools,.pm-controls,.pm-legend,.pm-scale) {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px 16px;
+  padding:6px 10px;
+}
+.pm-map :is(.pm-tools,.pm-controls) label {
+  display:flex;
+  align-items:center;
+  white-space:nowrap;
+  gap:5px;
+  cursor:pointer;
+}
+.pm-map .pm-tools select { font-size:12px; height:26px; padding:1px 3px }
+.pm-map .pm-tools .pm-genes { width:89px }
+.pm-map .pm-tools .pm-reset { min-height:26px; color:var(--teal); margin-left:auto }
+.pm-map .pm-depth { flex:2 1 160px }
+.pm-map .pm-threshold { flex:1 1 135px }
+.pm-map .pm-controls input { flex:1 1 0; min-width:36px; width:auto }
+.pm-map .pm-controls output { font:12px var(--mono); color:var(--muted) }
+.pm-map .pm-controls label:has(:disabled) { opacity:.5 }
+.pm-map .pm-legend { padding-top:1px; font-size:11.5px; color:var(--muted); justify-content:space-between }
+.pm-map .pm-scale { padding:0; gap:5px }
+.pm-map .pm-scale i {
+  width:80px;
+  height:7px;
+  border-radius:2px;
+  background:linear-gradient(90deg,#30b4ff,#ffeeb2,#ff494f);
+}
+.pm-views { display:flex; gap:1px; background:#375361; min-width:0 }
+.pm-panel {
+  position:relative;
+  flex:1 1 0;
+  min-width:0;
+  background:#000;
+  overflow:hidden;
+  color:#e3f2f6;
+}
+.pm-model { background:radial-gradient(ellipse at 50% 40%,#193644,#0b1924 80%) }
+.pm-panel canvas,.pm-panel .pm-markers { position:absolute; inset:0; width:100%; height:100% }
+.pm-panel .pm-image { touch-action:none }
+.pm-model .pm-image { cursor:grab }
+.pm-model .pm-image:active { cursor:grabbing }
+.pm-panel :is(.pm-markers,.pm-leaders,.pm-hint,.pm-caption) { pointer-events:none }
+.pm-panel :is(.pm-hint,.pm-caption) {
+  position:absolute;
+  left:9px;
+  top:6px;
+  font:11.5px/1.3 var(--mono);
+  text-shadow:0 1px 2px #000,0 0 4px #000;
+}
+.pm-panel .pm-hint { top:auto; bottom:6px; color:#b6ccd6; font:11.5px/1.3 "Segoe UI",sans-serif }
+.pm-map .pm-panel .pm-markers button {
+  position:absolute;
+  pointer-events:auto;
+  font:600 11px/1.3 var(--mono);
+  min-width:0;
+  min-height:0;
+  padding:0;
+  color:var(--sample);
+  border:0;
+  box-shadow:none;
+  background:none;
+}
+.pm-map .pm-panel .pm-markers button.pm-tag {
+  display:block;
+  transform:translateY(-50%);
+  text-overflow:ellipsis;
+  overflow:hidden;
+  white-space:nowrap;
+  padding:3px 5px;
+  border-radius:3px;
+  background:#081520df;
+  border-left:2px solid var(--sample);
+}
+.pm-map .pm-panel .pm-markers .pm-tag:is([aria-pressed=true],:hover,:focus-visible) {
+  outline:1px solid var(--sample);
+  outline-offset:0;
+  background:#061217;
+}
+.pm-map .pm-panel .pm-markers .pm-dot {
+  width:20px;
+  height:20px;
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+}
+.pm-markers .pm-dot::before {
+  content:"";
+  position:absolute;
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:var(--sample);
+  box-shadow:0 0 0 1px #0009;
+}
+.pm-markers .pm-dot.pm-heat::before {
+  box-shadow:0 0 0 1px #0009,0 0 8px 6px var(--sample),0 0 15px 10px color-mix(in srgb,var(--sample) 50%,transparent);
+}
+.pm-markers .pm-dot.pm-biopsy::after {
+  content:"";
+  position:absolute;
+  inset:2px;
+  border:1px solid #fff;
+  border-radius:50%;
+  box-shadow:0 0 1px 1px #061217b0;
+}
+.pm-map .pm-markers .pm-dot:is([aria-pressed=true],:hover,:focus-visible) {
+  z-index:1;
+  outline:2px solid #fff;
+  outline-offset:2px;
+}
+@container (width < 675px) {
+  .pm-map :is(.pm-tools,.pm-controls,.pm-legend) { gap:5px 9px; padding-inline:6px }
+  .pm-map .pm-scale i { width:52px }
+  .pm-panel .pm-hint { font-size:10.5px }
+}
+@container (width < 440px) {
+  .pm-map .pm-legend { font-size:10.5px }
+  .pm-map .pm-scale i { width:30px }
+  .pm-panel .pm-hint { max-width:calc(100% - 16px); line-height:1.1 }
+}

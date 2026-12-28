@@ -46,19 +46,19 @@ export async function runAgent({snapshot,unchanged,ask,perform,log,progress,canc
       const label=action.label+(action.value!==undefined?' · '+action.value:'')
       progress('Step '+(results.length+1)+' · '+label)
       const receipt={label,status:'Running'}
-      if(['focus','fit','view','shell5','shell8','isolate','contacts5','selection'].includes(action.id))receipt.camera=true
+      if(['select-and-focus','focus','fit','view','shell5','shell8','isolate','contacts5','selection'].includes(action.id))receipt.camera=true
       message.receipts.push(receipt)
       try{
         const detail=await perform(action)
         receipt.status='Done'
-        const measured=['ligand-contacts','select-sites'].includes(action.id)
+        const measured=['ligand-contacts','select-sites','select-and-focus'].includes(action.id)
         if(measured&&typeof detail==='string')receipt.detail=detail
         results.push({id:action.id,status:'done',detail:(label+(typeof detail==='string'?' · '+detail:'')).slice(0,measured?1600:240)})
       }catch(e){
         receipt.status='Stopped'
         receipt.detail=String(e?.message||'Unavailable').slice(0,220)
         if(replan&&retries<2&&active()&&unchanged(ctx)&&
-           (/^The control changed\./.test(receipt.detail)||['select-site','select-sites','find-site','ligand-contacts','chain','selection','view'].includes(action.id))){
+           (/^The control changed\./.test(receipt.detail)||['select-site','select-and-focus','select-sites','find-site','ligand-contacts','chain','selection','view'].includes(action.id))){
           check()
           receipt.status='Retry'
           retries++

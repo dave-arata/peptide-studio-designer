@@ -20,6 +20,12 @@ const pendingDrafts=[]
 const links=require('./observation.cjs')
 const transferDir=proof?app.getPath('userData'):app.getPath('appData')
 const pendingRefs=[]
+const charts=require('./patient-store.cjs').patientStore(app.getPath('userData'),transferDir,
+  path.join(process.env.LOCALAPPDATA||'','Programs','Peptide Studio Investigator','0.7.0','resources','app','dist','studies'))
+handle('patient-charts',charts.request)
+app.once('will-quit',charts.close)
+let pendingChart=false
+handle('take-chart',()=>{const value=pendingChart;pendingChart=false;return value})
 let pendingHitman=false
 handle('take-hitman',()=>{
   const requested=pendingHitman
@@ -41,6 +47,10 @@ handle('return-receipt',async value=>{
   })
 })
 async function acceptDraft(args,base=app.getPath('appData')){
+  if(args.includes('--investigator')){
+    pendingChart=true
+    if(win&&!win.isDestroyed())win.webContents.send('draft-ready')
+  }
   try{
     if(args.includes('--hitman')){
       pendingHitman=true
@@ -190,7 +200,18 @@ const assistant=require('./assistant.cjs').createAssistant({
   userData:app.getPath('userData'),dialog,window:()=>win,writeSafe,safeStorage:require('electron').safeStorage,
   proof
 })
-handle('assistant',assistant.request)
+// Explicit live smoke test. Only the bundled fixtures in the disposable test
+// profile can reach the signed-in CLI. Normal proofs stay offline.
+if(proof&&process.argv.includes('--live-agent')){
+  const live=require('./assistant.cjs').createAssistant({userData:app.getPath('userData'),writeSafe})
+  const ready=live.request('save',{provider:'antigravity'})
+  handle('assistant',async(op,input)=>{
+    if(!['ask','cancel','settings'].includes(op))throw Error('Read-only agent smoke test.')
+    await ready
+    return live.request(op,input)
+  })
+  app.on('before-quit',live.cancel)
+}else handle('assistant',assistant.request)
 const agentWindow=require('./agent-window.cjs')({handle,owner:()=>win,cancel:assistant.cancel})
 app.on('before-quit',assistant.cancel)
 handle('example',async kind=>{

@@ -77,7 +77,7 @@ function traces(model, visible) {
 
 // Each cross section follows the local peptide plane. Projection and sign
 // matching avoid the 180-degree flips of alternating carbonyl directions.
-function ribbon(path, paint, tube, ghost, quality) {
+function ribbon(path, paint, tube, ghost, quality, tubeRadius) {
   const n = path.length, last = n - 1, steps = quality ? 7 : 4, sides = quality ? 12 : 8
   const get = i => path[clamp(i, 0, last)]
   const delta = (i, k) => get(i+k).p.clone().sub(get(i-k).p)
@@ -115,6 +115,7 @@ function ribbon(path, paint, tube, ghost, quality) {
     const strand = shape('sheet'), helix = shape('helix'), flat = strand+helix
     let w = tube ? .36 : .315 + .73*strand + .92*helix
     let h = tube ? .36 : .315 - .11*flat
+    if (tube && tubeRadius) w = h = THREE.MathUtils.lerp(tubeRadius[path[i].ca],tubeRadius[path[k].ca],f)
     if (strand && path[i].ss === 'sheet') {
       const left = Math.min(last, end[i]+.5) - u
       if (left < 1.45) {
@@ -378,7 +379,7 @@ export class Viewport {
       if (this.options.mode === 'orbit') this.orientOrbit()
     }
     const layerChange=prev.layers?.base!==this.options.layers?.base||prev.layers?.items!==this.options.layers?.items
-    if (layerChange||changed(['hidden','style','water','ligands','color','highlight','isolate','residueColors'])) this.rebuild()
+    if (layerChange||changed(['hidden','style','water','ligands','color','highlight','isolate','residueColors','tubeScale'])) this.rebuild()
     else {
       if (changed(['ghost'])) this.drawReference()
       if (changed(['selected','atom','distance','marked'])||prev.layers?.selected!==this.options.layers?.selected) this.drawSelection()
@@ -413,6 +414,7 @@ export class Viewport {
     })
     const paint = (id, band=false) => {
       const a = model.atoms[id], r = model.residues[a.ri], e = element(a)
+      if (band && o.tubeScale) return o.tubeScale.colors[id]
       if (highlight.has(a.ri)) return 0xc74288
       if (o.trajectory && o.residueColors) return o.residueColors[a.ri]
       if (tint!==null) return tint
@@ -435,7 +437,7 @@ export class Viewport {
     } else {
       const {paths,loose} = traces(model,this.visible)
       for (const path of paths) {
-        this.base.add(ribbon(path,paint,style === 'backbone',false,ids.length < 90000))
+        this.base.add(ribbon(path,paint,style === 'backbone',false,ids.length < 90000,o.tubeScale?.radii))
       }
       drawAtoms(this.base,model,loose.flatMap(ri => model.residues[ri].atoms),paint,
         id => (radii[element(model.atoms[id])] || 1.6)*.215,.17)
@@ -463,6 +465,9 @@ export class Viewport {
       drawLayer(layer.model?this.overlays:this.base,layer,m,indices)
       this.box.union(box)
       if(layer.label)layerLabel(this.layerLabels,box,layer.name,layer.color)
+    }
+    for(const label of o.layers?.labels||[]){
+      layerLabel(this.layerLabels,new THREE.Box3().setFromPoints(label.points),label.text,label.color)
     }
     this.box.getCenter(this.center)
     this.radius = Math.max(4,this.box.getBoundingSphere(new THREE.Sphere()).radius)
@@ -601,6 +606,7 @@ export class Viewport {
 
   fit() {
     this.autoFit = true
+    this.roll = 0
     this.yaw = this.pitch = 0
     this.target.copy(this.center)
     const half = (this.box || new THREE.Box3()).getSize(new V()).multiplyScalar(.5)
@@ -637,6 +643,7 @@ export class Viewport {
 
   reposition() {
     this.camera.rotation.set(this.pitch,this.yaw,0,'YXZ')
+    if(this.roll)this.camera.rotateZ(this.roll)
     this.camera.position.set(0,0,this.distance).applyQuaternion(this.camera.quaternion).add(this.target)
   }
 
@@ -669,9 +676,25 @@ export class Viewport {
     this.renderer.render(this.scene,camera)
   }
 
-  snapshot() {
-    this.render()
-    return this.canvas.toDataURL('image/png')
+  snapshot(longEdge) {
+    const capture=()=>{
+      this.render()
+      return this.canvas.toDataURL('image/png')
+    }
+    if(!longEdge)return capture()
+    if(![2048,3072,4096].includes(longEdge))throw Error('Choose a supported PNG resolution.')
+    const {renderer,canvas}=this, size=renderer.getSize(new THREE.Vector2()), ratio=renderer.getPixelRatio()
+    const scale=longEdge/Math.max(size.x,size.y)
+    const w=Math.round(size.x*scale), h=Math.round(size.y*scale)
+    try{
+      renderer.setDrawingBufferSize(w,h,1)
+      if(canvas.width!==w||canvas.height!==h||renderer.getContext().drawingBufferWidth!==w||renderer.getContext().drawingBufferHeight!==h)
+        throw Error('The graphics device cannot render this size. Choose a smaller image.')
+      return capture()
+    }finally{
+      renderer.setDrawingBufferSize(size.x,size.y,ratio)
+      this.render()
+    }
   }
 
   request() {

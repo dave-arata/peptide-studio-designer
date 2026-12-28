@@ -1,8 +1,8 @@
 import {normalize} from './layout-core.js'
 const digest=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
   new TextEncoder().encode(JSON.stringify(data)))),v=>v.toString(16).padStart(2,'0')).join('')
-export async function exportCheck(input,candidates,revision,designer='0.21.0'){
-  if(!['0.20.0','0.21.0'].includes(designer))throw Error('Unsupported Designer check version.')
+export async function exportCheck(input,candidates,revision,designer='0.22.0'){
+  if(!['0.20.0','0.21.0','0.22.0'].includes(designer))throw Error('Unsupported Designer check version.')
   const data=normalize(input)
   if(!Number.isSafeInteger(revision)||revision<0||!Array.isArray(candidates)||candidates.length<1||candidates.length>12)
     throw Error('Choose a valid revision and generate layouts first.')

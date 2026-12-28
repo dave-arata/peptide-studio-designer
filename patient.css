@@ -1,0 +1,58 @@
+body:has(#patientDesk:not([hidden])){grid-template-rows:auto auto minmax(0,1fr) auto auto}
+.tabbar:has(#patientToggle) #tabs{min-width:0;flex:1}
+.tabbar #patientToggle[aria-expanded=true]{background:#2e5662;color:#a2efdc}
+#patientDesk{display:grid;grid-template-rows:46px minmax(0,1fr) 9px;min-width:0;background:white}
+#pcHeader,.pcRow,#pcViews{display:flex;align-items:center;gap:6px}
+#pcHeader{background:#edf4f5;border-bottom:1px solid #cadadd;padding:0 12px;gap:8px;overflow-x:auto;white-space:nowrap}
+#pcHeader>strong{font-size:15px;letter-spacing:-.2px;margin-right:7px}
+#pcHeader label{font-weight:500}
+#pcChoose{width:clamp(150px,18vw,300px);text-overflow:ellipsis}
+#pcHeader button:hover,#pcResize:hover{background:#ccdfdf}
+#pcViews{align-self:stretch;margin-left:6px;gap:0}
+#pcViews button{border-radius:0;height:100%;padding:0 13px;border-bottom:3px solid transparent}
+#pcViews [aria-pressed=true]{color:#005952;border-color:#09776c;background:#fff;font-weight:640}
+#pcHide{font-size:21px}
+#pcResize{cursor:ns-resize;background:#d4e1e4;touch-action:none;display:grid;place-items:center}
+#pcResize:after{content:"";width:58px;height:3px;background:#75929d;border-radius:2px}
+#pcBody{display:grid;grid-template-columns:minmax(176px,16%) minmax(360px,1fr) minmax(292px,25%);min-height:0;overflow:auto}
+#pcBody[data-view=data]{grid-template-columns:minmax(205px,20%) minmax(380px,1fr) minmax(275px,28%)}
+#pcSummary,#pcPins{padding:12px 14px;background:#f7fafb;overflow-wrap:anywhere}
+#pcPins{border-left:1px solid var(--line)}
+#pcSummary{border-right:1px solid var(--line)}
+#pcSummary h3{margin:4px 0}
+#pcSummary p,#pcPins p,#pcList p{color:#526a75;font-size:12px;line-height:1.45;margin:4px 0 9px}
+#pcSummary h4:not(:first-child),#pcPins h4:not(:first-child){margin:16px 0 5px}
+#pcSummary small{display:block}
+#pcSummary select{max-width:100%}
+#pcSummary .pcSnippet{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pcLab{display:grid;grid-template-columns:1fr auto;padding:5px 0;border-top:1px solid var(--rule);font-size:12px;column-gap:6px}
+.pcLab small{grid-column:1/-1}
+#pcMapPane{overflow:auto;min-width:0}
+#pcMap{height:100%;width:100%}
+#pcFindings{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;border-left:1px solid var(--line);padding:9px 12px 6px;min-width:0;min-height:0}
+#pcSearch{flex:1}
+.pcScroll{overflow:auto;min-height:0;min-width:0;scrollbar-gutter:stable}
+#pcList>.pcRow{gap:1px;border-top:1px solid var(--rule)}
+.pcFinding{min-width:0;width:100%;flex:1;display:grid;grid-template-columns:1fr .9fr 1.3fr;text-align:left;gap:2px;padding:6px 4px;align-items:center;font-size:12px}
+.pcFinding>*{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.pcFinding span:last-of-type{text-align:right;border-radius:3px;padding:1px 4px;font-variant-numeric:tabular-nums}
+.pcFinding small{grid-column:1/-1;font-weight:400}
+.pcFinding[aria-current=true]{box-shadow:inset 3px 0 #117e75;background:#ecf7f5;padding-left:8px}
+.pcFinding strong{color:#076d68}
+.pcLegend{position:sticky;top:0;background:white;color:#526a75;padding:3px 5px}
+.pcLegend b:last-child{text-align:right}
+#pcBody[data-view=image] .pcLegend{padding-right:32px}
+#pcStatus{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pcPins>.pcRow,#patientDialog>.pcRow{justify-content:space-between}
+#pcPins>button,.pcResult{justify-content:start;display:grid;width:100%;text-align:left;padding:9px 6px;gap:2px;border-bottom:1px solid var(--rule);white-space:normal;overflow-wrap:anywhere}
+#pcPins>button{color:var(--teal)}
+#patientDialog{width:min(670px,90vw);max-height:85vh;overflow:auto;padding:0;background:white;color:var(--ink);border:1px solid #b3c8cf}
+#patientDialog>.pcRow{position:sticky;top:0;background:var(--bar);color:white;padding:10px 16px;z-index:1}
+#patientDialog>.pcRow button:hover{color:var(--ink)}
+#patientDialog>div:nth-child(2){display:grid;gap:12px;padding:16px 19px;overflow-wrap:anywhere;user-select:text}
+#patientDialog p{white-space:pre-wrap}
+#patientDialog textarea{min-height:110px;resize:vertical}
+#patientDialog .pcRow>input{flex:1}
+#pcError:not(:empty){position:sticky;bottom:0;color:#9d3128;background:#fff0ed;padding:12px}
+.pcResult b{color:var(--teal)}
+@media(max-width:1100px){#pcHeader{padding:0 6px;gap:3px}#pcHeader>strong{font-size:13px;margin:0}#pcViews button{padding-inline:7px}#pcFindings{padding-inline:6px}#pcChoose{width:145px}}

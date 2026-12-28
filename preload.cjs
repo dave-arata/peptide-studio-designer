@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('studio',location.pathname.endsWith('/pane.html'
     agentCopy:call('agent-copy'),agentReply:call('agent-reply'),
     onStop:fn=>ipcRenderer.once('agent-stop',fn)
   }:{
+    patientCharts:call('patient-charts'),takeChart:call('take-chart'),
     agentStart:call('agent-start'),agentStop:call('agent-stop'),
     onProgress:fn=>ipcRenderer.on('agent-progress',(_,msg)=>fn(msg))
   }),

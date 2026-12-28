@@ -313,7 +313,7 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
       if(dialog())pending.catch(error=>report(shortError(error),true))
     }else{
       const result=await pending
-      if(typeof result==='string'&&['ligand-contacts','select-sites'].includes(item.id))return result
+      if(typeof result==='string'&&['ligand-contacts','select-sites','select-and-focus'].includes(item.id))return result
     }
     await settle()
     displayStop()

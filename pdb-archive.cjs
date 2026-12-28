@@ -66,9 +66,9 @@ async function get(url,limit=4_000_000) {
 }
 const fields='rcsb_id struct{title} exptl{method} rcsb_accession_info{initial_release_date} '+
   'rcsb_entry_info{resolution_combined deposited_atom_count} '+
-  'polymer_entities{rcsb_polymer_entity{pdbx_description} entity_poly{pdbx_strand_id type rcsb_sample_sequence_length} '+
+  'polymer_entities{rcsb_polymer_entity{pdbx_description pdbx_mutation} entity_poly{rcsb_mutation_count pdbx_strand_id type rcsb_sample_sequence_length} '+
   'rcsb_entity_source_organism{ncbi_scientific_name rcsb_gene_name{value}} rcsb_polymer_entity_container_identifiers{uniprot_ids}} '+
-  'nonpolymer_entities{pdbx_entity_nonpoly{comp_id}}'
+  'nonpolymer_entities{pdbx_entity_nonpoly{comp_id} nonpolymer_comp{chem_comp{id name formula_weight} drugbank{drugbank_container_identifiers{drugbank_id}}}}'
 const strings=values=>[...new Set(values.filter(Boolean))].slice(0,24)
 function hit(rec){
   const code=normalizeCode(rec.rcsb_id)
@@ -85,7 +85,11 @@ function hit(rec){
   const how=strings((rec.exptl||[]).map(x=>({'X-RAY DIFFRACTION':'X-ray','SOLUTION NMR':'Solution NMR','ELECTRON MICROSCOPY':'Electron microscopy'})[x.method]||x.method))
   const date=rec.rcsb_accession_info?.initial_release_date?.slice(0,10)
   const atoms=rec.rcsb_entry_info?.deposited_atom_count
-  return {code,title:rec.struct?.title||code,detail:[...how,res&&res+' Å',date?.slice(0,4)].filter(Boolean).join(' · '),
+  const constructs=proteins.map(p=>({genes:strings((p.rcsb_entity_source_organism||[]).flatMap(o=>o.rcsb_gene_name?.map(g=>g.value)||[])),
+    chains:p.entity_poly?.pdbx_strand_id,count:p.entity_poly?.rcsb_mutation_count??null,changes:p.rcsb_polymer_entity?.pdbx_mutation||''}))
+  const compounds=(rec.nonpolymer_entities||[]).map(p=>p.nonpolymer_comp).filter(c=>c?.chem_comp?.id).map(c=>({
+    id:c.chem_comp.id,name:c.chem_comp.name,weight:c.chem_comp.formula_weight,drugbank:c.drugbank?.drugbank_container_identifiers?.drugbank_id}))
+  return {code,constructs,compounds,title:rec.struct?.title||code,detail:[...how,res&&res+' Å',date?.slice(0,4)].filter(Boolean).join(' · '),
     chains,protein:proteins.length>0,components:ligands.join(', '),organisms:organisms.join(', '),
     names:names.join(' · ').slice(0,650),genes,accessions,ligands,date,atoms}
 }

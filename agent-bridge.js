@@ -84,9 +84,10 @@ export function commandBridge({docs,current,act,cad,close,document=globalThis.do
       return i
     }
     switch(id){
-      case 'select-sites':case 'ligand-contacts':{
-        const result=directSelection(d,id,value)
+      case 'select-and-focus':case 'select-sites':case 'ligand-contacts':{
+        const result=directSelection(d,id==='select-and-focus'?'select-sites':id,value)
         await act('highlightSites',result)
+        if(id==='select-and-focus')await act('focus')
         return result.detail
       }
       case 'select-site':case 'find-site':return act('select',resolveSite(d.model,id,value))

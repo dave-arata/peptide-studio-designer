@@ -48,7 +48,7 @@ function* tokens(text) {
 
 const wanted=new Set(['_atom_site','_struct','_struct_conn','_struct_conf','_struct_sheet_range',
   '_entry','_chem_comp_bond','_pdbx_struct_mod_residue'])
-function readRows(text,consume) {
+export function readRows(text,consume,categories=wanted) {
   const it=tokens(text), scalars=new Map(), used=new Set()
   const next=()=>it.next().value
   let token=next()
@@ -72,7 +72,7 @@ function readRows(text,consume) {
     const category=tags[0].split('.')[0]
     if (tags.some(t=>!t.startsWith(category+'.'))) throw Error('Mixed categories in an mmCIF loop.')
     const columns=tags.map(t=>t.slice(category.length+1))
-    const capture=wanted.has(category)
+    const capture=categories.has(category)
     if (!loop && capture && !scalars.has(category)) scalars.set(category,Object.create(null))
     do {
       const row=loop ? (capture?Object.create(null):null) : scalars.get(category)

@@ -1,0 +1,67 @@
+#residuePlots.rpSuspended{display:none}
+#residuePlots {
+  flex:0 0 clamp(357px,29vw,446px);
+  border-left:1px solid var(--line);
+  background:var(--paper);
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+  overflow:auto;
+}
+#residuePlots .rpTop,#residuePlots .rpBar,#rpLegend,#rpShades {
+  display:flex;align-items:center;gap:6px;min-width:0
+}
+#residuePlots .rpTop {
+  position:sticky;top:0;z-index:2;background:white;padding:5px 10px 5px 13px;
+  border-bottom:1px solid var(--line);min-height:42px
+}
+#residuePlots button {min-height:26px;padding-inline:7px;color:var(--teal)}
+#residuePlots .primary {background:var(--teal);color:#fff}
+#residuePlots .primary:hover:not(:disabled) {background:var(--green)}
+#residuePlots #rpClose {font-size:20px;line-height:1;width:26px}
+#rpBody {padding:0 12px 12px;min-width:0}
+#rpNotice:not(:empty) {position:sticky;top:42px;background:var(--light);padding:7px 13px;z-index:1;overflow-wrap:anywhere}
+#rpSource {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);margin:7px 0}
+#residuePlots select {height:28px;font-size:12px;min-width:0}
+#rpMetric {flex:1;font-weight:600}
+#rpChain {max-width:84px}
+#rpChart {width:100%;display:block;touch-action:none;cursor:crosshair;max-height:355px}
+#residuePlots .rpBar {min-height:30px;margin-top:3px}
+#rpRef,#rpRefName,#rpHint,#rpCounts {color:var(--muted)}
+#rpContour {width:91px}
+#rpRefName {white-space:nowrap}
+#residuePlots :is(#rpPlus,#rpMinus,#rpNext,#rpPrev) {font-size:17px;font-weight:600;line-height:1;width:25px}
+#rpLegend,#rpShades {justify-content:center;gap:12px;font-size:12px}
+#rpLegend span:nth-child(1) {color:#67459b}
+#rpLegend span:nth-child(2) {color:#146993}
+#rpLegend span:nth-child(3),#residuePlots .rpRed {color:#a12432;font-weight:600}
+#rpLegend span:nth-child(4) {color:#845508}
+#rpShades {gap:5px;color:var(--muted);margin-top:3px}
+#rpShades i {height:10px;width:14px;background:#a7d8cc}
+#rpShades i+i {background:#dcedf6;margin-left:7px}
+#rpHint {min-height:20px;line-height:20px;text-align:center;margin:4px 0 6px}
+#rpActive {background:var(--shade);border:1px solid var(--line);border-radius:5px;padding:5px 9px 8px}
+#rpActive .rpBar {margin:0}
+#rpSite {font-weight:650;font-size:13px;overflow-wrap:anywhere}
+#rpValue,#rpMissing:not(:empty) {display:block;margin-top:3px}
+#rpCounts {margin-left:auto}
+#residuePlots table {width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}
+#residuePlots .rpScrolly {overflow:auto;max-height:280px}
+#residuePlots :is(th,td) {border-bottom:1px solid var(--rule);padding:3px 4px;font-size:12px}
+#residuePlots :is(th,td):first-child {text-align:left}
+#residuePlots th {position:sticky;top:0;color:var(--muted);font-weight:600;background:white}
+#residuePlots td button {font-weight:600;min-height:23px;padding:0 3px}
+#residuePlots tr.rpMarked {background:var(--light)}
+#rpSites tr[aria-current=true] {background:#fff1d7;box-shadow:inset 3px 0 #eb9c13}
+#rpNotes {color:var(--muted);line-height:1.5;margin-top:9px;overflow-wrap:anywhere}
+#rpNotes p:not(:empty) {margin:6px 0}
+#rpNotes summary {font-weight:600;color:var(--teal)}
+@media(max-width:1330px) {
+  main:has(#residuePlots:not([hidden])) #inspector {display:none}
+}
+@media(max-width:990px) {
+  main:has(#residuePlots:not([hidden])) #structure {display:none}
+}
+main:has(#queuePane:not([hidden])):has(#residuePlots:not([hidden])) #inspector {display:none}
+@media(max-width:1450px) {
+  main:has(#queuePane:not([hidden])):has(#residuePlots:not([hidden])) #structure {display:none}
+}

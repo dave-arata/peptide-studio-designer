@@ -117,7 +117,10 @@ module.exports=async (win,{writeSafe,recovery,deliver,receipt})=>{
     assert.equal(await run('proof.state().sequenceLength'),76)
     console.log('PDB_ARCHIVE_OK')
   }
-  if(process.argv.includes('--pdb-live'))return verifyArchive()
+  if(process.argv.includes('--pdb-live')&&!process.argv.includes('--clinic'))return verifyArchive()
+  for(const [flag,file] of Object.entries({'--live-agent':'live-agent','--clinic':'clinic','--plots':'residue-plots','--inspection':'inspection'})){
+    if(process.argv.includes(flag))return require('./'+file+'-proof.cjs')({win,run,action,waitFor,choose,idClick,capture,wait,assert,saved:()=>saved,deliver})
+  }
   if(process.argv.includes('--workspace'))return require('./workspace-proof.cjs')({win,run,action,waitFor,choose,idClick,capture,wait,assert})
   if(process.argv.includes('--background')){
     const start=async text=>{

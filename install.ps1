@@ -43,6 +43,9 @@ foreach ($item in @('package.json','index.html','app.js','project.js','model.js'
     'pane.js','pane.html','pane.css','pane-state.js','playback.js','playback.css','playback.png','trajectory.js','ensemble.js',
     'scaffold.js','scaffold-model.js','scaffold-scene.js','scaffold.css','layout-engine.js','layout-core.js','layout-worker.js',
     'antigravity.cjs','check-layout.mjs','EASY-SCAFFOLD.md','BIOLUMINATE-GAPS.md','scaffold-example.png','pose-transfer',
+    'patient.js','patient-store.cjs','patient.css','patient-model.js','patient-map.js','patient-map-volume.js','patient-map.css',
+    'residue-plots.js','residue-plots.css','residue-plots-model.js','residue-plots-contours.js',
+    'inspection.js','inspection-model.js','inspection.css','patient-imaging.png',
     'main.cjs','preload.cjs','cad-preview.png','hitman.png','side-chain-recovery.png','assistant.cjs','hitman.js','hitman.css','cad-model.js','cad.js','cad.css','ui.css','ui.js','peptide.ico','examples','LICENSE','README.md','ROADMAP.md','SUITE-ROADMAP.md','suite-roadmap.js','cpu-study','independent-study','external-study','cpu_study.py','independent_study.py','independent_study.mjs','evidence.js','evidence-model.js','assays.js','evidence.css','evidence-review.png','assay-comparison.png','campaigns.js','campaign-plan.js','campaigns.css','research-campaigns.png','molecule-browser.png','reference-map.js','observation.cjs','observation.js','observation-link.js','observation.css','observation-review.png',
     'antibody-workbench.png','batch-variants.png','surface.png','receptor-comparison.png','workspace.png','replica-table.png','fluctuation-map.png','edit-sequence.png','variants.png','pockets.png','dock-results.png')) {
   Copy-Item -LiteralPath (Join-Path $source $item) -Destination $code -Recurse -Force
@@ -56,6 +59,15 @@ foreach ($folder in @('Programs','Desktop')) {
   $shortcut.IconLocation = (Join-Path $code 'peptide.ico') + ',0'
   $shortcut.Description = 'Build and inspect peptide, protein and antibody structures'
   $shortcut.Save()
+  $chartLink = Join-Path ([Environment]::GetFolderPath($folder)) 'Peptide Studio - Investigator.lnk'
+  $chart = $shell.CreateShortcut($chartLink)
+  $chart.TargetPath = $exe
+  $chart.WorkingDirectory = $target
+  $chart.Arguments = '--investigator'
+  $chart.IconLocation = (Join-Path $code 'peptide.ico') + ',0'
+  $chart.Description = 'Open patient charts above the Designer workspace'
+  $chart.Save()
+  Write-Output $chartLink
   $campaignLink = Join-Path ([Environment]::GetFolderPath($folder)) 'Peptide Studio - Research Campaigns.lnk'
   $planner = $shell.CreateShortcut($campaignLink)
   if ((Test-Path -LiteralPath $campaignLink) -and $planner.Arguments -ne '--campaigns') {

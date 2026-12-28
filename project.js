@@ -14,6 +14,7 @@ import {surfaceSettings} from './surface.js'
 import {normalizeProperties,normalizeEntryId} from './entry-properties.js'
 import {readLayers} from './scene-layers.js'
 import {readSketches} from './scaffold-model.js'
+import {applyPreparation} from './inspection-model.js'
 
 export const samples={
   antibody:{id:'1FDL',name:'D1.3 Fab',description:'Fab D1.3 bound to lysozyme',roles:{L:'Light',H:'Heavy',Y:'Antigen'},site:['H',100]},
@@ -106,6 +107,7 @@ export function annotate(model,{chain,role,cdrs=[]}) {
   return attrib(role,ranges)
 }
 function advance({model,roles,reference},edit) {
+  if(edit.action==='preparation')return {model:applyPreparation(model,edit),roles,reference:model}
   if(edit.action==='loopPrediction')return {model:applyLoop(model,edit),roles,reference:model}
   if(edit.action==='ligand')return {model:applyLigand(model,edit).model,roles,reference:model}
   if(edit.action==='workbench')return editState(model,roles,edit)

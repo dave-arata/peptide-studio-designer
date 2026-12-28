@@ -23,7 +23,7 @@ const io=window.studio, host=document.getElementById('viewport')
 const ui=createUI(send), docs=[]
 const playback=mountPlayback(io,()=>docs)
 let active=-1,view,rendered=null,timer,starting=true,closingTab=false
-let cad,hitman,layers
+let cad,hitman,layers,clinic,plots,inspection
 const current=()=>docs[active]
 function report(error) {
   console.error(error.stack||error)
@@ -115,6 +115,8 @@ function render(status='',switching=false) {
   } else view.update(options)
   layers?.refresh()
   cad?.update()
+  plots?.update()
+  inspection?.update()
   hitman?.update()
   schedule()
 }
@@ -370,7 +372,18 @@ async function act(action,payload) {
       schedule()
     }},payload)
     case 'roadmap':return suiteRoadmap(io)
-    case 'investigator':return io.openInvestigator()
+    case 'investigator':return clinic?.toggle()
+    case 'residuePlots':{
+      if(d.preview)throw Error('Apply or cancel the mutation preview to inspect a saved revision.')
+      const {createResiduePlots}=await import('./residue-plots.js')
+      plots??=createResiduePlots({current,act,view,io,pin:p=>clinic?.pin(p)})
+      return plots.open(payload)
+    }
+    case 'inspectStructure':case 'prepareCopy':{
+      const {createInspection}=await import('./inspection.js')
+      inspection??=createInspection({current,act,view,io,add,makeProject})
+      return inspection.open(action==='prepareCopy'?'prepare':'inspect')
+    }
     case 'loops':case 'pairReview':case 'fab':case 'variantBatch':case 'surfaceArea':case 'workbench':case 'repair':case 'docking':case 'benchmark':case 'partner':case 'pockets':case 'prepare':
     case 'numbering':case 'peptideTools':case 'scheduler':case 'relax':case 'differences':
       if(d.preview)throw Error('Apply or cancel the mutation preview first.')
@@ -607,6 +620,7 @@ async function receiveDrafts() {
   receiving=true
   try{
     for(;;){
+      if(await io.takeChart?.()){await clinic?.open();continue}
       if(await io.takeHitman?.()){
         while(current()?.preview||document.querySelector('dialog[open]'))await new Promise(done=>setTimeout(done,400))
         await act('hitman')
@@ -671,10 +685,15 @@ async function start() {
     await io.agentReply('done',result)
     return
   }
+  if(io.patientCharts){
+    const {createClinic}=await import('./patient.js')
+    clinic=createClinic({io,docs,current,act,opened,view,report,notify:ui.toast})
+    if(location.search!=='?proof=1'&&localStorage.getItem('chartOpen')!=='no')await clinic.open().catch(report)
+  }
   starting=false
   io.onDraft(receiveDrafts)
   await receiveDrafts()
-  if(location.search==='?proof=1') window.proof={docs,current,view,state,send:act,flush,pick,restore,serialize,opened,playback,cad,hitman}
+  if(location.search==='?proof=1') window.proof={docs,current,view,state,send:act,flush,pick,restore,serialize,opened,playback,cad,hitman,clinic}
 }
 start().catch(err=>{
   if(io.agentCopy){io.agentReply('failed',err.message);return}

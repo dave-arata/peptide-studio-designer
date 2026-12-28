@@ -1,4 +1,5 @@
 [
+  {"id":"select-and-focus","label":"Select and focus residues","description":"Highlight exact sites and center the camera on them in one step.","auto":true,"argument":"Comma separated addresses such as H:27,H:31,L:42A"},
   {"id":"select-sites","label":"Select multiple residues","description":"Highlight exact sites together in the model and sequence.","auto":true,"argument":"Comma separated addresses such as H:27,H:31,L:42A"},
   {"id":"ligand-contacts","label":"Highlight ligand contacts","description":"Select all protein residues within 4 Å of a bound component and report nearest heavy-atom distances. Auto uses one selected ligand or the only component with 8+ heavy atoms.","auto":true,"argument":"Component code, chain:position, or auto"},
   {"id":"layers","label":"Scene layers","description":"Show or hide entries, atom sets, colors, labels and clipping planes.","auto":true},
@@ -49,7 +50,10 @@
   {"id":"scheduler","label":"New compute task","description":"Open the Compute Scheduler task editor and history.","auto":true},
   {"id":"benchmark","label":"Experimental pose recovery","description":"Inspect pose-recovery benchmarks.","auto":true},
   {"id":"observation","label":"Observation link","description":"Review Investigator links to this structure.","auto":true},
-  {"id":"investigator","label":"Open Investigator","description":"Launch the companion study viewer.","auto":false},
+  {"id":"investigator","label":"Toggle Investigator","description":"Toggle the local patient pane. Patient charts are private.","auto":false},
+  {"id":"residuePlots","label":"Residue plots","description":"Open linked Ramachandran, residue properties and chain quality plots.","auto":true},
+  {"id":"inspectStructure","label":"Inspect structure","description":"Inspect hydrogen bonds, symmetry mates, assembly contacts and B factors.","auto":true},
+  {"id":"prepareCopy","label":"Preparation preview","description":"Review changes on a copy with unresolved choices and input warnings.","auto":true},
   {"id":"roadmap","label":"Suite roadmap","description":"Search project features, milestones and planned releases.","auto":true},
   {"id":"loops","label":"Loop models","description":"Inspect loop modeling options and previous results.","auto":true},
   {"id":"pairReview","label":"Pairing and germline review","description":"Open reference comparison for applicable chains.","auto":true},

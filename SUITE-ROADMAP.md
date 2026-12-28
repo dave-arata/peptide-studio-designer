@@ -10,8 +10,8 @@ Checked items describe implemented features. Open items include acceptance tests
 
 | I want to… | Start here | What I need |
 | --- | --- | --- |
-| Review an image, expression measurement or variant | **Investigator** → Study library or local projects | The bundled study library works offline. Use de-identified research excerpts for local imports. |
-| Connect a pin to a structure | **Investigator** → Pinned observations → Link to Designer | A verified reference sequence, accession, isoform and residue position. Review and open a copy, then use the Investigator link button in Designer to return. |
+| Review an image, expression measurement or variant | **Investigator** → Patient → Imaging & anatomy or Proteins & NGS | The bundled study library works offline. Use de-identified research excerpts for local imports. |
+| Connect a pin to a structure | **Legacy Investigator** → Pinned observations → Link to Designer | A verified reference sequence, accession, isoform and residue position. Review and open a copy, then use the Investigator link button in Designer to return. |
 | Build or edit a peptide, protein or antibody | **Designer** → open a structure or start from a sequence | Local editing works offline. An Investigator peptide draft opens as an idealized model in a new tab. |
 | Run a calculation from a design | **Designer** → Tools → Compute Scheduler | Select a local Scheduler installation. Review the frozen revision, settings and destination, then release the held job. |
 | Manage devices, jobs and checkpoints | **Compute Scheduler** → Tasks, Queue, History or Settings | The standalone app, docked pane and detached window share the selected installation's queue. |
@@ -20,7 +20,7 @@ Checked items describe implemented features. Open items include acceptance tests
 
 ## Proposed releases in order
 
-Designer 0.21.0 and Investigator 0.7.0 are the current builds. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
+Designer 0.22.0 includes the Investigator 0.9 patient workspace. Standalone Investigator 0.7 remains available for earlier projects. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
 
 ### Designer 0.21.0 and Investigator 0.8.0 · Compare structures in one workspace
 
@@ -34,11 +34,12 @@ Designer 0.21.0 and Investigator 0.7.0 are the current builds. The manual compar
 
 ### Designer 0.22.0 and Investigator 0.9.0 · Inspect any residue from a plot
 
-- [ ] **Protein quality (BioLuminate, ch. 3).** Link a Ramachandran plot, sequence, per-chain quality table and 3D selection. Show reference contours, glycine and proline, missing angles and outliers. Support zoom, region selection, chart images and table export.
-- [ ] **Residue properties (BioLuminate, ch. 4).** Plot solvent exposure, polar and nonpolar area, hydropathy and rotatable bonds. Report the selection context, charge source, units and missing values. Pin a point and its source in Investigator.
-- [ ] **Inspection (BioLuminate, pp. 12–24).** Add hydrogen bond filters, crystallographic symmetry mates, metadata labels, B-factor tubes, principal-axis orientation, rocking and high-resolution figures. Distinguish crystal contacts from assembly contacts.
-- [ ] **Preparation (companion tools, p. 2).** Preview changes to waters, hydrogens, bonds, protonation and tautomer choices on a copy. Preserve unresolved choices in a report and flag unsupported inputs before submission.
-- [ ] **Release test.** Select an outlier from each view and verify the same entry, chain, residue and insertion code in all views and the exported report. Reopen the pin and check that missing data stayed missing.
+- [x] **Protein quality (BioLuminate, ch. 3).** Link a Ramachandran plot, sequence, per-chain quality table and 3D selection. Show reference contours, glycine and proline, missing angles and outliers. Support zoom, region selection, chart images and table export.
+- [x] **Residue properties (BioLuminate, ch. 4).** Plot solvent exposure, polar and nonpolar area, hydropathy and rotatable bonds. Report the selection context, charge source, units and missing values. Pin a point and its source in Investigator.
+- [x] **Inspection (BioLuminate, pp. 12–24).** Add hydrogen bond filters, crystallographic symmetry mates, metadata labels, B-factor tubes, principal-axis orientation, rocking and high-resolution figures. Distinguish crystal contacts from assembly contacts.
+- [x] **Preparation (companion tools, p. 2).** Preview changes to waters, hydrogens, bonds, protonation and tautomer choices on a copy. Preserve unresolved choices in a report and flag unsupported inputs before submission.
+- [x] **Release test.** Select an outlier from each view and verify the same entry, chain, residue and insertion code in all views and the exported report. Reopen the pin and check that missing data stayed missing.
+- [x] **Patient charts.** Keep registered scans, biopsies, expression, variants, lab results and pins together. Open PDB structures and review candidate residue matches in the Designer pane.
 
 ### Designer 0.23.0 and Investigator 0.10.0 · Compare corresponding sites
 

@@ -1,10 +1,37 @@
-# Peptide Studio – Designer 0.21.0
+# Peptide Studio – Designer 0.22.0
 
 Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Suite roadmap](SUITE-ROADMAP.md) · [Roadmap and acceptance tests](ROADMAP.md) · [BioLuminate manual comparison](BIOLUMINATE-GAPS.md) · [Example sources and CDR mappings](examples/README.md)
 
 ![D1.3 Fab bound to lysozyme, with heavy chain residue 100 selected in the 3D view, sequence and inspector](workspace.png)
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
+
+## Designer 0.22.0 · Patient workspace and residue inspection
+
+![Synthetic registered biopsy markers in the native image and 3D view above the Designer viewport](patient-imaging.png)
+
+**Investigator** opens above Designer. Choose a patient in the header. Drag the horizontal divider, use its arrow keys or double-click to reset it. Collapse Investigator to give the model the whole window. Both Windows shortcuts now use the same application. Designer tabs remain available across chart changes. Each chart has its own findings, notes, model links and residue pins.
+
+* **Imaging & anatomy** shows the native image grid alongside a rotatable threshold surface. Scroll through the volume or change planes. A colored marker shows the measured log₂ fold change at a registered biopsy. No values are interpolated between sites. Positions always refer to the uploaded native volume. The display does no registration or anatomical reorientation.
+* **Proteins & NGS** filters by gene, site or substitution. Pick a protein to browse experimental RCSB structures. The search uses the gene symbol. Model downloads use the PDB code. Review the reported construct, ligand IDs and chain. WT-like means zero reported changes for the matching gene. A listed ligand or DrugBank component alone does not establish binding to that gene product. Filters apply to the current result page.
+* **Variant review** offers a preview when a simple substitution matches the gene, author chain and residue identity, with compatible UniProt DBREF endpoints. Check isoform and numbering before applying it. Ambiguous or missing annotations leave the original coordinates available for inspection. A generated substitution is an unrelaxed proposal.
+* **Plots** links the Ramachandran map and residue properties to the sequence and 3D selection. Drag a region or select an outlier. Save PNG or CSV. A pin retains the entry ID, source hash, revision, chain, insertion code, measurement and missing values. Reopen the original revision to locate the pin. The approximate 2° reference contours use [Top8000](https://github.com/rlabduke/reference_data/tree/master/Top8000/Top8000_ramachandran_pct_contour_grids) from the Richardson Lab under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See residue-plots-contours.js for changes and attribution.
+* **Tools → Inspect structure** separates crystal copies and assembly contacts, filters hydrogen-bond candidates and displays B-factor tubes. **Preview preparation** creates a copy and exports decisions, including unresolved protonation and tautomer proposals. Proposed chemical states require external application and validation. No simulation starts from this preview.
+
+### Local data
+
+Use de-identified research data only. This viewer is unsuitable for clinical records, diagnosis or treatment decisions. Its SQLite file is local and unencrypted. The patient chart stays outside the agent snapshot. Structures opened in Designer become ordinary workspace entries, so check their contents before using external agents or remote jobs.
+
+The synthetic SIM-01 example works offline. On this Windows installation Investigator also reads the existing 0.7 study library and can copy individual samples from older projects. Independent MRI and molecular examples remain separate. The original projects are unchanged.
+
+Choose **New → Import** in the patient header. Upload a 3D scalar NIfTI file before adding registered sites. Only a scaled 8-bit preview is retained. Use CSV or TSV with one row per finding. The optional x, y and z fields run from 0 to 1 along the original voxel axes. Omit all three for unmapped results. Use value and unit instead of log2fc for absolute expression. A separate laboratory table uses test, value, unit and date. Simple biallelic VCF rows can include GENE and HGVSp in INFO. The reader lists sites and does not interpret genotypes or assign clinical significance.
+
+```csv
+gene,mutation,log2fc,label,x,y,z
+NTRK3,G696A,2.8,Example core,0.63,0.56,0.53
+```
+
+Use the disposable test profile with `npm run proof -- --clinic`, `--plots` or `--inspection`. Adding `--pdb-live` to the clinic test queries RCSB for the synthetic case. The opt-in `npm run proof -- --live-agent` uses the signed-in Antigravity CLI with bundled ubiquitin. It checks the structure overview and verifies a three-site background selection. No patient data is needed.
 
 ## Designer 0.21.0
 

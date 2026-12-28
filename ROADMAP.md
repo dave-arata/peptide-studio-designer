@@ -9,6 +9,13 @@ Designer is a free, open-source desktop CAD application for **peptides, proteins
 
 The boxes below are acceptance criteria. Check a box only when the complete item passes a repeatable test. Partial implementations belong in release notes. The first milestone below records the original design goal.
 
+## Designer 0.22.0 · Investigator and linked inspection
+
+- [x] Choose a local research chart, examine a registered image and open a model from an RNA or NGS finding.
+- [x] Follow an outlier between a plot, sequence, per-chain report and 3D view. Export a point and verify its source before reopening.
+- [x] Inspect symmetry and hydrogen contacts, orient the camera and review preparation choices on a separate copy.
+- [x] Confirm live background selection and focus on a bundled structure.
+
 ## Designer 0.21.0 · Multi-entry workspaces
 
 - [x] Save projects together, import properties and follow revision-specific Investigator records.
