@@ -19,7 +19,7 @@ import studio_protocols as protocols
 ROOT=Path(__file__).resolve().parent
 HOME=ROOT/'runs/studio-queue'
 PY={'main':ROOT/'.venv/Scripts/python.exe','dock':ROOT/'.dockenv/Scripts/python.exe'}
-MODULES=('studio_state_study','studio_ligand_states','studio_context_study','studio_geometry_study','studio_flex_validation','studio_docking_audit','studio_recovery','studio_modes','studio_motion','studio_site_refine','studio_variant_fold','studio_evaluation','studio_template_check','studio_volume','studio_loops','studio_variants','studio_surface','studio_partner_task','studio_designer','studio_ensemble','studio_dynamics','studio_structure','studio_measurements','studio_visuals','studio_screening','studio_library')
+MODULES=('studio_boltz','studio_site_sensitivity','studio_cofold_pilot','studio_state_study','studio_ligand_states','studio_context_study','studio_geometry_study','studio_flex_validation','studio_docking_audit','studio_recovery','studio_modes','studio_motion','studio_site_refine','studio_variant_fold','studio_evaluation','studio_template_check','studio_volume','studio_loops','studio_variants','studio_surface','studio_partner_task','studio_designer','studio_ensemble','studio_dynamics','studio_structure','studio_measurements','studio_visuals','studio_screening','studio_library')
 TERMINAL=('Complete','Failed','Cancelled','Interrupted')
 ACTIVE=('Running','Pausing','Cancelling')
 ROWS="""SELECT j.*,COALESCE(r.target,'local') AS target,COALESCE(r.assigned,'') AS assigned,
@@ -217,6 +217,8 @@ def submit(req, *, designer=None, campaign=None):
     task=engines[protocols.family(req['kind'])]
     p=validate(spec,req['params'])
     device='cpu' if p.get('platform')=='CPU' else spec['resource']
+    if spec['id']=='analysis_boltz' and p.get('platform')!='CUDA':
+        device='cpu'
     name=req.get('name','').strip()[:100] or spec['title']
     if not name.isprintable():
         raise ValueError('Enter a one-line task name.')

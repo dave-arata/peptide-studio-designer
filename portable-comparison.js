@@ -3,6 +3,7 @@
 import {flexReceptor,receptorPDB} from './dock-model.js'
 import {parseSDF} from './ligand.js'
 import {csv} from './reports.js'
+import {contactOverlay,pairName} from './portable-overlay.js'
 
 const check=(ok,message)=>{if(!ok)throw Error(message)}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
@@ -46,20 +47,27 @@ function measures(model,a){
     const site=[l[21].trim(),+l.slice(22,26),l[26].trim()].join(':')
     const xyz=[30,38,46].map(k=>snap(+l.slice(k,k+8)))
     if(!points.has(site))points.set(site,[])
-    points.get(site).push(xyz)
+    points.get(site).push({xyz,name:l.slice(12,16).trim()})
     if(contacts.has(site)||xyz.some((v,j)=>v<low[j]||v>high[j]))continue
     const [x,y,z]=xyz
     if(coords.some(([i,j,k])=>(i-x)**2+(j-y)**2+(k-z)**2<=limit**2))contacts.add(site)
   }
-  function distance(site){
-    if(!points.has(site))return null
-    let d=Infinity
-    for(const [x,y,z] of points.get(site)){
-      for(const [i,j,k] of coords)d=Math.min(d,(i-x)**2+(j-y)**2+(k-z)**2)
+  function nearest(site){
+    const residue=points.get(site)
+    if(!residue)return null
+    let d=Infinity,protein,index
+    for(const atom of residue){
+      const [x,y,z]=atom.xyz
+      for(const [id,[i,j,k]] of coords.entries()){
+        const delta=(i-x)**2+(j-y)**2+(k-z)**2
+        if(delta<d){d=delta;protein=atom.name;index=id}
+      }
     }
-    return Math.sqrt(d)/10000
+    return {distance:Math.sqrt(d)/10000,protein,index,element:ligand.atoms[index].element,
+      sourceIndex:settings.preparation?.atomMap[index]??null,
+      atoms:residue.map(a=>({name:a.name,xyz:a.xyz.map(x=>x/10000)}))}
   }
-  return {contacts,distance,ligand}
+  return {contacts,nearest,ligand}
 }
 
 function classify(base,d){
@@ -79,6 +87,7 @@ function descriptors(a,m){
     'Atom map':s.mapSha256,
     'Formal charge':l.charge>0?'+'+l.charge:String(l.charge),
     'Heavy atoms':String(l.heavyAtoms),
+    'State protocol':p?.version??'Unspecified',
     'Input state':p?p.kind+' · '+p.state:'Unspecified',
     'State conformer':p?p.conformer+' · seed '+p.seed:'Unspecified',
     'State energy':p?p.delta.toFixed(3)+' kcal/mol above minimum':'Unspecified',
@@ -106,17 +115,30 @@ export function comparePoses(doc,data){
   checkGroup(poses,data.witness,data.observation)
   const measured=poses.map(a=>measures(doc.model,a))
   const focus=data.observation?.site??data.witness.site
+  const ref=data.referencePose?poses.findIndex(a=>a.reportSha256===data.referencePose):0
+  check(ref>=0,'The comparison reference is missing.')
   const sites=new Set(measured.flatMap(m=>[...m.contacts]))
   sites.add(address(focus))
+  const bonds=new Map()
+  for(const [i,j] of doc.model.bonds){
+    const a=doc.model.atoms[i],b=doc.model.atoms[j]
+    if(a.ri!==b.ri)continue
+    const key=address(doc.model.residues[a.ri])
+    if(!sites.has(key))continue
+    if(!bonds.has(key))bonds.set(key,[])
+    bonds.get(key).push([a.name,b.name])
+  }
   const rows=doc.model.residues.filter(r=>!r.hetero&&sites.has(address(r))).map(site=>{
-    const distances=measured.map(m=>m.distance(address(site)))
-    const changes=distances.map((d,i)=>i?classify(distances[0],d):d==null?'Omitted':d<=4?'Contact':'Outside')
-    return {site:label(site),focus:address(site)===address(focus),distances,changes}
+    const key=address(site),pairs=measured.map(m=>m.nearest(key))
+    const distances=pairs.map(p=>p?.distance??null)
+    const changes=distances.map((d,i)=>i!==ref?classify(distances[ref],d):d==null?'Omitted':d<=4?'Contact':'Outside')
+    return {site:label(site),key,focus:key===address(focus),distances,changes,pairs,bonds:bonds.get(key)??[]}
   })
   check(rows.length===sites.size&&rows.filter(r=>r.focus).length===1,'Cannot match contact sites on this receptor.')
   rows.sort((a,b)=>Number(b.focus)-Number(a.focus)||Number(b.changes.some(x=>x==='Lost'||x==='Gained'))-
     Number(a.changes.some(x=>x==='Lost'||x==='Gained')))
   const columns=poses.map((a,i)=>({
+    ligand:measured[i].ligand,
     letter:'ABCD'[i],count:measured[i].contacts.size,score:a.result.score,clashes:a.result.clashPairs,
     rescore:a.result.vinardoScore,secondaryRank:a.result.vinardoRank,
     gained:rows.filter(r=>r.changes[i]==='Gained').length,lost:rows.filter(r=>r.changes[i]==='Lost').length,
@@ -126,13 +148,14 @@ export function comparePoses(doc,data){
     const values=columns.map(c=>c.fields[name])
     return {name,values,different:new Set(values).size>1}
   })
-  return {rows,columns,fields,revision:data.witness.revision}
+  return {rows,columns,fields,ref,revision:data.witness.revision,linked:!!data.observation}
 }
 
 export function comparisonCSV(review){
-  const {rows,columns,fields,revision}=review
+  const {rows,columns,fields,revision,ref}=review
   const table=[['Revision','Section','Measurement',...columns.map(c=>c.letter)]]
   const add=(group,name,values)=>table.push([revision,group,name,...values])
+  add('Comparison','Reference',columns.map((_,i)=>i===ref?'Reference':'Comparison'))
   for(const f of fields)add('Protocol',f.name,f.values)
   add('Reported','Docking score (kcal/mol)',columns.map(c=>c.score))
   add('Reported','Fixed Vinardo score (kcal/mol)',columns.map(c=>c.rescore))
@@ -141,19 +164,24 @@ export function comparisonCSV(review){
   add('Reconstructed','Contact count at 4 Å',columns.map(c=>c.count))
   for(const row of rows){
     add('Closest heavy atoms (Å)',row.site+(row.focus?' (linked)':''),row.distances.map(v=>v==null?'Omitted':+v.toFixed(6)))
-    add('Contact within 4 Å vs A',row.site,row.changes)
+    add('Contact within 4 Å vs '+columns[ref].letter,row.site,row.changes)
+    add('Receptor atom',row.site,row.pairs.map(p=>p?.protein??'Omitted'))
+    add('Ligand atom (heavy order)',row.site,row.pairs.map(p=>p?p.element+' #'+(p.index+1):'Omitted'))
+    add('Ligand source atom',row.site,row.pairs.map(p=>p?p.sourceIndex??'Unspecified':'Omitted'))
   }
   return csv(table)
 }
 
 const node=(tag,text='')=>Object.assign(document.createElement(tag),{textContent:text})
 export function renderComparison(root,review,actions){
-  const {columns,rows,fields}=review
+  const {columns,rows,fields,ref}=review
+  const reference=columns[ref].letter
   root.replaceChildren()
   const wrapper=node('section')
   wrapper.className='pcPoseStudy'
   const heading=node('h3','Pose comparison · '+rows.find(row=>row.focus).site)
-  const text=node('p','A is the comparison baseline. Contacts are heavy atoms within 4 Å. Omitted chains are unmeasured. Scores from different functions are on different scales.')
+  const text=node('p','Contacts use the closest heavy atoms within 4 Å. Omitted chains are unmeasured. Select a site below to inspect each pair.')
+  const overlay=contactOverlay(review,actions)
   const table=node('table')
   table.setAttribute('aria-label','Contacts and preparation by pose')
   const head=table.createTHead().insertRow()
@@ -197,17 +225,23 @@ export function renderComparison(root,review,actions){
   }
   row('Linked site (Å)',rows.find(r=>r.focus).distances.map(minText),'pcFocus')
   row('Contacts',columns.map(c=>String(c.count)))
-  row('Change vs A',columns.map((c,i)=>i?c.gained+' gained · '+c.lost+' lost':'Reference'))
+  row('Change vs '+reference,columns.map((c,i)=>i!==ref?c.gained+' gained · '+c.lost+' lost':'Reference'))
   row('Clashes <2 Å',columns.map(c=>node(c.clashes?'strong':'span',String(c.clashes))))
   row('Scoring',columns.map(c=>c.fields.Scoring))
   row('Score (kcal/mol)',columns.map(c=>c.score.toFixed(3)))
   if(columns.some(c=>c.rescore!=null))row('Vinardo rescore',columns.map(c=>c.rescore!=null?c.rescore.toFixed(3)+' · rank '+c.secondaryRank:'Off'))
-  divider('Contacts · distance (Å) and change vs A')
+  divider('Contacts · distance (Å) and change vs '+reference)
   for(const r of rows){
     const values=r.distances.map((d,i)=>{
-      const label=node('span',d==null?'Omitted':minText(d)+' · '+r.changes[i])
-      label.className='pc'+r.changes[i]
-      return label
+      if(d==null)return 'Omitted'
+      const link=node('button',minText(d)+' · '+r.changes[i])
+      const pair=pairName(r.pairs[i])
+      link.type='button'
+      link.title='Locate '+pair+' in the overlay'
+      link.setAttribute('aria-label',r.site+' · '+columns[i].letter+' · '+pair+' · '+link.textContent)
+      link.className='pc'+r.changes[i]
+      link.onclick=()=>overlay.show(r,i)
+      return link
     })
     row(r.site,values,r.focus?'pcFocus':'')
   }
@@ -219,7 +253,7 @@ export function renderComparison(root,review,actions){
   row('Task',columns.map(c=>c.fields.Task))
   for(const f of extra.filter(f=>!f.different))row(f.name,f.values)
   const note=node('p','Scores come from the original job. Compare ranks only within one search. Proximity cannot establish a chemical bond or drug efficacy.')
-  wrapper.append(heading,text,table,note)
+  wrapper.append(heading,overlay.root,text,table,note)
   root.append(wrapper)
   root.parentElement.scrollTop=0
 }

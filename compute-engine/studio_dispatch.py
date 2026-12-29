@@ -71,6 +71,8 @@ def worker(key,name):
     import studio_link
     frozen=studio_link.before(q,key,p)
     module.run(ticket['kind'],p,out)
+    if ticket['kind']=='analysis_boltz':
+        module.seal(q,key,out)
     if ticket['kind']=='analysis_state_study':
         import studio_state_study
         studio_state_study.seal(q,key,out)

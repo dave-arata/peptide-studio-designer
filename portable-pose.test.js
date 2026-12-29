@@ -227,3 +227,85 @@ test('Changing the protocol within one task rejects comparison of otherwise veri
   const second=await buildPackage(doc,{job,source:true,site:true})
   await assert.rejects(combinePoseChecks([first,second]),/Conflicting/)
 })
+
+import {contactFrame,pairName} from './portable-overlay.js'
+test('An offline reference change preserves source, observation, rank identities and available atom links',async()=>{
+  const {doc,job}=await setup(true)
+  const opts={source:true,site:true,observation:true}
+  const first=await buildPackage(doc,{...opts,job})
+  const second=await buildPackage(doc,{...opts,job:await secondPose(doc,job)})
+  const pair=await combinePoseChecks([first,second])
+  const old=JSON.stringify(pair),r0=comparePoses(doc,pair)
+  const ref=second.archive.reportSha256
+  const other=await combinePoseChecks([pair],null,null,true,undefined,ref)
+  const reopened=await verifyPackage(JSON.parse(JSON.stringify(other)))
+  const review=comparePoses(reopened.doc,other)
+  assert.equal(review.ref,1)
+  assert.equal(review.revision,doc.cursor)
+  assert.equal(checkedPoses(other)[review.ref].reportSha256,ref)
+  assert.deepEqual(other.witness,pair.witness)
+  assert.deepEqual(other.observation,pair.observation)
+  assert.deepEqual(other.project,pair.project)
+  assert.equal(JSON.stringify(pair),old)
+  assert.equal(r0.columns[1].lost,review.columns[0].gained)
+  const csv=comparisonCSV(review)
+  assert.match(csv,/"Reference","Comparison","Reference"/)
+  assert.match(csv,/Receptor atom/)
+  assert.match(csv,/Ligand atom \(heavy order\)/)
+  assert.doesNotMatch(csv,/PRIVATE|SYN-1|ACDKFGH/)
+  for(const r of review.rows){
+    for(const [j,p] of r.pairs.entries()){
+      const target=p.atoms.find(a=>a.name===p.protein)
+      const {x,y,z,element}=review.columns[j].ligand.atoms[p.index]
+      assert.ok(Math.abs(Math.hypot(...target.xyz.map((v,i)=>v-[x,y,z][i]))-r.distances[j])<1e-6)
+      assert.ok(pairName(p).includes(element+' #'+(p.index+1)))
+    }
+  }
+  const row=review.rows[0],camera={pitch:.5,yaw:-.4,zoom:1,anchor:null}
+  const frame=contactFrame(review,row,camera)
+  const before=contactFrame(r0,r0.rows[0],camera)
+  assert.deepEqual(frame.origin,before.origin)
+  const a=row.pairs[0].atoms[0].xyz,b=row.pairs[1].atoms[0].xyz
+  assert.deepEqual(frame.project(a),frame.project(b))
+  const focused=contactFrame(review,row,{...camera,zoom:2,anchor:a})
+  assert.deepEqual(focused.project(a),[158,92,0])
+  const restored=await combinePoseChecks([other],null,null,true,undefined,first.archive.reportSha256)
+  assert.deepEqual(restored,pair)
+  await assert.rejects(combinePoseChecks([other],null,[poseId(first.archive)],true,undefined,ref),/reference/)
+  const {sha256,...tampered}=structuredClone(other)
+  tampered.referencePose='9'.repeat(64)
+  await assert.rejects(verifyPackage({...tampered,sha256:await hashText(JSON.stringify(tampered))}),/reference/)
+  const reduced=await combinePoseChecks([other],null,[poseId(first.archive)])
+  assert.ok(!Object.hasOwn(reduced,'referencePose'))
+  assert.ok(!JSON.stringify(reduced).includes(ref))
+})
+
+test('Prepared states retain source atom numbers for the nearest pairs in every lane',async()=>{
+  const {doc,job}=await setup()
+  const first=await buildPackage(doc,{job,site:true,source:true})
+  const next=await secondPose(doc,job)
+  const p={version:'rdkit-state-1',kind:'protonation',state:2,conformer:3,seed:517,charge:0,delta:.17,ringRms:.041,
+    sourceSha256:'b'.repeat(64),atomMap:[1,4,7],rdkit:'2026.09.3'}
+  next.settings.preparation=p
+  next.settings.reference=false
+  for(const pose of next.poses){delete pose.rmsd;delete pose.symmetryRmsd}
+  const lines=next.settings.ligand.split('\n')
+  lines[2]='Peptide Studio state '+JSON.stringify(p)
+  next.settings.ligand=lines.join('\n')
+  const second=await buildPackage(doc,{job:next,site:true,source:true})
+  const combined=await combinePoseChecks([first,second])
+  const copy=await verifyPackage(combined)
+  const review=comparePoses(copy.doc,combined)
+  assert.equal(review.columns[0].fields['State protocol'],'Unspecified')
+  assert.equal(review.columns[1].fields['State protocol'],p.version)
+  for(const {pairs} of review.rows){
+    assert.equal(pairs[0].sourceIndex,null)
+    assert.equal(pairs[1].sourceIndex,p.atomMap[pairs[1].index])
+    assert.match(pairName(pairs[1]),/source #/)
+  }
+  const csv=comparisonCSV(review)
+  for(const label of ['Input state','State conformer','State source','Ring RMSD','Ligand source atom','Preparation RDKit','Receptor digest']){
+    assert.ok(csv.includes(label))
+  }
+  assert.ok(csv.includes(p.sourceSha256))
+})

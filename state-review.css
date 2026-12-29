@@ -119,3 +119,45 @@
 #srPanel #srFinding {padding:10px 12px;background:var(--shade)}
 #srMain #srControl code {overflow-wrap:anywhere;white-space:normal}
 #srCompare,#srMatrix {overflow:auto}
+
+/* Retrospective rank audit and public cofold input export. */
+#cofoldPilot[open] {width:min(790px,95vw);max-width:none;max-height:94vh;padding:0;display:flex;flex-direction:column;overflow:hidden;font-size:13px;line-height:1.45;color:#203f4c;font-variant-numeric:tabular-nums;background:white}
+#cofoldPilot :is(h2,h3,h4,p) {margin:0}
+#cofoldPilot :is(header,footer,.cfOptions,#cfKey) {display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#cofoldPilot header {height:auto;flex:none;padding:12px 20px;border-bottom:1px solid #c9d8df}
+#cofoldPilot h2 {font-size:18px;font-weight:650}
+#cofoldPilot header span {margin-right:auto;color:#516b78}
+#cofoldPilot footer {height:auto;flex:none;padding:12px 20px;background:#f0f5f6;border-top:1px solid #cedcdf;font-size:12px}
+#cfStatus {flex:1;min-width:160px}
+#cofoldPilot .cfBody {padding:17px 20px;overflow:auto;user-select:text}
+#cofoldPilot .cfOptions {margin-bottom:16px;justify-content:space-between}
+#cofoldPilot label {display:flex;align-items:center;gap:8px;font-weight:600}
+#cofoldPilot select {min-width:140px;font-weight:400}
+#cofoldPilot h3 {font-size:17px;letter-spacing:-.15px}
+#cfStrip {display:flex;height:12px;gap:2px;margin:10px 0 6px}
+#cofoldPilot .first {--cp:#006957;--bg:#dff2ea}
+#cofoldPilot .later {--cp:#915008;--bg:#fff0d9}
+#cofoldPilot .absent {--cp:#5b7585;--bg:#edf2f5}
+#cofoldPilot .failed {--cp:#943646;--bg:#fff0f5}
+#cofoldPilot #cfStrip div,#cfKey span::before {background:var(--cp)}
+#cfKey span::before {display:inline-block;content:"";height:9px;width:9px;margin-right:6px}
+#cofoldPilot #cfKey {gap:18px;row-gap:5px;font-size:12px}
+#cofoldPilot table {border-collapse:collapse;width:100%;margin:16px 0 7px;font-size:13px}
+#cofoldPilot :is(th,td) {padding:5px 6px;text-align:left;border-bottom:1px solid #dce6ea}
+#cofoldPilot thead {background:#eaf1f4;font-size:12px}
+#cofoldPilot tr>:nth-child(n+3) {text-align:center;width:13%}
+#cofoldPilot tbody button {display:block;width:100%;padding:4px 6px;min-width:57px;min-height:24px;border:1px solid transparent;font-weight:600;font-size:12px;background:var(--bg);color:var(--cp)}
+#cofoldPilot tbody button:hover {border-color:currentColor}
+#cofoldPilot :is(button,select):focus-visible {outline:2px solid #086998;outline-offset:2px}
+#cfGuide,#cofoldPilot .cfNote {font-size:12px;color:#4d6773}
+#cofoldPilot .cfPair {display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:17px 0 14px}
+#cofoldPilot h4 {font-size:14px;margin-bottom:4px;color:#14495a}
+#cofoldPilot .cfNote {border-top:1px solid #dce6ea;padding-top:12px}
+@media(max-width:620px){
+  #cofoldPilot .cfPair {grid-template-columns:1fr;gap:10px}
+  #cofoldPilot .cfBody {padding:12px}
+  #cofoldPilot tr>:nth-child(2){display:none}
+  #cofoldPilot tr>:nth-child(n+3){width:23%}
+  #cofoldPilot :is(td,th){padding:3px}
+  #cofoldPilot tbody button {min-width:0;padding:4px 1px}
+}

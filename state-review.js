@@ -1,3 +1,4 @@
+import {cofoldPilot} from './cofold-pilot.js'
 import {readState,listState,queueState,stateCSV,summarize,canOverlay} from './state-api.js'
 
 const el=(tag,text='',className='')=>Object.assign(document.createElement(tag),{textContent:text,className})
@@ -62,7 +63,7 @@ const markup='<header><h2 id="srTitle">Ligand states &amp; site checks</h2>'+
   '<small id="srOverlayNote">Global fit · prediction and reference in a new tab.</small></div>'+
   '<div id="srRanking"></div><div id="srPoseInfo" aria-live="polite"></div><div id="srControl"></div></section></div>'+
   '<div id="srWaiting"></div><div id="srActions"><span id="srStatus" role="status"></span>'+
-  '<button class="outline" id="srQueue" hidden>Show in Scheduler</button><button class="primary" id="srSubmit">Queue study · local CPU</button></div>'
+  '<button id="srCofold" disabled>Cofolding pilot…</button><button class="outline" id="srQueue" hidden>Show in Scheduler</button><button class="primary" id="srSubmit">Queue study · local CPU</button></div>'
 
 function errorBar(group,max){
   const wrap=el('div','','srInterval')
@@ -287,7 +288,7 @@ export function stateReview({io,openOverlay},{id,jobId=id}={}){
   async function refresh(id){
     const current=++epoch,valid=()=>dialog.open&&current===epoch
     clearTimeout(timer)
-    $('Export').disabled=true
+    $('Cofold').disabled=$('Export').disabled=true
     selected=null
     $('Open').hidden=true
     $('Main').hidden=$('Queue').hidden=true
@@ -325,7 +326,7 @@ export function stateReview({io,openOverlay},{id,jobId=id}={}){
       $('Hint').textContent='✓ Pose recovered · symmetry RMSD ≤ 2 Å'
       $('Notes').textContent='Mean error, valid geometry and screen passes refer to first poses. Top 1, Top 5 and Any count trials with pose recovery by that rank. Site screen reorders the same alternative pool.'
       $('Waiting').hidden=true
-      $('Main').hidden=$('Export').disabled=false
+      $('Main').hidden=$('Cofold').disabled=$('Export').disabled=false
       status(offline?'Offline · '+offline:'Select a ranking, then a seed. Use the arrow keys to move within a table.',!!offline)
     }catch(e){if(valid())waiting('Report unavailable',e.message,true)}
   }
@@ -339,6 +340,19 @@ export function stateReview({io,openOverlay},{id,jobId=id}={}){
   $('Metric').onchange=()=>select(methodIndex)
   $('Job').onchange=$('Refresh').onclick=guard(()=>refresh($('Job').value))
   $('Close').onclick=()=>dialog.close()
+  $('Cofold').onclick=guard(()=>{
+    if(!report||$('Cofold').disabled)return
+    cofoldPilot({report,io,owner:dialog,onInspect(code,t,pool,fit){
+      if(!dialog.open||$('Main').hidden)return
+      $('Align').value=fit
+      $('Metric').value='first'
+      methodIndex=['baseline','diverse','prepared'].indexOf(pool)
+      seedIndex=seeds.findIndex(item=>item.row.code===code&&item.t.seed===t.seed)
+      update()
+      $('Ranking').querySelectorAll('tbody button')[t.inspect]?.click()
+      status((t.rank?'First recovered pose':'Closest miss')+' · '+code+' · seed '+t.seed+' · rank '+(t.inspect+1))
+    }})
+  })
   $('Overlay').onclick=guard(async()=>{
     if(!selected||!showOverlay||$('Overlay').disabled)return
     const {row,t}=seeds[seedIndex]

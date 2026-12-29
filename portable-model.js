@@ -312,6 +312,11 @@ export async function verifyPackage(data,current=null,run=layouts){
     valid(archive?.kind==='docking'&&!sketch&&!report&&Array.isArray(data.comparison)&&
       data.comparison.length>=1&&data.comparison.length<maxPoses)
     body.comparison=data.comparison
+    if(Object.hasOwn(data,'referencePose')){
+      valid(sha(data.referencePose)&&checkedPoses(data).some(a=>a.reportSha256===data.referencePose),
+        'The comparison reference must be one of these poses.')
+      body.referencePose=data.referencePose
+    }
   }
   valid(same(data,{...body,sha256})&&sha256===await hash(body),'The package checksum changed. Use the original file.')
   valid(sha(w?.coordinates)&&sha(w.structureHash)&&sha(w.lineage)&&Number.isInteger(w.revision)&&w.revision>=0&&w.revision<=5000)
@@ -367,7 +372,7 @@ export async function verifyPackage(data,current=null,run=layouts){
 // Build a new package strictly from the requested rows. Every contributing
 // archive must independently pass verification against the original revision.
 // Only the first package can donate its explicitly selected source project.
-export async function combinePoseChecks(files,current=null,selection=null,source=true,run=layouts){
+export async function combinePoseChecks(files,current=null,selection=null,source=true,run=layouts,referencePose=null){
   valid(Array.isArray(files)&&files.length>=1&&files.length<=maxPoses)
   const base=files[0]
   const poses=[]
@@ -382,8 +387,13 @@ export async function combinePoseChecks(files,current=null,selection=null,source
   const ids=selection??[...all.keys()]
   valid(Array.isArray(ids)&&ids.length>0&&new Set(ids).size===ids.length&&ids.every(k=>all.has(k)),
     'Choose the poses to include.')
-  const [archive,...comparison]=ids.map(k=>all.get(k))
+  const selected=ids.map(k=>all.get(k))
+  const [archive,...comparison]=selected
+  const retained=id=>selected.some(a=>a.reportSha256===id)
+  valid(referencePose===null||retained(referencePose),'Choose a reference from the selected poses.')
+  const ref=referencePose??(retained(base.referencePose)?base.referencePose:null)
   const body={format,witness:base.witness,project:source?base.project:null,sketch:null,report:null,archive,
-    observation:base.observation,...(comparison.length?{comparison}:{})}
+    observation:base.observation,...(comparison.length?{comparison}:{}),
+    ...(comparison.length&&ref&&ref!==archive.reportSha256?{referencePose:ref}:{})}
   return {...body,sha256:await hash(body)}
 }

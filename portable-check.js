@@ -348,7 +348,7 @@ export async function openPortable({io,current,add,poseSelection}){
     explain()
     controls()
   }
-  function displayGroup(data,result,live){
+  function displayGroup(data,result,live,orientation=null){
     const archives=checkedPoses(data)
     $('Sketch').checked=false
     const review=archives.length>1?comparePoses(result.doc,data):null
@@ -374,7 +374,7 @@ export async function openPortable({io,current,add,poseSelection}){
     }
     selected.append(line('small',(data.project?'Includes source revision. ':'Source omitted. ')+
       (data.observation?'Includes the mapped observation and reference sequence.':'Selected site only.')))
-    if(review)renderComparison(details,review,{remove:removeAt,view:viewAt})
+    if(review)renderComparison(details,review,{remove:removeAt,view:viewAt,reference:referenceAt,orientation})
     else {
       show(data,result)
       verified=posed=opened=null
@@ -382,6 +382,19 @@ export async function openPortable({io,current,add,poseSelection}){
       details.prepend(line('p',live?'Choose another pose and click Add to comparison.':'Compare with another .pscheck or save just this pose.'))
     }
     controls()
+  }
+  function referenceAt(i,orientation){
+    if(busy||!comparison)return
+    return work('Verifying the new reference…',async()=>{
+      if(!group.result.canRestore||group.live)validSource()
+      const ref=checkedPoses(group.data)[i].reportSha256
+      const next=await combinePoseChecks([group.data],current(),null,true,run,ref)
+      const result=await verifyPackage(next,current(),run)
+      if(!dialog.open)return
+      if(!group.result.canRestore||group.live)validSource()
+      displayGroup(next,result,group.live,orientation)
+      status('Reference '+('ABCD'[i])+' · same '+(next.observation?'observation':'site')+' and receptor revision '+next.witness.revision+'.')
+    },()=>dialog.querySelector('#pcReference')??$('Review'))
   }
   function viewAt(i){
     if(busy)return

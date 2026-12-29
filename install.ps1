@@ -61,7 +61,7 @@ foreach ($item in @('package.json','index.html','app.js','project.js','model.js'
     'antigravity.cjs','check-layout.mjs','EASY-SCAFFOLD.md','BIOLUMINATE-GAPS.md','scaffold-example.png','pose-transfer',
     'patient-split.js','patient-map-spheres.js','explorer.js','patient-registration.js','studio-dock.js',
     'portable-check.png','flex-review.png','assistant-check.cjs','maintenance.ps1','portable-model.js','portable-check.js','portable-check.css','portable-verify.mjs',
-    'state-review.js','state-review.css','state-reference.json','state-api.js','state-overlay.js','pose-overlay.js','state-positions.json','state-review.png','state-overlay.png','ligand-states.png','portable-comparison.js','ligand-states.js','portable-comparison.png',
+    'state-review.js','cofold-pilot.js','portable-overlay.js','boltz-review.js','boltz-review.css','boltz-review.png','state-review.css','state-reference.json','state-api.js','state-overlay.js','pose-overlay.js','state-positions.json','state-review.png','state-overlay.png','ligand-states.png','portable-comparison.js','ligand-states.js','portable-comparison.png',
     'context-overlay.js','context-positions.json','context-review.js','context-review.css','context-reference.json','context-api.js','context-review.png','context-overlay.png','portable-pose.png','dock-context.png','portable-pose.js','dock-context.js','dock-assembly.js',
     'geometry-review.png','portable-relaxation.png','geometry-review.js','geometry-review.css','geometry-reference.json','geometry-site-check.json','geometry-api.js',
     'flex-api.js','flex-review.js','flex-review.css','flex-reference.json',

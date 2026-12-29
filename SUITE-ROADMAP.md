@@ -19,6 +19,7 @@ Checked items describe implemented features. Open items include acceptance tests
 | Transfer a project to another installation | **File** or **Proteins & NGS** → Portable project | Include the source to replay supported edits without the original file. Verify the package before opening a copy. |
 | Compare receptor shapes and scores | **Tools → Receptor ensembles and rescoring** | Select a seed and rank for an experimental overlay. Use Docking → Poses to package a result for Investigator. |
 | Prepare a ligand or compare chemical states | **Docking → Ligands → Prepare ligand states & ring conformers** | Select a compound. Review states before docking. For the validation panel open **Tools → Ligand states and site preparation**. |
+| Compare Boltz-2 predictions | **Tools → Boltz-2 prediction and ranking** | Use the paired study here or open **Docking → Poses → Rank poses with Boltz-2** on a saved Vina search. |
 | Review changes in docking contacts | **Investigator → Portable project → Docking poses** | Choose two to four verified poses linked to the same observation. |
 | Inspect ligand geometry and pose recovery | **Tools → Ligand geometry and ranking** | Review the five-complex panel. Compare paired errors per seed and export the full table. |
 | Compare rigid and flexible pose ranking | **Tools → Receptor flexibility and ranking** | Read the bundled study offline or use Scheduler for a local CPU replay. |
@@ -28,7 +29,7 @@ Checked items describe implemented features. Open items include acceptance tests
 
 ## Proposed releases in order
 
-Peptide Studio includes Designer 0.33.0, Investigator 0.20.0, Compute Scheduler and Research Campaigns in one window. A single Peptide Studio shortcut opens the suite. Earlier Investigator projects can be imported read-only. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
+Peptide Studio includes Designer 0.34.0, Investigator 0.21.0, Compute Scheduler and Research Campaigns in one window. A single Peptide Studio shortcut opens the suite. Earlier Investigator projects can be imported read-only. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
 
 ### Designer 0.21.0 and Investigator 0.8.0 · Compare structures in one workspace
 
@@ -161,12 +162,19 @@ In the [receptor study](https://github.com/dave-arata/peptide-studio-compute-sch
 - [x] **Independent evaluation.** Separate answers from inputs, seal all predictions before evaluation, and replay 36 searches across four new proteins. Compare first-place and top-five recovery, strain, geometry and uncertainty across proteins. The alternative strategies lost one first-place recovery. Keep them optional.
 - [x] **Investigator.** Compare two to four verified poses for one observation. Review contact changes and preparation assumptions, export only selected records and reopen them offline.
 
-### Proposed follow-up · Designer 0.34 and Investigator 0.21
+### Designer 0.34.0 and Investigator 0.21.0 · Boltz-2 and contact comparison
 
-- [ ] **Sampling.** Include more flexible rings. Repeat each alternative across the same seeds. Test state populations and a ranking rule calibrated across formal charges on development cases.
-- [ ] **Site preparation.** Compare dry docking with dedicated hydrated and zinc-aware search protocols where supported. Vary the water set and metal treatment separately. Record missing receptor segments and uncertainty in the assignments.
-- [ ] **Independent validation.** Move all inspected cases into development. Lock the search budget, primary metric and analysis before examining a larger set of new targets. Require a reproducible gain across proteins before changing the default.
-- [ ] **Investigator.** Add synchronized contact overlays with atom-level links and explicit state provenance for each comparison. Preserve the observation and revision when changing the reference pose.
+- [x] **Prediction and ranking.** Prepare public Chai-1 and Boltz-2 inputs in Scheduler. Use a separate Boltz-2 runtime for local or Linux inference. Run both physics settings with a shared budget. Allow notebook export and result import. Fit a predicted receptor to a completed Vina search, check ligand identity and symmetry, and preserve the original scores alongside the new order.
+- [x] **Sampling controls.** Repeat chemical states with matched seeds, compare 16 and 48 embeddings, vary assumed state weights and check the effect of water and zinc clearance on the fixed pose pool. All four clearance rules recovered 1 of 12 first poses. Keep the current default.
+- [x] **Investigator.** Rotate two to four contact views together, follow links to individual atoms, change the reference pose, and retain the observation, receptor revision and available preparation records.
+- [x] **Paired study.** Freeze five additional public complexes, input hashes and the 2 Å cutoff. Score after recording every prediction, including failed attempts. Monitor a detached Linux study and export the results.
+- [ ] **Acceptance.** Finish the ten CPU predictions, report successes and failures by family, and test native Windows, CUDA and a live Colab session. Direct pose recovery does not establish whether agreement improves Vina ranking.
+
+### Proposed follow-up · Designer 0.35 and Investigator 0.22
+
+- [ ] **Generalization.** Test ranking on untouched Vina searches with a rule fixed in advance. Report first and top-five recovery versus the original order. Check kinase DFG states separately. Test linear, cyclic and modified peptides in distinct panels. Document possible training overlap.
+- [ ] **Preparation.** Compare dedicated hydrated and zinc-aware docking with matched dry searches. Track receptor gaps, calibrate state weighting across charges on development data and repeat on additional flexible rings.
+- [ ] **Investigator.** Carry verified cofold model identity and cross-model agreement into portable contact comparisons. Distinguish predicted contact changes from experimental evidence.
 
 ## Implemented milestones
 

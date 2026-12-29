@@ -147,6 +147,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
           <span class="dkHint" id="dkSeedCount"></span></div>
         <div id="dkRecovery" role="status"></div>
         <p id="dkPoseNote" class="dkHint"></p>
+        <button id="dkBoltz" class="outline">Rank poses with Boltz-2…</button>
         <div id="dkPoses"></div>
         <label>Open with<select id="dkPoseTarget"><option value="clean">Docked receptor chains only</option><option value="all">Full project, keep existing components</option></select></label>
         <div class="dkRow"><button class="outline" id="dkApplyPose">Open pose in new tab</button><button id="dkCompare">Overlay input</button></div>
@@ -848,6 +849,17 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       if(v.clashPairs>0)tr[i+1].lastElementChild.classList.add('dkClash')
     })
   }
+  on('Boltz',async()=>{
+    if(!job)throw Error('Select a completed docking task.')
+    const anchor=job
+    const {boltzReview}=await import('./boltz-review.js')
+    if(!dialog.open||job!==anchor)return
+    boltzReview({io,job,inspect:p=>{
+      if(!dialog.open||job!==anchor)return
+      const i=job.poses.findIndex(v=>v.rank===p.rank&&v.seed===p.seed)
+      if(i>=0)setResults(i)
+    }})
+  })
   function setResults(selected) {
     if(!job)return
     const {poses,settings:p}=job

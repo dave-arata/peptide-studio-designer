@@ -101,6 +101,7 @@ function deviceOf(item,devices){
 }
 const motionTab=item=>item.kind==='analysis_normal_modes'?'modes':item.kind==='analysis_helicity'?'helicity':null
 function labelFor(action,item){
+  if(action==='boltzReview')return 'Review Boltz-2'
   if(action==='stateReview')return 'Open ligand state study'
   if(action==='contextReview')return 'Open receptor study'
   if(action==='geometryReview')return 'Open ligand study'
@@ -452,11 +453,12 @@ export function setupPane(host={}) {
     const recovery=item.kind==='analysis_blind_recovery'
     const audit=item.kind==='analysis_docking_audit'
     const flex=item.kind==='analysis_flex_validation'
+    const boltz=item.kind==='analysis_boltz'
     const states=item.kind==='analysis_state_study'
     const context=item.kind==='analysis_context_study'
     const geometry=item.kind==='analysis_geometry_study'
-    const canReview=(recovery||audit||flex||geometry||context||states||motionTab(item))&&item.state==='Complete'&&(!record||tab==='history'&&item.jobId)
-    if(canReview)actions.unshift(states?'stateReview':context?'contextReview':geometry?'geometryReview':flex?'flexReview':audit?'dockingAudit':recovery?'recoveryReview':'motionReview')
+    const canReview=(recovery||audit||flex||geometry||context||states||boltz||motionTab(item))&&item.state==='Complete'&&(!record||tab==='history'&&item.jobId)
+    if(canReview)actions.unshift(boltz?'boltzReview':states?'stateReview':context?'contextReview':geometry?'geometryReview':flex?'flexReview':audit?'dockingAudit':recovery?'recoveryReview':'motionReview')
     if(item.canLog)actions.push('log')
     if(!record&&item.canOpen)actions.push('output')
     const key=JSON.stringify([tab,item.id,actions,item.state,item.target,item.up,item.down])
@@ -475,7 +477,7 @@ export function setupPane(host={}) {
         b.textContent=name
         if(action==='play')b.prepend(svg('play'))
         if(action==='cancel')b.className='queueCancel'
-        if(['stateReview','contextReview','geometryReview','flexReview','dockingAudit','recoveryReview','motionReview','loopReview','play','pause','hold','release','resume','backup'].includes(action)||action==='results'&&!canReview&&!item.playable&&item.tool!=='loops')b.className='primary'
+        if(['boltzReview','stateReview','contextReview','geometryReview','flexReview','dockingAudit','recoveryReview','motionReview','loopReview','play','pause','hold','release','resume','backup'].includes(action)||action==='results'&&!canReview&&!item.playable&&item.tool!=='loops')b.className='primary'
       }
       b.onclick=()=>command(action)
       return b
@@ -629,6 +631,7 @@ export function setupPane(host={}) {
     const all=action==='pauseQueue'||action==='startQueue'
     if(!all&&!job)return
     if(action==='loopReview')return send('loopReview',{id:job.jobId||job.id,revision:job.revision})
+    if(action==='boltzReview')return send('boltzReview',{id:job.jobId||job.id})
     if(action==='stateReview')return send('stateReview',{id:job.jobId||job.id})
     if(action==='contextReview')return send('contextReview',{id:job.jobId||job.id})
     if(action==='geometryReview')return send('geometryReview',{id:job.jobId||job.id})
@@ -739,6 +742,10 @@ export function setupPane(host={}) {
     if(event.action==='loopReview'){
       if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog before reviewing a prediction.',true)
       return host.send('loopReview',{id:event.id,revision:event.revision})
+    }
+    if(event.action==='boltzReview'){
+      if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog to review the prediction.',true)
+      return host.send('boltzReview',{jobId:event.id})
     }
     if(event.action==='stateReview'){
       if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog to review the ligand states.',true)

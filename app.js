@@ -301,6 +301,15 @@ async function act(action,payload) {
     throw Error('Open the parent project at revision '+payload.revision+' to review these loop models.')
   }
   if(action==='motionFrame')return playback.open(payload.id,null,payload)
+  if(action==='boltzReview'){
+    playback.pause()
+    const open=(text,title)=>{
+      const project=makeProject({kind:'cif',text},{name:'Predicted · '+title,source:'Predicted · Boltz-2 · '+title})
+      add(project)
+      schedule()
+    }
+    return (await import('./boltz-review.js')).boltzReview({io,open,jobId:payload?.jobId})
+  }
   if(action==='contextReview'||action==='stateReview'){
     playback.pause()
     const openOverlay=async(...args)=>{
@@ -797,6 +806,7 @@ async function start() {
   starting=false
   io.onDraft(receiveDrafts)
   await receiveDrafts()
+  if(location.search==='?review=boltz'&&!document.querySelector('dialog[open]'))await act('boltzReview').catch(report)
   if(location.search==='?proof=1') window.proof={docs,current,view,state,send:act,flush,pick,restore,serialize,opened,playback,cad,hitman,clinic}
 }
 start().catch(err=>{

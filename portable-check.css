@@ -75,3 +75,37 @@
   #portableCheck #portableSelections button,#portableCheck .pcPoseStudy button {font-size:10px;padding:2px}
 }
 #portableCheck #portableDockJob,#portableCheck #portableRank {padding-right:24px;text-overflow:ellipsis}
+
+/* All lanes share the same receptor frame and scale. */
+#portableCheck .pcOverlay {container-type:inline-size}
+#portableCheck .pcOverlayTools,
+#portableCheck .pcOverlayTools label,
+#portableCheck .pcLaneHead,
+#portableCheck .pcAtoms {display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+#portableCheck .pcOverlayTools {margin-block:0 8px;gap:6px;font-size:12px}
+#portableCheck .pcOverlayTools label {margin:0;min-width:0;font-weight:500}
+#portableCheck .pcOverlayTools select {min-height:28px;height:28px;padding:2px 6px;font-size:12px;max-width:100%}
+#portableCheck .pcOverlayTools input {margin:0;accent-color:var(--teal)}
+#portableCheck .pcOverlay button {min-width:28px;margin:0;padding:2px 6px}
+#portableCheck .pcLanes {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:9px}
+#portableCheck .pcLanes:has(:nth-child(4)) {grid-template-columns:repeat(2,minmax(0,1fr))}
+#portableCheck .pcLane {border:1px solid var(--line);border-radius:5px;overflow:hidden}
+#portableCheck .pcLaneHead {justify-content:space-between;border-top:3px solid var(--pose-color);background:#f4f7f9;padding:5px 8px;font-size:12px}
+#portableCheck .pcLaneHead b {color:var(--pose-color)}
+#portableCheck .pcLane canvas {display:block;width:100%;height:auto;aspect-ratio:316/184;touch-action:none;cursor:grab;background:#fbfcfd}
+#portableCheck .pcLane canvas:active {cursor:grabbing}
+#portableCheck .pcLane canvas:focus-visible {outline:2px solid #1266a1;outline-offset:-2px}
+#portableCheck .pcAtoms {justify-content:center;border-top:1px solid var(--rule);padding:5px 4px 2px;min-height:34px;font-size:12px;color:var(--muted)}
+#portableCheck .pcAtoms button:first-child {color:#344e64}
+#portableCheck .pcAtoms button:last-of-type {color:var(--pose-color)}
+#portableCheck .pcState {padding:3px 7px 6px;font-size:12px;text-align:center;color:#475f70}
+#portableCheck .pcOverlayHint {font-size:12px;color:var(--muted);margin-top:6px}
+#portableCheck .pcPoseStudy td button {white-space:normal;text-align:left;font-variant-numeric:tabular-nums}
+#portableCheck .pcPoseStudy td button.pcGained {background:#edfaf6;border-color:#9bcbbd}
+#portableCheck .pcPoseStudy td button.pcLost {background:#fff4ee;border-color:#eac3af}
+@container(max-width:560px){
+  #portableCheck .pcLanes,#portableCheck .pcLanes:has(:nth-child(4)) {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container(max-width:380px){
+  #portableCheck .pcLanes,#portableCheck .pcLanes:has(:nth-child(4)) {grid-template-columns:minmax(0,1fr)}
+}

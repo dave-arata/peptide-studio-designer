@@ -211,15 +211,51 @@ module.exports=async({win,run,action,idClick,capture,wait,assert,saved,deliver})
   const csv=await fs.readFile(saved(),'utf8')
   assert.match(csv,/Fixed Vinardo rank/)
   assert.match(csv,/Lost/)
+  assert.match(csv,/Ligand atom \(heavy order\)/)
   assert.doesNotMatch(csv,/PRIVATE|ACDKFGH|SYN-1/)
+  // Compare spatial moments. Electron may switch rasterizers between reads.
+  const canvases=`Array.from(document.querySelectorAll(".pcLane canvas"),el=>{
+    const pixels=el.getContext('2d').getImageData(0,0,el.width,el.height).data
+    let n=0,x=0,y=0
+    for(let i=0;i<pixels.length;i+=4){
+      const alpha=pixels[i+3]/255
+      x+=((i/4)%el.width)*alpha
+      y+=Math.floor(i/4/el.width)*alpha
+      n+=alpha
+    }
+    return [n,x/n,y/n]
+  })`
+  const distances=(a,b)=>a.map(([,x,y],i)=>Math.hypot(x-b[i][1],y-b[i][2]))
+  const initial=await run(canvases)
+  assert.equal(initial.length,2)
+  assert.ok(initial.every(([n])=>n>1000))
+  await run('document.querySelector(".pcLane canvas").dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight"}))')
+  assert.ok(distances(await run(canvases),initial).every(d=>d>.5))
+  await run('document.querySelector(".pcAtoms button").click()')
+  assert.match(await run('document.querySelector(".pcOverlayHint").innerText'),/Å/)
+  await run('document.querySelector(".pcOverlayTools button[title^=Reset]").click()')
+  assert.ok(distances(await run(canvases),initial).every(d=>d<2))
+  await run('document.querySelector(".pcPoseStudy tbody button.pcLost").click()')
+  assert.equal(await run('document.activeElement===document.querySelectorAll(".pcLane canvas")[1]'),true)
+  const selectedSite=await run('pcSite.value')
+  await run('pcReference.value="1";pcReference.dispatchEvent(new Event("change"))')
+  await ready('!portableSave.disabled&&pcReference.value==="1"')
+  assert.equal(await run('pcSite.value'),selectedSite)
+  assert.match(await run('portableDetails.innerText'),/Change vs B/)
+  assert.match(await run('portableStatus.textContent'),/same observation/)
+  await fit()
   await key('s',{altKey:true})
   await ready('portableStatus.textContent.startsWith("Saved.")')
   const paired=await fs.readFile(saved(),'utf8')
   assert.equal(JSON.parse(paired).comparison.length,1)
+  assert.equal(JSON.parse(paired).referencePose,JSON.parse(paired).comparison[0].reportSha256)
+  assert.deepEqual(JSON.parse(paired).observation,JSON.parse(pose).observation)
+  assert.deepEqual(JSON.parse(paired).witness,JSON.parse(pose).witness)
   assert.doesNotMatch(paired,/PRIVATE|5\.6789/)
   await idClick('portableReset')
   await key('o',{altKey:true})
   await ready('!portableCSV.hidden&&portableOptions.disabled&&!portableSave.disabled')
+  assert.equal(await run('pcReference.value'),'1')
   await run('portableSelections.querySelector("button:nth-of-type(2)").click()')
   await ready('portableCSV.hidden&&portableSave.textContent.includes("(1)")&&!portableSave.disabled')
   await key('s',{altKey:true})

@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld('studio',location.pathname.endsWith('/pane.html'
     agentCopy:call('agent-copy'),agentReply:call('agent-reply'),
     onStop:fn=>ipcRenderer.once('agent-stop',fn)
   }:{
-    motionFile:call('motion-file'),takePick:call('take-pick'),finishPick:call('finish-pick'),patientCharts:call('patient-charts'),antibodyVault:call('antibody-vault'),takeChart:call('take-chart'),
+    boltzFile:call('boltz-file'),motionFile:call('motion-file'),takePick:call('take-pick'),finishPick:call('finish-pick'),patientCharts:call('patient-charts'),antibodyVault:call('antibody-vault'),takeChart:call('take-chart'),
     agentStart:call('agent-start'),agentStop:call('agent-stop'),
     onProgress:fn=>ipcRenderer.on('agent-progress',(_,msg)=>fn(msg))
   }),

@@ -95,6 +95,12 @@ async function acceptDraft(args,base=app.getPath('appData')){
     }
   }catch(error){if(proof)throw error;dialog.showErrorBox('Investigator draft','The draft is missing, invalid or expired. Send it from Investigator again.')}
 }
+handle('boltz-file',async kind=>{
+  if(proof||!['zip','cif'].includes(kind))return ''
+  const choice=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[kind==='zip'?
+    {name:'Colab results',extensions:['zip']}:{name:'Predicted complex',extensions:['cif','mmcif']}]})
+  return choice.canceled?'':choice.filePaths[0]
+})
 handle('motion-file',async(op,content)=>{
   const saving=op==='save'
   if(!saving&&op!=='open')throw Error('Choose a motion report.')
@@ -204,7 +210,7 @@ handle('pane',async(action,detail={})=>{
     floating=null
     if(child&&!child.isDestroyed())child.close()
     focusDesigner()
-  }else if(action==='new'||action==='play'||action==='loopReview'||action==='motionReview'||action==='recoveryReview'||action==='dockingAudit'||action==='flexReview'||action==='geometryReview'||action==='contextReview'||action==='stateReview'){
+  }else if(action==='new'||action==='play'||action==='loopReview'||action==='motionReview'||action==='recoveryReview'||action==='dockingAudit'||action==='flexReview'||action==='geometryReview'||action==='contextReview'||action==='stateReview'||action==='boltzReview'){
     if(action!=='new'&&!/^[a-f0-9]{32}$/.test(detail?.id))throw Error('Unknown calculation.')
     if(action==='motionReview'&&!['modes','helicity'].includes(detail?.tab))throw Error('Unknown motion report.')
     if(detail?.analysis&&!/^[a-f0-9]{32}$/.test(detail.analysis))throw Error('Unknown analysis.')
@@ -445,7 +451,8 @@ async function start() {
     if(child&&!child.isDestroyed())child.destroy()
   })
   if(!proof) win.once('ready-to-show',()=>{win.maximize();win.show()})
-  await win.loadFile('index.html',{query:proof?{proof:'1'}:{}})
+  const review=process.argv.includes('--boltz-review')
+  await win.loadFile('index.html',{query:proof?{proof:'1'}:review?{review:'boltz'}:{}})
   if(paneMode==='detached')await detach().catch(error=>{log(error.message);paneState('docked')})
   if(proof) {
     await require('./proof.cjs')(win, {writeSafe, recovery, deliver:args=>acceptDraft(args,app.getPath('userData'))})

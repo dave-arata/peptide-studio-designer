@@ -9,6 +9,14 @@ Designer is a free, open-source desktop CAD application for **peptides, proteins
 
 The boxes below are acceptance criteria. Check a box only when the complete item passes a repeatable test. Partial implementations belong in release notes. The first milestone below records the original design goal.
 
+## Designer 0.34.0 and Investigator 0.21.0 · Boltz-2 and contact comparison
+
+- [x] **Prediction and ranking.** Prepare public Chai-1 and Boltz-2 inputs in Scheduler. Use a separate Boltz-2 runtime for local or Linux inference. Run both physics settings with a shared budget. Allow notebook export and result import. Fit a predicted receptor to a completed Vina search, check ligand identity and symmetry, and preserve the original scores alongside the new order.
+- [x] **Sampling controls.** Repeat chemical states with matched seeds, compare 16 and 48 embeddings, vary assumed state weights and check the effect of water and zinc clearance on the fixed pose pool. All four clearance rules recovered 1 of 12 first poses. Keep the current default.
+- [x] **Investigator.** Rotate two to four contact views together, follow links to individual atoms, change the reference pose, and retain the observation, receptor revision and available preparation records.
+- [x] **Paired study.** Freeze five additional public complexes, input hashes and the 2 Å cutoff. Score after recording every prediction, including failed attempts. Monitor a detached Linux study and export the results.
+- [ ] **Acceptance.** Finish the ten CPU predictions, report successes and failures by family, and test native Windows, CUDA and a live Colab session. Direct pose recovery does not establish whether agreement improves Vina ranking.
+
 ## Designer 0.33.0 · Ligand states and site preparation
 
 - [x] Enumerate and inspect mapped chemical states and conformers of a user ligand through Scheduler. Pass selected coordinates to docking and preserve their preparation history.
@@ -133,6 +141,7 @@ The project table now keeps the model, variant and experimental reference togeth
 | 0.28.0 | Compare global and symmetric partner docking results and test recovery on unfamiliar complexes. | Report clustered poses and independent failures. |
 | 0.29.0 | Determine which pocket, scaffold and energy measurements support predictions. | Compare against held-out observations in Investigator. |
 | 0.30.0 | Move an entire project between installations and recover interrupted campaigns. | Verify offline restoration and worker reconnection. |
+| **0.34.0** | Compare Boltz-2 with and without physics potentials. | Preserve original pose ranks, receptor identity and atom-level links. |
 | **0.33.0** | Review ligand states, site geometry and receptor alignment. | Reproduce a sealed panel and verify pose records for one Investigator observation. |
 | **0.32.0** | Compare alternative receptors, partner chains and fixed-pose scoring. | Keep independent reference coordinates out of searches and preserve original pose ranks. |
 | **0.31.0** | Compare conformer sampling and docking scores across new complexes. | Verify symmetry and convergence separately from pose recovery. |

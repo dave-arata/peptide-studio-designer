@@ -125,6 +125,7 @@ module.exports=async (win,{writeSafe,recovery,deliver})=>{
   if(process.argv.includes('--comparison'))return require('./comparison-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})
   if(process.argv.includes('--ligand-states'))return require('./ligand-states-proof.cjs')({win,action,run,capture,waitFor,idClick,choose,assert})
   if(process.argv.includes('--dock-context'))return require('./dock-context-proof.cjs')({win,action,run,capture,waitFor,idClick,choose,assert})
+  if(process.argv.includes('--boltz'))return require('./boltz-proof.cjs')({win,run,idClick,capture,wait,assert})
   if(process.argv.includes('--state-review'))return require('./state-review-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})
   if(process.argv.includes('--context-review'))return require('./context-review-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})
   if(process.argv.includes('--geometry-review'))return require('./geometry-review-proof.cjs')({win,run,waitFor,choose,idClick,capture,wait,assert,deliver,action,saved:()=>saved})

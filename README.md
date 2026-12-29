@@ -6,6 +6,26 @@ Desktop CAD for peptides, proteins and antibodies. This is a local engineering p
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
 
+## Designer 0.34.0 and Investigator 0.21.0
+
+### Compare a prediction with a docking search
+
+Open a completed Vina search under **Docking → Poses → Rank poses with Boltz-2**. Pick one receptor chain and a prediction source. Use both settings to see how physics potentials affect the order. The review aligns the protein first, then measures the ligand displacement without moving the ligand independently. A smaller distance means closer agreement with a prediction. It cannot establish potency or experimental accuracy. Inspect the best matches alongside their original Vina ranks. Use **Save CSV** for the full table.
+
+Install the docking environment with the installer's `-Docking` option. See the [Boltz setup guide](compute-engine/BOLTZ.md) for CPU, CUDA, Linux SSH and manual Colab exchange. Only Linux CPU inference has been exercised on actual model weights so far. Existing Boltz-2 and Chai-1 models can be imported for compatible searches.
+
+### Compare physics settings against experiment
+
+Open **Tools → Boltz-2 prediction and ranking** or launch the closed app with `--boltz-review` for the [five-complex study](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/boltz-study). It measures ligand pose recovery under a fixed budget. Predictions are recorded before the answers are used. Two targets represent additional families and three are related to earlier examples. The test does not cover kinases, peptide docking or Vina reranking. A separate [development study](https://github.com/dave-arata/peptide-studio-compute-scheduler/blob/main/site-sensitivity/report.md) tests extra conformer sampling and preparation assumptions.
+
+![Paired validation in progress on a configured Linux host](boltz-review.png)
+
+### Follow a contact in Investigator
+
+In **Proteins & NGS → Portable project → Docking poses**, compare two to four poses from one observation and receptor revision. Select a contact, click either atom to center it and drag or use the arrow keys to rotate the views together. Home resets the view. Changing the reference updates the contact comparison. Use this release or later to reopen a comparison with a saved reference choice. Missing preparation details remain unknown.
+
+![Synchronized contact comparison in Investigator](portable-comparison.png)
+
 ## Designer 0.33.0 and Investigator 0.20.0
 
 ### Try another ligand shape or charge
@@ -821,7 +841,7 @@ npm test
 npm start
 ```
 
-To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates a Peptide Studio shortcut on the desktop and in the Start menu, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.33.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
+To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates a Peptide Studio shortcut on the desktop and in the Start menu, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.34.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
 
 Use `-ComputeProfile Minimal` for basic inspection, `-ComputeProfile CUDA` for CUDA-enabled OpenMM or `-Docking` to add the optional Python environment. Vina must be supplied separately in the docking environment. Use `-SkipCompute` only for an editor-only installation or when the runtime is already installed. Keep previous compute workspaces and user data if they contain active jobs, charts or results.
 

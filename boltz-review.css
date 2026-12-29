@@ -1,0 +1,33 @@
+#boltzReview[open] {display:flex;flex-direction:column;width:min(1000px,96vw);max-width:none;max-height:94vh;height:min(635px,94vh);font-variant-numeric:tabular-nums;overflow:hidden;color:#213f4b;font-size:13px;line-height:1.48;background:white}
+#boltzReview :is(header,footer) {flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 17px;height:auto;border-color:#cddce0}
+#boltzReview header {border-bottom:1px solid #cededf}
+#boltzReview h2 {font-size:18px;margin:0}
+#bzSubtitle,#bzStatus {flex:1;color:#476273}
+#bzStatus {min-width:145px;max-height:58px;overflow:auto;overflow-wrap:anywhere}
+#boltzReview #bzContent {min-height:0;flex:1;display:grid;grid-template-columns:minmax(285px,34%) 1fr}
+#boltzReview section {min-width:0;overflow:auto;user-select:text;padding:17px 19px}
+#bzSetup {background:#f3f8f9;border-right:1px solid #cededf}
+#boltzReview h3 {font-size:16px;margin:0 0 8px;overflow-wrap:anywhere}
+#boltzReview p {margin:7px 0 14px;overflow-wrap:anywhere}
+#boltzReview label {display:flex;flex-direction:column;align-items:stretch;gap:5px;font-size:12px;font-weight:600;margin-bottom:12px}
+#boltzReview :is(input,select){width:100%;min-width:0;font-weight:400;font-size:13px;min-height:30px;color:#203f4d}
+#boltzReview .bzLine {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#bzRun {width:100%;min-height:32px}
+#boltzReview :is(.bzFine,#bzHelp,small,footer) {color:#4b6371;font-size:12px}
+#boltzReview #bzFile {display:block;overflow-wrap:anywhere}
+#boltzReview .bzWarn,#boltzReview #bzStatus.bzWarn {color:#94451b}
+#boltzReview table {width:100%;border-collapse:collapse;text-align:right;margin-bottom:16px}
+#boltzReview :is(td,th) {padding:7px 8px;border-bottom:1px solid #dae5e9}
+#boltzReview tr>:first-child {text-align:left}
+#boltzReview th {background:#eaf1f4;color:#254c5e;font-size:12px}
+#boltzReview tbody tr:hover {background:#f3faf9}
+#boltzReview :is(select,button,input):focus-visible {outline:2px solid #147baa;outline-offset:2px}
+#boltzReview progress {height:15px;width:100%;accent-color:#007571}
+#boltzReview tbody button {padding:2px 8px}
+#bzBody {padding-top:8px}
+@media(max-width:760px){
+ #boltzReview #bzContent {display:flex;flex-direction:column;overflow:auto}
+ #boltzReview section {flex:none;overflow:auto;padding:12px}
+ #bzSetup {border-bottom:1px solid #cededf;border-right:none}
+ #bzResults {order:-1}
+}
