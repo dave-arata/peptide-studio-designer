@@ -1,9 +1,10 @@
-import {buildPackage,verifyPackage} from './portable-model.js'
+import {buildPackage,verifyPackage,combinePoseChecks} from './portable-model.js'
 import {identity} from './scaffold-model.js'
 import {solve} from './layout-engine.js'
 import {toolAPI} from './tool-api.js'
 import {openPoseCopy,previewPoseDistance} from './portable-pose.js'
 import {seedReviews} from './pose-review.js'
+import {checkedPoses,poseId,comparePoses,renderComparison,comparisonCSV,maxPoses} from './portable-comparison.js'
 import {hashText,inspectionPDB,revisionLineage} from './observation-link.js'
 
 const option=(key,title,detail)=>'<label><input type="checkbox" disabled id="portable'+key+'"><span><b>'+title+'</b><small id="portable'+key+'Hint">'+detail+'</small></span></label>'
@@ -18,12 +19,14 @@ const content=[
   option('Observation','Observation link','Available on a linked revision. Includes IDs, accession, isoform and sequence.'),
   option('Archive','Scheduler archive','Include an inspection, surface, antibody numbering or side-chain relaxation report.'),
   '<select id="portableJob" aria-label="Completed Scheduler measurement" hidden></select>',
-  option('Docking','Docking pose','Select one seed and rank instead of a separate Scheduler report.'),
+  option('Docking','Docking poses','Review one pose or compare up to four at the same site.'),
   '<select id="portableDockJob" aria-label="Completed docking task" hidden></select>',
-  '<select id="portableRank" aria-label="Docking seed and pose rank" hidden></select></fieldset>',
+  '<select id="portableRank" aria-label="Docking seed and pose rank" hidden></select>',
+  '<button id="portableAddPose" class="outline" hidden>Add to comparison</button><small id="portableAddHint" hidden></small></fieldset>',
+  '<div id="portableTray" hidden><h4>Selected poses</h4><div id="portableSelections"></div><button class="outline" id="portableReset">Clear comparison</button></div>',
   '<p id="portablePrivacy">Every file includes the revision and structure fingerprints. Other tabs, chart notes, account details and queue controls stay on this computer.</p></section>',
   '<section id="portableReview" aria-label="Package review" tabindex="0"><h4>Offline verification</h4><div id="portableDetails"></div></section></div>',
-  '<div id="portableActions"><p id="portableStatus" role="status"></p><button id="portableView" class="outline" hidden>Open pose in 3D</button><button id="portableRestore" class="outline" hidden>Open verified copy</button>',
+  '<div id="portableActions"><p id="portableStatus" role="status"></p><button class="outline" id="portableAnother" hidden>Compare with file…</button><button class="outline" id="portableCSV" hidden>Save CSV</button><button id="portableView" class="outline" hidden>Open pose in 3D</button><button id="portableRestore" class="outline" hidden>Open verified copy</button>',
   '<button id="portableSave" disabled class="primary" aria-keyshortcuts="Alt+S" title="Save the selected parts (Alt+S)">Save check…</button></div>'
 ].join('')
 const line=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n}
@@ -47,20 +50,46 @@ export async function openPortable({io,current,add,poseSelection}){
   const $=id=>dialog.querySelector('#portable'+id)
   const state=$('Status'),details=$('Details')
   let available=false,busy=false,controller,verified,jobs=[],dockJobs=[],poses=[],posed,reviewedJob
+  let group=null,comparison=null,opened=null,sketchAvailable=false
   const status=(msg,error=false)=>{state.textContent=msg;state.classList.toggle('portableError',error)}
   const validSource=()=>{
     if(!doc||current()!==doc||doc.model!==model||doc.cursor!==cursor||doc.options.selected!==index||doc.preview)
       throw Error('The selection or project changed. Reopen Portable project to continue.')
   }
   function controls(){
-    $('Options').disabled=!available||busy
-    $('Save').disabled=!available||busy||($('Archive').checked&&!jobs.length)||($('Docking').checked&&!poses.length)
-    $('Open').disabled=busy
+    const count=group?checkedPoses(group.data).length:0
+    const live=group?.live
+    const canAdd=$('Docking').checked&&poses.length&&(!group||live)&&!opened
+    const showAdd=canAdd&&($('Site').checked||$('Observation').checked)
+    $('Options').disabled=!available||busy||!!(group&&!live)
+    if(available){
+      $('Source').disabled=$('Docking').disabled=$('Archive').disabled=!!group
+      $('Site').disabled=!!group||!model.residues[index]||model.residues[index].hetero
+      $('Observation').disabled=!!group||!doc.observation
+      $('Sketch').disabled=!!group||!sketchAvailable
+    }
+    $('AddPose').hidden=$('AddHint').hidden=!canAdd
+    const active=poses[+$('Rank').value]
+    const held=live&&active&&checkedPoses(group.data).some(a=>poseId(a)===[active.id,active.seed,active.rank].join('/'))
+    $('AddPose').disabled=!showAdd||count>=maxPoses||!!held
+    $('AddHint').textContent=!showAdd?'Check Investigator site or Observation link to compare.':
+      count>=maxPoses?'Remove a pose to change the set.':held?'Choose another seed, rank or task to add a pose.':
+      'Compare positions on this revision. The sketch stays out of the comparison.'
+    $('Save').disabled=busy||!group&&(!available||($('Archive').checked&&!jobs.length)||($('Docking').checked&&!poses.length))
+    $('Save').textContent=group?'Save selected ('+count+')…':'Save check…'
+    $('Open').disabled=busy||!!group
+    $('Another').hidden=group?live||count>=maxPoses:!(opened?.archive?.kind==='docking'&&(opened.observation||opened.witness.site))
+    $('CSV').hidden=!comparison
+    $('Tray').hidden=!group
+    $('Options').hidden=!!group&&!live
+    $('Another').disabled=$('CSV').disabled=$('Reset').disabled=busy
     $('Restore').disabled=busy
     $('View').disabled=busy
     $('Done').textContent=busy?'Cancel':'Done'
+    dialog.classList.toggle('pcWide',!!comparison)
   }
   function clear(){
+    opened=null
     verified=null
     posed=null
     $('View').hidden=true
@@ -68,6 +97,7 @@ export async function openPortable({io,current,add,poseSelection}){
     details.replaceChildren()
   }
   function explain(){
+    if(group)return
     clear()
     details.append(line('h3',$('Source').checked?'Ready for another computer':'Use with the original project'),
       line('p',$('Source').checked?'The recipient can open a separate tab with the original revision number. Source titles and private labels are removed. Some edits require the original file.':
@@ -119,6 +149,12 @@ export async function openPortable({io,current,add,poseSelection}){
       row('Pose','Seed '+r.seed+' · rank '+r.rank)
       row(method,r.score.toFixed(3)+' kcal/mol · reported score')
       if(s.rescore)row('Vinardo',r.vinardoScore.toFixed(3)+' kcal/mol · fixed pose · rank '+r.vinardoRank+' within this seed')
+      const p=s.preparation
+      if(p){
+        row('Ligand state',p.kind+' · state '+p.state+' · formal charge '+p.charge)
+        row('Conformer',p.conformer+' · seed '+p.seed+' · RDKit '+p.rdkit)
+        if(s.geometry==='generate')details.append(line('p','This state was the input to a new conformer generation step.'))
+      }
       row('Receptor',s.chains.map(c=>c||'blank').join(', ')+' · '+(s.flex.length?'moving '+s.flex.join(', '):'rigid'))
       row('Clashes',r.clashPairs+' heavy-atom pairs under 2 Å')
       for(const d of r.distances)row('Site distance',siteDistance(d))
@@ -238,7 +274,7 @@ export async function openPortable({io,current,add,poseSelection}){
     return result
   }
   async function chooseRank(selected,reviewed){
-    clear()
+    if(!group)clear()
     poses=[]
     $('Rank').hidden=true
     const job=reviewed??await dockResult(dockJobs[+$('DockJob').value].id)
@@ -249,9 +285,10 @@ export async function openPortable({io,current,add,poseSelection}){
     poses=choices
     $('Rank').replaceChildren(...choices.map((p,i)=>new Option('Seed '+p.seed+' · pose '+p.rank+' · '+p.score.toFixed(3)+' kcal/mol',String(i))))
     $('Rank').selectedIndex=match
+    $('DockJob').title=$('DockJob').selectedOptions[0]?.text??''
     $('Rank').hidden=false
     explain()
-    status('The Scheduler will verify this pose again when you save.')
+    status(group?'Add the chosen pose to include it. Only the selected columns will be exported.':'The Scheduler will verify this pose again when you save.')
   }
   function dockingJobs(selected){
     $('Docking').checked=true
@@ -262,7 +299,10 @@ export async function openPortable({io,current,add,poseSelection}){
     return work('Checking docked poses on this revision…',async()=>{
       validSource()
       const reviewed=selected?.id?await dockResult(selected.id):null
-      dockJobs=reviewed?[reviewed]:(await api().dock('list')).jobs.filter(j=>j.state==='Complete')
+      let available=[]
+      try{available=(await api().dock('list')).jobs.filter(j=>j.state==='Complete')}
+      catch(error){if(!reviewed)throw error}
+      dockJobs=reviewed?[reviewed,...available.filter(j=>j.id!==reviewed.id)]:available
       if(!dockJobs.length)throw Error('No completed ligand docking on this revision. Return to the receptor tab that submitted the search.')
       $('DockJob').replaceChildren(...dockJobs.map((j,i)=>new Option((j.settings.scoring==='vinardo'?'Vinardo':'Vina')+
         ' · '+j.settings.name+' · '+j.id.slice(0,8),String(i))))
@@ -271,7 +311,7 @@ export async function openPortable({io,current,add,poseSelection}){
     },()=>$(poses.length?'Rank':'Docking'))
   }
   $('Options').onchange=e=>{
-    status('Choose what to send. The active tab stays unchanged.')
+    status(group?'Add the chosen pose to include it. Only the selected columns will be exported.':'Choose what to send. The active tab stays unchanged.')
     if(e.target===$('Docking')){
       if(e.target.checked){void dockingJobs();return}
       $('DockJob').hidden=$('Rank').hidden=true
@@ -292,20 +332,137 @@ export async function openPortable({io,current,add,poseSelection}){
     explain()
     controls()
   }
+  const poseJob=async(selection,reviewed)=>{
+    const result=await dockResult(selection.id)
+    const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
+    const selected=job=>job.poses.find(p=>p.seed===selection.seed&&p.rank===selection.rank)
+    if(reviewed&&(!same(result.settings,reviewed.settings)||!same(result.engine,reviewed.engine)||
+      !same(selected(result),selected(reviewed))))
+      throw Error('The docking result changed. Review it again before saving.')
+    return {...result,kind:'docking',selection,revision:cursor,lineage:await revisionLineage(doc),
+      digest:await hashText(inspectionPDB(model))}
+  }
+  function endComparison(){
+    group=comparison=null
+    $('Selections').replaceChildren()
+    explain()
+    controls()
+  }
+  function displayGroup(data,result,live){
+    const archives=checkedPoses(data)
+    $('Sketch').checked=false
+    const review=archives.length>1?comparePoses(result.doc,data):null
+    if(!dialog.open)return
+    clear()
+    group={data,result,live}
+    comparison=review
+    const selected=$('Selections')
+    selected.replaceChildren()
+    for(const [i,a] of archives.entries()){
+      const item=line('div','')
+      const title='ABCD'[i]+' · '+a.result.seed+' · rank '+a.result.rank
+      const showCopy=line('button','3D')
+      showCopy.type='button'
+      showCopy.setAttribute('aria-label','Open pose '+title+' in 3D')
+      showCopy.onclick=()=>viewAt(i)
+      const remove=line('button','Remove')
+      remove.type='button'
+      remove.setAttribute('aria-label','Remove '+title)
+      remove.onclick=()=>removeAt(i)
+      item.append(line('b',title),showCopy,remove)
+      selected.append(item)
+    }
+    selected.append(line('small',(data.project?'Includes source revision. ':'Source omitted. ')+
+      (data.observation?'Includes the mapped observation and reference sequence.':'Selected site only.')))
+    if(review)renderComparison(details,review,{remove:removeAt,view:viewAt})
+    else {
+      show(data,result)
+      verified=posed=opened=null
+      $('Restore').hidden=$('View').hidden=true
+      details.prepend(line('p',live?'Choose another pose and click Add to comparison.':'Compare with another .pscheck or save just this pose.'))
+    }
+    controls()
+  }
+  function viewAt(i){
+    if(busy)return
+    return work('Opening pose on a new copy…',async()=>{
+      if(!group.result.canRestore)validSource()
+      const checked=await verifyPackage(group.data,current(),run)
+      if(!dialog.open)return
+      const copy=openPoseCopy(checked.doc,checkedPoses(group.data)[i])
+      dialog.close()
+      add(copy)
+    })
+  }
+  function removeAt(i){
+    if(busy)return
+    return work('Checking remaining poses…',async()=>{
+      const ids=checkedPoses(group.data).map(poseId)
+      ids.splice(i,1)
+      if(!ids.length){endComparison();status('Comparison cleared.');return}
+      const next=await combinePoseChecks([group.data],current(),ids,true,run)
+      displayGroup(next,await verifyPackage(next,current(),run),group.live)
+      status('Removed. Only the remaining poses will be saved.')
+    },()=>$('Save'))
+  }
+  async function refreshGroup(){
+    if(!group.live){
+      if(!group.result.canRestore)validSource()
+      await verifyPackage(group.data,current(),run)
+      return
+    }
+    validSource()
+    for(const a of checkedPoses(group.data)){
+      const {seed,rank}=a.result
+      const job=await poseJob({id:a.id,seed,rank})
+      const entry=await buildPackage(doc,{job,site:!!group.data.witness.site,observation:!!group.data.observation},run)
+      if(entry.archive.reportSha256!==a.reportSha256)throw Error('A selected result or observation changed. Clear the comparison and reselect the poses.')
+    }
+    validSource()
+  }
+  $('AddPose').onclick=()=>work('Verifying selected result…',async()=>{
+    validSource()
+    const job=await poseJob(poses[+$('Rank').value],reviewedJob)
+    const entry=await buildPackage(doc,{job,site:$('Site').checked,observation:$('Observation').checked,
+      source:!group&&$('Source').checked},run)
+    const data=group?await combinePoseChecks([group.data,entry],doc,null,true,run):entry
+    const checked=await verifyPackage(data,doc,run)
+    validSource()
+    displayGroup(data,checked,true)
+    status(group&&comparison?'Only selected poses will be saved. Remove any column to exclude it.':'First pose verified. Choose another rank or task.')
+  },()=>$('Rank'))
+  $('Reset').onclick=()=>{
+    endComparison()
+    status('Comparison cleared. No project files changed.')
+    $('Open').focus()
+  }
+  $('CSV').onclick=()=>work('Verifying selected poses…',async()=>{
+    await refreshGroup()
+    if(!dialog.open)return
+    const file=await io.write('csv','Pose comparison',comparisonCSV(comparison),null)
+    status(file?'Contact and preparation table saved.':'Save canceled.')
+  },()=>$('CSV'))
+  $('Another').onclick=()=>work('Select a check for the same site…',async()=>{
+    const base=group?.data??opened
+    const other=await pickFile()
+    if(!other){status('Open canceled.');return}
+    const data=await combinePoseChecks([base,other],current(),null,true,run)
+    displayGroup(data,await verifyPackage(data,current(),run),false)
+    status('Verified together. Remove columns to export a subset.')
+  },()=>$('Review'))
   $('Save').onclick=()=>work('Building check…',async()=>{
+    if(group){
+      await refreshGroup()
+      if(!dialog.open)return
+      const out=await io.write('pscheck','Pose review r'+group.data.witness.revision,JSON.stringify(group.data))
+      status(out?'Saved. Only selected poses were included.':'Save canceled.')
+      return
+    }
     clear()
     validSource()
     let job
     if($('Docking').checked){
-      const selection=poses[+$('Rank').value]
-      const result=await dockResult(selection.id)
-      const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
-      const selected=job=>job.poses.find(p=>p.seed===selection.seed&&p.rank===selection.rank)
-      if(!same(result.settings,reviewedJob.settings)||!same(result.engine,reviewedJob.engine)||
-        !same(selected(result),selected(reviewedJob)))
-        throw Error('The docking result changed. Review it again before saving.')
-      job={...result,kind:'docking',selection,revision:cursor,lineage:await revisionLineage(doc),
-        digest:await hashText(inspectionPDB(model))}
+      job=await poseJob(poses[+$('Rank').value],reviewedJob)
     }else if($('Archive').checked){
       const entry=jobs[+$('Job').value]
       job=await api().job(entry.kind,'status',entry.settings,entry.id)
@@ -319,16 +476,26 @@ export async function openPortable({io,current,add,poseSelection}){
     explain()
     status(out?'Saved. Open the file to verify it offline.':'Save canceled.')
   })
+  async function pickFile(){
+    const file=await io.open('pscheck')
+    if(!file)return null
+    try{return JSON.parse(file.text)}catch{throw Error('Choose an intact .pscheck file.')}
+  }
   $('Open').onclick=()=>work('Select a check package…',async()=>{
     clear()
-    const file=await io.open('pscheck')
-    if(!file){explain();status('Open canceled.');return}
-    let data
-    try{data=JSON.parse(file.text)}catch{throw Error('Choose an intact .pscheck file.')}
+    const data=await pickFile()
+    if(!data){explain();status('Open canceled.');return}
     status('Replaying the project…')
     const result=await verifyPackage(data,current(),run)
     if(!dialog.open)return
+    if(data.comparison){
+      displayGroup(data,result,false)
+      status('Verified offline. Review contacts or remove poses before saving.')
+      $('Review').focus()
+      return
+    }
     show(data,result)
+    opened=data
     status(result.canRestore?'Verified offline. A new tab leaves your originals unchanged.':'The active tab matches. No source copy was included.')
     if(!result.canRestore)$('Review').focus()
   })
@@ -369,7 +536,8 @@ export async function openPortable({io,current,add,poseSelection}){
   $('Source').disabled=$('Archive').disabled=$('Docking').disabled=false
   $('Site').disabled=!selected||selected.hetero
   if(!$('Site').disabled)$('SiteHint').textContent='Link '+(selected.chain||'–')+' · '+selected.name+' '+selected.number+selected.icode+' to this exact revision.'
-  $('Sketch').disabled=!sketch?.regions.some(r=>r.kind!=='avoid'&&r.priority!=='excluded')
+  sketchAvailable=!!sketch?.regions.some(r=>r.kind!=='avoid'&&r.priority!=='excluded')
+  $('Sketch').disabled=!sketchAvailable
   $('SketchHint').textContent=$('Sketch').disabled?'Add a target in Easy-Scaffold at this revision.':
     sketch.regions.length+' targets · '+sketch.grid+' Å · seed '+sketch.seed+' · include layout scores'
   $('Observation').disabled=!doc.observation

@@ -147,9 +147,16 @@ module.exports=async({win,run,action,idClick,capture,wait,assert,saved,deliver})
       geometry:'keep',conformer_seed:null,meeko:'0.9.0',rdkit:'2026.09.3',vina_sha256:'2'.repeat(64)},
       poses:[{seed:49,rank:1,score:-5.6789,mol,clashPairs,pdbqtSha256:'3'.repeat(64),vinardoScore:-2.1,vinardoRank:2,notes:'PRIVATE'},
         {seed:49,rank:2,score:-3.145,mol,clashPairs,pdbqtSha256:'4'.repeat(64),vinardoScore:-2.9,vinardoRank:1}]}
+    const translated=mol.replace(/^(.{10})(.{20} [CO] )/gm,(_,x,rest)=>String((+x+5).toFixed(4)).padStart(10)+rest)
+    const alt={...job,id:'9'.repeat(32),
+      settings:{...job.settings,rescore:undefined,scoring:'vinardo',geometry:'generate',seeds:[426]},
+      engine:{...job.engine,rescore:undefined,score_method:'vinardo',geometry:'generate',conformer_seed:734},
+      poses:[{seed:426,rank:1,score:-2.304,mol:translated,notes:'PRIVATE',
+        clashPairs:measuredPose(receptorPDB(doc.model,['A']),parseSDF(translated)[0],[]).clashPairs}]}
     const io={write:studio.write,open:studio.open,compute:async(name,req)=>{
       if(name==='docking'&&req.action==='result'&&req.job===id&&req.revision===doc.cursor)return job
-      if(name==='docking'&&req.action==='list')return {jobs:[job],devices:[{id:'local',name:'Local CPU'}]}
+      if(name==='docking'&&req.action==='result'&&req.job===alt.id&&req.revision===doc.cursor)return alt
+      if(name==='docking'&&req.action==='list')return {jobs:[job,alt],devices:[{id:'local',name:'Local CPU'}]}
       throw Error('Unexpected Scheduler request')
     }}
     const api=toolAPI(doc,io,proof.current,()=>{})
@@ -184,6 +191,55 @@ module.exports=async({win,run,action,idClick,capture,wait,assert,saved,deliver})
   const pose=await fs.readFile(saved(),'utf8')
   assert.equal(JSON.parse(pose).archive.result.rank,2)
   assert.equal(JSON.parse(pose).archive.result.vinardoRank,1)
+  await idClick('portableAddPose')
+  await ready('!portableTray.hidden&&!portableRank.disabled&&!portableSave.disabled')
+  await run('portableDockJob.selectedIndex=1;portableDockJob.dispatchEvent(new Event("change",{bubbles:true}))')
+  await ready('!portableAddPose.disabled&&!portableSave.disabled')
+  await idClick('portableAddPose')
+  await ready('!portableCSV.hidden&&!portableSave.disabled')
+  assert.match(await run('portableDetails.innerText'),/Lost/)
+  assert.match(await run('portableDetails.innerText'),/Preparation and search differences/)
+  await fit()
+  await capture('portable-comparison-large')
+  win.setContentSize(1240,850)
+  win.webContents.setZoomFactor(1)
+  await wait(350)
+  await fit()
+  await capture('portable-comparison')
+  await idClick('portableCSV')
+  await ready('portableStatus.textContent.startsWith("Contact and")')
+  const csv=await fs.readFile(saved(),'utf8')
+  assert.match(csv,/Fixed Vinardo rank/)
+  assert.match(csv,/Lost/)
+  assert.doesNotMatch(csv,/PRIVATE|ACDKFGH|SYN-1/)
+  await key('s',{altKey:true})
+  await ready('portableStatus.textContent.startsWith("Saved.")')
+  const paired=await fs.readFile(saved(),'utf8')
+  assert.equal(JSON.parse(paired).comparison.length,1)
+  assert.doesNotMatch(paired,/PRIVATE|5\.6789/)
+  await idClick('portableReset')
+  await key('o',{altKey:true})
+  await ready('!portableCSV.hidden&&portableOptions.disabled&&!portableSave.disabled')
+  await run('portableSelections.querySelector("button:nth-of-type(2)").click()')
+  await ready('portableCSV.hidden&&portableSave.textContent.includes("(1)")&&!portableSave.disabled')
+  await key('s',{altKey:true})
+  await ready('portableStatus.textContent.startsWith("Saved.")')
+  const reduced=await fs.readFile(saved(),'utf8')
+  assert.equal(JSON.parse(reduced).comparison,undefined)
+  assert.equal(JSON.parse(reduced).archive.id,'9'.repeat(32))
+  assert.doesNotMatch(reduced,/PRIVATE|3\.145|5\.6789/)
+  await idClick('portableReset')
+  await key('o',{altKey:true})
+  await ready('!portableAnother.hidden&&!portableAnother.disabled')
+  await fs.writeFile(saved(),pose,'utf8')
+  await idClick('portableAnother')
+  await ready('!portableCSV.hidden&&!portableSave.disabled')
+  assert.match(await run('portableDetails.innerText'),/Gained/)
+  await idClick('portableReset')
+  win.setContentSize(1320,830)
+  win.webContents.setZoomFactor(1.5)
+  await wait(250)
+
   assert.doesNotMatch(pose,/PRIVATE|5\.6789/)
   await key('o',{altKey:true})
   await ready('!portableRestore.hidden&&!portableView.hidden')

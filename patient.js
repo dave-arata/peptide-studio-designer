@@ -31,7 +31,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   dialog.setAttribute('aria-labelledby','pcTitle')
   root.innerHTML=`
     <div id="pcHeader">
-      <strong title="Investigator 0.19.0 · Designer 0.32.0">Investigator</strong>
+      <strong title="Investigator 0.20.0 · Designer 0.33.0">Investigator</strong>
       <label>Patient <select id="pcChoose"></select></label>
       <button id="pcNew" title="Create a local chart">+ New</button>
       <div id="pcViews" role="group" aria-label="Chart view">
@@ -320,10 +320,10 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
     pane.append(action('Locate in Designer',async()=>{
       await locate()
       await act('residuePlots',p.metric)
-    },'primary'),action('Check distance to a docking pose…',async()=>{
+    },'primary'),action('Review or compare docking poses…',async()=>{
       await locate()
       await act('portableCheck',{poseSelection:{site:true}})
-    },'outline'),el('small','Includes the residue identity and distance to the chosen ligand. The chart and measurement notes stay here.'))
+    },'outline'),el('small','Select up to four poses at this residue. The chart and measurement notes stay here.'))
   }
   async function pin(p){
     const doc=current()

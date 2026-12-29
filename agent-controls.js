@@ -13,7 +13,7 @@ const tools=names('conformation chiMinus60 phiHelix shell5 shell8 contacts5 save
 // Grant only named operations with a revision or a Scheduler receipt. A
 // button caption, provider reply or plugin cannot grant itself access.
 const edits=names('cadApply editApply chemApply relaxApply numberApply dkPlaceLigand dkDelete')
-const jobs=names('jobSubmit numberRun relaxRun dkSubmit saSubmit fabQueue lpQueue ptSubmit vbSubmit obsQueue')
+const jobs=names('jobSubmit numberRun relaxRun dkSubmit dkStateSubmit saSubmit fabQueue lpQueue ptSubmit vbSubmit obsQueue')
 function effect(n){
   if(n.matches('button')){
     if(edits.has(n.id)||n.dataset.action==='pack'||
@@ -31,7 +31,7 @@ const buttons=names(`
   lpPrev lpNext lpPlay lpSpread lpPin saPrevious saNext prShow editFit editPreview
   scHelp scHelpClose scGrid scDims scPane scPaletteToggle scHome scFit scFocus scIn scOut
   scedit scadd scpaint scpick scAtSite scCopy
-  dkFit dkAll dkWire dkSelection dkNext dkPrevious dkCompare dkBackToPoses
+  dkFit dkAll dkStateRefresh dkWire dkSelection dkNext dkPrevious dkCompare dkBackToPoses
   dkMark dkFind dkMeasure dkFrom dkBoundBox scGeneric scSpecific scRun scCompare scSequences scDone
   vbFit vbPrev vbNext ptFit ptSetup ptHistory bmFit evClose trajFit trajPlay trajBack
   trajNext trajResetMap ensClose taskDatabaseCancel taskLeft taskRight ptbClose
@@ -50,7 +50,7 @@ const fields=names(`
   editJoin editSplit editShape editScope editAxis editDegrees editLock editGhost chemKind chemPartner
   scReference scRegions scSnap scSeed scCandidate bmStyle bmBox bmDocked bmCrystal
   scCamera scPriority scTolerance scDirection scSequence dkSource
-  dkStyle dkLigand dkPad dkFrom dkModes dkSeeds dkRange dkEffort dkRadius dkOverlay dkSites
+  dkStyle dkLigand dkStateCount dkShapeCount dkStateSeed dkPad dkFrom dkModes dkSeeds dkRange dkEffort dkRadius dkOverlay dkSites
   dkCrossSeed dkCrossBase vbParent vbChain vbFilter vbCutoff vbSort ptStyle ptGhost ptKind ptMode
   ptFixed ptMobile ptSamples ptModes ptSeed trajStyle trajOverlay trajMode trajSpeed trajScrub
   ensScope ensSort ensFilter ensCutoff ensSkip ensEnd ensEvery ensBlocks ensClusters
@@ -58,7 +58,7 @@ const fields=names(`
   jobNs jobReplicas jobInterval jobEq jobPreflightChain taskQuery taskFamily taskChains taskMethod
   taskSearchField taskState taskLimit taskResolution taskSort taskType taskPage ptbQuery ptbGroup ptbMetric ptbOrder
 `)
-const privateControls='[id^="hm"],#computeSettings,#patientDesk,#patientDialog,#antibodyLibrary,#comparisonStudio,#portableCheck,#flexReview,#contextReview,#geometryReview,#motionStudio,#recoveryReview,#taskDatabase[data-chart],.teGuide,.teEntryChat,#teEntryToggle,#foldDialog,#strip,[hidden],[inert],[aria-hidden="true"]'
+const privateControls='[id^="hm"],#computeSettings,#patientDesk,#patientDialog,#antibodyLibrary,#comparisonStudio,#portableCheck,#flexReview,#stateReview,#contextReview,#geometryReview,#motionStudio,#recoveryReview,#taskDatabase[data-chart],.teGuide,.teEntryChat,#teEntryToggle,#foldDialog,#strip,[hidden],[inert],[aria-hidden="true"]'
 const stale='The control changed. Read the current controls again.'
 const privateText=/(?:[a-z]:[\\/]|[\\/~][\w.-]+[\\/]|\\\\|https?:|[\w.-]+@[\w.-]+\.\w+|\b(?:\d{1,3}\.){3}\d{1,3}\b|password|passphrase|secret|token\b|private.?key|api.?key|bearer\s|[a-z0-9_-]{36,})/i
 const clean=s=>String(s??'').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim()

@@ -18,6 +18,8 @@ Checked items describe implemented features. Open items include acceptance tests
 | Run a calculation from a design | **Designer** → Tools → Compute Scheduler | Review the source revision, settings and destination. Release held jobs when ready. |
 | Transfer a project to another installation | **File** or **Proteins & NGS** → Portable project | Include the source to replay supported edits without the original file. Verify the package before opening a copy. |
 | Compare receptor shapes and scores | **Tools → Receptor ensembles and rescoring** | Select a seed and rank for an experimental overlay. Use Docking → Poses to package a result for Investigator. |
+| Prepare a ligand or compare chemical states | **Docking → Ligands → Prepare ligand states & ring conformers** | Select a compound. Review states before docking. For the validation panel open **Tools → Ligand states and site preparation**. |
+| Review changes in docking contacts | **Investigator → Portable project → Docking poses** | Choose two to four verified poses linked to the same observation. |
 | Inspect ligand geometry and pose recovery | **Tools → Ligand geometry and ranking** | Review the five-complex panel. Compare paired errors per seed and export the full table. |
 | Compare rigid and flexible pose ranking | **Tools → Receptor flexibility and ranking** | Read the bundled study offline or use Scheduler for a local CPU replay. |
 | Manage devices, jobs and checkpoints | **Compute Scheduler** → Tasks, Queue, History or Settings | The docked pane and detachable suite window use the same queue. |
@@ -26,7 +28,7 @@ Checked items describe implemented features. Open items include acceptance tests
 
 ## Proposed releases in order
 
-Peptide Studio includes Designer 0.32.0, Investigator 0.19.0, Compute Scheduler and Research Campaigns in one window. A single Peptide Studio shortcut opens the suite. Earlier Investigator projects can be imported read-only. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
+Peptide Studio includes Designer 0.33.0, Investigator 0.20.0, Compute Scheduler and Research Campaigns in one window. A single Peptide Studio shortcut opens the suite. Earlier Investigator projects can be imported read-only. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
 
 ### Designer 0.21.0 and Investigator 0.8.0 · Compare structures in one workspace
 
@@ -152,12 +154,19 @@ The [ligand study](https://github.com/dave-arata/peptide-studio-compute-schedule
 
 In the [receptor study](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/context-study), mixed-receptor consensus reduced average first-pose error from 6.66 Å to 5.89 Å relative to repeated Vina searches on one receptor. No method recovered a correct first pose. Twelve mixed pools lacked any pose within 2 Å. The current evidence does not support automated compound ranking.
 
-### Proposed follow-up · Designer 0.33 and Investigator 0.20
+### Designer 0.33.0 and Investigator 0.20.0 · Ligand states and binding-site preparation
 
-- [ ] **Sampling.** Measure sensitivity to ligand protonation, tautomer and ring conformation using the development panels. Keep original atom maps and a fixed search budget. Separate flexible side-chain and alternative-backbone effects.
-- [ ] **Binding-site preparation.** Test explicit conserved waters and supported ion chemistry under appropriate scoring models. Audit omitted loops and quantify local versus whole-domain alignment error.
-- [ ] **Independent test.** Reserve new protein families. Freeze the search and ranking rules before comparing top-one accuracy, ligand strain, clashes and uncertainty. Keep all previously inspected cases in development.
-- [ ] **Investigator.** Compare multiple verified poses for the same observation, with a side-by-side explanation of changed contacts and preparation assumptions. Retain selective export and source checks.
+- [x] **Sampling.** Prepare mapped conformers, protonation alternatives and tautomers in Scheduler. Review charge, seed and shape selection in Docking. On the earlier five-protein panel, separate backbone and side-chain geometry effects and measure shape coverage with known answers.
+- [x] **Binding site.** Compare aligned waters, inspect metal contacts and flag receptor gaps. On the frozen panel, measure conserved-water and zinc proximity, isolated MMFF94s interaction terms, pose strain and local versus whole-protein alignment error. Keep the interaction terms diagnostic.
+- [x] **Independent evaluation.** Separate answers from inputs, seal all predictions before evaluation, and replay 36 searches across four new proteins. Compare first-place and top-five recovery, strain, geometry and uncertainty across proteins. The alternative strategies lost one first-place recovery. Keep them optional.
+- [x] **Investigator.** Compare two to four verified poses for one observation. Review contact changes and preparation assumptions, export only selected records and reopen them offline.
+
+### Proposed follow-up · Designer 0.34 and Investigator 0.21
+
+- [ ] **Sampling.** Include more flexible rings. Repeat each alternative across the same seeds. Test state populations and a ranking rule calibrated across formal charges on development cases.
+- [ ] **Site preparation.** Compare dry docking with dedicated hydrated and zinc-aware search protocols where supported. Vary the water set and metal treatment separately. Record missing receptor segments and uncertainty in the assignments.
+- [ ] **Independent validation.** Move all inspected cases into development. Lock the search budget, primary metric and analysis before examining a larger set of new targets. Require a reproducible gain across proteins before changing the default.
+- [ ] **Investigator.** Add synchronized contact overlays with atom-level links and explicit state provenance for each comparison. Preserve the observation and revision when changing the reference pose.
 
 ## Implemented milestones
 

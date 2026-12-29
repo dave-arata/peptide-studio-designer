@@ -9,13 +9,20 @@ Designer is a free, open-source desktop CAD application for **peptides, proteins
 
 The boxes below are acceptance criteria. Check a box only when the complete item passes a repeatable test. Partial implementations belong in release notes. The first milestone below records the original design goal.
 
+## Designer 0.33.0 · Ligand states and site preparation
+
+- [x] Enumerate and inspect mapped chemical states and conformers of a user ligand through Scheduler. Pass selected coordinates to docking and preserve their preparation history.
+- [x] Review nearby metals, receptor discontinuities and matched waters across receptor tabs. Export the context table.
+- [x] Compare equal-budget searches on held-out targets, inspect global and local errors, show separate predicted and experimental layers and export pose-level results.
+- [x] Preserve the current ranking after a negative test. Reserve dedicated water and zinc search models and population-aware ranking for subsequent validation.
+
 ## Designer 0.32.0 · Receptor context and pose review
 
 - [x] Audit local components and incomplete sites. Suggest movable side chains from aligned receptor comparisons.
 - [x] Compare alternative receptor structures with paired fixed-coordinate rescoring. Verify a deployed biological assembly and a chain-removal control.
 - [x] Export per-pose rankings, physical checks and receptor provenance. Open separate prediction and experimental layers from the bundled study.
 - [x] Include a single verified docking result and mapped Investigator observation in a portable project.
-- [ ] Validate ligand microstates and site preparation alternatives on fresh data after method development.
+- [x] Evaluate ligand states and site diagnostics on new data in 0.33. First-place recovery fell from 2/12 to 1/12.
 
 ## Designer 0.31.0 · Ligand geometry and ranking
 
@@ -126,6 +133,7 @@ The project table now keeps the model, variant and experimental reference togeth
 | 0.28.0 | Compare global and symmetric partner docking results and test recovery on unfamiliar complexes. | Report clustered poses and independent failures. |
 | 0.29.0 | Determine which pocket, scaffold and energy measurements support predictions. | Compare against held-out observations in Investigator. |
 | 0.30.0 | Move an entire project between installations and recover interrupted campaigns. | Verify offline restoration and worker reconnection. |
+| **0.33.0** | Review ligand states, site geometry and receptor alignment. | Reproduce a sealed panel and verify pose records for one Investigator observation. |
 | **0.32.0** | Compare alternative receptors, partner chains and fixed-pose scoring. | Keep independent reference coordinates out of searches and preserve original pose ranks. |
 | **0.31.0** | Compare conformer sampling and docking scores across new complexes. | Verify symmetry and convergence separately from pose recovery. |
 

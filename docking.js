@@ -1,3 +1,4 @@
+import {stateFields,statePicker,stateCaption,preparationFromMol} from './ligand-states.js'
 import {Viewport} from './viewport.js'
 import {parseSDF,ligandAt,toSDF} from './ligand.js'
 import {selectedSites,resolveBookmark} from './bookmarks.js'
@@ -5,7 +6,7 @@ import {contactsFor,boxFor} from './pockets.js'
 import {labelOf,fmt,water,proteinChains,importRecords,siteName,placed,recordBox,checkGrid,
         recipe,receptorReport,receptorPDB,scoreCSV,poseDistance,flexReceptor,fixedProtocol} from './dock-model.js'
 import {receptorMatch} from './receptor-set.js'
-import {contextCSV,flexByDistance,pocketContext} from './dock-context.js'
+import {compareSites,contextCSV,flexByDistance,pocketContext} from './dock-context.js'
 import {assembliesAt,assemblyPDB,assemblySource} from './dock-assembly.js'
 import {comparisonRows,comparisonCSV,seedReviews,recoveryLabel,rankingHold} from './pose-review.js'
 import {csv} from './reports.js'
@@ -48,6 +49,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       <button id="dkBenchmark" class="outline">Explore experimental pose recovery…</button>
       <label>Project ligands<select id="dkLigand"></select></label>
       <div id="dkDetail"></div>
+      ${stateFields}
       <div id="dkLibraryTools" class="dkRow">
         <button id="dkSaveOne">Export SDF</button><button id="dkSaveAll">Export library</button><button id="dkRemove">Remove</button>
       </div>
@@ -88,7 +90,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
         </div>
         <details id="dkSitesReview"><summary>Inspect nearby components</summary>
           <div id="dkLocal"></div>
-          <p class="dkHint">Heavy atoms inside the box or within 4 Å of its surface. Distances are from the box center. Nearness alone does not establish a binding role.</p>
+          <p class="dkHint">Heavy atoms inside the box or within 4 Å of its surface. Center distances refer to the box center. Ca, Zn and Mg contacts measure proximity only. Coordination and binding are unverified.</p>
         </details>
         <div id="dkUnits"></div>
       </section>
@@ -107,7 +109,13 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       </details>
       <details id="dkEnsemble"><summary>Include other receptor tabs</summary>
         <p class="dkHint">Use the same box on pre-aligned structures. Each checked tab adds a separate held job per ligand. Results stay with the submitted tab. Heterogens are omitted on every receptor.</p>
-        <div id="dkReceptors"></div></details>
+        <div id="dkReceptors"></div>
+        <div id="dkSharedStatus" role="status" class="dkHint"></div>
+        <details id="dkShared" hidden><summary>Inspect waters, metals and possible loop gaps</summary>
+          <p class="dkHint">Water oxygens within 1 Å of the active tab in every checked tab, nearest pairs first. Occupancy ≥ 0.5, no alternate positions. Tabs may share the same source. Contacts are geometric only. Docking omits metals and waters.</p>
+          <div id="dkSharedTable"></div>
+          <button id="dkSharedCSV" aria-label="Export receptor site comparison CSV">Export comparison CSV</button>
+        </details></details>
       <details id="dkFlex"><summary id="dkFlexTitle">Flexible side chains · rigid receptor</summary>
         <p class="dkHint">Choose up to four side chains. The backbone stays fixed. Only supported residues with Cα and all side-chain atoms inside the box appear here.</p>
         <div class="dkRow"><button id="dkSuggest" class="outline">Select nearest</button><button id="dkShift" class="outline">Select shifted</button><button id="dkRigid">Clear</button></div>
@@ -288,7 +296,32 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     get('Volume').textContent='Box volume '+Math.round(size).toLocaleString()+' Å³'
   }
 
+  let shapePreview=null,previousCamera=null
+  const updateStates=statePicker({
+    dialog,get,on,submit:api.dock,
+    showQueue:async id=>{await io.pane('show',{id});dialog.close()},
+    preview:r=>{shapePreview=r;if(dialog.open&&tab===0)draw()},
+    add:(mols,dock)=>{
+      const {data,first,added}=importRecords(doc.docking,mols.map(m=>m+'$$$$\n').join(''))
+      if(added)api.reviseDocking(data)
+      get('States').open=false
+      reloadLigands('f'+first)
+      if(dock){
+        const batchList=get('BatchList').querySelectorAll('input')
+        if(mols.length>1){
+          get('Batch').open=true
+          batchList.forEach((box,i)=>{box.checked=mols.includes(data.library[i].mol)})
+          if(batch().length!==mols.length)throw Error('Duplicate library records. Select the prepared inputs in Dock.')
+        }
+        get('Geometry').value='keep'
+        get('Reference').checked=false
+        go(3)
+      }
+      line(added?'Added '+added+' ligand shapes. Save your project to keep them.':'Selected shapes already in the library.')
+    }
+  })
   function workingLigand(){
+    if(tab===0&&shapePreview)return placed(shapePreview,grid.center)
     if(tab===4)return otherView?.record??pose?.record
     if(!record||!record.is3D)return null
     return placed(record,isFile()&&get('Center').checked&&!get('Reference').checked?grid.center:null)
@@ -297,6 +330,10 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     const currentPose=otherView||pose
     const model=tab===4&&currentPose?.receptor||doc.model
     if(!view)return
+    const showShape=tab===0&&!!shapePreview
+    get('Nearby').hidden=showShape
+    for(const key of ['Style','All','Wire'])get(key).disabled=showShape
+    get('Fit').textContent=showShape?'Fit shape':'Fit box'
     const review=tab===2&&preview,excluded=review?context().rows.filter(row=>!row.kept).map(row=>row.ri):[]
     const names=protein(),use=new Set(names),lig=review&&isModel()?null:workingLigand(),site=get('Style').value==='site'||get('Style').value==='spheres'
     const proteinIds=[],padding=site?4:0
@@ -306,9 +343,9 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     })
     const offset=model.atoms.length,extra=lig?{hetero:true,name:'LIG',chain:'L',atoms:lig.atoms.map((_,i)=>offset+i)}:null
     const target=lig?{atoms:model.atoms.concat(lig.atoms),residues:[...model.residues,extra]}:model
-    contacts=lig&&names.length?contactsFor(target,[model.residues.length],+get('Radius').value,{chains:names}):[]
+    contacts=lig&&!showShape&&names.length?contactsFor(target,[model.residues.length],+get('Radius').value,{chains:names}):[]
     const options={style:site?(get('Style').value==='site'?'sticks':'spheres'):'cartoon',color:site?'element':'chain',
-      selected:-1,marked:[],isolate:proteinIds.concat(excluded),ligands:review,water:review,highlight:review?excluded:site?[]:analysis}
+      selected:-1,marked:[],isolate:showShape?[]:proteinIds.concat(excluded),ligands:review,water:review,highlight:review?excluded:site?[]:analysis}
     if(view.model!==model){
       const camera=view.model&&!fit?view.getCamera():null
       view.setModel(model,options)
@@ -319,6 +356,19 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     const other=tab===4&&job&&get('Overlay').value?job.poses[+get('Overlay').value]:null
     const reference=otherView?otherView.overlay:other?parseSDF(other.mol)[0]:tab===4&&showOriginal&&job?parseSDF(job.settings.ligand)[0]:null
     if(!otherView)get('Deviation').textContent=other&&lig?'Gray overlay · corresponding heavy-atom RMSD '+poseDistance(lig,reference).toFixed(2)+' Å':''
+    if(showShape){
+      view.dockOverlay({grid:null,record:lig,cloud:[],lines:[],reference:null})
+      if(!previousCamera||fit){
+        previousCamera??=view.getCamera()
+        view.fitGrid(recordBox(lig,2))
+      }
+      line(labelOf(lig)+' · conformer preview, before docking')
+      return
+    }
+    if(previousCamera){
+      view.setCamera(previousCamera)
+      previousCamera=null
+    }
     view.dockOverlay({grid:get('Wire').checked?grid:null,record:lig,cloud,lines,reference})
     if(fit)view.fitGrid(grid)
     get('ContactTitle').textContent=lig?'Contacts · '+contacts.length:'Binding site'
@@ -361,6 +411,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     for(const i of bound)s.add(new Option(siteName(model.residues[i]),'r'+i))
   }
   function showLigand(id){
+    shapePreview=null
     record=null
     source=id
     pose=null
@@ -383,7 +434,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       if(record){
         get('Geometry').value=record.is3D?'keep':'generate'
         get('Geometry').options[0].disabled=!record.is3D
-        get('Reference').disabled=!record.is3D
+        get('Reference').disabled=!record.is3D||!!preparationFromMol(record.mol)
         const summary=el('div',null,'dkFacts')
         for(const [name,value] of [['Heavy atoms',record.heavyAtoms],['Bonds',record.bonds.length],
           ['Charge',record.charge+' e'],['Input',record.is3D?'3D':'2D']]){
@@ -392,6 +443,8 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
           summary.append(item)
         }
         detail.append(summary)
+        const prep=preparationFromMol(record.mol)
+        if(prep)detail.append(note(stateCaption(prep)))
         for(const w of record.warnings)detail.append(note(w))
         if(record.approximate)detail.append(note('Use this component to locate the site. A reviewed SDF or MOL is required for docking.'))
         get('PlaceLigand').disabled=!record.is3D||record.approximate
@@ -399,6 +452,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       }
       if(file)doc.ligandIndex=i
     }
+    updateStates(record)
     refreshSources()
     draw()
   }
@@ -452,7 +506,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
   on('Style',()=>draw(true),'onchange')
   on('Wire',()=>draw(),'onchange')
   on('Radius',()=>draw(),'onchange')
-  on('Fit',()=>view.fitGrid(grid))
+  on('Fit',()=>view.fitGrid(tab===0&&shapePreview?recordBox(workingLigand(),2):grid))
   on('All',()=>{get('Style').value='cartoon';draw();view.fit()})
   on('PNG',()=>save('png','binding site',view.snapshot()))
   function fromSource(key) {
@@ -642,7 +696,8 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     const keep=get('Geometry').value==='keep'
     if(!keep||multiple)get('Reference').checked=false
     if(get('Reference').checked)get('Center').checked=false
-    get('Reference').disabled=!record?.is3D||!keep||multiple
+    get('Reference').disabled=!record?.is3D||!keep||multiple||!!preparationFromMol(record?.mol)
+    if(get('Reference').disabled)get('Reference').checked=false
     get('Review').checked=false
     get('Submit').disabled=true
     draw()
@@ -651,6 +706,26 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
   let flexible=[]
   const targets=api.receptors()
   const extras=()=>Array.from(get('Receptors').querySelectorAll('input:checked'),item=>targets[+item.value])
+  function compareReceptors(){
+    const tabs=extras(),status=get('SharedStatus'),list=get('SharedTable')
+    list.replaceChildren()
+    status.textContent=''
+    available('Shared',false)
+    if(!tabs.length)return
+    try{
+      const {waters,flags}=compareSites(model,protein(),grid,tabs.map(t=>t.model),flexible,context)
+      const labels=['Active · '+doc.name,...tabs.map(t=>t.label)]
+      const rows=flags.map(f=>[labels[f.index],f.site,f.detail])
+      for(const w of waters)rows.push([labels[0],w.site,w.matches.map((m,i)=>labels[i+1]+' · '+m.site+' '+m.distance.toFixed(2)+' Å').join(' / ')])
+      status.textContent=waters.length+' matching water sites within 1 Å across '+labels.length+' tabs · '+flags.length+' metal or loop flags.'
+      if(!rows.length)return
+      const heads=['Tab','Site','Review or matching water']
+      available('Shared',true)
+      table(list,heads,rows.slice(0,40))
+      if(rows.length>40)list.append(note('Showing 40. Export CSV for all sites.'))
+      on('SharedCSV',()=>save('csv','receptor comparison',csv([heads,...rows])))
+    }catch(e){status.textContent='Comparison unavailable. '+e.message}
+  }
   function receptorMenu(){
     const root=get('Receptors')
     const selected=new Set(extras())
@@ -663,7 +738,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       try{
         const test=receptorMatch(model,target.model,protein(),grid,flexible)
         check.checked=selected.has(target)
-        check.onchange=trigger(()=>{movingMenu();summary()})
+        check.onchange=trigger(()=>{movingMenu();compareReceptors();summary()})
         row.append(check,target.label+' · '+test.count+' Cα · '+test.rmsd.toFixed(2)+' Å')
       }catch(e){
         check.disabled=true
@@ -671,6 +746,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       }
       root.append(row)
     })
+    compareReceptors()
   }
   function movingMenu() {
     const list=get('FlexList'),others=extras().map(t=>t.model),sites=flexByDistance(model,protein(),grid,others)
@@ -730,6 +806,9 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     const host=get('Summary')
     host.replaceChildren(el('b',record?record.name:'Choose a ligand first'),note('Chain '+receptor()+' · '+report.count+' heavy atoms · '+report.inside+' inside box'),
       note('Center '+grid.center.join(', ')+' Å · Size '+grid.size.join(' × ')+' Å'))
+    const prepared=preparationFromMol(record?.mol)
+    if(prepared)host.append(note(stateCaption(prepared)))
+    if(get('Geometry').value==='generate'&&(prepared||batch().some(i=>preparationFromMol(library()[i].mol))))host.append(el('p','Generating 3D will replace the selected shape. Choose Keep supplied 3D coordinates to retain it.','dkWarn'))
     if(context().summary)host.append(el('p',context().summary,'dkWarn'),button('Review receptor context',()=>go(2)))
     for(const t of extras()){
       const warn=context(t.model).summary
@@ -915,6 +994,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     reuse.id='dkReuse'
     buttons.append(queueButton,reuse)
     host.append(searchSummary(p),buttons)
+    if(p.preparation)host.append(note(stateCaption(p.preparation)+(p.geometry==='generate'?' · subsequently re-embedded':'')))
     if(active.state!=='Complete') {
       host.append(note(active.state==='Held'?'Release this held job in Compute Scheduler to start.':active.message||active.state))
       if(['Running','Queued','Starting','Held','Pausing'].includes(active.state))
@@ -998,6 +1078,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
   const poseRecord=p=>({...parseSDF(p.mol)[0],name:job.settings.name+' seed '+p.seed+' pose '+p.rank,
     fields:Object.entries({TASK_ID:job.id,SEED:p.seed,POSE:p.rank,SCORING_FUNCTION:scoringLabel(job.settings),
       [scoringLabel(job.settings).toUpperCase()+'_SCORE_KCAL_MOL']:p.score,
+      INPUT_PREPARATION:job.settings.preparation?JSON.stringify(job.settings.preparation):undefined,
       RESCORE_PROTOCOL:job.settings.rescore,FIXED_VINARDO_KCAL_MOL:p.vinardoScore,FIXED_VINARDO_RANK:p.vinardoRank,POSE_PDBQT_SHA256:p.pdbqtSha256,
       REFERENCE_RMSD_A:p.rmsd,SYMMETRY_RMSD_A:p.symmetryRmsd,CLASH_PAIRS_LT_2_A:p.clashPairs})
       .filter(([,v])=>v!=null).map(([name,v])=>'>  <'+name+'>\n'+v+'\n\n').join('')})

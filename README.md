@@ -6,6 +6,34 @@ Desktop CAD for peptides, proteins and antibodies. This is a local engineering p
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
 
+## Designer 0.33.0 and Investigator 0.20.0
+
+### Try another ligand shape or charge
+
+In **Docking → Ligands**, select one compound and expand **Prepare ligand states & ring conformers**. Choose a seed, up to eight chemical states and up to five shapes per state. **Queue preparation** runs on a local CPU through Compute Scheduler. Review the atom mapping, charge, stereochemistry warnings and relative energies. Select the records you want and choose **Review docking**. Keep supplied coordinates to test those shapes. Generating new coordinates replaces the sampled geometry.
+
+![Ligand preparation and review before docking](ligand-states.png)
+
+Each alternative represents a hypothesis. Enumeration uses a limited set of protonation rules and RDKit tautomer generation. It cannot identify the most abundant state at a given pH. Compare conformer energies within the same chemical state. Raw docking scores can favor a change in charge even when that state is rare.
+
+### Inspect the binding site and check the benchmark
+
+The receptor review flags discontinuities and shows potential N, O and S contacts around calcium, magnesium and zinc. Use **Include other receptor tabs** to compare aligned water oxygen positions with the current receptor. Export the audit before deciding which receptor to use. Ordinary Vina searches omit those waters and ions.
+
+**Tools → Ligand states and site preparation** opens the results offline. Select a protein, seed and pose. Switch between whole-protein and local receptor alignment for the error measurements. The 3D overlay always uses the whole-protein alignment, with the experimental ligand on its own layer. Export all 264 poses or queue the frozen CPU study again.
+
+![Per-protein and per-seed pose recovery](state-review.png)
+
+In [four held-out proteins](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/state-study), the original search recovered the experimental pose at rank one in 2 of 12 trials. Adding a ligand alternative recovered 1 of 12, with or without the extra site and strain screen. Each method recovered 3 of 12 within the top five. All first-place successes came from the same protein. The default ranking stays unchanged.
+
+![Predicted and experimental poses in a shared receptor frame](state-overlay.png)
+
+### Compare poses in Investigator
+
+In **Portable project → Docking poses**, select two to four verified records for one observation. Review which contacts were retained, lost or gained relative to the first pose, inspect distances and preparation choices, and export just the selection. Check the source search before comparing scores. A nearby atom alone cannot establish a hydrogen bond. File verification checks consistency and cannot authenticate the sender.
+
+![Selective pose comparison for one observation](portable-comparison.png)
+
 ## Designer 0.32.0 and Investigator 0.19.0
 
 ### Check the receptor before starting a search
@@ -793,7 +821,7 @@ npm test
 npm start
 ```
 
-To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates a Peptide Studio shortcut on the desktop and in the Start menu, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.32.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
+To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates a Peptide Studio shortcut on the desktop and in the Start menu, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.33.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
 
 Use `-ComputeProfile Minimal` for basic inspection, `-ComputeProfile CUDA` for CUDA-enabled OpenMM or `-Docking` to add the optional Python environment. Vina must be supplied separately in the docking environment. Use `-SkipCompute` only for an editor-only installation or when the runtime is already installed. Keep previous compute workspaces and user data if they contain active jobs, charts or results.
 

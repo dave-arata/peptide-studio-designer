@@ -200,7 +200,7 @@ export async function observationReview({io,docs,current,add,render,focus,act},p
   const pose=document.createElement('button')
   pose.id='obsPose'
   pose.className='outline'
-  pose.textContent='Link a docking pose…'
+  pose.textContent='Link or compare docking poses…'
   get('Pose')?.remove()
   get('Export').after(pose)
   click('Pose',async()=>{

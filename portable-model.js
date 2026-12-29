@@ -11,6 +11,7 @@ import {parseSDF} from './ligand.js'
 import {applyRelaxation} from './engineering.js'
 import {availableLabels,defineRegions} from './antibody-regions.js'
 import {verifiedPose,verifyPoseArchive} from './portable-pose.js'
+import {checkedPoses,checkGroup,sameReview,poseId,maxPoses} from './portable-comparison.js'
 
 const format='peptide-studio/portable-check/1'
 const valid=(ok,message='The check package has unexpected or incomplete data.')=>{if(!ok)throw Error(message)}
@@ -307,6 +308,11 @@ export async function verifyPackage(data,current=null,run=layouts){
   valid(data?.format===format,'Select a version 1 Peptide Studio check package.')
   const {witness:w,project,sketch,report,archive,observation,sha256}=data
   const body={format,witness:w,project,sketch,report,archive,observation}
+  if(Object.hasOwn(data,'comparison')){
+    valid(archive?.kind==='docking'&&!sketch&&!report&&Array.isArray(data.comparison)&&
+      data.comparison.length>=1&&data.comparison.length<maxPoses)
+    body.comparison=data.comparison
+  }
   valid(same(data,{...body,sha256})&&sha256===await hash(body),'The package checksum changed. Use the original file.')
   valid(sha(w?.coordinates)&&sha(w.structureHash)&&sha(w.lineage)&&Number.isInteger(w.revision)&&w.revision>=0&&w.revision<=5000)
   const doc=project?restoreSource(project):current
@@ -329,6 +335,10 @@ export async function verifyPackage(data,current=null,run=layouts){
     else if(!project)valid(archive.digest===await hashText(toPDB(doc.model)),mismatch)
     if(archive.kind==='docking'){
       await verifyPoseArchive(doc,archive,w,observation)
+      if(data.comparison){
+        checkGroup(checkedPoses(data),w,observation)
+        for(const other of data.comparison)await verifyPoseArchive(doc,other,w,observation)
+      }
     }else if(archive.kind==='relax'||archive.kind==='numbering'){
       const body=archive.kind==='relax'?relaxation(doc,archive.settings,archive.result):numbering(doc,archive.result)
       valid(same(body.settings,archive.settings)&&same(body.result,archive.result)&&archive.reportSha256===await hash(body),
@@ -352,4 +362,28 @@ export async function verifyPackage(data,current=null,run=layouts){
     doc.dirty=true
   }
   return {doc,canRestore:!!project,remapped:lineage!==w.lineage}
+}
+
+// Build a new package strictly from the requested rows. Every contributing
+// archive must independently pass verification against the original revision.
+// Only the first package can donate its explicitly selected source project.
+export async function combinePoseChecks(files,current=null,selection=null,source=true,run=layouts){
+  valid(Array.isArray(files)&&files.length>=1&&files.length<=maxPoses)
+  const base=files[0]
+  const poses=[]
+  for(const pkg of files){
+    valid(pkg?.archive?.kind==='docking','Choose a verified docking check.')
+    await verifyPackage(pkg,current,run)
+    valid(sameReview(base,pkg),'Use the same Investigator site, observation link and source revision for every pose.')
+    poses.push(...checkedPoses(pkg))
+  }
+  if(poses.length>1)checkGroup(poses,base.witness,base.observation)
+  const all=new Map(poses.map(a=>[poseId(a),a]))
+  const ids=selection??[...all.keys()]
+  valid(Array.isArray(ids)&&ids.length>0&&new Set(ids).size===ids.length&&ids.every(k=>all.has(k)),
+    'Choose the poses to include.')
+  const [archive,...comparison]=ids.map(k=>all.get(k))
+  const body={format,witness:base.witness,project:source?base.project:null,sketch:null,report:null,archive,
+    observation:base.observation,...(comparison.length?{comparison}:{})}
+  return {...body,sha256:await hash(body)}
 }

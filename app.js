@@ -301,10 +301,10 @@ async function act(action,payload) {
     throw Error('Open the parent project at revision '+payload.revision+' to review these loop models.')
   }
   if(action==='motionFrame')return playback.open(payload.id,null,payload)
-  if(action==='contextReview'){
+  if(action==='contextReview'||action==='stateReview'){
     playback.pause()
     const openOverlay=async(...args)=>{
-      const {overlayProjects}=await import('./context-overlay.js')
+      const {overlayProjects}=action==='stateReview'?await import('./state-overlay.js'):await import('./context-overlay.js')
       const {project,reference}=overlayProjects(...args)
       docs.push(reference)
       add(project)
@@ -312,6 +312,7 @@ async function act(action,payload) {
       ui.toast('Orange prediction · Blue experimental ligand. Use Layers to hide either position.')
       schedule()
     }
+    if(action==='stateReview')return (await import('./state-review.js')).stateReview({io,act,openOverlay},payload??{})
     return (await import('./context-review.js')).contextReview({io,act,openOverlay},payload??{})
   }
   if(action==='geometryReview'){

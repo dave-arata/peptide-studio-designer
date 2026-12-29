@@ -1,0 +1,121 @@
+#stateReview[open] {
+  --sr-pad:17px;--sr-text:#254b5a;--sr-good:#046657;--sr-risk:#8b4212;
+  width:min(1250px,96vw);height:min(800px,95vh);max-width:none;max-height:none;
+  display:flex;flex-direction:column;overflow:hidden;font-variant-numeric:tabular-nums
+}
+#stateReview :is(header,#srStrip,#srActions,.srLine) {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#stateReview :is(header,#srStrip,#srActions) {padding:10px var(--sr-pad);flex:none}
+#srTitle {margin-right:auto}
+#stateReview header label {flex:1;min-width:160px;max-width:380px}
+#srJob {flex:1;text-overflow:ellipsis}
+#srStrip,#srActions {background:var(--shade);color:var(--sr-text)}
+#srStrip {border-bottom:1px solid var(--line);justify-content:space-between}
+#srActions {border-top:1px solid var(--line)}
+#srWaiting {flex:1;display:grid;place-items:center;font-size:16px;color:var(--sr-text)}
+#srStatus {flex:1;overflow:auto;max-height:50px;font-size:12px;min-width:120px;overflow-wrap:anywhere;user-select:text}
+#srMain {display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);flex:1;min-height:0}
+#srPanel,#srReview {overflow:auto;min-width:0;scrollbar-gutter:stable;padding:var(--sr-pad);user-select:text;overflow-wrap:anywhere}
+#srPanel {border-right:1px solid var(--line)}
+#srMain .srLine {justify-content:space-between;margin-bottom:9px}
+#srMain h3 {color:var(--sr-text);font-size:15px}
+#srMain :is(.srMuted,small) {font-size:12px;color:#506a75}
+#srMain p {line-height:1.48;margin:6px 0 10px}
+#stateReview .srHit,#srHint {color:var(--sr-good);font-weight:650}
+#stateReview .srWarn {color:var(--sr-risk)}
+#srMain code {font:13px var(--mono);color:var(--green)}
+#srMain table {width:100%;text-align:right;border-collapse:collapse;white-space:nowrap}
+#srMain tr>:first-child {text-align:left}
+#srMain thead {font-size:12px;color:var(--sr-text);background:#eaf1f4}
+#srMain th {font-weight:600}
+#srMain tbody th {color:var(--sr-text)}
+#srMain :is(td,th) {padding:4px 6px;border-bottom:1px solid var(--rule)}
+#srMain table button {min-height:24px;font-weight:600;padding:2px 5px}
+#srMain tbody tr:has(button) {cursor:pointer}
+#srMain tbody tr:has(button):hover {background:#f3f8f9}
+#srMain tbody tr:has([aria-pressed=true]) {background:#eaf5f3;box-shadow:inset 3px 0 var(--teal)}
+#srPanel #srCompare :is(th,td) {padding-block:3px}
+#srCompare tbody button {display:flex;width:100%;justify-content:space-between;gap:9px}
+#srCompare tbody button span {font-size:12px;font-weight:500}
+#srCompare tr>:nth-child(2) {width:32%}
+#srCompare tr.srFirst {border-top:1px solid #bbd0d4}
+#srCompare .srInterval {display:grid;grid-template-columns:minmax(30px,1fr) 39px;align-items:center;gap:4px}
+#srCompare .srTrack {display:block;height:9px;background:#e4edef}
+#srCompare .srTrack i {display:block;height:100%;background:#6c8397}
+#srCompare .srTrack i.diverse {background:#108677}
+#srPanel #srNotes {margin-bottom:14px}
+#srMatrix tr>:nth-child(2) {text-align:left;white-space:normal}
+#srMatrix tbody td:has(button) {padding-block:1px}
+#srMatrix table button {min-width:56px;justify-content:end}
+#srMatrix button[aria-pressed=true] {background:#115d61;color:#fff}
+#srMatrix tbody tr:has(button) {cursor:default}
+#srPanel #srFinding {margin-block:11px 8px}
+#srFinding span {display:block;margin-top:5px}
+#srMain details {border-top:1px solid var(--line);font-size:12px}
+#srMain summary {font-size:13px;font-weight:600;color:var(--green);padding:8px 0}
+#srMain .srWarn summary {color:var(--sr-risk)}
+#srMethods code {display:block;font-size:12px;padding:2px 0 8px}
+#srSelection h3 {font-size:17px}
+#srSelection .srLine {margin-bottom:3px}
+#srSelection>.srMuted {margin-top:0}
+#srMain .srCallout {color:var(--sr-text);border-left:3px solid #53858c;background:var(--shade);padding:8px 10px;white-space:pre-wrap}
+#srRanking {margin-block:8px;max-height:clamp(184px,29vh,240px);overflow:auto}
+#srRanking tr>:nth-child(2) {text-align:left}
+#srRanking thead {position:sticky;top:0;z-index:1;box-shadow:0 1px var(--line)}
+#srRanking .srScored {font-weight:600;color:var(--sr-text)}
+#srRanking tbody th {padding-block:1px}
+#srRanking table button {font-family:var(--mono);min-width:29px}
+#srPoseInfo:not(:empty) {display:flex;gap:4px 12px;justify-content:space-between;flex-wrap:wrap;padding:8px 10px;background:var(--shade);margin-bottom:12px;color:var(--sr-text)}
+#srPoseInfo span {font-size:12px;white-space:pre-wrap}
+#srOpen {display:flex;align-items:center;gap:9px;margin:0 0 10px}
+#srControl h3 {margin:14px 0 7px}
+#stateReview :focus-visible {outline:2px solid #156586;outline-offset:-2px}
+#stateReview #srMatrix button[aria-pressed=true]:focus-visible {outline-color:#baebe5}
+@media(max-width:1120px),(max-height:760px){
+  #stateReview[open] {--sr-pad:10px}
+  #stateReview :is(header,#srStrip,#srActions) {padding-block:6px;gap:6px}
+  #srMain {font-size:12px}
+  #srMain :is(td,th) {padding:3px 4px}
+  #srMain table button {padding:1px 3px;min-height:21px}
+  #srCompare tbody button {gap:4px}
+  #srMain .srLine {margin-bottom:5px}
+  #srPanel #srNotes {margin-bottom:7px}
+  #srMain p {margin-block:4px 7px}
+  #srMain h3 {font-size:14px}
+  #srSelection h3 {font-size:15px}
+  #srMain .srCallout {padding:6px 8px}
+  #srCompare tr>:nth-child(2) {width:26%}
+}
+@media(max-width:990px){
+  #srPanel,#srReview {scrollbar-gutter:auto}
+  #srCompare tbody button {flex-direction:column;gap:0;align-items:start;line-height:1.2}
+  #srCompare .srInterval {gap:2px;grid-template-columns:minmax(25px,1fr) 30px}
+  #srCompare tr>:nth-child(2) {width:27%}
+}
+@media(max-width:875px){
+  #srMain {display:block;overflow:auto}
+  #srPanel,#srReview {overflow:visible}
+  #srPanel {border-right:none;border-bottom:1px solid var(--line)}
+  #srCompare tbody button {flex-direction:row;gap:5px}
+  #srCompare tr>:nth-child(2) {width:34%}
+}
+@media(max-width:540px){
+  #srTitle {width:100%}
+  #srCompare tbody button {flex-direction:column;gap:0}
+  #srCompare,#srMatrix,#srControl {overflow:auto}
+  #srMain :is(th,td) {padding-inline:3px}
+  #srCompare .srInterval {display:block}
+  #srCompare .srTrack {display:none}
+}
+
+#srCompare .srTrack i.prepared {background:#245a74}
+#srMain #srPoseInfo:not(:empty) {display:grid;gap:4px}
+#srMain #srPoseInfo .srLine {margin:0}
+#srMain :is(.srSites,.srMetrics) {display:flex;gap:3px 12px;flex-wrap:wrap}
+#srMain #srOpen {margin:7px 0}
+@media(max-height:640px){
+  #srRanking {max-height:120px}
+  #srMain #srOpen {margin:4px 0}
+}
+#srPanel #srFinding {padding:10px 12px;background:var(--shade)}
+#srMain #srControl code {overflow-wrap:anywhere;white-space:normal}
+#srCompare,#srMatrix {overflow:auto}

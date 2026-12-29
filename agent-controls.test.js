@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import agentWindow from './agent-window.cjs'
 import {createAgentControls} from './agent-controls.js'
 
 // Lightweight control doubles keep the policy tests runnable in Node without a
@@ -64,7 +65,7 @@ test('a newly opened dialog supersedes the workspace and hides agent and secret 
 })
 test('review-only controls cannot submit, delete, export, connect or reroute',()=>{
   const nodes=['save','close','export','investigator','deleteView','revision','unknown'].map(click)
-  for(const id of ['dkSubmit','jobReview','queueApply','cpLaunch','evConnect','scRemove','taskOnline']){
+  for(const id of ['dkSubmit','dkStateSubmit','jobReview','queueApply','cpLaunch','evConnect','scRemove','taskOnline']){
     nodes.push(element('button',{id,textContent:'Fit'}))
   }
   const ui=fixture(...nodes)
@@ -104,6 +105,24 @@ test('Full access is scoped to edits and submissions and can be revoked mid-requ
   full=false
   assert.equal(ui.run(prior).ok,false)
   assert.ok(ui.snapshot().controls.every(n=>n.blocked))
+})
+test('Ligand preparation requires full access in the workspace and the background renderer',()=>{
+  const {doc}=fixture(element('button',{id:'dkStateSubmit',textContent:'Queue preparation'}))
+  const ui=createAgentControls(doc,()=>true)
+  assert.equal(ui.run(ui.snapshot().controls[0]).effect,'job')
+  const permit=agentWindow.acceptsCompute
+  for(const full of [false,true,undefined,'false']){
+    for(const [op,action] of [['docking','submit'],['docking','states-submit'],['partner','submit'],
+        ['request','submit'],['ensemble','pair'],['ensemble','submit'],['change','release']])
+      assert.equal(permit(full,op,{action}),full===true)
+    for(const [op,action] of [['docking','list'],['docking','states-status'],['partner','result'],
+        ['request','catalog'],['ensemble','match'],['queue'],['playback']])
+      assert.equal(permit(full,op,{action}),true)
+    for(const [op,action] of [['docking','unknown'],['partner','states-submit'],['request','device'],
+        ['ensemble','states-submit'],['queue','submit'],['change','cancel']])
+      assert.equal(permit(full,op,{action}),false)
+  }
+  assert.equal(permit(true,'change',{action:'release',confirm:true}),false)
 })
 test('typed limits, search and explicit checkbox state',()=>{
   const n=element('input',{id:'speed',type:'range',value:'1',min:'0.25',max:'4',step:'0.25',cloneNode(){

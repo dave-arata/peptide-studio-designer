@@ -104,3 +104,126 @@ test('Clashes use strict quantized 2 Å threshold and exclude absent Investigato
   assert.equal(measuredPose(pdb,ligand,[]).clashPairs,1)
   assert.throws(()=>measuredPose(pdb,ligand,[{chain:'B',number:1,icode:''}]),/outside/)
 })
+
+import {combinePoseChecks} from './portable-model.js'
+import {checkedPoses,comparePoses,comparisonCSV,poseId} from './portable-comparison.js'
+
+async function secondPose(doc,job){
+  const revised=structuredClone(job)
+  const pose=revised.poses.at(-1)
+  revised.selection.id=revised.id='9'.repeat(32)
+  revised.settings.scoring=revised.engine.score_method='vina'
+  revised.settings.size=[24,24,24]
+  pose.score=-4.004
+  pose.mol=mol.replace(/^(.{10})(.{20} [CO] )/gm,(_,x,rest)=>String((+x+8).toFixed(4)).padStart(10)+rest)
+  pose.clashPairs=measuredPose(receptorPDB(doc.model,['A']),parseSDF(pose.mol)[0],[]).clashPairs
+  return revised
+}
+test('Verified comparison recomputes residue contacts, preparation differences and selective export offline',async()=>{
+  const {doc,job}=await setup()
+  const opts={site:true,observation:true,source:true}
+  const first=await buildPackage(doc,{...opts,job})
+  const second=await buildPackage(doc,{...opts,job:await secondPose(doc,job)})
+  const pair=await combinePoseChecks([first,second])
+  const checked=await verifyPackage(pair)
+  const review=comparePoses(checked.doc,pair)
+  assert.equal(review.columns.length,2)
+  assert.equal(review.rows[0].focus,true)
+  assert.ok(review.columns[1].lost>0)
+  assert.equal(review.fields.find(x=>x.name==='Scoring').different,true)
+  assert.equal(review.fields.find(x=>x.name==='Box sides (Å)').different,true)
+  assert.match(comparisonCSV(review),/Lost/)
+  assert.doesNotMatch(comparisonCSV(review),/PRIVATE|ACDKFGH|SYN-1|12\.34567/)
+  assert.doesNotMatch(JSON.stringify(pair),/PRIVATE|12\.34567/)
+  const reduced=await combinePoseChecks([pair],null,[poseId(second.archive)],false)
+  assert.equal(reduced.project,null)
+  assert.equal(reduced.archive.id,second.archive.id)
+  assert.equal(reduced.comparison,undefined)
+  assert.ok(!JSON.stringify(reduced).includes(first.archive.reportSha256))
+  assert.equal((await verifyPackage(reduced,doc)).doc,doc)
+})
+test('No mixed observations, missing links, duplicate pose keys or mismatched source revisions',async()=>{
+  const {doc,job}=await setup()
+  const second=await secondPose(doc,job)
+  const first=await buildPackage(doc,{source:true,job,observation:true})
+  await assert.rejects(combinePoseChecks([first,first]),/already/)
+  const noLink=await buildPackage(doc,{source:true,job:second})
+  await assert.rejects(combinePoseChecks([first,noLink]),/same Investigator/)
+  const {createLink}=await import('./observation-link.js')
+  doc.observation=await createLink(doc,{...doc.observation.reference,observationId:crypto.randomUUID()},doc.observation.site)
+  const other=await buildPackage(doc,{source:true,job:second,observation:true})
+  await assert.rejects(combinePoseChecks([first,other]),/same Investigator/)
+  const missing=await buildPackage(doc,{source:true,job})
+  await assert.rejects(combinePoseChecks([missing,noLink]),/Select an Investigator/)
+  const otherSite=await buildPackage(doc,{source:true,job,site:true})
+  doc.options.selected=2
+  const unrelated=await buildPackage(doc,{source:true,job:second,site:true})
+  await assert.rejects(combinePoseChecks([otherSite,unrelated]),/same Investigator/)
+})
+test('All pose records are checked even if a second record is removed before export',async()=>{
+  const {doc,job}=await setup()
+  const a=await buildPackage(doc,{source:true,site:true,job})
+  const second=await secondPose(doc,job)
+  const b=await buildPackage(doc,{source:true,site:true,job:second})
+  const pair=await combinePoseChecks([a,b])
+  assert.equal(checkedPoses(pair).length,2)
+  for(const mutate of [v=>v.result.clashPairs++,v=>v.settings.size[0]++,v=>v.revision++,
+    v=>v.result.flex=[{}],v=>v.result.distances=[],v=>v.result.score++,v=>v.privateNotes='x']){
+    const {sha256,...body}=structuredClone(pair)
+    mutate(body.comparison[0])
+    const changed={...body,sha256:await hashText(JSON.stringify(body))}
+    await assert.rejects(verifyPackage(changed))
+    await assert.rejects(combinePoseChecks([changed],null,[poseId(a.archive)]))
+  }
+})
+test('State preparation is matched to the incoming molecule, charge, atom map and version',async()=>{
+  const {doc,job}=await setup()
+  const meta={version:'rdkit-state-1',kind:'tautomer',state:2,conformer:2,seed:79,charge:0,delta:1,ringRms:.15,
+    sourceSha256:'e'.repeat(64),atomMap:[1,2,3],rdkit:'2026.09.3'}
+  job.settings.preparation=meta
+  job.settings.reference=false
+  for(const p of job.poses){delete p.rmsd;delete p.symmetryRmsd}
+  await assert.rejects(buildPackage(doc,{job}),/preparation/)
+  const lines=job.settings.ligand.split('\n')
+  lines[2]='Peptide Studio state '+JSON.stringify(meta)
+  job.settings.ligand=lines.join('\n')
+  const first=await buildPackage(doc,{job,source:true,site:true})
+  const {settings}=first.archive
+  assert.deepEqual(settings.preparation,meta)
+  await verifyPackage(first)
+  assert.doesNotMatch(JSON.stringify(first),/PRIVATE/)
+  for(const mutate of [p=>p.privateNotes='x',p=>p.charge=2,p=>p.atomMap.pop(),p=>p.atomMap.reverse()]){
+    const changed=structuredClone(job)
+    mutate(changed.settings.preparation)
+    await assert.rejects(buildPackage(doc,{job:changed}))
+  }
+})
+
+test('Four verified poses retain independent positions, identifiers and selection order',async()=>{
+  const {doc,job}=await setup()
+  const files=[]
+  for(const id of ['7','8','9','a']){
+    const next=structuredClone(job)
+    next.id=next.selection.id=id.repeat(32)
+    files.push(await buildPackage(doc,{job:next,source:true,observation:true}))
+  }
+  const full=await combinePoseChecks(files)
+  const {doc:copy}=await verifyPackage(full)
+  const review=comparePoses(copy,full)
+  assert.deepEqual(review.columns.map(x=>x.letter),['A','B','C','D'])
+  assert.ok(review.columns.every(x=>x.lost===0&&x.gained===0))
+  const ids=[files[3],files[1]].map(x=>poseId(x.archive))
+  const smaller=await combinePoseChecks([full],null,ids)
+  assert.deepEqual(checkedPoses(smaller).map(poseId),ids)
+  await assert.rejects(combinePoseChecks([full,files[1]]))
+  await assert.rejects(combinePoseChecks([full],null,['fake']))
+  await assert.rejects(combinePoseChecks([full],null,[ids[0],ids[0]]))
+})
+test('Changing the protocol within one task rejects comparison of otherwise verified ranks',async()=>{
+  const {doc,job}=await setup()
+  const first=await buildPackage(doc,{job,source:true,site:true})
+  job.selection.rank=1
+  job.settings.exhaustiveness+=2
+  const second=await buildPackage(doc,{job,source:true,site:true})
+  await assert.rejects(combinePoseChecks([first,second]),/Conflicting/)
+})

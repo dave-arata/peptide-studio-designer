@@ -36,7 +36,7 @@ def _number(value,lo,hi,integer=False):
 
 
 def _validate(s):
-    if type(s)!=dict or set(s)-{'flex','scoring','rescore'}!=FIELDS:
+    if type(s)!=dict or set(s)-{'flex','scoring','rescore','preparation'}!=FIELDS:
         raise ValueError('Use the current Designer docking form.')
     if not isinstance(s['name'],str) or not s['name'].strip() or not s['name'].isprintable() or len(s['name'])>160:
         raise ValueError('Enter a single-line ligand name up to 160 characters.')
@@ -47,6 +47,9 @@ def _validate(s):
     if (len(lines)<6 or not lines[3].rstrip().endswith('V2000') or not lines[3][:6].replace(' ','').isdigit()
             or lines[-1].strip()!='M  END' or any(x.strip()=='M  END' for x in lines[4:-1])):
         raise ValueError('Use one complete V2000 MOL block.')
+    if 'preparation' in s or lines[2].startswith('Peptide Studio state '):
+        import studio_ligand_states
+        studio_ligand_states.validate_preparation(s)
     n,b=int(lines[3][:3]),int(lines[3][3:6])
     if not (2<=n<=256 and 1<=b<=512 and len(lines)>=n+b+5):
         raise ValueError('Choose one connected molecule with 2–256 atoms and up to 512 bonds.')
@@ -200,6 +203,9 @@ def _freeze(path,raw):
 
 
 def request(q,req):
+    if req.get('action') in ('states-submit','states-status'):
+        import studio_ligand_states
+        return studio_ligand_states.request(q,req)
     import studio_panel
     import studio_pdb
     if (not isinstance(req.get('pdb'),str) or not 0<len(req['pdb'])<=12000000 or

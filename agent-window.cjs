@@ -1,8 +1,22 @@
 // One isolated Designer renderer per automatic request. It receives a frozen
 // in-memory workspace, never the foreground file grants or recovery writer.
 const path=require('node:path')
-const {BrowserWindow}=require('electron')
+// New Scheduler operations must be classified explicitly. Never treat an
+// unrecognized docking action as a read, even in a full-access session.
+function acceptsCompute(full,op,data){
+  const action=data?.action,write=full===true
+  if(op==='queue'||op==='playback')return action===undefined
+  if(op==='change')return write&&action==='release'&&!data.confirm
+  if(op==='request')return action==='catalog'||(write&&action==='submit')
+  if(op==='docking')return ['list','result','states-status'].includes(action)||
+    (write&&['submit','states-submit'].includes(action))
+  if(op==='partner')return ['list','result'].includes(action)||(write&&action==='submit')
+  if(op==='ensemble')return action===undefined||['list','match','result'].includes(action)||
+    (write&&['submit','pair'].includes(action))
+  return false
+}
 module.exports=function({handle,owner,cancel}){
+  const {BrowserWindow}=require('electron')
   let task=null
   function finish(result,error){
     const t=task
@@ -52,14 +66,10 @@ module.exports=function({handle,owner,cancel}){
       if(channel==='agent-copy'||channel==='agent-reply')return true
       if(task.stopped)return false
       if(channel==='assistant')return ['ask','settings','cancel'].includes(op)
-      if(channel==='scheduler')return ['location','history','status'].includes(op)||task.data.full&&op==='submit'
-      if(channel==='compute'){
-        if(op==='change')return task.data.full&&data?.action==='release'&&!data.confirm
-        if(!['queue','docking','partner','ensemble','request','playback'].includes(op))return false
-        if(op==='request'&&!['catalog','submit'].includes(data?.action))return false
-        return !['submit','pair'].includes(data?.action)||task.data.full
-      }
+      if(channel==='scheduler')return ['location','history','status'].includes(op)||task.data.full===true&&op==='submit'
+      if(channel==='compute')return acceptsCompute(task.data.full,op,data)
       return ['example','suite-roadmap','pdb-archive','cached-protein','fetch-id'].includes(channel)
     }
   }
 }
+module.exports.acceptsCompute=acceptsCompute

@@ -1,10 +1,11 @@
-// An offline observation includes exactly one ranked pose and the protocol for
+// Each observation entry includes one ranked pose and the protocol for
 // its seed. Only the Scheduler can attest to the original search. On import we
 // can independently reconstruct coordinates, proximity and clash counts.
 import {hashText} from './observation-link.js'
 import {seedReviews} from './pose-review.js'
 import {checkGrid,flexReceptor,receptorPDB,fixedProtocol} from './dock-model.js'
 import {parseSDF} from './ligand.js'
+import {preparationFromMol,sanitizePreparation} from './ligand-states.js'
 import {change,makeProject} from './project.js'
 
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
@@ -28,7 +29,10 @@ function protocol(settings){
     ['vina','vinardo'].includes(scoring))
   const {rescore}=settings
   valid(rescore===undefined||rescore===fixedProtocol&&!flex.length&&scoring==='vina')
-  return {chains,center,size,geometry,exhaustiveness,energy_range,modes,reference,scoring,flex,...(rescore?{rescore}:{})}
+  const preparation=sanitizePreparation(settings.preparation)
+  valid(!preparation||!reference,'Generated states cannot be used as an experimental reference.')
+  return {chains,center,size,geometry,exhaustiveness,energy_range,modes,reference,scoring,flex,
+    ...(rescore?{rescore}:{}),...(preparation?{preparation}:{})}
 }
 
 function provenance(raw,p){
@@ -111,6 +115,8 @@ async function checked(doc,data,w,observation){
   valid(integer(seed,2147483647)&&integer(rank,p.modes)&&Number.isFinite(score))
   const engine=provenance(r.engine,p)
   const {record,mol}=poseMolecule(r.mol)
+  if(p.preparation)valid(p.preparation.charge===record.charge&&p.preparation.atomMap.length===record.heavyAtoms,
+    'The prepared state differs from the returned pose charge or heavy atoms.')
   valid(await digest(graph(record))===s.mapSha256,'The pose heavy-atom map does not match the submitted ligand.')
   const flex=r.flex??[]
   valid(Array.isArray(flex)&&flex.length<=128)
@@ -145,6 +151,8 @@ export async function verifiedPose(doc,job,w,observation){
   valid(result,'The selected seed or pose no longer exists.')
   const ligand=parseSDF(settings.ligand)
   valid(ligand.length===1)
+  valid(same(sanitizePreparation(settings.preparation),preparationFromMol(settings.ligand)),
+    'The preparation record no longer matches the submitted ligand.')
   return checked(doc,{id,settings:{...settings,ligandSha256:await hashText(settings.ligand),
     mapSha256:await digest(graph(ligand[0]))},result:{...result,engine:job.engine}},w,observation)
 }

@@ -35,7 +35,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
     const {doc,remapped}=await verifyPackage(data,!example&&source?restore(await load(source)):null)
     console.log(JSON.stringify({verified:true,revision:doc.cursor,atoms:doc.model.atoms.length,coordinates:data.witness.coordinates,
       siteVerified:!!data.witness.site,observationVerified:!!data.observation,remapped,
-      archive:data.archive?.reportSha256||null,layouts:data.report?.results.length||0,report:data.report?.sha256||null,package:data.sha256}))
+      archive:data.archive?.reportSha256||null,comparison:data.comparison?.map(a=>a.reportSha256),layouts:data.report?.results.length||0,report:data.report?.sha256||null,package:data.sha256}))
   }catch(error){
     console.error('Check unsuccessful. '+error.message)
     process.exitCode=1

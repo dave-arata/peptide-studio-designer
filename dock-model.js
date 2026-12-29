@@ -1,3 +1,4 @@
+import {preparationFromMol} from './ligand-states.js'
 import {toPDB} from './model.js'
 import {sidechains} from './quality.js'
 import {parseSDF} from './ligand.js'
@@ -29,6 +30,7 @@ export function readDocking(data) {
       throw Error('The project ligand library exceeds 8 MB or contains invalid data.')
     const records=parseSDF(entry.mol)
     if(records.length!==1||/^\$\$\$\$/m.test(entry.fields))throw Error('Invalid saved ligand.')
+    preparationFromMol(records[0].mol)
     return {mol:records[0].mol,fields:entry.fields}
   }),boxes:boxes.map(b=>{
     checkGrid(b)
@@ -191,6 +193,8 @@ export function recipe({record,chains,grid,seeds,modes,exhaustiveness,energy_ran
   if(record.mol.length>64000||record.atoms.length<2||record.atoms.length>256||!record.bonds.length||record.bonds.length>512)
     throw Error('Use a connected V2000 ligand of 2–256 atoms with up to 512 bonds and a MOL block up to 64 KB.')
   if(!['generate','keep'].includes(geometry)||(!record.is3D&&geometry==='keep'))throw Error('Generate a 3D conformer for a 2D input.')
+  const preparation=preparationFromMol(record.mol)
+  if(preparation&&reference)throw Error('A generated conformer cannot be an experimental reference pose.')
   if(reference&&geometry!=='keep')throw Error('A reference pose needs original 3D coordinates in the receptor frame.')
   if(reference&&record.atoms.some(a=>heavy(a)&&xyz(a).some((v,k)=>Math.abs(v-grid.center[k])>grid.size[k]/2)))
     throw Error('The search box must contain all reference heavy atoms.')
@@ -201,7 +205,7 @@ export function recipe({record,chains,grid,seeds,modes,exhaustiveness,energy_ran
   if(!Number.isInteger(modes)||modes<1||modes>15||!Number.isInteger(exhaustiveness)||exhaustiveness<1||exhaustiveness>64||
     !(energy_range>=.1&&energy_range<=50))throw Error('Use 1–15 poses, 1–64 exhaustiveness and 0.1–50 kcal/mol range.')
   if(!chains.length)throw Error('Select a receptor chain.')
-  return {ligand:record.mol,name:labelOf(record).slice(0,60),chains,...grid,seeds:values,modes,exhaustiveness,energy_range,reference,geometry,
+  return {ligand:record.mol,...(preparation?{preparation}:{}),name:labelOf(record).slice(0,60),chains,...grid,seeds:values,modes,exhaustiveness,energy_range,reference,geometry,
     ...(scoring==='vina'?{}:{scoring}),...(rescore?{rescore}:{})}
 }
 export const rescoreColumns=['fixed_protocol','fixed_vinardo_kcal_mol','fixed_vinardo_rank','positions_gained','pose_pdbqt_sha256']
@@ -209,8 +213,10 @@ export const rescoreValues=(p,pose)=>[p.rescore,pose.vinardoScore,pose.vinardoRa
 export function scoreCSV(job) {
   const {settings:p}=job
   return csv([['task','ligand','chains','seed','rank',(p.scoring??'vina')+'_score_kcal_mol','reference_rmsd_A','symmetry_rmsd_A','symmetry_note','moving_sites','center_A','box_size_A','exhaustiveness','energy_range_kcal_mol','geometry','clash_pairs_lt_2_A',
+    ...(p.preparation?['state_type','state_id','formal_charge','input_conformer','embedding_seed','source_sha256','atom_map_1_based']:[]),
     ...(p.rescore?[...rescoreColumns,'vina_sha256']:[])],
     ...job.poses.map(v=>[job.id,p.name,p.chains.join(','),v.seed,v.rank,v.score,v.rmsd,v.symmetryRmsd,v.symmetryWarning,p.flex?.join(','),p.center.join(' '),p.size.join(' '),p.exhaustiveness,p.energy_range,p.geometry,v.clashPairs,
+      ...(p.preparation?[p.preparation.kind,p.preparation.state,p.preparation.charge,p.preparation.conformer,p.preparation.seed,p.preparation.sourceSha256,p.preparation.atomMap.join(' ')]:[]),
       ...(p.rescore?[...rescoreValues(p,v),job.engine.vina_sha256]:[])])])
 }
 

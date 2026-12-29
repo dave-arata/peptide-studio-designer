@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {buildPeptide,parsePDB,toPDB} from './model.js'
 import {makeProject} from './project.js'
 import {assemblySource,assembliesAt,assemblyPDB} from './dock-assembly.js'
-import {contextCSV,nearBox,flexByDistance,pocketContext} from './dock-context.js'
+import {compareSites,contextCSV,nearBox,flexByDistance,pocketContext} from './dock-context.js'
 import {receptorReport,receptorPDB,flexSites} from './dock-model.js'
 
 const sample=code=>readFileSync(new URL('./examples/'+code+'.pdb',import.meta.url),'utf8')
@@ -12,6 +12,40 @@ const from=text=>makeProject({kind:'pdb',text})
 const around=(a,size=16)=>({center:[a.x,a.y,a.z],size:[size,size,size]})
 const at=(m,r,name)=>r.atoms.map(i=>m.atoms[i]).find(a=>a.name===name)
 const cube={center:[0,0,0],size:[8,8,8]}
+
+test('matching water oxygens require all checked aligned tabs and preserve source positions',()=>{
+  const m=parsePDB(sample('1UBQ')),other=structuredClone(m),third=structuredClone(m)
+  const oxygen=model=>model.atoms.find(a=>a.serial===604),g=around(oxygen(m),24)
+  const match=(...others)=>compareSites(m,['A'],g,others).waters.find(w=>w.site==='A:77 HOH')
+  assert.equal(match(),undefined)
+  oxygen(other).x+=1
+  assert.equal(match(other,third).matches[0].distance,1)
+  oxygen(third).x+=1.01
+  assert.equal(match(other,third),undefined)
+  oxygen(third).x=oxygen(m).x
+  oxygen(third).element='N'
+  assert.equal(match(other,third),undefined)
+  oxygen(other).occupancy=.2
+  assert.equal(match(other),undefined)
+  for(const a of other.atoms)a.x+=4
+  assert.throws(()=>match(other),/Align/)
+})
+
+test('explicit monatomic zinc reports contacts only for selected chains and stays excluded',()=>{
+  const m=buildPeptide('LGD'),o=at(m,m.residues[1],'O'),g=around(o)
+  const ri=m.residues.length
+  m.residues.push({name:'ZN',chain:'A',number:10,icode:'',hetero:true,atoms:[m.atoms.length]})
+  m.atoms.push({ri,serial:700,name:'ZN',element:'ZN',x:o.x+2.2,y:o.y,z:o.z,occupancy:1})
+  const review=chains=>contextCSV(pocketContext(m,chains,g),g,chains)
+  assert.match(review(['A']),/A:2 GLY O 2.20 Å/)
+  assert.doesNotMatch(review([]),/2.20 Å/)
+  assert.doesNotMatch(receptorPDB(m,['A']),/ZN/)
+  m.atoms.at(-1).element='C'
+  assert.doesNotMatch(review(['A']),/Protein N\/O\/S/)
+  m.residues[2].number=6
+  for(const i of m.residues[2].atoms)m.atoms[i].x+=9
+  assert.match(review(['A']),/Possible missing loop/)
+})
 
 test('Euclidean box margin, omitted waters, metals, cofactors and a local incomplete site are distinguished',()=>{
   assert.ok(nearBox({x:8,y:0,z:4},cube))

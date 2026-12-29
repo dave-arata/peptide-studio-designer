@@ -106,6 +106,21 @@
 .dkTriple label {white-space:nowrap}
 #dkChains {max-height:100px;overflow:auto}
 #dkChains label {padding:4px 5px}
+#dkStates {border:1px solid var(--line);border-radius:4px}
+#dkStates summary {cursor:pointer;font-weight:600;color:var(--teal);padding:8px 10px}
+#dkStates[open] summary {border-bottom:1px solid var(--line);background:var(--shade)}
+#dkStates :focus-visible {outline:2px solid #085c7e;outline-offset:1px}
+.dkStateControls,#dkStateResults {display:grid;gap:8px;min-width:0}
+.dkStateControls {padding:9px 10px}
+#dkStateList {max-height:158px;overflow:auto}
+#dkStateList td,#dkStateList th {padding:4px}
+#dkStateList tr:has([aria-pressed=true]) {background:var(--light)}
+#dkStateStatus {color:var(--ink);font-size:12px}
+#dkStateInfo {font-family:var(--mono);user-select:text}
+#dkStateList td:nth-child(2),#dkStateList th:nth-child(2) {text-align:left}
+#dkStateList td button {font-size:12px;text-align:left}
+#dkStates .dkRow button {font-size:12px}
+#dkStates .dkStateControls [hidden] {display:none}
 #dkBatch summary {color:var(--teal);font-weight:600}
 #dkBatchList {overflow:auto;max-height:125px;margin-top:6px}
 #dkBatchList label {margin:4px 0;overflow-wrap:anywhere}

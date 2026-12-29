@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "code": "5KGD",
+      "title": "PIM-1 · pyridylbenzimidazole",
+      "split": "test",
+      "group": "c1cncc(-c2nc3ccccc3[nH]2)c1",
+      "track": "ligand",
+      "chain": "A",
+      "inputs": [
+        "1XQZ",
+        "6SL",
+        "4JX3"
+      ]
+    },
+    {
+      "code": "4C9X",
+      "title": "MTH1 · S-crizotinib",
+      "split": "test",
+      "group": "c1ccc(COc2cncc(-c3cnn(C4CCNCC4)c3)c2)cc1",
+      "track": "ligand",
+      "chain": "A",
+      "inputs": [
+        "6JVF",
+        "VHS",
+        "6AA3"
+      ]
+    },
+    {
+      "code": "1NDW",
+      "title": "Adenosine deaminase · FR221647",
+      "split": "test",
+      "group": "c1ccc(CCCn2ccnc2)cc1",
+      "track": "ligand",
+      "chain": "A",
+      "inputs": [
+        "1VFL",
+        "FR2",
+        "1KRM"
+      ]
+    },
+    {
+      "code": "7AWC",
+      "title": "PPARγ · rosiglitazone",
+      "split": "test",
+      "group": "O=C1NC(=O)C(Cc2ccc(OCCNc3ccccn3)cc2)S1",
+      "track": "ligand",
+      "chain": "A",
+      "inputs": [
+        "6L8B",
+        "BRL",
+        "1PRG"
+      ]
+    }
+  ],
+  "seeds": [
+    149,
+    401,
+    613
+  ],
+  "threshold": 2,
+  "keep": 5,
+  "sources": {
+    "6SL.cif": "d7f09aae77101c4742827f92e60bf5a4e41d6bfd3e9d620445e1c5b7a99759b0",
+    "6SL_ideal.sdf": "ca5278dbf41393a519e0aa4131599177115ce2b1cb94d87fc69b5ce4bba35d83",
+    "1XQZ.pdb": "f2147b961f02da12f973665d08232075f94d310bf26c9e4775b617c57487fc25",
+    "4JX3.pdb": "f31b74864d4ae190914fdd5808a75a3d1d4a09c493f7df04a3977f6e91db2b29",
+    "VHS.cif": "204b793dc113214f58fd47106cf8ccf3a200c35879f37b41b59aef9875777f35",
+    "VHS_ideal.sdf": "0155a96203c741e7eb79db460059fbeae5fdc261b217b418d3a5ad9cf97ce053",
+    "6JVF.pdb": "eb81b96a6f7eb0a454a7ad5455f20785c9e7e30dab39826a96ebf790601f68df",
+    "6AA3.pdb": "346e9c58bdfa89a678e3ee67dcdc35e7bb6974d72dfd8ba95a7d62e89fdc0a83",
+    "FR2.cif": "168f54234909cb6079d6134c07f8fb3df455e6a415829d8e24ce7a19cce28f1b",
+    "FR2_ideal.sdf": "c7544729f4b7d975072eb0e6998253fac362a6258af670b29749e3f328d72b01",
+    "1VFL.pdb": "49b49851c2a0a793b43bb9f3516115dfefa8131d7ad25cebc0c185f751584964",
+    "1KRM.pdb": "40ce86ffbe7819627d0413551ac1aa1b18eb43e23204ef8f0869da462c891e80",
+    "BRL.cif": "502b0b72dc559404a8dbfa354cd6da549e272c6c5e50156068a889aa0933da0d",
+    "BRL_ideal.sdf": "432194aafcfaa85db6dc0932cc9ef22228c8200329b7a6a4a29c29619b6c9b4a",
+    "6L8B.pdb": "a699b66754ac62ef5ff5ddca67711436cbb519fe54e9a9e6e777e74a43d3353c",
+    "1PRG.pdb": "66fa620191fccc6a773d9cbdb0050518323b487928cee41738fe334719d05874",
+    "5KGD.pdb": "e99501fa47bce871e5fc3ed4760f89b3add432bbc1aa9603bf702a901c159257",
+    "4C9X.pdb": "ef9c99ca8915ace424c0f514c4d3a64a9cffdb42a1f8078f8504cc1ba349df0b",
+    "1NDW.pdb": "e5ceda93d19870e8cd9cce6eaf69aa3464c86935c87637a3c4571ceff071b916",
+    "7AWC.pdb": "f1678df596916a7da38842bd50002fbf61fc38a36e8adf43006940cb944f6b1f"
+  },
+  "inputs": "10f79d5780943e7690d72c3c49c3702a478961b6f455e4f37a5d5a8b02b7cbce",
+  "answers": "c1a6aede17de77460177aa4a20c4e4605e36fcd6d4c284dd63a1732a5afec93f"
+}
