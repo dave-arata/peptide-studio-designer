@@ -58,7 +58,7 @@ const fields=names(`
   jobNs jobReplicas jobInterval jobEq jobPreflightChain taskQuery taskFamily taskChains taskMethod
   taskSearchField taskState taskLimit taskResolution taskSort taskType taskPage ptbQuery ptbGroup ptbMetric ptbOrder
 `)
-const privateControls='[id^="hm"],#computeSettings,#patientDesk,#patientDialog,#antibodyLibrary,#comparisonStudio,#portableCheck,#flexReview,#geometryReview,#motionStudio,#recoveryReview,#taskDatabase[data-chart],.teGuide,.teEntryChat,#teEntryToggle,#foldDialog,#strip,[hidden],[inert],[aria-hidden="true"]'
+const privateControls='[id^="hm"],#computeSettings,#patientDesk,#patientDialog,#antibodyLibrary,#comparisonStudio,#portableCheck,#flexReview,#contextReview,#geometryReview,#motionStudio,#recoveryReview,#taskDatabase[data-chart],.teGuide,.teEntryChat,#teEntryToggle,#foldDialog,#strip,[hidden],[inert],[aria-hidden="true"]'
 const stale='The control changed. Read the current controls again.'
 const privateText=/(?:[a-z]:[\\/]|[\\/~][\w.-]+[\\/]|\\\\|https?:|[\w.-]+@[\w.-]+\.\w+|\b(?:\d{1,3}\.){3}\d{1,3}\b|password|passphrase|secret|token\b|private.?key|api.?key|bearer\s|[a-z0-9_-]{36,})/i
 const clean=s=>String(s??'').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim()

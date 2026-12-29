@@ -8,7 +8,7 @@ shortcut, chart database, project, worker or task is opened. This exercises
 file and shortcut handling without provisioning a new Windows user account.
 #>
 [CmdletBinding()]
-param([ValidatePattern('^\d+\.\d+\.\d+$')][string]$Previous='0.30.0')
+param([ValidatePattern('^\d+\.\d+\.\d+$')][string]$Previous='0.31.0')
 $ErrorActionPreference='Stop'
 $installer=Join-Path $PSScriptRoot 'install.ps1'
 $manage=Join-Path $PSScriptRoot 'maintenance.ps1'

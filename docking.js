@@ -3,8 +3,10 @@ import {parseSDF,ligandAt,toSDF} from './ligand.js'
 import {selectedSites,resolveBookmark} from './bookmarks.js'
 import {contactsFor,boxFor} from './pockets.js'
 import {labelOf,fmt,water,proteinChains,importRecords,siteName,placed,recordBox,checkGrid,
-        recipe,receptorReport,receptorPDB,scoreCSV,poseDistance,flexSites,flexReceptor} from './dock-model.js'
+        recipe,receptorReport,receptorPDB,scoreCSV,poseDistance,flexReceptor,fixedProtocol} from './dock-model.js'
 import {receptorMatch} from './receptor-set.js'
+import {contextCSV,flexByDistance,pocketContext} from './dock-context.js'
+import {assembliesAt,assemblyPDB,assemblySource} from './dock-assembly.js'
 import {comparisonRows,comparisonCSV,seedReviews,recoveryLabel,rankingHold} from './pose-review.js'
 import {csv} from './reports.js'
 
@@ -74,8 +76,22 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       <p class="dkHint">Click an atom to center the box. Pocket suggestions use protein geometry only. Free volume measures space for a 1.4 Å probe center. It can include bulk solvent.</p>
     </section>
     <section>
-      <h4>Rigid receptor</h4>
+      <h4>Receptor chains</h4>
       <div id="dkChains" class="dkRow"></div>
+      <section id="dkContext" aria-label="Binding site context">
+        <b>Binding site and partners</b>
+        <div id="dkRisk" role="status"></div>
+        <div class="dkRow">
+          <button id="dkRestore" class="outline" hidden>Include nearby chains</button>
+          <button id="dkPreview" aria-pressed="false">Show excluded sites</button>
+          <button id="dkContextCSV" aria-label="Export site context CSV">CSV</button>
+        </div>
+        <details id="dkSitesReview"><summary>Inspect nearby components</summary>
+          <div id="dkLocal"></div>
+          <p class="dkHint">Heavy atoms inside the box or within 4 Å of its surface. Distances are from the box center. Nearness alone does not establish a binding role.</p>
+        </details>
+        <div id="dkUnits"></div>
+      </section>
       <div id="dkAudit"></div>
       <div class="dkRow"><button id="dkClean" class="outline">Export receptor PDB</button><button id="dkRepair">Repair geometry…</button></div>
       <p class="dkHint">The worker prepares protein heavy atoms with Meeko. Hydrogens are reassigned. Other components, including metals, ordered waters and cofactors, are omitted. Check whether this approximation fits the site.</p>
@@ -94,10 +110,15 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
         <div id="dkReceptors"></div></details>
       <details id="dkFlex"><summary id="dkFlexTitle">Flexible side chains · rigid receptor</summary>
         <p class="dkHint">Choose up to four side chains. The backbone stays fixed. Only supported residues with Cα and all side-chain atoms inside the box appear here.</p>
+        <div class="dkRow"><button id="dkSuggest" class="outline">Select nearest</button><button id="dkShift" class="outline">Select shifted</button><button id="dkRigid">Clear</button></div>
+        <p class="dkHint" id="dkSuggestNote"></p>
+        <p class="dkHint" id="dkShiftNote"></p>
         <div id="dkFlexList"></div></details>
       <label>Starting conformation<select id="dkGeometry"><option value="keep">Keep supplied 3D coordinates</option><option value="generate">Generate 3D from the ligand record</option></select></label>
       <label class="dkCheck"><input type="checkbox" id="dkReference"> Compare with supplied 3D pose</label>
       <label>Scoring function<select id="dkScoring" aria-describedby="dkScoringHint"><option value="vina">Vina (default)</option><option value="vinardo">Vinardo</option></select></label>
+      <label class="dkCheck"><input type="checkbox" id="dkRescore" aria-describedby="dkRescoreHint"> Rescore fixed Vina poses with Vinardo</label>
+      <p class="dkHint" id="dkRescoreHint"></p>
       <label>Search seeds<input id="dkSeeds" type="text" value="123" placeholder="Comma-separated"></label>
       <div class="dkRow dkTriple">
         <label>Exhaustiveness<input type="number" id="dkEffort" min="1" max="64" value="8"></label>
@@ -124,6 +145,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
         <label id="dkOverlayRow">Compare with another pose<select id="dkOverlay"></select></label>
         <p id="dkDeviation" class="dkHint"></p>
         <div class="dkRow"><button id="dkScores">Scores CSV</button><button id="dkSavePose">Pose SDF</button><button id="dkSavePoses">All poses</button></div>
+        <button id="dkPortablePose" class="outline">Save pose with Investigator site…</button>
         <p class="dkHint">Orange marks the docked pose. Scores are in kcal/mol. RMSD uses the supplied pose in the receptor frame. Ordered RMSD follows atom order. Symmetry RMSD also considers equivalent atom mappings. Neither fits the ligand. Clashes count protein–ligand heavy atom pairs closer than 2 Å. A dash means unavailable.</p>
       </div>
       <div id="dkCrossView" hidden>
@@ -169,6 +191,8 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     return b
   }
   const protein=()=>Array.from(get('Chains').querySelectorAll('input:checked'),a=>a.value)
+  const contexts=new WeakMap()
+  let assembly,preview=false
   const pages=Array.from(get('Pages').children)
   const available=(id,visible)=>get(id).hidden=!visible
   const roundGrid=g=>({center:g.center.map(fmt),size:g.size.map(fmt)})
@@ -273,7 +297,8 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     const currentPose=otherView||pose
     const model=tab===4&&currentPose?.receptor||doc.model
     if(!view)return
-    const names=protein(),use=new Set(names),lig=workingLigand(),site=get('Style').value==='site'||get('Style').value==='spheres'
+    const review=tab===2&&preview,excluded=review?context().rows.filter(row=>!row.kept).map(row=>row.ri):[]
+    const names=protein(),use=new Set(names),lig=review&&isModel()?null:workingLigand(),site=get('Style').value==='site'||get('Style').value==='spheres'
     const proteinIds=[],padding=site?4:0
     model.residues.forEach((r,i)=>{
       if(!r.hetero&&use.has(r.chain)&&(!site||r.atoms.some(a=>pos(model.atoms[a]).every((v,k)=>
@@ -283,7 +308,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     const target=lig?{atoms:model.atoms.concat(lig.atoms),residues:[...model.residues,extra]}:model
     contacts=lig&&names.length?contactsFor(target,[model.residues.length],+get('Radius').value,{chains:names}):[]
     const options={style:site?(get('Style').value==='site'?'sticks':'spheres'):'cartoon',color:site?'element':'chain',
-      selected:-1,marked:[],isolate:proteinIds,ligands:false,highlight:site?[]:analysis}
+      selected:-1,marked:[],isolate:proteinIds.concat(excluded),ligands:review,water:review,highlight:review?excluded:site?[]:analysis}
     if(view.model!==model){
       const camera=view.model&&!fit?view.getCamera():null
       view.setModel(model,options)
@@ -315,7 +340,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       })])))
     get('Mark').onclick=trigger(()=>{api.highlightSites(rows);dialog.close()})
     const collision=contacts.filter(c=>c.distance<2).length
-    line((currentPose&&tab===4?(otherView?otherView.tab+' · ':'')+'Seed '+currentPose.seed+' · pose '+currentPose.rank+' · '+currentPose.score.toFixed(2)+' kcal/mol':
+    line((review?'Magenta sites are excluded from docking':currentPose&&tab===4?(otherView?otherView.tab+' · ':'')+'Seed '+currentPose.seed+' · pose '+currentPose.rank+' · '+currentPose.score.toFixed(2)+' kcal/mol':
       (lig?labelOf(lig)+(get('Center').checked&&isFile()&&!get('Reference').checked?' · centered preview':' · input position'):'Protein only'))+
       '   /   '+grid.size.map(v=>fmt(v)).join(' × ')+' Å'+(collision?'   /   '+collision+' residues within 2 Å':''))
   }
@@ -519,14 +544,93 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
   on('Measure',()=>measure(false))
   on('Find',()=>measure(true))
 
+  function context(m=model){
+    const selected=protein(),key=JSON.stringify([selected,grid])
+    if(contexts.get(m)?.key!==key) {
+      const next=pocketContext(m,selected,grid)
+      if(m===model){
+        assembly??=assemblySource(doc)
+        next.assembly=assembliesAt(m,assembly,selected,grid)
+        if(next.assembly.units.some(u=>u.nearby.length))
+          next.summary=[next.summary,'Additional assembly copies near box'].filter(Boolean).join(' · ')
+      }
+      contexts.set(m,{key,value:next})
+    }
+    return contexts.get(m).value
+  }
+  function previewSites(enabled){
+    preview=enabled
+    get('Preview').setAttribute('aria-pressed',enabled)
+    get('Preview').textContent=enabled?'Hide excluded sites':'Show excluded sites'
+    if(enabled)get('Style').value='site'
+  }
+  on('Preview',()=>{previewSites(!preview);draw(true)})
+  on('ContextCSV',()=>save('csv','site context',contextCSV(context(),grid,protein())))
+  on('Restore',()=>{
+    setChains([...protein(),...context().restore])
+    get('Found').replaceChildren()
+    setGrid(grid)
+    audit()
+    get('SitesReview').querySelector('summary').focus()
+  })
+  function renderContext(info){
+    const {rows,count,summary,restore,assembly}=info
+    const risk=get('Risk')
+    risk.textContent=count+' selected residues in or within 4 Å of box. '+(summary||'No local exclusions or incomplete sites detected.')
+    risk.className=summary?'dkWarn':'dkHint'
+    available('Restore',!!restore.length)
+    get('Restore').textContent='Include '+restore.map(label).join(', ')
+    const shown=rows.filter(r=>!r.kept||r.issues.length)
+    available('Preview',shown.some(r=>!r.kept))
+    if(preview&&get('Preview').hidden){previewSites(false);draw()}
+    get('ContextCSV').disabled=!rows.length
+    const menu=get('SitesReview')
+    menu.hidden=!shown.length
+    menu.querySelector('summary').textContent='Inspect excluded or flagged sites · '+shown.length
+    const list=shown.slice().sort((a,b)=>Number(b.issues.length>0)-Number(a.issues.length>0)||
+      Number(a.role==='Water')-Number(b.role==='Water')).slice(0,100)
+    table(get('Local'),['Site','Role','Center Å','Review'],
+      list.map(row=>[row.site,row.role,row.nearest.toFixed(1),[row.kept?'Included':'Excluded',...row.issues].join(' · ')]),
+      i=>{
+        if(!list[i].kept)previewSites(true)
+        get('Style').value='site'
+        draw(true)
+        focusSite(list[i].ri)
+      })
+    if(shown.length>list.length)get('Local').append(note('Showing 100. Export CSV for all sites.'))
+    const units=get('Units')
+    units.replaceChildren()
+    if(assembly.reason)units.append(note(assembly.reason))
+    for(const unit of assembly.units) {
+      const generated=unit.copies.some(c=>!c.identity)
+      const row=el('div',null,'dkUnit')
+      row.append(note('PDB assembly '+unit.unit+' · original chains '+unit.origin.map(label).join(', ')))
+      if(unit.nearby.length)row.append(el('p','Additional chains near the box (chain × BIOMT operator) · '+unit.nearby.join(', '),'dkWarn'))
+      if(generated||chains.some(id=>!unit.origin.includes(id))) {
+        const b=button('Open assembly '+unit.unit+' in new tab',()=>{
+          const {text,chains}=assemblyPDB(model,unit)
+          const title='Assembly '+unit.unit
+          api.openComplex(text,doc.name+' · '+title,title+' · PDB REMARK 350',null,
+            {name:title+' site',...grid,chains})
+          dialog.close()
+        })
+        b.className='outline'
+        row.append(b,note('Copies the deposited chain set, transformed coordinates, current box and ligand library. Review the new tab before docking.'))
+      }
+      units.append(row)
+    }
+  }
   function audit() {
     const r=receptorReport(model,protein(),grid)
+    const info=context()
+    if(tab===2)renderContext(info)
+    const detail=el('details')
+    detail.append(el('summary','Excluded across entire model'),note(r.omitted.map(([type,count])=>type+' × '+count).join(', ')||'None'))
     get('Audit').replaceChildren(el('b',r.residues+' residues · '+r.count+' heavy atoms'),
-      note(r.inside+' receptor atoms in the box. '+r.protons+' input hydrogens omitted.'),
-      note('Excluded components · '+(r.omitted.map(([type,count])=>type+' × '+count).join(', ')||'None')))
+      note(r.inside+' receptor atoms in the box. '+r.protons+' input hydrogens omitted.'),detail)
     for(const issue of r.issues.slice(0,8))get('Audit').append(el('div',issue,'dkWarn'))
     if(r.issues.length>8)get('Audit').append(note((r.issues.length-8)+' more issues. Use Structure review.'))
-    if(!r.issues.length)get('Audit').append(el('div','Ready for worker preparation.','dkReady'))
+    if(!r.issues.length&&!info.summary)get('Audit').append(el('div','Ready for worker preparation.','dkReady'))
     return r
   }
   on('Clean',()=>save('pdb','rigid receptor',receptorPDB(model,protein())))
@@ -559,7 +663,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       try{
         const test=receptorMatch(model,target.model,protein(),grid,flexible)
         check.checked=selected.has(target)
-        check.onchange=trigger(summary)
+        check.onchange=trigger(()=>{movingMenu();summary()})
         row.append(check,target.label+' · '+test.count+' Cα · '+test.rmsd.toFixed(2)+' Å')
       }catch(e){
         check.disabled=true
@@ -569,16 +673,40 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     })
   }
   function movingMenu() {
-    const list=get('FlexList'),sites=flexSites(model,protein(),grid)
+    const list=get('FlexList'),others=extras().map(t=>t.model),sites=flexByDistance(model,protein(),grid,others)
     const stale=flexible.filter(key=>!sites.some(s=>s.key===key))
     flexible=flexible.filter(key=>!stale.includes(key))
     list.replaceChildren()
     if(stale.length)list.append(el('p','Outside the new receptor or box, removed '+stale.join(', '),'dkWarn'))
     if(!sites.length)list.append(note('No eligible side chains. Enlarge the binding site or keep the receptor rigid.'))
+    const suggested=sites.filter(s=>s.suggested).slice(0,2)
+    const shifted=sites.filter(s=>s.suggested&&s.shift>=1).sort((a,b)=>b.shift-a.shift).slice(0,2)
+    get('Suggest').disabled=!suggested.length
+    available('Shift',!!others.length)
+    get('Shift').disabled=!shifted.length
+    get('ShiftNote').textContent=others.length?
+      'Select shifted uses the largest side-chain RMSD beyond Cβ after a local N–Cα–C fit. Matching residues must be nearby in every tab. '+
+      (shifted.length?shifted.map(s=>s.key+' '+s.name+' · '+s.shift.toFixed(1)+' Å').join(', '):'No shift of at least 1 Å found.')+
+      (sites.some(s=>!s.supported)?' Disabled sites are unavailable on a selected receptor.':''):
+      'Include other aligned receptor tabs to identify shifted side chains.'
+    get('SuggestNote').textContent='Up to two side chains with atoms beyond Cβ within 6 Å of the box center. Distance guides selection only. '+
+      (suggested.length?suggested.map(s=>s.key+' '+s.name+' · '+s.nearest.toFixed(1)+' Å').join(', '):'No nearby candidates.')
+    const choose=next=>{
+      flexible=next
+      movingMenu()
+      receptorMenu()
+      summary()
+      if(next.length)focusSite(sites.find(s=>s.key===next[0]).ri)
+    }
+    on('Suggest',()=>choose(suggested.map(s=>s.key)))
+    on('Shift',()=>choose(shifted.map(s=>s.key)))
+    on('Rigid',()=>choose([]))
     for(const site of sites) {
       const item=el('label',null,'dkCheck'),check=el('input')
       check.type='checkbox';check.value=site.key
       check.checked=flexible.includes(site.key)
+      check.disabled=!site.supported
+      item.title=site.nearest.toFixed(2)+' Å from box center to nearest atom beyond Cβ'
       check.onchange=trigger(()=>{
         if(check.checked&&flexible.length>=4){check.checked=false;throw Error('Choose up to four mobile side chains.')}
         flexible=check.checked?[...flexible,site.key]:flexible.filter(k=>k!==site.key)
@@ -591,12 +719,22 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     }
   }
   function summary() {
+    const fixed=get('Rescore')
+    fixed.disabled=!!flexible.length||get('Scoring').value!=='vina'
+    if(fixed.disabled)fixed.checked=false
+    get('RescoreHint').textContent=fixed.disabled?'Choose Vina and remove all mobile side chains to enable rescoring.':
+      'Optional second ranking of the same coordinates. The coordinator scores each pose once after the search.'
     get('FlexTitle').textContent='Flexible side chains · '+(flexible.join(', ')||'rigid receptor')
     get('Review').checked=false
     const report=audit()
     const host=get('Summary')
     host.replaceChildren(el('b',record?record.name:'Choose a ligand first'),note('Chain '+receptor()+' · '+report.count+' heavy atoms · '+report.inside+' inside box'),
       note('Center '+grid.center.join(', ')+' Å · Size '+grid.size.join(' × ')+' Å'))
+    if(context().summary)host.append(el('p',context().summary,'dkWarn'),button('Review receptor context',()=>go(2)))
+    for(const t of extras()){
+      const warn=context(t.model).summary
+      if(warn)host.append(el('p',t.label+' · '+warn,'dkWarn'))
+    }
     const n=batch().length,total=Math.max(1,n)*(1+extras().length)
     const issue=report.issues[0]||(total>32?'Use at most 32 receptor and ligand combinations.':n>32?'Choose at most 32 library records per submission.':
       !n&&(!record||record.approximate)?'Import a reviewed SDF or MOL in Ligands.':'')
@@ -614,13 +752,16 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     const items=indices.length?files().filter((_,i)=>indices.includes(i)):[record]
     return items.map(record=>({...recipe({record,chains:protein(),grid:readGrid(),seeds:get('Seeds').value,
       modes:get('Modes').valueAsNumber,exhaustiveness:get('Effort').valueAsNumber,
-      energy_range:get('Range').valueAsNumber,geometry:get('Geometry').value,scoring:get('Scoring').value,reference:get('Reference').checked}),...(flexible.length?{flex:flexible.slice()}:{} )}))
+      energy_range:get('Range').valueAsNumber,geometry:get('Geometry').value,scoring:get('Scoring').value,reference:get('Reference').checked,
+      rescore:get('Rescore').checked?fixedProtocol:undefined,flex:flexible}),...(flexible.length?{flex:flexible.slice()}:{} )}))
   }
   const metric=v=>Number.isFinite(v)?v.toFixed(2):'—'
   const clashes=p=>p.clashPairs==null?'—':String(p.clashPairs)
   function poseTable(host,poses,choose,selected){
-    const headers=['Pose','Seed','Score','Order Å','Sym. Å','Clashes']
-    const rows=poses.map(v=>[String(v.rank),v.seed,metric(v.score),metric(v.rmsd),metric(v.symmetryRmsd),clashes(v)])
+    const fixed=poses[0]?.vinardoRank!=null
+    const headers=['Pose','Seed',scoringLabel(job.settings),...(fixed?['Vinardo','Rank shift']:[]),'Order Å','Sym. Å','Clashes']
+    const rows=poses.map(v=>[String(v.rank),v.seed,metric(v.score),...(fixed?[metric(v.vinardoScore),v.rank+' → '+v.vinardoRank]:[]),
+      metric(v.rmsd),metric(v.symmetryRmsd),clashes(v)])
     table(host,headers,rows,choose,selected)
     const tr=host.querySelectorAll('tr')
     poses.forEach((v,i)=>{
@@ -634,7 +775,9 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     const item=poses[selected]
     const receptor=flexReceptor(model,p,item)
     pose={...item,record:parseSDF(item.mol)[0],receptor}
-    get('PoseNote').textContent=[scoringLabel(p)+' scoring',p.flex?.length?'Moving side chains · '+p.flex.join(', ')+' · heavy-atom receptor only':'',item.symmetryWarning||''].filter(Boolean).join(' · ')
+    get('PoseNote').textContent=[p.rescore?'Vina pose '+pose.rank+' → fixed Vinardo rank '+pose.vinardoRank+
+      ' for this seed. Original order retained. Only compare ranks across methods.':scoringLabel(p)+' scoring',
+      p.flex?.length?'Moving side chains · '+p.flex.join(', ')+' · heavy-atom receptor only':'',item.symmetryWarning||''].filter(Boolean).join(' · ')
     get('PoseNote').hidden=!get('PoseNote').textContent
     get('PoseTarget').disabled=!!p.flex?.length
     if(p.flex?.length)get('PoseTarget').value='clean'
@@ -735,7 +878,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     }
   })
   function searchSummary(p){
-    return note(p.name+' · '+scoringLabel(p)+' · chains '+p.chains.map(label).join(', ')+' · '+p.seeds.length+' seed'+(p.seeds.length===1?'':'s')+' · effort '+p.exhaustiveness)
+    return note(p.name+' · '+scoringLabel(p)+(p.rescore?' + fixed Vinardo':'')+' · chains '+p.chains.map(label).join(', ')+' · '+p.seeds.length+' seed'+(p.seeds.length===1?'':'s')+' · effort '+p.exhaustiveness)
   }
   async function readResult(active,seq) {
     available('Results',false)
@@ -766,6 +909,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       get('Range').value=p.energy_range
       get('Reference').checked=p.reference
       flexible=[...(p.flex||[])]
+      get('Rescore').checked=p.rescore===fixedProtocol
       go(3)
     })
     reuse.id='dkReuse'
@@ -854,19 +998,27 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
   const poseRecord=p=>({...parseSDF(p.mol)[0],name:job.settings.name+' seed '+p.seed+' pose '+p.rank,
     fields:Object.entries({TASK_ID:job.id,SEED:p.seed,POSE:p.rank,SCORING_FUNCTION:scoringLabel(job.settings),
       [scoringLabel(job.settings).toUpperCase()+'_SCORE_KCAL_MOL']:p.score,
+      RESCORE_PROTOCOL:job.settings.rescore,FIXED_VINARDO_KCAL_MOL:p.vinardoScore,FIXED_VINARDO_RANK:p.vinardoRank,POSE_PDBQT_SHA256:p.pdbqtSha256,
       REFERENCE_RMSD_A:p.rmsd,SYMMETRY_RMSD_A:p.symmetryRmsd,CLASH_PAIRS_LT_2_A:p.clashPairs})
       .filter(([,v])=>v!=null).map(([name,v])=>'>  <'+name+'>\n'+v+'\n\n').join('')})
   on('SavePose',()=>save('sdf',scoringLabel(job.settings)+' pose',toSDF(poseRecord(pose))))
+  on('PortablePose',()=>{
+    const poseSelection={id:job.id,seed:pose.seed,rank:pose.rank}
+    dialog.close()
+    api.showTool('portableCheck',{poseSelection})
+  })
   on('SavePoses',()=>save('sdf',scoringLabel(job.settings)+' poses',toSDF(job.poses.map(poseRecord))))
   on('ApplyPose',()=>apply('Opening pose…',()=>{
     const item=poseRecord(pose)
     const p=job.settings,destination=get('PoseTarget').value
     return api.place({name:p.name,mol:item.mol,fields:item.fields,pose:scoringLabel(p)+' · seed '+pose.seed+' · pose '+pose.rank+' · '+pose.score.toFixed(2)+' kcal/mol',
       replace:destination.startsWith('r')?+destination.slice(1):undefined,
-      search:{id:job.id,seed:pose.seed,rank:pose.rank,score:pose.score,rmsd:pose.rmsd,center:p.center,size:p.size,chains:p.chains}},
+      search:{id:job.id,seed:pose.seed,rank:pose.rank,score:pose.score,scoring:p.scoring??'vina',
+        ...(p.rescore?{rescore:p.rescore,vinardoScore:pose.vinardoScore,vinardoRank:pose.vinardoRank,pdbqtSha256:pose.pdbqtSha256}:{}),
+        rmsd:pose.rmsd,center:p.center,size:p.size,chains:p.chains}},
       true,destination==='clean'||p.flex?.length?receptorPDB(pose.receptor,p.chains):null)
   }))
-  for(const k of ['Geometry','Reference','Scoring'])on(k,()=>{safety();summary()},'onchange')
+  for(const k of ['Geometry','Reference','Scoring','Rescore'])on(k,()=>{safety();summary()},'onchange')
   for(const k of ['Seeds','Modes','Range','Effort'])on(k,()=>{get('Review').checked=false;get('Submit').disabled=true},'oninput')
   on('Review',()=>{get('Submit').disabled=!get('Review').checked||!get('Device').value},'onchange')
   on('Submit',()=>{
@@ -918,6 +1070,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       pose=job=shown=null
     }
     if(index===4)shown={grid,cloud,analysis,chains:protein(),style:get('Style').value}
+    if(tab===2)previewSites(false)
     if(index!==3)for(const c of dialog.querySelectorAll('#dkBatchList input,#dkReceptors input'))c.checked=false
     controller++
     clearTimeout(clock)
@@ -967,6 +1120,14 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       focusSite(a.ri)
     })()})
     const preset=doc.searchPreset
+    if(doc.inspectDockSite&&doc.docking.boxes[0]&&action==='docking'){
+      delete doc.inspectDockSite
+      const site=doc.docking.boxes[0]
+      setChains(site.chains)
+      setGrid(site)
+      go(2)
+      return
+    }
     if(preset&&action==='docking'){
       delete doc.searchPreset
       setChains(preset.chains)
@@ -979,6 +1140,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       get('Range').value=preset.energy_range
       get('Reference').checked=false
       flexible=[...(preset.flex||[])]
+      get('Rescore').checked=preset.rescore===fixedProtocol
       go(3)
       view.fitGrid(grid)
       return

@@ -1,0 +1,108 @@
+#contextReview[open] {
+  --cr-pad:17px;--cr-text:#254b5a;--cr-good:#046657;--cr-risk:#8b4212;
+  width:min(1250px,96vw);height:min(800px,95vh);max-width:none;max-height:none;
+  display:flex;flex-direction:column;overflow:hidden;font-variant-numeric:tabular-nums
+}
+#contextReview :is(header,#crStrip,#crActions,.crLine) {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#contextReview :is(header,#crStrip,#crActions) {padding:10px var(--cr-pad);flex:none}
+#crTitle {margin-right:auto}
+#contextReview header label {flex:1;min-width:160px;max-width:380px}
+#crJob {flex:1;text-overflow:ellipsis}
+#crStrip,#crActions {background:var(--shade);color:var(--cr-text)}
+#crStrip {border-bottom:1px solid var(--line);justify-content:space-between}
+#crActions {border-top:1px solid var(--line)}
+#crWaiting {flex:1;display:grid;place-items:center;font-size:16px;color:var(--cr-text)}
+#crStatus {flex:1;overflow:auto;max-height:50px;font-size:12px;min-width:120px;overflow-wrap:anywhere;user-select:text}
+#crMain {display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);flex:1;min-height:0}
+#crPanel,#crReview {overflow:auto;min-width:0;scrollbar-gutter:stable;padding:var(--cr-pad);user-select:text;overflow-wrap:anywhere}
+#crPanel {border-right:1px solid var(--line)}
+#crMain .crLine {justify-content:space-between;margin-bottom:9px}
+#crMain h3 {color:var(--cr-text);font-size:15px}
+#crMain :is(.crMuted,small) {font-size:12px;color:#506a75}
+#crMain p {line-height:1.48;margin:6px 0 10px}
+#contextReview .crHit,#crHint {color:var(--cr-good);font-weight:650}
+#contextReview .crWarn {color:var(--cr-risk)}
+#crMain code {font:13px var(--mono);color:var(--green)}
+#crMain table {width:100%;text-align:right;border-collapse:collapse;white-space:nowrap}
+#crMain tr>:first-child {text-align:left}
+#crMain thead {font-size:12px;color:var(--cr-text);background:#eaf1f4}
+#crMain th {font-weight:600}
+#crMain tbody th {color:var(--cr-text)}
+#crMain :is(td,th) {padding:4px 6px;border-bottom:1px solid var(--rule)}
+#crMain table button {min-height:24px;font-weight:600;padding:2px 5px}
+#crMain tbody tr:has(button) {cursor:pointer}
+#crMain tbody tr:has(button):hover {background:#f3f8f9}
+#crMain tbody tr:has([aria-pressed=true]) {background:#eaf5f3;box-shadow:inset 3px 0 var(--teal)}
+#crPanel #crCompare :is(th,td) {padding-block:3px}
+#crCompare tbody button {display:flex;width:100%;justify-content:space-between;gap:9px}
+#crCompare tbody button span {font-size:12px;font-weight:500}
+#crCompare tr>:nth-child(2) {width:32%}
+#crCompare tr.crFirst {border-top:1px solid #bbd0d4}
+#crCompare .crInterval {display:grid;grid-template-columns:minmax(30px,1fr) 39px;align-items:center;gap:4px}
+#crCompare .crTrack {display:block;height:9px;background:#e4edef}
+#crCompare .crTrack i {display:block;height:100%;background:#6c8397}
+#crCompare .crTrack i.mixed {background:#108677}
+#crPanel #crNotes {margin-bottom:14px}
+#crMatrix tr>:nth-child(2) {text-align:left;white-space:normal}
+#crMatrix tbody td:has(button) {padding-block:1px}
+#crMatrix table button {min-width:56px;justify-content:end}
+#crMatrix button[aria-pressed=true] {background:#115d61;color:#fff}
+#crMatrix tbody tr:has(button) {cursor:default}
+#crPanel #crFinding {margin-block:11px 8px}
+#crFinding span {display:block;margin-top:5px}
+#crMain details {border-top:1px solid var(--line);font-size:12px}
+#crMain summary {font-size:13px;font-weight:600;color:var(--green);padding:8px 0}
+#crMain .crWarn summary {color:var(--cr-risk)}
+#crMethods code {display:block;font-size:12px;padding:2px 0 8px}
+#crSelection h3 {font-size:17px}
+#crSelection .crLine {margin-bottom:3px}
+#crSelection>.crMuted {margin-top:0}
+#crMain .crCallout {color:var(--cr-text);border-left:3px solid #53858c;background:var(--shade);padding:8px 10px;white-space:pre-wrap}
+#crRanking {margin-block:8px;max-height:clamp(184px,42vh,352px);overflow:auto}
+#crRanking tr>:nth-child(2) {text-align:left}
+#crRanking thead {position:sticky;top:0;z-index:1;box-shadow:0 1px var(--line)}
+#crRanking .crScored {font-weight:600;color:var(--cr-text)}
+#crRanking tbody th {padding-block:1px}
+#crRanking table button {font-family:var(--mono);min-width:29px}
+#crPoseInfo:not(:empty) {display:flex;gap:4px 12px;justify-content:space-between;flex-wrap:wrap;padding:8px 10px;background:var(--shade);margin-bottom:12px;color:var(--cr-text)}
+#crPoseInfo span {font-size:12px;white-space:pre-wrap}
+#crOpen {display:flex;align-items:center;gap:9px;margin:0 0 10px}
+#crControl h3 {margin:14px 0 7px}
+#contextReview :focus-visible {outline:2px solid #156586;outline-offset:-2px}
+#contextReview #crMatrix button[aria-pressed=true]:focus-visible {outline-color:#baebe5}
+@media(max-width:1120px),(max-height:760px){
+  #contextReview[open] {--cr-pad:10px}
+  #contextReview :is(header,#crStrip,#crActions) {padding-block:6px;gap:6px}
+  #crMain {font-size:12px}
+  #crMain :is(td,th) {padding:3px 4px}
+  #crMain table button {padding:1px 3px;min-height:21px}
+  #crCompare tbody button {gap:4px}
+  #crMain .crLine {margin-bottom:5px}
+  #crPanel #crNotes {margin-bottom:7px}
+  #crMain p {margin-block:4px 7px}
+  #crMain h3 {font-size:14px}
+  #crSelection h3 {font-size:15px}
+  #crMain .crCallout {padding:6px 8px}
+  #crCompare tr>:nth-child(2) {width:26%}
+}
+@media(max-width:990px){
+  #crPanel,#crReview {scrollbar-gutter:auto}
+  #crCompare tbody button {flex-direction:column;gap:0;align-items:start;line-height:1.2}
+  #crCompare .crInterval {gap:2px;grid-template-columns:minmax(25px,1fr) 30px}
+  #crCompare tr>:nth-child(2) {width:27%}
+}
+@media(max-width:875px){
+  #crMain {display:block;overflow:auto}
+  #crPanel,#crReview {overflow:visible}
+  #crPanel {border-right:none;border-bottom:1px solid var(--line)}
+  #crCompare tbody button {flex-direction:row;gap:5px}
+  #crCompare tr>:nth-child(2) {width:34%}
+}
+@media(max-width:540px){
+  #crTitle {width:100%}
+  #crCompare tbody button {flex-direction:column;gap:0}
+  #crCompare,#crMatrix,#crControl {overflow:auto}
+  #crMain :is(th,td) {padding-inline:3px}
+  #crCompare .crInterval {display:block}
+  #crCompare .crTrack {display:none}
+}

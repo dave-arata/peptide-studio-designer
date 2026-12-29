@@ -301,6 +301,19 @@ async function act(action,payload) {
     throw Error('Open the parent project at revision '+payload.revision+' to review these loop models.')
   }
   if(action==='motionFrame')return playback.open(payload.id,null,payload)
+  if(action==='contextReview'){
+    playback.pause()
+    const openOverlay=async(...args)=>{
+      const {overlayProjects}=await import('./context-overlay.js')
+      const {project,reference}=overlayProjects(...args)
+      docs.push(reference)
+      add(project)
+      view.focus(project.options.selected)
+      ui.toast('Orange prediction · Blue experimental ligand. Use Layers to hide either position.')
+      schedule()
+    }
+    return (await import('./context-review.js')).contextReview({io,act,openOverlay},payload??{})
+  }
   if(action==='geometryReview'){
     playback.pause()
     return (await import('./geometry-review.js')).geometryReview({io,act},payload??{})
@@ -315,7 +328,7 @@ async function act(action,payload) {
   }
   if(action==='portableCheck'){
     playback.pause()
-    return (await import('./portable-check.js')).openPortable({io,current,add,act})
+    return (await import('./portable-check.js')).openPortable({io,current,add,act,poseSelection:payload?.poseSelection})
   }
   if(action==='comparisonStudio'){
     playback.pause()

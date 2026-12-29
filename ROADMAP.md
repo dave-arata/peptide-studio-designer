@@ -9,13 +9,21 @@ Designer is a free, open-source desktop CAD application for **peptides, proteins
 
 The boxes below are acceptance criteria. Check a box only when the complete item passes a repeatable test. Partial implementations belong in release notes. The first milestone below records the original design goal.
 
+## Designer 0.32.0 · Receptor context and pose review
+
+- [x] Audit local components and incomplete sites. Suggest movable side chains from aligned receptor comparisons.
+- [x] Compare alternative receptor structures with paired fixed-coordinate rescoring. Verify a deployed biological assembly and a chain-removal control.
+- [x] Export per-pose rankings, physical checks and receptor provenance. Open separate prediction and experimental layers from the bundled study.
+- [x] Include a single verified docking result and mapped Investigator observation in a portable project.
+- [ ] Validate ligand microstates and site preparation alternatives on fresh data after method development.
+
 ## Designer 0.31.0 · Ligand geometry and ranking
 
 - [x] Compare ideal and independently generated ligand shapes. Show convergence, paired error, symmetry corrections and failures per seed.
 - [x] Evaluate Vina, Vinardo and consensus on a new five-complex panel. Keep study controls separate from ordinary jobs. Retain the scoring function with each search.
 - [x] Verify 806 returned poses independently with RDKit. Expose the contact checks performed after scoring.
 - [x] Extend portable archives and edit replay. Reconnect a real remote worker after interrupting only its disposable SSH stream.
-- [ ] Validate complete pocket assemblies and alternative receptor conformations on new data.
+- [x] Validate complete pocket assemblies and alternative receptor conformations on new data (0.32, one multichain interface).
 
 ## Designer 0.30.0 · Investigator 0.17.0 and portable projects
 
@@ -118,6 +126,7 @@ The project table now keeps the model, variant and experimental reference togeth
 | 0.28.0 | Compare global and symmetric partner docking results and test recovery on unfamiliar complexes. | Report clustered poses and independent failures. |
 | 0.29.0 | Determine which pocket, scaffold and energy measurements support predictions. | Compare against held-out observations in Investigator. |
 | 0.30.0 | Move an entire project between installations and recover interrupted campaigns. | Verify offline restoration and worker reconnection. |
+| **0.32.0** | Compare alternative receptors, partner chains and fixed-pose scoring. | Keep independent reference coordinates out of searches and preserve original pose ranks. |
 | **0.31.0** | Compare conformer sampling and docking scores across new complexes. | Verify symmetry and convergence separately from pose recovery. |
 
 The [suite checklist](SUITE-ROADMAP.md#proposed-releases-in-order) defines a release test for each row. The [BioLuminate manual comparison](BIOLUMINATE-GAPS.md) links gaps to printed pages and current source. These are proposed targets. The numbered P0–P3 items below track broader goals across releases.

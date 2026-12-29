@@ -31,7 +31,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   dialog.setAttribute('aria-labelledby','pcTitle')
   root.innerHTML=`
     <div id="pcHeader">
-      <strong title="Investigator 0.18.0 · Designer 0.31.0">Investigator</strong>
+      <strong title="Investigator 0.19.0 · Designer 0.32.0">Investigator</strong>
       <label>Patient <select id="pcChoose"></select></label>
       <button id="pcNew" title="Create a local chart">+ New</button>
       <div id="pcViews" role="group" aria-label="Chart view">
@@ -308,15 +308,22 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
     pane.append(el('b',p.title+' · r'+p.revision+' · '+pointValue(p)),el('p',p.method),
       el('p',p.missing),el('p',p.chargeSource),el('p',p.context),el('small',p.structureHash))
     for(const [metric,value] of Object.entries(p.values))pane.append(row(el('span',metric),el('b',fmt(value))))
-    pane.append(action('Locate in Designer',async()=>{
+    const locate=async()=>{
       const doc=docs.find(d=>d.entryId===p.entryId)
       if(!await verifyPoint(doc,p))throw Error('Open the original entry at revision '+p.revision+'. This snapshot stays available even if its source changes.')
       dialog.close()
       await act('tab',docs.indexOf(doc))
+      if(current()!==doc||!await verifyPoint(doc,p))throw Error('The linked structure changed. Reopen this measurement.')
       await act('highlightSites',{sites:[p.site.ri]})
       view.focus(p.site.ri)
+    }
+    pane.append(action('Locate in Designer',async()=>{
+      await locate()
       await act('residuePlots',p.metric)
-    },'primary'))
+    },'primary'),action('Check distance to a docking pose…',async()=>{
+      await locate()
+      await act('portableCheck',{poseSelection:{site:true}})
+    },'outline'),el('small','Includes the residue identity and distance to the chosen ligand. The chart and measurement notes stay here.'))
   }
   async function pin(p){
     const doc=current()

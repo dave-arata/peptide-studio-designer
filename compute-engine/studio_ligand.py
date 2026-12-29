@@ -9,6 +9,7 @@ import math
 from pathlib import Path
 import re
 import sys
+import tempfile
 import uuid
 
 import studio_docking as dock
@@ -18,6 +19,8 @@ import studio_screening as screen
 from studio_topology import AMINO, atoms, encoded, sha
 
 TOOL='docking'
+RESCORE='vinardo-fixed-v1'
+RECEIPT='fixed-vinardo.json'
 INPUT='designer-ligand.mol'
 FIELDS={'name','chains','ligand','center','size','seeds','modes','exhaustiveness',
         'energy_range','reference','geometry'}
@@ -33,7 +36,7 @@ def _number(value,lo,hi,integer=False):
 
 
 def _validate(s):
-    if type(s)!=dict or set(s)-{'flex','scoring'}!=FIELDS:
+    if type(s)!=dict or set(s)-{'flex','scoring','rescore'}!=FIELDS:
         raise ValueError('Use the current Designer docking form.')
     if not isinstance(s['name'],str) or not s['name'].strip() or not s['name'].isprintable() or len(s['name'])>160:
         raise ValueError('Enter a single-line ligand name up to 160 characters.')
@@ -69,6 +72,8 @@ def _validate(s):
         raise ValueError('Check the requested pose count, search effort and energy range.')
     if s.get('scoring','vina') not in ('vina','vinardo'):
         raise ValueError('Choose Vina or Vinardo scoring.')
+    if 'rescore' in s and (s['rescore']!=RESCORE or s.get('flex') or s.get('scoring','vina')!='vina'):
+        raise ValueError('Fixed Vinardo rescoring requires a rigid receptor and an original Vina search.')
     if s['geometry'] not in ('keep','generate') or type(s['reference'])!=bool:
         raise ValueError('Choose the ligand geometry and reference comparison.')
     if s['reference'] and s['geometry']!='keep':
@@ -176,6 +181,8 @@ def standalone(q,item):
     out=q.folder(row)
     data=link.snapshot(q,row)
     verify(link.artifact(row,out),out,data)
+    if data['settings'].get('rescore'):
+        raise ValueError('Use the Designer docking history to repeat fixed-pose rescoring with its original settings.')
     ligand=str(out/'ready/ligand_00001.pdbqt')
     flexible=bool(data['settings'].get('flex'))
     p.update(peptide=screen.FILE,chain='',receptor=str(out/_target(data['settings'])),ligand_file=ligand,
@@ -243,6 +250,8 @@ def request(q,req):
     name=f"Designer · {title} · r{req['revision']} · {s['name'][:25]} · {s.get('scoring','vina').capitalize()}"
     if s.get('flex'):
         name+=' flex'
+    if s.get('rescore'):
+        name+=' + fixed Vinardo'
     params=dict(peptide=studio_pdb.store(pdb,title),**_values(s,path))
     result=q.submit(dict(kind=screen.SEARCH,name=name,hold=True,target=req.get('target','local'),params=params),
                     designer=dict(data,snapshot=sha(raw)))
@@ -311,6 +320,8 @@ def _files(s):
            'protocol.json','all_modes.csv','top_ranked.csv','poses.sdf']
     if s.get('flex'):
         names.append(flex.FILENAME)
+    if s.get('rescore'):
+        names.append(RECEIPT)
     for seed in s['seeds']:
         names.extend(f'jobs/R00001_L00001_{seed}/result.{ext}' for ext in ('pdbqt','json'))
     return names
@@ -394,6 +405,86 @@ def clash_counter(protein, flexible=()):
     return count
 
 
+def _models(out,seed):
+    """Use exactly the saved ligand, including its polar H and torsion tree."""
+    raw=(out/f'jobs/R00001_L00001_{seed}/result.pdbqt').read_text(encoding='ascii')
+    models=re.findall(r'^MODEL +([0-9]+) *\n(.*?)^ENDMDL *$',raw,re.S|re.M)
+    if not models or len(models)!=raw.count('MODEL '):
+        raise ValueError('Incomplete Vina models for rescoring.')
+    result=[]
+    for rank,(number,block) in enumerate(models,1):
+        stripped=''.join(l+'\n' for l in block.splitlines() if not l.startswith('REMARK'))
+        if int(number)!=rank or not _coordinates(stripped) or 'BEGIN_RES' in stripped:
+            raise ValueError('Unexpected atom map or rank in rigid pose.')
+        result.append(stripped)
+    return result
+
+
+def _fixed_score(folder,seed,model):
+    from studio_vina_compare import _execute
+    (folder/'pose.pdbqt').write_text(model,encoding='ascii',newline='\n')
+    text=_execute(dock.VINA,['--receptor','r.pdbqt','--ligand','pose.pdbqt','--cpu','1','--seed',str(seed),
+                             '--autobox','--score_only','--scoring','vinardo'],folder,90)
+    values=re.findall(r'Estimated Free Energy of Binding\s*:\s*(\S+)',text)
+    if len(values)!=1 or not math.isfinite(float(values[0])):
+        raise ValueError('Incomplete or invalid fixed-pose Vinardo output.')
+    return float(values[0])
+
+
+def _ranks(values):
+    # Only order within this seed. Keep the Vina order for ties.
+    order=sorted(range(len(values)),key=values.__getitem__)
+    return [order.index(i)+1 for i in range(len(values))]
+
+
+def _fixed_rows(out,s,stored=None):
+    """Calculate, or independently check the receipt without launching Vina."""
+    rows=[]
+    if stored is None:
+        print('Rescoring returned Vina poses with Vinardo on this computer. Coordinates stay fixed.',flush=True)
+    for seed in s['seeds']:
+        models=_models(out,seed)
+        if not 1<=len(models)<=s['modes']:
+            raise ValueError('Invalid model count in fixed-pose rescoring.')
+        if stored is None:
+            values=[]
+            with tempfile.TemporaryDirectory(dir=out) as tmp:
+                folder=Path(tmp)
+                (folder/'r.pdbqt').write_bytes((out/_target(s)).read_bytes())
+                for model in models:
+                    if dock.paused(out):
+                        return None
+                    values.append(_fixed_score(folder,seed,model))
+        else:
+            values=[p.get('vinardoScore') for p in stored[len(rows):len(rows)+len(models)]]
+        if len(values)!=len(models) or not all(type(v) in (int,float) and math.isfinite(v) for v in values):
+            raise ValueError('Invalid fixed-pose score or missing pose.')
+        for i,rank in enumerate(_ranks(values)):
+            rows.append(dict(seed=seed,rank=i+1,vinardoScore=values[i],vinardoRank=rank,
+                             pdbqtSha256=sha(models[i].encode('ascii'))))
+    return rows
+
+
+def _receipt(rows,files,vina_hash):
+    return encoded(dict(method=RESCORE,vina_sha256=vina_hash,receptor_sha256=files['target.pdbqt'],rows=rows))
+
+
+def _verify_fixed(result,out,s):
+    engine=result['engine']
+    poses=result['poses']
+    if 'rescore' not in s:
+        if 'rescore' in engine or any({'vinardoScore','vinardoRank','pdbqtSha256'} & set(p) for p in poses):
+            raise ValueError('Unrequested fixed-pose results.')
+        return
+    if (s['rescore']!=RESCORE or s.get('flex') or s.get('scoring','vina')!='vina' or engine.get('rescore')!=RESCORE):
+        raise ValueError('Fixed-pose scoring protocol changed.')
+    rows=_fixed_rows(out,s,poses)
+    if (len(rows)!=len(poses) or any(any(p.get(k)!=v or type(p[k])!=type(v) for k,v in row.items())
+            for p,row in zip(poses,rows)) or
+            (out/RECEIPT).read_bytes()!=_receipt(rows,result['files'],engine['vina_sha256'])):
+        raise ValueError('The fixed-pose scoring receipt changed.')
+
+
 def run(p,out):
     data,protein=inputs(p)
     s=data['settings']
@@ -425,6 +516,13 @@ def run(p,out):
     screen._screen(params,out)
     if (out/'paused').exists():
         return
+    fixed=None
+    if s.get('rescore'):
+        fixed=_fixed_rows(out,s)
+        if fixed is None or dock.paused(out):
+            return
+        binding={'target.pdbqt':sha(receptor.read_bytes())}
+        (out/RECEIPT).write_bytes(_receipt(fixed,binding,screen._hash(dock.VINA)))
     poses=[]
     count=clash_counter(protein,s.get('flex',[]))
     with (out/'all_modes.csv').open(encoding='utf-8',newline='') as stream:
@@ -439,6 +537,11 @@ def run(p,out):
                         raise ValueError('Unexpected Vina score row.')
                     part,moving=flex.split(block)
                     pose=dict(seed=seed,rank=rank,score=float(row[method+'_score']),mol=convert(part))
+                    if fixed is not None:
+                        record=fixed[len(poses)]
+                        if (seed,rank)!=(record['seed'],record['rank']):
+                            raise ValueError('Unexpected fixed-pose order.')
+                        pose.update(record)
                     if s.get('flex'):
                         pose['flex']=flex.positions(moving,prepared)
                     pose['clashPairs']=count(pose['mol'],pose.get('flex',[]))
@@ -464,6 +567,8 @@ def run(p,out):
                 geometry=s['geometry'],conformer_seed=73291 if s['geometry']=='generate' else None)
     if s.get('flex'):
         engine.update(receptor='Fixed backbone with selected movable side chains, no HETATM',flex=s['flex'])
+    if fixed is not None:
+        engine['rescore']=RESCORE
     result=dict(key=data['key'],version=1,poses=poses,engine=engine,files=_hashes(out,s))
     (out/'design-result.json').write_bytes(encoded(result))
 
@@ -511,4 +616,5 @@ def verify(raw,out,data):
         counts[seed]+=1
     if not all(1<=n<=s['modes'] for n in counts.values()):
         raise ValueError('Incomplete Vina search.')
+    _verify_fixed(result,out,s)
     return result

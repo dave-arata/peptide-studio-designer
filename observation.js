@@ -197,6 +197,18 @@ export async function observationReview({io,docs,current,add,render,focus,act},p
   click('Refresh',()=>inspect('status'))
   click('Show',async()=>{await io.pane('show',{id:link.taskId});dialog.close()})
   click('Focus',async()=>{await verifyLink(doc,link);dialog.close();focus(link.site.ri)})
+  const pose=document.createElement('button')
+  pose.id='obsPose'
+  pose.className='outline'
+  pose.textContent='Link a docking pose…'
+  get('Pose')?.remove()
+  get('Export').after(pose)
+  click('Pose',async()=>{
+    await verifyLink(doc,link)
+    if(doc!==current())throw Error('Return to the linked tab first.')
+    dialog.close()
+    await act('portableCheck',{poseSelection:{linked:true}})
+  })
   click('Export',async()=>{
     const verified=await verifyLink(doc,link)
     if(await io.write('pslink','Observation-'+link.reference.referenceId,pretty(verified),null))

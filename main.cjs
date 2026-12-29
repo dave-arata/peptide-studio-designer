@@ -204,7 +204,7 @@ handle('pane',async(action,detail={})=>{
     floating=null
     if(child&&!child.isDestroyed())child.close()
     focusDesigner()
-  }else if(action==='new'||action==='play'||action==='loopReview'||action==='motionReview'||action==='recoveryReview'||action==='dockingAudit'||action==='flexReview'||action==='geometryReview'){
+  }else if(action==='new'||action==='play'||action==='loopReview'||action==='motionReview'||action==='recoveryReview'||action==='dockingAudit'||action==='flexReview'||action==='geometryReview'||action==='contextReview'){
     if(action!=='new'&&!/^[a-f0-9]{32}$/.test(detail?.id))throw Error('Unknown calculation.')
     if(action==='motionReview'&&!['modes','helicity'].includes(detail?.tab))throw Error('Unknown motion report.')
     if(detail?.analysis&&!/^[a-f0-9]{32}$/.test(detail.analysis))throw Error('Unknown analysis.')

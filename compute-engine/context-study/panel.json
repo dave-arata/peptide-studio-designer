@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "code": "5Y0G",
+      "title": "FABP4 · 8JL",
+      "split": "test",
+      "group": "O=S(=O)(Nc1ccccc1)c1cccc2ccccc12",
+      "track": "ligand",
+      "chain": "A",
+      "inputs": [
+        "3RZY",
+        "8JL",
+        "7FZA"
+      ]
+    },
+    {
+      "code": "3TCT",
+      "title": "Transthyretin · tafamidis",
+      "split": "test",
+      "group": "c1ccc(-c2nc3ccccc3o2)cc1",
+      "track": "ligand",
+      "chain": "A",
+      "inputs": [
+        "3CFM",
+        "3MI",
+        "3D2T"
+      ]
+    },
+    {
+      "code": "5EXO",
+      "title": "Galectin-3 · 5SY",
+      "split": "test",
+      "group": "O=c1oc2ccccc2cc1COC1CCOCC1",
+      "track": "ligand",
+      "chain": "A",
+      "inputs": [
+        "3ZSL",
+        "5SY",
+        "3ZSM"
+      ]
+    },
+    {
+      "code": "1FTM",
+      "title": "GluA2 · AMPA",
+      "split": "test",
+      "group": "c1cnoc1",
+      "track": "ligand",
+      "chain": "A",
+      "inputs": [
+        "1FTO",
+        "AMQ",
+        "1FW0"
+      ]
+    },
+    {
+      "code": "5I3V",
+      "title": "BACE1 · aminoquinoline",
+      "split": "test",
+      "group": "c1ccc(-c2ccc3ncccc3c2)nc1",
+      "track": "ligand",
+      "chain": "A",
+      "inputs": [
+        "1W50",
+        "68M",
+        "1W51"
+      ]
+    }
+  ],
+  "seeds": [
+    149,
+    401,
+    613
+  ],
+  "threshold": 2,
+  "keep": 5,
+  "sources": {
+    "8JL.cif": "f9089e3f0d219583b3e41b1a9431dfc74118a5b7a1aca210116d68461af5ceb5",
+    "8JL_ideal.sdf": "2828d330347edd547bab0b6a03f71f63c3bf2e49c79c05ec3b3c078e611133ea",
+    "3RZY.pdb": "c7e5d7ea122e5167cd48722261eb035e5309f3837db5017551e991c40cfe5e5f",
+    "7FZA.pdb": "8f2f4bc180f2f920abc3d1702e89698792bf58fbd8d1f926946ddc7d76d07586",
+    "3MI.cif": "66b61961ffc36643b199194560759981d6491e17a56dc87d84cfed072a1ab930",
+    "3MI_ideal.sdf": "3fffd8d2fe0ef35ece753e774c13f5f10b23eb40ebfe32b5b6580b00673092b9",
+    "3CFM.pdb": "54319455c342bfddf04fada635b827b724d656b162d1993d51f00736d1c7771f",
+    "3D2T.pdb": "7c0ba8477f31a6225af4e2b4334863618b11669f42dcb05009f22864ff40fc9b",
+    "5SY.cif": "6da2d8e778460397671695981d3f79768eb1872d5c0e8fd9c4fff4b2db2e8968",
+    "5SY_ideal.sdf": "491c4e3d79e228198bb24db693006d3eaed4fba19551c73df4e300cba12510f2",
+    "3ZSL.pdb": "e122ee401b48b873bc3ef31896ba3460281e7aab7e87b5f44c96aadea263ba06",
+    "3ZSM.pdb": "82e87fa2b6ebacf3826fb3df78dc2d3ab662db378e5fa4381a980af27a5bf800",
+    "AMQ.cif": "3110448b76b91c06eb26171859e8056f9378cae39d3d941d4f13762505827927",
+    "AMQ_ideal.sdf": "faf192fa3916e441d0e9285bd9d70b5d327ebafea10ba9d356b8320babe50e96",
+    "1FTO.pdb": "0ce7725547277e0f5099cfdf8ab160f10565aca56f2673576b029e6b9a8ff5c5",
+    "1FW0.pdb": "7587d8b0d32708f79548ef9188a867c0715f54bf68f42a2409b89a3925837a15",
+    "68M.cif": "560abb4694f28b8c1d6736b425f37d967ca87bed431ac1f97408a45fcb4bf304",
+    "68M_ideal.sdf": "7e49c4cb5f5466e5c547528be0a87bcd078ffda4b0882652f825d7ee42cb302d",
+    "1W50.pdb": "492a21edb8bf3054f85558823e4948ef9eb0240403afb35120d2567f562dd5d8",
+    "1W51.pdb": "f3890b55bb11321e4d755f6fd365095f33a37e942456ae8d416096b218ed8c25",
+    "5Y0G.pdb": "2453bb391d07dc9b620489f44fe145d7de3a86b07344fe527a129a6b4254e076",
+    "3TCT.pdb": "40faeb37b0993f05f2fd7f109a83076943e71e0954d8320b75f965f9a64e5f4f",
+    "5EXO.pdb": "048bf7db0bcd2f849abf0c35f306a292768ba7fc0aadb2a46a453501a9c3d9f2",
+    "1FTM.pdb": "ed3e80b20042c83ce90e2722878210e0ac46905472980bdeaea4c49a9d200ee0",
+    "5I3V.pdb": "250850b3d4f10633f3262e7c64c4da68d914890fcd7d18b517e00ad1496cfafc"
+  },
+  "inputs": "2bfa1788d4f6bea533628e09ca2594cdd44eaf51ca42a1108f8c55ab0bbff11d",
+  "answers": "9f322529c8a1e35b2ce949f21604cead2b6884ebcda064a7aeb1f76a56dee998"
+}

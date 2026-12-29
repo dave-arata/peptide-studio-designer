@@ -17,6 +17,7 @@ Checked items describe implemented features. Open items include acceptance tests
 | Build or edit a peptide, protein or antibody | **Designer** → open a structure or start from a sequence | Local editing works offline. An Investigator peptide draft opens as an idealized model in a new tab. |
 | Run a calculation from a design | **Designer** → Tools → Compute Scheduler | Review the source revision, settings and destination. Release held jobs when ready. |
 | Transfer a project to another installation | **File** or **Proteins & NGS** → Portable project | Include the source to replay supported edits without the original file. Verify the package before opening a copy. |
+| Compare receptor shapes and scores | **Tools → Receptor ensembles and rescoring** | Select a seed and rank for an experimental overlay. Use Docking → Poses to package a result for Investigator. |
 | Inspect ligand geometry and pose recovery | **Tools → Ligand geometry and ranking** | Review the five-complex panel. Compare paired errors per seed and export the full table. |
 | Compare rigid and flexible pose ranking | **Tools → Receptor flexibility and ranking** | Read the bundled study offline or use Scheduler for a local CPU replay. |
 | Manage devices, jobs and checkpoints | **Compute Scheduler** → Tasks, Queue, History or Settings | The docked pane and detachable suite window use the same queue. |
@@ -25,7 +26,7 @@ Checked items describe implemented features. Open items include acceptance tests
 
 ## Proposed releases in order
 
-Peptide Studio includes Designer 0.31.0, Investigator 0.18.0, Compute Scheduler and Research Campaigns in one window. A single Peptide Studio shortcut opens the suite. Earlier Investigator projects can be imported read-only. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
+Peptide Studio includes Designer 0.32.0, Investigator 0.19.0, Compute Scheduler and Research Campaigns in one window. A single Peptide Studio shortcut opens the suite. Earlier Investigator projects can be imported read-only. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
 
 ### Designer 0.21.0 and Investigator 0.8.0 · Compare structures in one workspace
 
@@ -142,11 +143,21 @@ Release check. The reference comparisons use published measurements or geometric
 
 The [ligand study](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/geometry-study) recovered 5/15 first poses with Vinardo and consensus, from two of five complexes. The single-conformer smooth search converged 480/480 times and recovered no first poses. Keep this panel for development going forward.
 
-### Proposed follow-up · Designer 0.32 and Investigator 0.19
+### Designer 0.32.0 and Investigator 0.19.0 · Receptor ensembles and pose evidence
 
-- [ ] **Receptor context.** Flag missing binding-site partners, metals, water and incomplete pocket residues. Compare unbound and alternative receptor structures on a fresh panel.
-- [ ] **Ranking.** Separate sampling from rescoring at equal effort. Test physical validity and clash rates alongside rank one, top five and symmetry RMSD. Report uncertainty across distinct proteins.
-- [ ] **Investigator.** Connect verified pose review and scoring provenance to portable research observations without copying unrelated records.
+- [x] **Receptor context.** Audit nearby partners, metals, cofactors, water, missing heavy atoms and observed chain breaks. Restore excluded protein partners or build a supported biological assembly on a copy. Compare shifted side chains in aligned receptor tabs.
+- [x] **Receptor flexibility.** Compare matched searches on unbound and alternative experimental conformations for five new proteins. Test removal of the partner chains at the transthyretin interface.
+- [x] **Ranking.** Separate search from scoring with equal-effort pairs and fixed-pose Vinardo rescoring. Preserve the original ranks, geometry checks, symmetry errors and protein-level uncertainty. Inspect an overlay without merging the answer into the prediction.
+- [x] **Investigator.** Verify a single pose and scoring record against its source revision and linked site. Reopen on a copy and exclude unrelated clinical and queue records.
+
+In the [receptor study](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/context-study), mixed-receptor consensus reduced average first-pose error from 6.66 Å to 5.89 Å relative to repeated Vina searches on one receptor. No method recovered a correct first pose. Twelve mixed pools lacked any pose within 2 Å. The current evidence does not support automated compound ranking.
+
+### Proposed follow-up · Designer 0.33 and Investigator 0.20
+
+- [ ] **Sampling.** Measure sensitivity to ligand protonation, tautomer and ring conformation using the development panels. Keep original atom maps and a fixed search budget. Separate flexible side-chain and alternative-backbone effects.
+- [ ] **Binding-site preparation.** Test explicit conserved waters and supported ion chemistry under appropriate scoring models. Audit omitted loops and quantify local versus whole-domain alignment error.
+- [ ] **Independent test.** Reserve new protein families. Freeze the search and ranking rules before comparing top-one accuracy, ligand strain, clashes and uncertainty. Keep all previously inspected cases in development.
+- [ ] **Investigator.** Compare multiple verified poses for the same observation, with a side-by-side explanation of changed contacts and preparation assumptions. Retain selective export and source checks.
 
 ## Implemented milestones
 

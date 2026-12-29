@@ -123,13 +123,19 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
       checked()
       return response
     },
-    openComplex(text,name,source,groups=null) {
+    openComplex(text,name,source,groups=null,site=null) {
       checked()
       const target=makeProject({kind:'pdb',text},{name,source})
       target.dirty=true
       target.saved=-1
       if(groups)target.partnerGroups=groups
+      if(site){
+        target.docking=readDocking({library:doc.docking.library,boxes:[site]})
+        target.ligandIndex=doc.ligandIndex
+        target.inspectDockSite=true
+      }
       workspace.add(target)
+      if(site)setTimeout(()=>{if(current()===target)workspace.send('docking')},0)
     },
     reviseDocking(next) {
       checked()

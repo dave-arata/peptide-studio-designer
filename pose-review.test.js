@@ -39,6 +39,28 @@ test('Vinardo results stay separate across receptors and CSV exports',()=>{
   assert.match(comparisonCSV({rows:[row(alt)],excluded:[]}),/vinardo_score_kcal_mol/)
   assert.throws(()=>comparisonCSV({rows:[row(job),row(alt)],excluded:[]}),/one scoring function/)
 })
+test('Fixed Vinardo reorders within each seed while keeping original Vina pose numbers and separate CSV columns',()=>{
+  const rescore='vinardo-fixed-v1'
+  const fixed={...job,settings:{...settings,rescore},engine:{...engine,rescore,score_method:'vina'},
+    poses:job.poses.map((p,i)=>({...p,pdbqtSha256:'5'.repeat(64),vinardoScore:[-2,-3,-3,-4,-3][i],vinardoRank:[3,1,2,1,2][i]}))}
+  const runs=seedReviews(fixed)
+  assert.deepEqual(runs[0].list.map(p=>p.rank),[1,2,3])
+  assert.deepEqual(runs[0].list.map(p=>p.vinardoRank),[3,1,2])
+  assert.equal(sameSearch(settings,fixed.settings),false)
+  const rows=[{job:fixed,runs,label:'Control'}]
+  for(const csv of [scoreCSV(fixed),comparisonCSV({rows,excluded:[]})]){
+    assert.match(csv,/fixed_vinardo_kcal_mol/)
+    assert.match(csv,/vina_score_kcal_mol/)
+    assert.match(csv,/"vinardo-fixed-v1","-2","3","-2"/)
+  }
+  assert.throws(()=>comparisonCSV({rows:[...rows,{job}],excluded:[]}),/rescoring/)
+  for(const alter of [f=>f.poses[1].vinardoRank=2,f=>delete f.poses[0].vinardoScore,f=>delete f.engine.rescore,
+    f=>f.settings.flex=['A:3'],f=>f.poses[1].pdbqtSha256='X']){
+    const changed=structuredClone(fixed)
+    alter(changed)
+    assert.throws(()=>seedReviews(changed))
+  }
+})
 
 test('first recovery and first clash-free recovery are independent within each seed',()=>{
   const rows=seedReviews({...job,poses:poses.toReversed()})

@@ -15,7 +15,8 @@
 #portableOptions input {margin-top:2px;width:15px;height:15px;flex:none}
 #portableCheck small {display:block;margin-top:2px}
 #portablePrivacy {font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
-#portableJob {width:100%;margin-bottom:10px}
+#portableJob,#portableDockJob,#portableRank {width:100%;margin-bottom:10px}
+#portableOptions label:has(:checked) b {color:var(--teal)}
 #portableReview h3 {margin:13px 0 9px;color:var(--teal)}
 #portableReview p,#portableReview small,#portableReview details {margin:10px 0}
 #portableReview summary {font-weight:600;color:var(--green)}

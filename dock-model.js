@@ -74,7 +74,7 @@ export function receptorReport(m,chains,grid) {
   if(use.size>62||chains.some(c=>!/^([A-Za-z0-9])?$/.test(c)))issues.push('Choose up to 62 single-letter or numeric chain IDs.')
   if(m.header.some(l=>l.startsWith('LINK  ')&&[21,51].some(i=>use.has(l[i]?.trim()))||
     l.startsWith('MODRES')&&use.has(l[16]?.trim())))
-    issues.push('Resolve LINK or modified residue records on selected chains before rigid docking.')
+    issues.push('Resolve LINK or modified residue records on selected chains before docking.')
   m.residues.forEach((r,i)=>{
     if(r.hetero||!use.has(r.chain)) {
       const label=r.hetero?r.name:'Chain '+(r.chain||'–')
@@ -91,7 +91,7 @@ export function receptorReport(m,chains,grid) {
       if(absent.length)issues.push(tag+' is missing '+absent.join(', ')+'.')
     }
     const key=JSON.stringify([r.chain,r.number,r.icode])
-    if(ids.has(key)||names.size!==atoms.length||atoms.some(a=>a.altloc||a.occupancy<=0))
+    if(ids.has(key)||names.size!==atoms.length||atoms.some(a=>a.altloc||!(a.occupancy>0&&a.occupancy<=1)))
       issues.push(tag+' has ambiguous or unoccupied positions.')
     if(segments.has(r.chain)&&segments.get(r.chain)!==r.segment)issues.push(tag+' starts another segment with the same chain ID.')
     ids.add(key)
@@ -181,8 +181,11 @@ export function receptorPDB(m,chains) {
   if(check.issues.length)throw Error(check.issues[0])
   return proteinPDB([{model:m,chains:new Map(chains.map(c=>[c,c]))}],'REMARK 900 SELECTED PROTEIN HEAVY ATOMS')
 }
-export function recipe({record,chains,grid,seeds,modes,exhaustiveness,energy_range,geometry,reference,scoring='vina'}) {
+export const fixedProtocol='vinardo-fixed-v1'
+export function recipe({record,chains,grid,seeds,modes,exhaustiveness,energy_range,geometry,reference,scoring='vina',rescore,flex}) {
   if(!['vina','vinardo'].includes(scoring))throw Error('Select Vina or Vinardo scoring.')
+  if(rescore!==undefined&&(rescore!==fixedProtocol||scoring!=='vina'||flex?.length))
+    throw Error('Fixed Vinardo rescoring requires a rigid receptor and Vina search.')
   checkGrid(grid)
   if(!record||record.approximate)throw Error('Import a MOL or SDF with reviewed bond orders and charges before docking.')
   if(record.mol.length>64000||record.atoms.length<2||record.atoms.length>256||!record.bonds.length||record.bonds.length>512)
@@ -198,12 +201,17 @@ export function recipe({record,chains,grid,seeds,modes,exhaustiveness,energy_ran
   if(!Number.isInteger(modes)||modes<1||modes>15||!Number.isInteger(exhaustiveness)||exhaustiveness<1||exhaustiveness>64||
     !(energy_range>=.1&&energy_range<=50))throw Error('Use 1–15 poses, 1–64 exhaustiveness and 0.1–50 kcal/mol range.')
   if(!chains.length)throw Error('Select a receptor chain.')
-  return {ligand:record.mol,name:labelOf(record).slice(0,60),chains,...grid,seeds:values,modes,exhaustiveness,energy_range,reference,geometry,...(scoring==='vina'?{}:{scoring})}
+  return {ligand:record.mol,name:labelOf(record).slice(0,60),chains,...grid,seeds:values,modes,exhaustiveness,energy_range,reference,geometry,
+    ...(scoring==='vina'?{}:{scoring}),...(rescore?{rescore}:{})}
 }
+export const rescoreColumns=['fixed_protocol','fixed_vinardo_kcal_mol','fixed_vinardo_rank','positions_gained','pose_pdbqt_sha256']
+export const rescoreValues=(p,pose)=>[p.rescore,pose.vinardoScore,pose.vinardoRank,pose.rank-pose.vinardoRank,pose.pdbqtSha256]
 export function scoreCSV(job) {
   const {settings:p}=job
-  return csv([['task','ligand','chains','seed','rank',(p.scoring??'vina')+'_score_kcal_mol','reference_rmsd_A','symmetry_rmsd_A','symmetry_note','moving_sites','center_A','box_size_A','exhaustiveness','energy_range_kcal_mol','geometry','clash_pairs_lt_2_A'],
-    ...job.poses.map(v=>[job.id,p.name,p.chains.join(','),v.seed,v.rank,v.score,v.rmsd,v.symmetryRmsd,v.symmetryWarning,p.flex?.join(','),p.center.join(' '),p.size.join(' '),p.exhaustiveness,p.energy_range,p.geometry,v.clashPairs])])
+  return csv([['task','ligand','chains','seed','rank',(p.scoring??'vina')+'_score_kcal_mol','reference_rmsd_A','symmetry_rmsd_A','symmetry_note','moving_sites','center_A','box_size_A','exhaustiveness','energy_range_kcal_mol','geometry','clash_pairs_lt_2_A',
+    ...(p.rescore?[...rescoreColumns,'vina_sha256']:[])],
+    ...job.poses.map(v=>[job.id,p.name,p.chains.join(','),v.seed,v.rank,v.score,v.rmsd,v.symmetryRmsd,v.symmetryWarning,p.flex?.join(','),p.center.join(' '),p.size.join(' '),p.exhaustiveness,p.energy_range,p.geometry,v.clashPairs,
+      ...(p.rescore?[...rescoreValues(p,v),job.engine.vina_sha256]:[])])])
 }
 
 export function flexSites(m,chains,grid) {
@@ -211,7 +219,11 @@ export function flexSites(m,chains,grid) {
     const key=r.chain+':'+r.number
     if(r.hetero||r.icode||!chains.includes(r.chain)||!/^[A-Za-z0-9]:[1-9]\d{0,3}$/.test(key)||
        !sidechains.has(r.name)||['GLY','ALA','CYS','PRO'].includes(r.name))return []
-    const group=r.atoms.map(i=>m.atoms[i]).filter(a=>heavy(a)&&!['N','C','O','OXT'].includes(a.name))
+    const atoms=r.atoms.map(i=>m.atoms[i]).filter(heavy)
+    const names=new Set(atoms.map(a=>a.name))
+    if(names.size!==atoms.length||atoms.some(a=>a.altloc||!(a.occupancy>0&&a.occupancy<=1))||
+       ['N','CA','C','O',...sidechains.get(r.name)].some(n=>!names.has(n)))return []
+    const group=atoms.filter(a=>!['N','C','O','OXT'].includes(a.name))
     if(!group.every(a=>xyz(a).every((v,j)=>Math.abs(v-grid.center[j])<=grid.size[j]/2)))return []
     return [{key,ri,name:r.name,atoms:group.filter(a=>a.name!=='CA').map(a=>a.name)}]
   })

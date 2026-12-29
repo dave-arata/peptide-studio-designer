@@ -82,6 +82,13 @@ test('Vinardo is opt-in, uses a separate score column and rejects other names',(
   assert.doesNotMatch(csv,/vina_score_kcal_mol/)
   assert.throws(()=>recipe({...settings,scoring:'arbitrary'}),/scoring/)
 })
+test('Secondary Vinardo scores must use the same fixed rigid Vina search',()=>{
+  const rescore='vinardo-fixed-v1'
+  assert.equal(recipe({...settings,rescore}).rescore,rescore)
+  assert.equal(recipe(settings).rescore,undefined)
+  for(const bad of [{scoring:'vinardo'},{flex:['A:3']},{rescore:'vinardo'}])
+    assert.throws(()=>recipe({...settings,rescore,...bad}),/rigid/)
+})
 
 test('score export contains search parameters without MOL text and escapes spreadsheet formulas',()=>{
   const csv=scoreCSV({id:'trial',settings:{...recipe(settings),name:'=trial'},

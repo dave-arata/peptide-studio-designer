@@ -126,6 +126,76 @@ module.exports=async({win,run,action,idClick,capture,wait,assert,saved,deliver})
   await wait(1250)
   await capture('portable-relaxation')
   await key('Escape')
+  await ready('!document.getElementById("portableCheck")')
+  // Exercise the selected rank handoff using a local synthetic result.
+  const mol=(await fs.readFile(require('node:path').join(__dirname,'compute-engine','ethanol-test.sdf'),'utf8')).split('$$$$')[0]
+  await run(String.raw`(async mol=>{
+    const doc=proof.current()
+    const {openPortable}=await import('./portable-check.js')
+    const {measuredPose}=await import('./portable-pose.js')
+    const {receptorPDB}=await import('./dock-model.js')
+    const {parseSDF}=await import('./ligand.js')
+    const {clashPairs}=measuredPose(receptorPDB(doc.model,['A']),parseSDF(mol)[0],[])
+    const {openTool}=await import('./tools.js')
+    const {toolAPI}=await import('./tool-api.js')
+    const {importRecords}=await import('./dock-model.js')
+    doc.docking=importRecords(doc.docking,mol).data
+    const rescore='vinardo-fixed-v1'
+    const id='8'.repeat(32),job={id,state:'Complete',settings:{seeds:[49],geometry:'keep',reference:false,
+      rescore,modes:2,exhaustiveness:3,energy_range:4,center:[0,0,0],size:[22,22,22],
+      name:'Ethanol · synthetic',ligand:mol,chains:['A']},engine:{rescore,score_method:'vina',clash_cutoff_A:2,
+      geometry:'keep',conformer_seed:null,meeko:'0.9.0',rdkit:'2026.09.3',vina_sha256:'2'.repeat(64)},
+      poses:[{seed:49,rank:1,score:-5.6789,mol,clashPairs,pdbqtSha256:'3'.repeat(64),vinardoScore:-2.1,vinardoRank:2,notes:'PRIVATE'},
+        {seed:49,rank:2,score:-3.145,mol,clashPairs,pdbqtSha256:'4'.repeat(64),vinardoScore:-2.9,vinardoRank:1}]}
+    const io={write:studio.write,open:studio.open,compute:async(name,req)=>{
+      if(name==='docking'&&req.action==='result'&&req.job===id&&req.revision===doc.cursor)return job
+      if(name==='docking'&&req.action==='list')return {jobs:[job],devices:[{id:'local',name:'Local CPU'}]}
+      throw Error('Unexpected Scheduler request')
+    }}
+    const api=toolAPI(doc,io,proof.current,()=>{})
+    api.location=async()=>true
+    api.showTool=(name,payload)=>{
+      if(name!=='portableCheck')throw Error('Unexpected dialog')
+      return openPortable({io,current:proof.current,add:copy=>window.posed=copy,...payload})
+    }
+    openTool('docking',doc,api)
+    return true
+  })(`+JSON.stringify(mol)+')')
+  await ready('!!document.getElementById("dkTab4")')
+  await idClick('dkTab4')
+  await ready('!!document.querySelector("#dkPoses button")')
+  assert.match(await run('dkPoses.innerText'),/Vinardo/)
+  assert.match(await run('dkPoses.innerText'),/2 → 1/)
+  await idClick('dkReuse')
+  await ready('dkRescore.checked&&!dkRescore.disabled')
+  await run('dkScoring.value="vinardo";dkScoring.dispatchEvent(new Event("change"))')
+  await ready('!dkRescore.checked&&dkRescore.disabled')
+  await idClick('dkTab4')
+  await ready('!!document.querySelector("#dkPoses button")')
+  await run('document.querySelectorAll("#dkPoses button")[1].click()')
+  await idClick('dkPortablePose')
+  await ready('!!document.querySelector("#portableRank")&&!portableSave.disabled&&portableRank.selectedIndex===1')
+  await idClick('portableSource')
+  await idClick('portableSite')
+  await idClick('portableObservation')
+  assert.match(await run('portableDetails.innerText'),/to the nearest ligand atom/)
+  await key('s',{altKey:true})
+  await ready('portableStatus.textContent.startsWith("Saved.")')
+  const pose=await fs.readFile(saved(),'utf8')
+  assert.equal(JSON.parse(pose).archive.result.rank,2)
+  assert.equal(JSON.parse(pose).archive.result.vinardoRank,1)
+  assert.doesNotMatch(pose,/PRIVATE|5\.6789/)
+  await key('o',{altKey:true})
+  await ready('!portableRestore.hidden&&!portableView.hidden')
+  assert.match(await run('portableDetails.innerText'),/Vinardo/)
+  assert.match(await run('portableDetails.innerText'),/Site distance/)
+  await fit()
+  await capture('portable-pose-large')
   win.webContents.setZoomFactor(1)
+  await wait(300)
+  await fit()
+  await capture('portable-pose')
+  await idClick('portableView')
+  await ready('window.posed?.history.at(-1)?.search?.rank===2')
   console.log('PORTABLE_PROJECT_OK')
 }

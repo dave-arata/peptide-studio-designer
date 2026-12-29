@@ -10,6 +10,7 @@ import {exportCheck} from './layout-engine.js'
 import {parseSDF} from './ligand.js'
 import {applyRelaxation} from './engineering.js'
 import {availableLabels,defineRegions} from './antibody-regions.js'
+import {verifiedPose,verifyPoseArchive} from './portable-pose.js'
 
 const format='peptide-studio/portable-check/1'
 const valid=(ok,message='The check package has unexpected or incomplete data.')=>{if(!ok)throw Error(message)}
@@ -287,9 +288,10 @@ export async function buildPackage(doc,options={},run=layouts){
   const sketch=options.sketch?JSON.parse(serializeScaffold(doc.sketch[key],key)):null
   const report=sketch?await replay(doc.model,key,sketch,revision,run):null
   const check=options.job?.kind==='surface'?verifiedSurface:options.job?.kind==='inspect'?verifiedInspection:verifiedComputation
-  const archive=options.job?await check(doc,options.job):null
   const observation=options.observation?await verifyLink(doc,doc.observation):null
   const witness={revision,coordinates:key,structureHash,lineage,site:options.site?site(doc,doc.options.selected):null}
+  const archive=options.job?.kind==='docking'?await verifiedPose(doc,options.job,witness,observation):
+    options.job?await check(doc,options.job):null
   if(project){
     const copy=restoreSource(project)
     valid(await identity(copy.model)===key&&await hashText(inspectionPDB(copy.model))===structureHash,
@@ -321,11 +323,13 @@ export async function verifyPackage(data,current=null,run=layouts){
     if(project)doc.observation=ref.lineage===lineage?ref:mapped
   }
   if(archive){
-    valid(['surface','inspect','relax','numbering'].includes(archive.kind)&&archive.revision===w.revision&&sha(archive.reportSha256)&&sha(archive.digest)&&/^[0-9a-f]{32}$/.test(archive.id))
+    valid(['surface','inspect','relax','numbering','docking'].includes(archive.kind)&&archive.revision===w.revision&&sha(archive.reportSha256)&&sha(archive.digest)&&/^[0-9a-f]{32}$/.test(archive.id))
     valid(same(archive,pick(archive,'id kind revision digest reportSha256 settings result')))
-    if(archive.settings.site)valid(archive.digest===w.structureHash,mismatch)
+    if(archive.settings.site||archive.kind==='docking')valid(archive.digest===w.structureHash,mismatch)
     else if(!project)valid(archive.digest===await hashText(toPDB(doc.model)),mismatch)
-    if(archive.kind==='relax'||archive.kind==='numbering'){
+    if(archive.kind==='docking'){
+      await verifyPoseArchive(doc,archive,w,observation)
+    }else if(archive.kind==='relax'||archive.kind==='numbering'){
       const body=archive.kind==='relax'?relaxation(doc,archive.settings,archive.result):numbering(doc,archive.result)
       valid(same(body.settings,archive.settings)&&same(body.result,archive.result)&&archive.reportSha256===await hash(body),
         'The archived calculation changed.')

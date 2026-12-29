@@ -2,7 +2,7 @@
 from copy import deepcopy
 FAMILIES={}
 # Explicit registration keeps future project-specific methods out of Add task.
-PUBLIC=('analysis_cpu_panel','analysis_structure_panel','analysis_template_panel','analysis_blind_recovery','analysis_docking_audit','analysis_flex_validation','analysis_geometry_study','analysis_normal_modes','analysis_helicity','md_dynamics','dock_vina','partner_search','inspect','analysis_surface','analysis_variants','analysis_loops','analysis_volume','design_variant_fold','design_site_refine','design_numbering','design_relax','md_prepare','dock_prep_receptor',
+PUBLIC=('analysis_cpu_panel','analysis_structure_panel','analysis_template_panel','analysis_blind_recovery','analysis_docking_audit','analysis_flex_validation','analysis_geometry_study','analysis_context_study','analysis_normal_modes','analysis_helicity','md_dynamics','dock_vina','partner_search','inspect','analysis_surface','analysis_variants','analysis_loops','analysis_volume','design_variant_fold','design_site_refine','design_numbering','design_relax','md_prepare','dock_prep_receptor',
         'dock_prep_ligand','library_build','md_benchmark','analysis_contacts',
         'analysis_pocket','analysis_torsion','analysis_extract','analysis_assay',
         'visual_compare','visual_viewer','visual_movie','analysis_replicas')

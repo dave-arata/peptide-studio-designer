@@ -2,6 +2,9 @@ import {buildPackage,verifyPackage} from './portable-model.js'
 import {identity} from './scaffold-model.js'
 import {solve} from './layout-engine.js'
 import {toolAPI} from './tool-api.js'
+import {openPoseCopy,previewPoseDistance} from './portable-pose.js'
+import {seedReviews} from './pose-review.js'
+import {hashText,inspectionPDB,revisionLineage} from './observation-link.js'
 
 const option=(key,title,detail)=>'<label><input type="checkbox" disabled id="portable'+key+'"><span><b>'+title+'</b><small id="portable'+key+'Hint">'+detail+'</small></span></label>'
 const content=[
@@ -14,14 +17,21 @@ const content=[
   option('Site','Investigator site','Select a protein residue to link it.'),
   option('Observation','Observation link','Available on a linked revision. Includes IDs, accession, isoform and sequence.'),
   option('Archive','Scheduler archive','Include an inspection, surface, antibody numbering or side-chain relaxation report.'),
-  '<select id="portableJob" aria-label="Completed Scheduler measurement" hidden></select></fieldset>',
+  '<select id="portableJob" aria-label="Completed Scheduler measurement" hidden></select>',
+  option('Docking','Docking pose','Select one seed and rank instead of a separate Scheduler report.'),
+  '<select id="portableDockJob" aria-label="Completed docking task" hidden></select>',
+  '<select id="portableRank" aria-label="Docking seed and pose rank" hidden></select></fieldset>',
   '<p id="portablePrivacy">Every file includes the revision and structure fingerprints. Other tabs, chart notes, account details and queue controls stay on this computer.</p></section>',
   '<section id="portableReview" aria-label="Package review" tabindex="0"><h4>Offline verification</h4><div id="portableDetails"></div></section></div>',
-  '<div id="portableActions"><p id="portableStatus" role="status"></p><button id="portableRestore" class="outline" hidden>Open verified copy</button>',
+  '<div id="portableActions"><p id="portableStatus" role="status"></p><button id="portableView" class="outline" hidden>Open pose in 3D</button><button id="portableRestore" class="outline" hidden>Open verified copy</button>',
   '<button id="portableSave" disabled class="primary" aria-keyshortcuts="Alt+S" title="Save the selected parts (Alt+S)">Save check…</button></div>'
 ].join('')
 const line=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n}
-export async function openPortable({io,current,add}){
+const siteDistance=d=>{
+  const [chain,n,code]=d.site.split(':')
+  return (chain||'–')+' '+n+code+' · '+d.minimum_A.toFixed(3)+' Å to the nearest ligand atom'
+}
+export async function openPortable({io,current,add,poseSelection}){
   if(document.getElementById('portableCheck'))return
   const style='portableStyles'
   if(!document.getElementById(style)){
@@ -36,7 +46,7 @@ export async function openPortable({io,current,add}){
   dialog.innerHTML=content
   const $=id=>dialog.querySelector('#portable'+id)
   const state=$('Status'),details=$('Details')
-  let available=false,busy=false,controller,verified,jobs=[]
+  let available=false,busy=false,controller,verified,jobs=[],dockJobs=[],poses=[],posed,reviewedJob
   const status=(msg,error=false)=>{state.textContent=msg;state.classList.toggle('portableError',error)}
   const validSource=()=>{
     if(!doc||current()!==doc||doc.model!==model||doc.cursor!==cursor||doc.options.selected!==index||doc.preview)
@@ -44,13 +54,16 @@ export async function openPortable({io,current,add}){
   }
   function controls(){
     $('Options').disabled=!available||busy
-    $('Save').disabled=!available||busy||($('Archive').checked&&!jobs.length)
+    $('Save').disabled=!available||busy||($('Archive').checked&&!jobs.length)||($('Docking').checked&&!poses.length)
     $('Open').disabled=busy
     $('Restore').disabled=busy
+    $('View').disabled=busy
     $('Done').textContent=busy?'Cancel':'Done'
   }
   function clear(){
     verified=null
+    posed=null
+    $('View').hidden=true
     $('Restore').hidden=true
     details.replaceChildren()
   }
@@ -67,6 +80,20 @@ export async function openPortable({io,current,add}){
       if(kind==='numbering')details.append(line('p','Antibody assignments include the observed sequence positions, letters and CDR boundaries. Failed chains are listed without their error text.'))
       if(kind==='relax')details.append(line('p','The archive includes the selected side-chain coordinates and the reported OpenMM potential energies. Select its original residue before saving.'))
       details.append(line('p','The archive stores the task ID, settings, numeric results and report fingerprint. It cannot launch jobs or restore the queue.'))
+    }
+    if($('Docking').checked){
+      details.append(line('p','Only the selected ligand pose, moving side chains, scoring method, task ID and search settings travel with this report. Other results and the ligand library stay here.'))
+      details.append(line('p',$('Site').checked||$('Observation').checked?'The file also records the nearest ligand distance at each included site.':'Select an Investigator site or observation link above to measure its distance from this pose.'))
+      if(poses.length){
+        details.append(line('small','Selected · '+$('Rank').selectedOptions[0].text))
+        if($('Site').checked){
+          try{
+            validSource()
+            const d=previewPoseDistance(model,reviewedJob,poses[+$('Rank').value],model.residues[index])
+            details.append(line('strong',siteDistance(d)))
+          }catch(error){details.append(line('p',error.message))}
+        }
+      }
     }
     if($('Observation').checked)details.append(line('p','The reference sequence and residue mapping are checked offline. Live task access still requires the original queue.'))
     details.append(line('small','Only share files with authorized recipients. Checksums detect changes but cannot authenticate the sender.'))
@@ -86,7 +113,29 @@ export async function openPortable({io,current,add}){
       for(const r of report.results)list.append(line('p',r.index+' · '+r.blocks+' blocks · '+r.overlap+' overlap · score '+r.score))
       details.append(list)
     }
-    if(archive?.kind==='relax'){
+    if(archive?.kind==='docking'){
+      const {settings:s,result:r}=archive,e=r.engine
+      const method=s.scoring==='vina'?'Vina':'Vinardo'
+      row('Pose','Seed '+r.seed+' · rank '+r.rank)
+      row(method,r.score.toFixed(3)+' kcal/mol · reported score')
+      if(s.rescore)row('Vinardo',r.vinardoScore.toFixed(3)+' kcal/mol · fixed pose · rank '+r.vinardoRank+' within this seed')
+      row('Receptor',s.chains.map(c=>c||'blank').join(', ')+' · '+(s.flex.length?'moving '+s.flex.join(', '):'rigid'))
+      row('Clashes',r.clashPairs+' heavy-atom pairs under 2 Å')
+      for(const d of r.distances)row('Site distance',siteDistance(d))
+      if(s.reference)row('RMSD',r.rmsd.toFixed(3)+' Å ordered · '+(r.symmetryRmsd==null?'symmetry unavailable':r.symmetryRmsd.toFixed(3)+' Å symmetry'))
+      if(r.clashPairs)details.append(line('strong','Check the overlaps before using this pose.'))
+      details.append(line('p','Atom mapping, site distances and clashes checked offline. The score'+(s.reference?' and reference RMSD are archived values.':' is an archived value.')+' Docking was not rerun. A docking score alone does not establish binding affinity.'))
+      const list=document.createElement('details')
+      list.append(line('summary','Scoring and search provenance'),line('p','Task '+archive.id),
+        line('p','Meeko '+e.meeko+' · RDKit '+e.rdkit+' · '+(s.geometry==='keep'?'supplied geometry':'generated conformer, seed '+e.conformer_seed)),
+        line('p','Box center '+s.center.join(', ')+' Å · sides '+s.size.join(' × ')+' Å'),
+        line('p','Exhaustiveness '+s.exhaustiveness+' · up to '+s.modes+' poses · range '+s.energy_range+' kcal/mol'),
+        line('p','Vina executable SHA-256'),line('code',e.vina_sha256),line('p','Input ligand SHA-256'),line('code',s.ligandSha256))
+      if(s.rescore)list.append(line('p',s.rescore+' · saved PDBQT SHA-256'),line('code',r.pdbqtSha256))
+      details.append(list)
+      posed=archive
+      $('View').hidden=false
+    }else if(archive?.kind==='relax'){
       const r=archive.result,s=r.site
       row('Side chain',(s.chain||'–')+' · '+s.name+' '+s.number+s.icode)
       row('Potential',r.before.toFixed(2)+' → '+r.after.toFixed(2)+' kJ/mol')
@@ -181,21 +230,83 @@ export async function openPortable({io,current,add}){
     explain()
     status('The original task and settings will be verified at export.')
   }
-  $('Options').onchange=e=>{
+  async function dockResult(id){
+    validSource()
+    const result=await api().dock('result',{job:id})
+    validSource()
+    if(result.id!==id||result.state!=='Complete')throw Error('This docking job is unavailable on the current revision.')
+    return result
+  }
+  async function chooseRank(selected,reviewed){
+    clear()
+    poses=[]
+    $('Rank').hidden=true
+    const job=reviewed??await dockResult(dockJobs[+$('DockJob').value].id)
+    const choices=seedReviews(job).flatMap(run=>run.list.map(({seed,rank,score})=>({id:job.id,seed,rank,score})))
+    const match=selected?.id?choices.findIndex(p=>p.id===selected.id&&p.seed===selected.seed&&p.rank===selected.rank):0
+    if(match<0)throw Error('The reviewed seed and rank are missing. Reopen the original docking result.')
+    reviewedJob=job
+    poses=choices
+    $('Rank').replaceChildren(...choices.map((p,i)=>new Option('Seed '+p.seed+' · pose '+p.rank+' · '+p.score.toFixed(3)+' kcal/mol',String(i))))
+    $('Rank').selectedIndex=match
+    $('Rank').hidden=false
     explain()
+    status('The Scheduler will verify this pose again when you save.')
+  }
+  function dockingJobs(selected){
+    $('Docking').checked=true
+    $('Archive').checked=false
+    $('DockJob').hidden=$('Rank').hidden=$('Job').hidden=true
+    poses=[]
+    explain()
+    return work('Checking docked poses on this revision…',async()=>{
+      validSource()
+      const reviewed=selected?.id?await dockResult(selected.id):null
+      dockJobs=reviewed?[reviewed]:(await api().dock('list')).jobs.filter(j=>j.state==='Complete')
+      if(!dockJobs.length)throw Error('No completed ligand docking on this revision. Return to the receptor tab that submitted the search.')
+      $('DockJob').replaceChildren(...dockJobs.map((j,i)=>new Option((j.settings.scoring==='vinardo'?'Vinardo':'Vina')+
+        ' · '+j.settings.name+' · '+j.id.slice(0,8),String(i))))
+      $('DockJob').hidden=false
+      await chooseRank(selected,reviewed)
+    },()=>$(poses.length?'Rank':'Docking'))
+  }
+  $('Options').onchange=e=>{
     status('Choose what to send. The active tab stays unchanged.')
+    if(e.target===$('Docking')){
+      if(e.target.checked){void dockingJobs();return}
+      $('DockJob').hidden=$('Rank').hidden=true
+      poses=[]
+    }
+    if(e.target===$('DockJob')){
+      void work('Verifying docking result…',()=>chooseRank(),()=>$('DockJob'))
+      return
+    }
     if(e.target===$('Archive')){
+      $('Docking').checked=false
+      $('DockJob').hidden=$('Rank').hidden=true
       jobs=[];$('Job').hidden=true
       if(e.target.checked)void work('Looking up completed reports…',async()=>{
         try{await history()}catch(err){$('Archive').checked=false;explain();throw err}
       },()=>$(jobs.length?'Job':'Archive'))
     }
+    explain()
+    controls()
   }
   $('Save').onclick=()=>work('Building check…',async()=>{
     clear()
     validSource()
     let job
-    if($('Archive').checked){
+    if($('Docking').checked){
+      const selection=poses[+$('Rank').value]
+      const result=await dockResult(selection.id)
+      const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
+      const selected=job=>job.poses.find(p=>p.seed===selection.seed&&p.rank===selection.rank)
+      if(!same(result.settings,reviewedJob.settings)||!same(result.engine,reviewedJob.engine)||
+        !same(selected(result),selected(reviewedJob)))
+        throw Error('The docking result changed. Review it again before saving.')
+      job={...result,kind:'docking',selection,revision:cursor,lineage:await revisionLineage(doc),
+        digest:await hashText(inspectionPDB(model))}
+    }else if($('Archive').checked){
       const entry=jobs[+$('Job').value]
       job=await api().job(entry.kind,'status',entry.settings,entry.id)
     }
@@ -220,6 +331,13 @@ export async function openPortable({io,current,add}){
     show(data,result)
     status(result.canRestore?'Verified offline. A new tab leaves your originals unchanged.':'The active tab matches. No source copy was included.')
     if(!result.canRestore)$('Review').focus()
+  })
+  $('View').onclick=()=>work('Reconstructing the selected pose…',async()=>{
+    if(!posed||!verified)return
+    if(!verified.canRestore)validSource()
+    const copy=openPoseCopy(verified.doc,posed)
+    dialog.close()
+    add(copy)
   })
   $('Restore').onclick=()=>{
     if(!verified?.canRestore||busy)return
@@ -248,7 +366,7 @@ export async function openPortable({io,current,add}){
   if(!dialog.open)return
   available=true
   const selected=model.residues[index],sketch=doc.sketch?.[key]
-  $('Source').disabled=$('Archive').disabled=false
+  $('Source').disabled=$('Archive').disabled=$('Docking').disabled=false
   $('Site').disabled=!selected||selected.hetero
   if(!$('Site').disabled)$('SiteHint').textContent='Link '+(selected.chain||'–')+' · '+selected.name+' '+selected.number+selected.icode+' to this exact revision.'
   $('Sketch').disabled=!sketch?.regions.some(r=>r.kind!=='avoid'&&r.priority!=='excluded')
@@ -257,4 +375,10 @@ export async function openPortable({io,current,add}){
   $('Observation').disabled=!doc.observation
   controls()
   status('Save a check or open an existing one to verify it.')
+  if(poseSelection){
+    if(poseSelection.site&&!$('Site').disabled)$('Site').checked=true
+    if(poseSelection.linked&&doc.observation)$('Observation').checked=true
+    explain()
+    await dockingJobs(poseSelection)
+  }
 }

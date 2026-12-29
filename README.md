@@ -6,6 +6,37 @@ Desktop CAD for peptides, proteins and antibodies. This is a local engineering p
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
 
+## Designer 0.32.0 and Investigator 0.19.0
+
+### Check the receptor before starting a search
+
+Open **Docking**, choose a ligand, then position the search box. The context check covers the box and a rounded 4 Å margin. Review excluded chains, waters, metals, possible cofactors, missing atoms and discontinuous peptide links. Export the audit or use **Include nearby chains**. Review the preview before submitting.
+
+For an unedited PDB with supported biological assembly instructions, open a new assembly copy. This preserves your ligand library and box. For mmCIF, complex transforms, unsupported links or edited structures, load the deposited assembly instead. Missing instructions cannot prove a site is complete. Water, metals and other nonprotein components remain excluded from this protein-only search.
+
+Use **Select nearest** for nearby movable side chains. **Select shifted** compares matching residues in aligned receptor tabs and proposes up to two sites with at least 1 Å of side-chain movement after local backbone alignment. Inspect both sides of the pocket. A large shift can reflect poor coordinates or an alternate position.
+
+![Docking controls with a receptor review](dock-context.png)
+
+### Separate searching from scoring
+
+For a rigid receptor with Vina, turn on **Rescore fixed Vina poses with Vinardo**. Scheduler preserves each Vina pose and ranks the same coordinates under Vinardo within each seed. The original order stays visible. This option is distinct from selecting Vinardo as the search method. Review ranks within their respective functions. A score difference between functions would have no useful interpretation.
+
+In **Tools → Receptor ensembles and rescoring**, choose the bundled report for offline review. Compare repeated searches on the unbound receptor with an equal number of searches split between two receptor shapes. Try **Vina · Apo + alt. → 5Y0G → seed 149 → rank 3 → Open 3D overlay**. The prediction is orange. The experimental position is a separate blue scene layer. The two entries can be saved in a workspace without merging the atoms. The overlay requires the bundled coordinates or a matching replay.
+
+![Paired receptor searches and per-pose scores](context-review.png)
+![The third-ranked FABP4 pose in orange and the experimental ligand in blue](context-overlay.png)
+
+No scoring method recovered a first-ranked pose within 2 Å on the new five-protein panel. The alternative receptor increased top-five recovery from 2/15 to 3/15. The extra GluA2 hit measured 1.999 Å. Review [data, methods, per-protein uncertainty and caveats](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/context-study) before interpreting a score. The benchmark does not establish prediction accuracy for a new drug or target.
+
+### Carry one pose into Investigator
+
+Choose **Docking → Poses → Save pose with Investigator site** or open **Portable project → Docking pose**. Choose the observation and pose to include. Check distances to the linked site, source revision, scoring method, seed and rank. Reopen the verified example on a copy. Verification detects inconsistent records and geometry. It does not authenticate the author or determine clinical significance.
+
+Only the selected pose and selected observation are included with their provenance. The optional structure source may contain identifying text. Inspect it before sharing. No unrelated chart or task history is required.
+
+![Investigator review of a single docking pose](portable-pose.png)
+
 ## Designer 0.31.0 and Investigator 0.18.0
 
 ### Compare six ways to recover a ligand pose
@@ -762,7 +793,7 @@ npm test
 npm start
 ```
 
-To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates a Peptide Studio shortcut on the desktop and in the Start menu, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.31.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
+To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates a Peptide Studio shortcut on the desktop and in the Start menu, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.32.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
 
 Use `-ComputeProfile Minimal` for basic inspection, `-ComputeProfile CUDA` for CUDA-enabled OpenMM or `-Docking` to add the optional Python environment. Vina must be supplied separately in the docking environment. Use `-SkipCompute` only for an editor-only installation or when the runtime is already installed. Keep previous compute workspaces and user data if they contain active jobs, charts or results.
 

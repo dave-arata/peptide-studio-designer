@@ -80,6 +80,19 @@
 #dkSummary,#dkAudit,#dkState,#dkQueueNote {user-select:text;overflow-wrap:anywhere}
 #dkSummary,#dkAudit {padding:10px 12px;background:var(--shade);border-left:3px solid #4a8591}
 #dkAudit {gap:5px}
+#dkContext {display:grid;gap:7px;border-block:1px solid var(--rule);padding:10px 0;font-size:13px;line-height:1.4}
+#dkContext .dkRow {gap:5px}
+#dkContext button {font-size:12px}
+#dkContext #dkPreview[aria-pressed=true] {background:var(--light);color:var(--green)}
+#dkContext .dkUnit {display:grid;gap:5px;justify-items:start}
+#dkContext summary,#dkAudit summary {cursor:pointer;color:var(--teal);font-weight:600}
+#dkContext :focus-visible,#dkFlex :focus-visible {outline:2px solid #106881;outline-offset:2px}
+#dkLocal {max-height:180px;overflow:auto;margin-block:6px}
+#dkLocal td:nth-child(2),#dkLocal td:nth-child(4) {text-align:left}
+#dkRisk,#dkUnits,#dkSummary {overflow-wrap:anywhere}
+#dkSummary button {font-weight:600;color:var(--teal);padding:0}
+#dkFlex .dkRow {margin-block:6px}
+.dkForms:has(#dkTab2[aria-pressed=true]) #dkNearby {display:none}
 .dkWarn {color:#8d4013;font-size:12px}
 .dkReady {color:var(--teal);font-weight:600}
 .dkFacts {display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:8px 11px;background:var(--shade);border-block:1px solid var(--rule)}

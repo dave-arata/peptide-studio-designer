@@ -1,5 +1,6 @@
 import {receptorMatch} from './receptor-set.js'
 import {csv} from './reports.js'
+import {fixedProtocol,rescoreColumns,rescoreValues} from './dock-model.js'
 
 // Receptor comparisons change exactly one input. Do not group ligands by title,
 // choose a favorable seed, pool receptors as replicates or fit the ligand.
@@ -30,6 +31,10 @@ function firstHit(rows,reference,clear) {
 
 export function seedReviews(job) {
   const {settings,poses}=job
+  const fixed=settings.rescore!==undefined
+  if(settings.rescore!==job.engine?.rescore||fixed&&(settings.rescore!==fixedProtocol||settings.flex?.length||
+    (settings.scoring??'vina')!=='vina'||job.engine?.score_method!=='vina'))
+    throw Error('Invalid fixed-pose scoring protocol.')
   const groups=new Map(settings.seeds.map(seed=>[seed,[]]))
   if(!groups.size||groups.size!==settings.seeds.length)throw Error('Missing or repeated search seeds.')
   for(const pose of poses) {
@@ -44,6 +49,13 @@ export function seedReviews(job) {
     list.sort((a,b)=>a.rank-b.rank)
     if(!list.length||list.length>settings.modes||list.some((p,i)=>p.rank!==i+1))
       throw Error('Incomplete or duplicate poses for seed '+seed+'.')
+    if(fixed){
+      const ordered=list.slice().sort((a,b)=>a.vinardoScore-b.vinardoScore||a.rank-b.rank)
+      if(ordered.some((p,i)=>!Number.isFinite(p.vinardoScore)||p.vinardoRank!==i+1||
+        typeof p.pdbqtSha256!=='string'||!/^[a-f0-9]{64}$/.test(p.pdbqtSha256)))
+        throw Error('Invalid fixed-pose scores or ranks.')
+    }else if(list.some(p=>['vinardoScore','vinardoRank','pdbqtSha256'].some(k=>Object.hasOwn(p,k))))
+      throw Error('Unexpected fixed-pose scoring results.')
     return {seed,list,first:firstHit(list,settings.reference,false),clear:firstHit(list,settings.reference,true)}
   })
 }
@@ -93,10 +105,13 @@ export async function comparisonRows(primary,targets,{current=()=>true,progress=
 export function comparisonCSV({rows,excluded}) {
   const scoring=rows[0]?.job.settings.scoring??'vina'
   if(rows.some(r=>(r.job.settings.scoring??'vina')!==scoring))throw Error('Compare one scoring function at a time.')
+  const fixed=rows[0]?.job.settings.rescore
+  if(rows.some(r=>r.job.settings.rescore!==fixed))throw Error('Compare one rescoring protocol at a time.')
   const headers=['receptor_revision','excluded_reason','task','ligand','chains','ca_sites','ca_displacement_A',
     'seed','rank',scoring+'_score_kcal_mol','ordered_rmsd_A','symmetry_rmsd_A','symmetry_note','clash_pairs_lt_2_A',
     'first_rank_symmetry_le_2_A','first_rank_symmetry_le_2_A_no_clashes','moving_sites','center_A','box_size_A',
     'exhaustiveness','modes','energy_range_kcal_mol','geometry','vina_sha256','meeko','rdkit','compound_ranking']
+  if(fixed)headers.push(...rescoreColumns)
   const output=[headers]
   for(const {job,runs,fit,label} of rows) {
     const p=job.settings
@@ -104,7 +119,8 @@ export function comparisonCSV({rows,excluded}) {
       output.push([label,'',job.id,p.name,p.chains.join(','),fit?.count,fit?.rmsd??0,
         run.seed,pose.rank,pose.score,pose.rmsd,pose.symmetryRmsd,pose.symmetryWarning,pose.clashPairs,
         run.first,run.clear,p.flex?.join(','),p.center.join(' '),p.size.join(' '),p.exhaustiveness,p.modes,
-        p.energy_range,p.geometry,job.engine.vina_sha256,job.engine.meeko,job.engine.rdkit,'held'])
+        p.energy_range,p.geometry,job.engine.vina_sha256,job.engine.meeko,job.engine.rdkit,'held',
+        ...(fixed?rescoreValues(p,pose):[])])
     }
   }
   for(const entry of excluded)output.push([entry.label,entry.reason,...Array(headers.length-2).fill('')])

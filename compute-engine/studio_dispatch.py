@@ -71,6 +71,9 @@ def worker(key,name):
     import studio_link
     frozen=studio_link.before(q,key,p)
     module.run(ticket['kind'],p,out)
+    if ticket['kind']=='analysis_context_study':
+        import studio_context_study
+        studio_context_study.seal(q,key,out)
     if ticket['kind']=='analysis_geometry_study':
         import studio_geometry_study
         studio_geometry_study.seal(q,key,out)
