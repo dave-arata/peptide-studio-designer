@@ -13,7 +13,7 @@ const content=[
   option('Sketch','Easy-Scaffold sketch','Looking for a sketch at this revision…'),
   option('Site','Investigator site','Select a protein residue to link it.'),
   option('Observation','Observation link','Available on a linked revision. Includes IDs, accession, isoform and sequence.'),
-  option('Archive','Scheduler archive','Include one completed inspection or surface measurement.'),
+  option('Archive','Scheduler archive','Include an inspection, surface, antibody numbering or side-chain relaxation report.'),
   '<select id="portableJob" aria-label="Completed Scheduler measurement" hidden></select></fieldset>',
   '<p id="portablePrivacy">Every file includes the revision and structure fingerprints. Other tabs, chart notes, account details and queue controls stay on this computer.</p></section>',
   '<section id="portableReview" aria-label="Package review" tabindex="0"><h4>Offline verification</h4><div id="portableDetails"></div></section></div>',
@@ -60,7 +60,14 @@ export async function openPortable({io,current,add}){
       line('p',$('Source').checked?'The recipient can open a separate tab with the original revision number. Source titles and private labels are removed. Some edits require the original file.':
         'Without the source, verification requires the same structure, edit history and revision in the active tab.'))
     if($('Sketch').checked)details.append(line('p','The receiving computer reruns the CPU layout search and checks the seed, grid and every score.'))
-    if($('Archive').checked)details.append(line('p','The archive stores the task ID, settings, numeric results and report fingerprint. It cannot launch jobs or restore the queue.'))
+    if($('Source').checked&&doc?.history.slice(0,cursor).some(r=>r.action==='ligand'))
+      details.append(line('p','The ligand record includes atom positions, bonds and charges. Earlier ligand placements in this history also travel with the source. Names, SD fields and docking job details are removed.'))
+    if($('Archive').checked){
+      const kind=jobs[+$('Job').value]?.kind
+      if(kind==='numbering')details.append(line('p','Antibody assignments include the observed sequence positions, letters and CDR boundaries. Failed chains are listed without their error text.'))
+      if(kind==='relax')details.append(line('p','The archive includes the selected side-chain coordinates and the reported OpenMM potential energies. Select its original residue before saving.'))
+      details.append(line('p','The archive stores the task ID, settings, numeric results and report fingerprint. It cannot launch jobs or restore the queue.'))
+    }
     if($('Observation').checked)details.append(line('p','The reference sequence and residue mapping are checked offline. Live task access still requires the original queue.'))
     details.append(line('small','Only share files with authorized recipients. Checksums detect changes but cannot authenticate the sender.'))
   }
@@ -79,7 +86,34 @@ export async function openPortable({io,current,add}){
       for(const r of report.results)list.append(line('p',r.index+' · '+r.blocks+' blocks · '+r.overlap+' overlap · score '+r.score))
       details.append(list)
     }
-    if(archive?.kind==='surface'){
+    if(archive?.kind==='relax'){
+      const r=archive.result,s=r.site
+      row('Side chain',(s.chain||'–')+' · '+s.name+' '+s.number+s.icode)
+      row('Potential',r.before.toFixed(2)+' → '+r.after.toFixed(2)+' kJ/mol')
+      row('Displacement','Up to '+Math.max(...r.shifts.map(x=>x.distance)).toFixed(3)+' Å')
+      details.append(line('p','OpenMM '+r.version+' · atom identities, bond geometry and displacement checked. Stored energies describe this model only. No energy calculation was rerun.'))
+      const list=document.createElement('details')
+      list.append(line('summary','Archived atom shifts'),line('p','Task '+archive.id))
+      for(const x of r.shifts)list.append(line('p',x.atom+' · '+x.distance.toFixed(3)+' Å'))
+      details.append(list)
+    }else if(archive?.kind==='numbering'){
+      const chains=archive.result
+      row('Numbering',chains.filter(c=>c.ok).length+' of '+chains.length+' chains assigned')
+      details.append(line('p','Task '+archive.id+' · author positions, sequence and IMGT regions checked. ANARCII was not rerun.'))
+      for(const c of chains){
+        const name='Chain '+(c.id||'–')
+        if(!c.ok){row(name,'No assignment');continue}
+        row(name,c.role+' · '+c.positions.length+' positions · ANARCII '+c.version)
+        const list=document.createElement('details')
+        list.append(line('summary',name+' · IMGT regions and author sites'))
+        for(const x of c.cdrs)list.append(line('p',x.name+' · '+x.start+'–'+x.end))
+        list.ontoggle=()=>{
+          if(!list.open||list.children.length>4)return
+          for(const p of c.positions)list.append(line('p',p.letter+p.author+' · IMGT '+p.imgt+' · '+p.region))
+        }
+        details.append(list)
+      }
+    }else if(archive?.kind==='surface'){
       const r=archive.result
       row('Surface',r.area_A2.toFixed(2)+' Å² · '+r.rows.length+' residues')
       row('Protocol',archive.settings.probe+' Å · '+archive.settings.points+' samples per atom')
@@ -110,7 +144,7 @@ export async function openPortable({io,current,add}){
     $('Restore').hidden=!result.canRestore
     $('Review').scrollTop=0
   }
-  async function work(message,fn){
+  async function work(message,fn,focus=null){
     if(busy)return
     busy=true;controls();status(message)
     controller=new AbortController()
@@ -118,7 +152,8 @@ export async function openPortable({io,current,add}){
     finally{
       busy=false;controls()
       if(dialog.open){
-        if(verified?.canRestore)$('Restore').focus()
+        if(focus)focus().focus()
+        else if(verified?.canRestore)$('Restore').focus()
         else if(!dialog.contains(document.activeElement))$('Open').focus()
       }
     }
@@ -127,12 +162,23 @@ export async function openPortable({io,current,add}){
   const api=()=>toolAPI(doc,io,current,()=>{})
   async function history(){
     validSource()
-    jobs=(await api().history(true)).filter(j=>['inspect','surface'].includes(j.kind)&&j.state==='Complete'&&j.revision===cursor)
-    if(!jobs.length)throw Error('No completed inspection or surface measurement at this revision. Choose another revision or leave the archive unchecked.')
-    $('Job').replaceChildren(...jobs.map((job,i)=>new Option((job.kind==='surface'?
-      'Surface · '+job.settings.probe+' Å · '+job.settings.points+' samples':
-      'Inspect · '+(job.settings.site||job.settings.positions||'All chains')+' · '+job.settings.radius+' Å')+' · '+job.id.slice(0,8),String(i))))
+    const history=await api().history(true)
+    jobs=history.filter(j=>['inspect','surface','numbering','relax'].includes(j.kind)&&j.state==='Complete'&&j.revision===cursor&&
+      (j.kind!=='relax'||j.settings.ri===index))
+    if(!jobs.length)throw Error('No completed report matches this revision. For relaxation, select the original residue first.')
+    function label(job){
+      const s=job.settings
+      if(job.kind==='surface')return 'Surface · '+s.probe+' Å · '+s.points+' samples'
+      if(job.kind==='numbering')return 'Antibody numbering · IMGT'
+      if(job.kind==='relax'){
+        const r=model.residues[index]
+        return 'OpenMM · '+(r.chain||'–')+' · '+r.name+' '+r.number+r.icode
+      }
+      return 'Inspect · '+(s.site||s.positions||'All chains')+' · '+s.radius+' Å'
+    }
+    $('Job').replaceChildren(...jobs.map((job,i)=>new Option(label(job)+' · '+job.id.slice(0,8),String(i))))
     $('Job').hidden=false
+    explain()
     status('The original task and settings will be verified at export.')
   }
   $('Options').onchange=e=>{
@@ -142,7 +188,7 @@ export async function openPortable({io,current,add}){
       jobs=[];$('Job').hidden=true
       if(e.target.checked)void work('Looking up completed reports…',async()=>{
         try{await history()}catch(err){$('Archive').checked=false;explain();throw err}
-      })
+      },()=>$(jobs.length?'Job':'Archive'))
     }
   }
   $('Save').onclick=()=>work('Building check…',async()=>{

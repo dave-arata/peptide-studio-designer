@@ -4,14 +4,14 @@ import {csv} from './reports.js'
 // Receptor comparisons change exactly one input. Do not group ligands by title,
 // choose a favorable seed, pool receptors as replicates or fit the ligand.
 export function sameSearch(a,b) {
-  const ordered=x=>Object.keys(x).filter(k=>k!=='flex').sort().map(k=>[k,x[k]])
+  const ordered=x=>Object.keys(x).filter(k=>k!=='flex'&&(k!=='scoring'||x[k]!=='vina')).sort().map(k=>[k,x[k]])
   return !!a&&!!b&&typeof a.ligand==='string'&&a.ligand===b.ligand&&
     JSON.stringify(ordered(a))===JSON.stringify(ordered(b))&&
     JSON.stringify(a.flex??[])===JSON.stringify(b.flex??[])
 }
 
 function sameEngine(a,b) {
-  return ['vina_sha256','meeko','rdkit','geometry','conformer_seed'].every(k=>
+  return (a?.score_method??'vina')===(b?.score_method??'vina')&&['vina_sha256','meeko','rdkit','geometry','conformer_seed'].every(k=>
     a?.[k]!==undefined&&a[k]===b?.[k])
 }
 
@@ -91,8 +91,10 @@ export async function comparisonRows(primary,targets,{current=()=>true,progress=
 }
 
 export function comparisonCSV({rows,excluded}) {
+  const scoring=rows[0]?.job.settings.scoring??'vina'
+  if(rows.some(r=>(r.job.settings.scoring??'vina')!==scoring))throw Error('Compare one scoring function at a time.')
   const headers=['receptor_revision','excluded_reason','task','ligand','chains','ca_sites','ca_displacement_A',
-    'seed','rank','vina_score_kcal_mol','ordered_rmsd_A','symmetry_rmsd_A','symmetry_note','clash_pairs_lt_2_A',
+    'seed','rank',scoring+'_score_kcal_mol','ordered_rmsd_A','symmetry_rmsd_A','symmetry_note','clash_pairs_lt_2_A',
     'first_rank_symmetry_le_2_A','first_rank_symmetry_le_2_A_no_clashes','moving_sites','center_A','box_size_A',
     'exhaustiveness','modes','energy_range_kcal_mol','geometry','vina_sha256','meeko','rdkit','compound_ranking']
   const output=[headers]

@@ -33,7 +33,7 @@ def _number(value,lo,hi,integer=False):
 
 
 def _validate(s):
-    if type(s)!=dict or set(s)-{'flex'}!=FIELDS:
+    if type(s)!=dict or set(s)-{'flex','scoring'}!=FIELDS:
         raise ValueError('Use the current Designer docking form.')
     if not isinstance(s['name'],str) or not s['name'].strip() or not s['name'].isprintable() or len(s['name'])>160:
         raise ValueError('Enter a single-line ligand name up to 160 characters.')
@@ -67,6 +67,8 @@ def _validate(s):
     if not (_number(s['modes'],1,15,True) and _number(s['exhaustiveness'],1,64,True)
             and _number(s['energy_range'],0.1,50)):
         raise ValueError('Check the requested pose count, search effort and energy range.')
+    if s.get('scoring','vina') not in ('vina','vinardo'):
+        raise ValueError('Choose Vina or Vinardo scoring.')
     if s['geometry'] not in ('keep','generate') or type(s['reference'])!=bool:
         raise ValueError('Choose the ligand geometry and reference comparison.')
     if s['reference'] and s['geometry']!='keep':
@@ -123,7 +125,8 @@ def _values(s,path):
     return dict(ligand=screen.ONE,ligand_file=str(path),chain='',center=','.join(map(str,s['center'])),
                 size=','.join(map(str,s['size'])),seeds=','.join(map(str,s['seeds'])),
                 modes=s['modes'],exhaustiveness=s['exhaustiveness'],energy_range=s['energy_range'],
-                compare=s['reference'],reference=str(path) if s['reference'] else '',threshold=2.0)
+                compare=s['reference'],reference=str(path) if s['reference'] else '',threshold=2.0,
+                **({'scoring':'vinardo'} if s.get('scoring')=='vinardo' else {}))
 
 
 def inputs(p):
@@ -136,6 +139,8 @@ def inputs(p):
     data=json.loads((folder/'manifest.json').read_bytes())
     s=data['settings']
     _validate(s)
+    if p.get('scoring','vina')!=s.get('scoring','vina'):
+        raise ValueError('The submitted scoring function changed.')
     if p.get('flexible') or p.get('flex_file'):
         raise ValueError('Designer selects flexible side chains in the frozen project settings.')
     if (data['kind']!=TOOL or data['key']!=folder.name or link.signature(data,TOOL,s)!=folder.name or
@@ -235,7 +240,7 @@ def request(q,req):
     _freeze(folder/'manifest.json',raw)
     _freeze(path,s['ligand'].encode())
     title=str(req.get('title') or 'Receptor')[:40]
-    name=f"Designer · {title} · r{req['revision']} · {s['name'][:25]} · Vina"
+    name=f"Designer · {title} · r{req['revision']} · {s['name'][:25]} · {s.get('scoring','vina').capitalize()}"
     if s.get('flex'):
         name+=' flex'
     params=dict(peptide=studio_pdb.store(pdb,title),**_values(s,path))
@@ -416,6 +421,7 @@ def run(p,out):
     if s.get('flex'):
         prepared=flex.prepare(receptor,out/flex.FILENAME,s['center'],s['size'],flex.sites(s,protein))
         params.update(flexible=True,flex_file=str(out/flex.FILENAME))
+    method=s.get('scoring','vina')
     screen._screen(params,out)
     if (out/'paused').exists():
         return
@@ -432,7 +438,7 @@ def run(p,out):
                     if int(row['seed'])!=seed or int(row['rank'])!=rank:
                         raise ValueError('Unexpected Vina score row.')
                     part,moving=flex.split(block)
-                    pose=dict(seed=seed,rank=rank,score=float(row['vina_score']),mol=convert(part))
+                    pose=dict(seed=seed,rank=rank,score=float(row[method+'_score']),mol=convert(part))
                     if s.get('flex'):
                         pose['flex']=flex.positions(moving,prepared)
                     pose['clashPairs']=count(pose['mol'],pose.get('flex',[]))
@@ -441,6 +447,7 @@ def run(p,out):
                         pose.update(compare(pose['mol']))
                     poses.append(pose)
                     sdf.write(pose['mol'])
+                    sdf.write(f'>  <SCORING_FUNCTION>\n{method}\n\n')
                     for field,value in pose.items():
                         if field!='mol':
                             if field=='flex':
@@ -453,7 +460,7 @@ def run(p,out):
     engine=dict(vina_sha256=screen._hash(dock.VINA),meeko=meeko.__version__,rdkit=rdkit.__version__,
                 clash_cutoff_A=2.0,
                 receptor='Rigid selected protein chains, no HETATM',
-                scoring='Vina score in kcal/mol. Ordered and symmetry-aware heavy-atom RMSD in Å in the receptor frame, without fitting.',
+                score_method=method,scoring=method.capitalize()+' score in kcal/mol. Ordered and symmetry-aware heavy-atom RMSD in Å in the receptor frame, without fitting.',
                 geometry=s['geometry'],conformer_seed=73291 if s['geometry']=='generate' else None)
     if s.get('flex'):
         engine.update(receptor='Fixed backbone with selected movable side chains, no HETATM',flex=s['flex'])
@@ -467,6 +474,10 @@ def verify(raw,out,data):
     if (result.get('key')!=data['key'] or result.get('version')!=1 or result.get('files')!=_hashes(out,s)
             or result['engine']['vina_sha256']!=json.loads((out/'protocol.json').read_bytes())['protocol']['vina_sha256']):
         raise ValueError('The saved docking files changed or belong to a different revision.')
+    method=s.get('scoring','vina')
+    if (result['engine'].get('score_method','vina')!=method or
+            json.loads((out/'protocol.json').read_bytes())['protocol'].get('scoring','vina')!=method):
+        raise ValueError('The saved docking scoring function changed.')
     counts={seed:0 for seed in s['seeds']}
     # 0.9 reports have no contact field. Their geometry data remain readable.
     has_contacts='clash_cutoff_A' in result['engine']

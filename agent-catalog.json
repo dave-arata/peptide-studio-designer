@@ -54,6 +54,7 @@
   {"id":"correspondence","label":"Align & compare entries","description":"Review corresponding sites and recurring molecules.","auto":true},
   {"id":"portableCheck","label":"Portable project","description":"Open a local check package or review what to include for a second computer.","auto":false},
   {"id":"comparisonStudio","label":"Compare predictions and measurements","description":"Review measured outcomes, original units, held cases and uncertainty in a private comparison window.","auto":false},
+  {"id":"geometryReview","label":"Ligand geometry and ranking","description":"Inspect held-out pose recovery across conformers and scoring methods, convergence and atom symmetry.","auto":false},
   {"id":"flexReview","label":"Receptor flexibility and ranking","description":"Review independent ligand pose recovery alongside fixed controls.","auto":false},
   {"id":"dockingAudit","label":"Docking diagnostics","description":"Inspect frozen search and ranking errors alongside an exploratory replay.","auto":false},
   {"id":"recoveryReview","label":"Blinded complex recovery","description":"Open the frozen reference panel and inspect recovery by complex, seed and placement cluster.","auto":false},

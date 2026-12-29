@@ -12,6 +12,7 @@ const pos=a=>[a.x,a.y,a.z]
 const label=c=>c||'Blank'
 const idText=job=>job.id.slice(0,8)
 const labels=['Ligands','Binding site','Receptor','Dock','Poses']
+const scoringLabel=p=>p?.scoring==='vinardo'?'Vinardo':'Vina'
 const el=(tag,text,cls='')=>{
   const e=document.createElement(tag)
   if(text!=null)e.textContent=text
@@ -96,6 +97,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
         <div id="dkFlexList"></div></details>
       <label>Starting conformation<select id="dkGeometry"><option value="keep">Keep supplied 3D coordinates</option><option value="generate">Generate 3D from the ligand record</option></select></label>
       <label class="dkCheck"><input type="checkbox" id="dkReference"> Compare with supplied 3D pose</label>
+      <label>Scoring function<select id="dkScoring" aria-describedby="dkScoringHint"><option value="vina">Vina (default)</option><option value="vinardo">Vinardo</option></select></label>
       <label>Search seeds<input id="dkSeeds" type="text" value="123" placeholder="Comma-separated"></label>
       <div class="dkRow dkTriple">
         <label>Exhaustiveness<input type="number" id="dkEffort" min="1" max="64" value="8"></label>
@@ -106,7 +108,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       <div id="dkQueueNote" class="dkHint"></div>
       <label class="dkCheck"><input type="checkbox" id="dkReview"> Accept the ligand, receptor exclusions and box.</label>
       <button class="primary" id="dkSubmit">Queue held search</button>
-      <p class="dkHint">Release the job in Scheduler. One search runs per seed. The Vina score is a search heuristic, not a measured affinity.</p>
+      <p class="dkHint" id="dkScoringHint">Release in Scheduler. Each seed runs one search. Vina and Vinardo guide both the search and pose order. Compare scores only within one function. Neither measures affinity.</p>
     </section>
     <section>
       <div class="dkRow"><select id="dkHistory" aria-label="Jobs on this revision"></select><button id="dkRefresh">Refresh</button></div>
@@ -612,7 +614,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     const items=indices.length?files().filter((_,i)=>indices.includes(i)):[record]
     return items.map(record=>({...recipe({record,chains:protein(),grid:readGrid(),seeds:get('Seeds').value,
       modes:get('Modes').valueAsNumber,exhaustiveness:get('Effort').valueAsNumber,
-      energy_range:get('Range').valueAsNumber,geometry:get('Geometry').value,reference:get('Reference').checked}),...(flexible.length?{flex:flexible.slice()}:{} )}))
+      energy_range:get('Range').valueAsNumber,geometry:get('Geometry').value,scoring:get('Scoring').value,reference:get('Reference').checked}),...(flexible.length?{flex:flexible.slice()}:{} )}))
   }
   const metric=v=>Number.isFinite(v)?v.toFixed(2):'—'
   const clashes=p=>p.clashPairs==null?'—':String(p.clashPairs)
@@ -632,7 +634,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     const item=poses[selected]
     const receptor=flexReceptor(model,p,item)
     pose={...item,record:parseSDF(item.mol)[0],receptor}
-    get('PoseNote').textContent=[p.flex?.length?'Moving side chains · '+p.flex.join(', ')+' · heavy-atom receptor only':'',item.symmetryWarning||''].filter(Boolean).join(' · ')
+    get('PoseNote').textContent=[scoringLabel(p)+' scoring',p.flex?.length?'Moving side chains · '+p.flex.join(', ')+' · heavy-atom receptor only':'',item.symmetryWarning||''].filter(Boolean).join(' · ')
     get('PoseNote').hidden=!get('PoseNote').textContent
     get('PoseTarget').disabled=!!p.flex?.length
     if(p.flex?.length)get('PoseTarget').value='clean'
@@ -679,7 +681,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       p.flex?.length?'Moving '+p.flex.join(', '):'Rigid',recoveryLabel(run)].join(' · ')))
     poseTable(get('CrossPoses'),run.list,i=>inspectCross(index,i),position)
     get('CrossMetric').textContent=[overlay?'Ordered RMSD to gray pose · '+metric(separation)+' Å':'',
-      selected.symmetryWarning||'','Scores in kcal/mol. Orange shows this pose on its own receptor.'].filter(Boolean).join(' · ')
+      selected.symmetryWarning||'',scoringLabel(p)+' scores in kcal/mol. Orange shows this pose on its own receptor.'].filter(Boolean).join(' · ')
     draw()
   }
   on('BackToPoses',()=>{
@@ -733,7 +735,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     }
   })
   function searchSummary(p){
-    return note(p.name+' · chains '+p.chains.map(label).join(', ')+' · '+p.seeds.length+' seed'+(p.seeds.length===1?'':'s')+' · effort '+p.exhaustiveness)
+    return note(p.name+' · '+scoringLabel(p)+' · chains '+p.chains.map(label).join(', ')+' · '+p.seeds.length+' seed'+(p.seeds.length===1?'':'s')+' · effort '+p.exhaustiveness)
   }
   async function readResult(active,seq) {
     available('Results',false)
@@ -758,6 +760,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       setGrid(p)
       get('Seeds').value=p.seeds.join(', ')
       get('Geometry').value=p.geometry
+      get('Scoring').value=p.scoring??'vina'
       get('Effort').value=p.exhaustiveness
       get('Modes').value=p.modes
       get('Range').value=p.energy_range
@@ -830,11 +833,11 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       jobs=data.jobs
       for(const d of data.devices)device.add(new Option(d.name+(d.available===false?' · offline':''),d.id))
       if(data.devices.some(d=>d.id===(prev||'local')))device.value=prev||'local'
-      message.textContent=device.value?'Local and compatible SSH CPUs · Vina jobs start held.':'No compatible Vina device. Check Scheduler settings.'
+      message.textContent=device.value?'Local and compatible SSH CPUs · searches start held.':'No compatible Vina device. Check Scheduler settings.'
       get('Submit').disabled=!device.value||!get('Review').checked
       if(tab===4){
         const menu=get('History')
-        menu.replaceChildren(...jobs.map(j=>new Option(j.state+' · '+j.settings.name+' · '+idText(j),j.id)))
+        menu.replaceChildren(...jobs.map(j=>new Option(j.state+' · '+scoringLabel(j.settings)+' · '+j.settings.name+' · '+idText(j),j.id)))
         if(jobs.some(j=>j.id===id))menu.value=id
         await readResult(jobs.find(j=>j.id===menu.value),seq)
       }
@@ -847,22 +850,23 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
   on('History',()=>load(get('History').value),'onchange')
   on('Compare',()=>{get('Overlay').value='';showOriginal=!showOriginal;get('Compare').setAttribute('aria-pressed',showOriginal);draw()})
   on('Overlay',()=>{showOriginal=false;get('Compare').setAttribute('aria-pressed',false);draw()},'onchange')
-  on('Scores',()=>save('csv','Vina scores',scoreCSV(job)))
+  on('Scores',()=>save('csv',scoringLabel(job.settings)+' scores',scoreCSV(job)))
   const poseRecord=p=>({...parseSDF(p.mol)[0],name:job.settings.name+' seed '+p.seed+' pose '+p.rank,
-    fields:Object.entries({TASK_ID:job.id,SEED:p.seed,POSE:p.rank,VINA_SCORE_KCAL_MOL:p.score,
+    fields:Object.entries({TASK_ID:job.id,SEED:p.seed,POSE:p.rank,SCORING_FUNCTION:scoringLabel(job.settings),
+      [scoringLabel(job.settings).toUpperCase()+'_SCORE_KCAL_MOL']:p.score,
       REFERENCE_RMSD_A:p.rmsd,SYMMETRY_RMSD_A:p.symmetryRmsd,CLASH_PAIRS_LT_2_A:p.clashPairs})
       .filter(([,v])=>v!=null).map(([name,v])=>'>  <'+name+'>\n'+v+'\n\n').join('')})
-  on('SavePose',()=>save('sdf','Vina pose',toSDF(poseRecord(pose))))
-  on('SavePoses',()=>save('sdf','Vina poses',toSDF(job.poses.map(poseRecord))))
+  on('SavePose',()=>save('sdf',scoringLabel(job.settings)+' pose',toSDF(poseRecord(pose))))
+  on('SavePoses',()=>save('sdf',scoringLabel(job.settings)+' poses',toSDF(job.poses.map(poseRecord))))
   on('ApplyPose',()=>apply('Opening pose…',()=>{
     const item=poseRecord(pose)
     const p=job.settings,destination=get('PoseTarget').value
-    return api.place({name:p.name,mol:item.mol,fields:item.fields,pose:'Seed '+pose.seed+' · pose '+pose.rank+' · '+pose.score.toFixed(2)+' kcal/mol',
+    return api.place({name:p.name,mol:item.mol,fields:item.fields,pose:scoringLabel(p)+' · seed '+pose.seed+' · pose '+pose.rank+' · '+pose.score.toFixed(2)+' kcal/mol',
       replace:destination.startsWith('r')?+destination.slice(1):undefined,
       search:{id:job.id,seed:pose.seed,rank:pose.rank,score:pose.score,rmsd:pose.rmsd,center:p.center,size:p.size,chains:p.chains}},
       true,destination==='clean'||p.flex?.length?receptorPDB(pose.receptor,p.chains):null)
   }))
-  for(const k of ['Geometry','Reference'])on(k,()=>{safety();summary()},'onchange')
+  for(const k of ['Geometry','Reference','Scoring'])on(k,()=>{safety();summary()},'onchange')
   for(const k of ['Seeds','Modes','Range','Effort'])on(k,()=>{get('Review').checked=false;get('Submit').disabled=true},'oninput')
   on('Review',()=>{get('Submit').disabled=!get('Review').checked||!get('Device').value},'onchange')
   on('Submit',()=>{
@@ -969,6 +973,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       setGrid(preset)
       get('Seeds').value=preset.seeds.join(', ')
       get('Geometry').value=preset.geometry
+      get('Scoring').value=preset.scoring??'vina'
       get('Effort').value=preset.exhaustiveness
       get('Modes').value=preset.modes
       get('Range').value=preset.energy_range

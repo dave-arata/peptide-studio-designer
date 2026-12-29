@@ -72,6 +72,17 @@ test('receptor export excludes ligand atoms, detects missing sites and prevents 
   assert.throws(()=>receptorPDB(m,['A']),/missing/)
 })
 
+test('Vinardo is opt-in, uses a separate score column and rejects other names',()=>{
+  assert.equal(recipe(settings).scoring,undefined)
+  assert.deepEqual(recipe(settings),recipe({...settings,scoring:'vina'}))
+  const p=recipe({...settings,scoring:'vinardo'})
+  assert.equal(p.scoring,'vinardo')
+  const csv=scoreCSV({id:'trial',settings:p,poses:[{rank:1,seed:7,score:-1.1}]})
+  assert.match(csv,/vinardo_score_kcal_mol/)
+  assert.doesNotMatch(csv,/vina_score_kcal_mol/)
+  assert.throws(()=>recipe({...settings,scoring:'arbitrary'}),/scoring/)
+})
+
 test('score export contains search parameters without MOL text and escapes spreadsheet formulas',()=>{
   const csv=scoreCSV({id:'trial',settings:{...recipe(settings),name:'=trial'},
     poses:[{rank:1,score:-1.4,seed:7,rmsd:0}]})

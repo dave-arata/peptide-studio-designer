@@ -8,6 +8,8 @@ import {layouts} from './layout-core.js'
 import {change,goTo,makeProject,restore,serialize} from './project.js'
 import {hashText,inspectionPDB,verifyLink} from './observation-link.js'
 import {buildPeptide,toPDB} from './model.js'
+import {parseSDF} from './ligand.js'
+import {defineRegions} from './antibody-regions.js'
 
 async function reseal(pkg){
   const {sha256,...body}=pkg
@@ -154,4 +156,95 @@ test('Original observation task identity survives an exact branch but is never a
   const remapped=await verifyPackage(await buildPackage(sibling,{source:true,observation:true,site:true}))
   assert.equal(remapped.remapped,true)
   assert.equal(remapped.doc.observation.taskId,'')
+})
+
+const ligand='PRIVATE molecule\nPRIVATE program 3D\nPRIVATE notes\n'+
+  '  3  2  0  0  0  0  0  0  0  0999 V2000\n'+
+  '    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n'+
+  '    1.5000    0.0000    0.1000 C   0  0  0  0  0  0  0  0  0  0  0  0\n'+
+  '    2.5000    0.5000    0.2000 O   0  0  0  0  0  0  0  0  0  0  0  0\n'+
+  '  1  2  1  6\n  2  3  1  0\nM  CHG  1   3  -1\nM  ISO  1   1  13\nM  END\n'
+
+test('Ligand history keeps atoms, charges, stereo, isotopes, replacements and removals without annotations',async()=>{
+  const doc=await syntheticDoc(),n=doc.model.residues.length
+  const edit={action:'ligand',mol:ligand,fields:'> <PRIVATE>\nPRIVATE\n\n',name:'PRIVATE',center:[4,5,6],pose:'PRIVATE',search:{id:'PRIVATE'}}
+  change(doc,edit)
+  change(doc,{...edit,replace:n,center:[20,0,4]})
+  const original=toPDB(doc.model)
+  change(doc,{action:'ligand',remove:n})
+  const pkg=await buildPackage(doc,{source:true})
+  assert.doesNotMatch(JSON.stringify(pkg),/PRIVATE/)
+  const result=(await verifyPackage(copied(pkg))).doc
+  assert.equal(result.model.residues.length,n)
+  goTo(result,3)
+  assert.equal(toPDB(result.model),original)
+  const rec=parseSDF(result.model.residues[n].ligand.mol)[0]
+  assert.equal(rec.charge,-1)
+  assert.equal(rec.atoms[0].isotope,13)
+  assert.equal(rec.is3D,true)
+  assert.match(rec.mol,/1  2  1  6/)
+  goTo(result,2)
+  assert.notEqual(toPDB(result.model),original)
+  pkg.project.history[1].mol=pkg.project.history[1].mol.replace('Ligand','PRIVATE')
+  await assert.rejects(verifyPackage(await reseal(pkg)))
+})
+
+test('Preparation scope, ligand bond order and site proposals replay without private labels',async()=>{
+  const doc=await syntheticDoc()
+  change(doc,{action:'ligand',mol:ligand})
+  const [a,b]=doc.model.residues.at(-1).atoms.map(i=>doc.model.atoms[i].serial)
+  change(doc,{action:'preparation',choices:[{ri:1,state:'Neutral',note:'PRIVATE'}],scope:[doc.model.residues.length-1],
+    bond:{from:a,to:b,order:2,label:'PRIVATE'},stripH:false,removeWaters:false,refinement:'Keep coordinates',summary:'PRIVATE'})
+  const input=await buildPackage(doc,{source:true})
+  assert.doesNotMatch(JSON.stringify(input),/PRIVATE/)
+  const result=(await verifyPackage(copied(input))).doc
+  assert.deepEqual(result.history.at(-1).choices,[{ri:1,state:'Neutral'}])
+  assert.deepEqual(result.model.conect,doc.model.conect)
+  const changed=copied(input)
+  changed.project.history.at(-1).choices[0].state='PRIVATE'
+  await assert.rejects(verifyPackage(await reseal(changed)))
+})
+
+async function record(doc,kind,settings,payload){
+  return {kind,id:'4'.repeat(32),state:'Complete',digest:await hashText(toPDB(doc.model)),
+    revision:doc.cursor,settings,payload,message:'PRIVATE',report:'PRIVATE'}
+}
+test('Side-chain archive verifies atom mapping, movement and energies, leaving coordinates untouched',async()=>{
+  const doc=await syntheticDoc(),ri=0
+  const {x,y,z}=doc.model.atoms.find(a=>a.ri===ri&&a.name==='CB')
+  const job=await record(doc,'relax',{ri},{engine:'OpenMM',version:'8.6.1',before:9,after:3,positions:{CB:[x,y,z+.01]},notes:'PRIVATE'})
+  const pkg=await buildPackage(doc,{job,source:true})
+  assert.doesNotMatch(JSON.stringify(pkg),/PRIVATE/)
+  assert.equal(pkg.archive.result.shifts[0].distance,.01)
+  assert.equal(toPDB((await verifyPackage(copied(pkg))).doc.model),toPDB(doc.model))
+  for(const edit of [p=>p.archive.result.before=-5,p=>p.archive.result.shifts[0].distance++,
+    p=>p.archive.settings.ri++,p=>p.archive.result.positions.CB[0]+=10,p=>p.archive.result.positions.N=[0,0,0]]){
+    const changed=copied(pkg)
+    edit(changed)
+    await assert.rejects(verifyPackage(await reseal(changed)))
+  }
+})
+
+test('Numbering history and archive reproduce antibody boundaries, reject label and sequence mismatches',async()=>{
+  const doc=makeProject({kind:'sequence',sequence:'A'.repeat(128),shape:'helix'})
+  const positions=doc.model.residues.map((r,index)=>{
+    const n=String(index+1)
+    return {index,letter:r.letter,author:n,imgt:n,kabat:n,chothia:n,private:'PRIVATE'}
+  })
+  const row=defineRegions({positions,id:'A',ok:true,role:'Heavy',version:'2.0.6',warnings:['PRIVATE']})
+  const job=await record(doc,'numbering',{},[row])
+  const archive=await buildPackage(doc,{source:true,job})
+  assert.doesNotMatch(JSON.stringify(archive),/PRIVATE/)
+  await verifyPackage(copied(archive))
+  for(const edit of [r=>r.positions[2].letter='G',r=>r.positions[1].author='5',r=>r.positions[5].imgt='3',r=>r.cdrs[0].end='44']){
+    const changed=copied(archive)
+    edit(changed.archive.result[0])
+    await assert.rejects(verifyPackage(await reseal(changed)))
+  }
+  change(doc,{action:'number',rows:[defineRegions(row,'chothia','kabat')]})
+  const check=await buildPackage(doc,{source:true})
+  assert.doesNotMatch(JSON.stringify(check),/PRIVATE/)
+  const restored=(await verifyPackage(copied(check))).doc
+  assert.deepEqual(restored.roles.A.cdrs,doc.roles.A.cdrs)
+  assert.equal(restored.roles.A.display,'kabat')
 })

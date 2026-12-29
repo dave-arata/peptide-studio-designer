@@ -70,6 +70,13 @@ def child(args,out):
                    creationflags=subprocess.CREATE_NO_WINDOW|subprocess.IDLE_PRIORITY_CLASS)
 
 
+def scoring_args(pro):
+    method=pro.get('scoring','vina')
+    if method not in ('vina','vinardo'):
+        raise ValueError('Unknown docking scoring function.')
+    return [] if method=='vina' else ['--scoring',method]
+
+
 def execute(out,pro,tag,variant,seed,rec,lig,custom=False):
     def sha(path):
         return sha256(Path(path).read_bytes()).hexdigest()
@@ -99,6 +106,7 @@ def execute(out,pro,tag,variant,seed,rec,lig,custom=False):
     args=['--receptor','receptor.pdbqt','--ligand','ligand.pdbqt','--cpu','1','--seed',str(seed),
           '--exhaustiveness',str(pro['exhaustiveness']),'--num_modes',str(pro['modes']),
           '--energy_range',str(pro['energy_range']),'--out','building.pdbqt']
+    args.extend(scoring_args(pro))
     if moving:
         shutil.copyfile(moving,work/'flex.pdbqt')
         if sha(work/'flex.pdbqt')!=pro['flex_sha256']:

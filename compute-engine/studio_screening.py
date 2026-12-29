@@ -58,6 +58,8 @@ def specs():
                    f('pattern', 'Ligand filename filter', 'text', '*', when={'ligand':LIBRARY},
                      help='Match names without extensions. Use * for any text or ? for one character. Separate multiple patterns with commas.'),
                    *grid, *controls,
+                   dock.pick('scoring','Scoring function',['vina','vinardo'],
+                             help='Vina is the default. Vinardo changes search and ranking. Compare scores only within one function.'),
                    f('compare', 'Compare to reference pose', 'bool', False, when={'ligand':ONE}),
                    f('reference', 'Reference pose (.pdbqt)', 'file', '', when={'ligand':ONE,'compare':True},
                      help='One ligand pose in the receptor frame with matching atom order. Heavy-atom RMSD uses no fitting or symmetry correction.'),
@@ -82,6 +84,11 @@ def _hash(path):
 def _protocol(p):
     """Use only this job's Vina settings. Never inherit an archived binding box."""
     pro = {key:p[key] for key in ('exhaustiveness','modes','energy_range')}
+    method=p.get('scoring','vina')
+    if method not in ('vina','vinardo'):
+        raise ValueError('Choose Vina or Vinardo scoring.')
+    if method!='vina':
+        pro['scoring']=method
     for key in ('center','size'):
         try:
             values=dock.numbers(p[key],float)
@@ -127,6 +134,9 @@ def _inputs(p):
 
 def validate(kind,p):
     if kind==SEARCH:
+        # Keep legacy Vina queue signatures and protocol receipts byte-compatible.
+        if p.get('scoring')=='vina':
+            p.pop('scoring')
         import studio_ligand
         if studio_ligand.selected(p):
             studio_ligand.inputs(p)
@@ -320,7 +330,8 @@ def _screen(p,out):
         recs=[_prepare_receptor(recs[0],p['chain'],out)]
     total=len(recs)*len(ligs)*len(pro['seeds'])
     count=0
-    keys=['receptor','ligand','seed','pose_file','rank','vina_score']
+    score_key=pro.get('scoring','vina')+'_score'
+    keys=['receptor','ligand','seed','pose_file','rank',score_key]
     if reference:
         keys+=['heavy_atom_rmsd_A','within_cutoff']
     with (out/'all_modes.csv').open('w',encoding='utf-8',newline='') as f, \
@@ -344,6 +355,10 @@ def _screen(p,out):
                         expected=dict(engine=pro['vina_sha256'],receptor=_hash(rec),ligand=_hash(lig))
                         if prepared is not None:
                             expected['flex']=pro['flex_sha256']
+                        args=meta['inputs'].get('args',[])
+                        if ('--scoring' in args and args[args.index('--scoring')+1:args.index('--scoring')+2]!=[pro.get('scoring','vina')]) or (
+                                '--scoring' not in args and pro.get('scoring','vina')!='vina'):
+                            raise ValueError('The saved pose uses a different scoring function.')
                         if (meta['output']!=_hash(path) or
                                 any(meta['inputs'][k]!=v for k,v in expected.items())):
                             raise ValueError('Input or saved pose changed for '+key+'. Start a separate task.')
@@ -352,6 +367,7 @@ def _screen(p,out):
                         if not path:
                             return
                     for mode in _poses(path,reference,p.get('threshold'),prepared):
+                        mode[score_key]=mode.pop('vina_score')
                         row=dict(receptor=_label(manifest['receptors'][i]['name']),ligand=_label(lig.name),
                                  seed=seed,pose_file=path.relative_to(out).as_posix(),**mode)
                         modes.writerow(row)

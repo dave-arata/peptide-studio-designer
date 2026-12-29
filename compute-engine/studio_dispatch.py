@@ -71,6 +71,9 @@ def worker(key,name):
     import studio_link
     frozen=studio_link.before(q,key,p)
     module.run(ticket['kind'],p,out)
+    if ticket['kind']=='analysis_geometry_study':
+        import studio_geometry_study
+        studio_geometry_study.seal(q,key,out)
     if ticket['kind']=='analysis_flex_validation':
         import studio_flex_validation
         studio_flex_validation.seal(q,key,out)

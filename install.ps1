@@ -61,6 +61,7 @@ foreach ($item in @('package.json','index.html','app.js','project.js','model.js'
     'antigravity.cjs','check-layout.mjs','EASY-SCAFFOLD.md','BIOLUMINATE-GAPS.md','scaffold-example.png','pose-transfer',
     'patient-split.js','patient-map-spheres.js','explorer.js','patient-registration.js','studio-dock.js',
     'portable-check.png','flex-review.png','assistant-check.cjs','maintenance.ps1','portable-model.js','portable-check.js','portable-check.css','portable-verify.mjs',
+    'geometry-review.png','portable-relaxation.png','geometry-review.js','geometry-review.css','geometry-reference.json','geometry-site-check.json','geometry-api.js',
     'flex-api.js','flex-review.js','flex-review.css','flex-reference.json',
     'comparison-model.js','comparison-studio.js','comparison-studio.css','comparison-study.json','comparison-study.png',
     'docking-audit.js','docking-audit.css','docking-audit-api.js','docking-audit-reference.json','docking-audit.png','docking-audit-inputs.png',

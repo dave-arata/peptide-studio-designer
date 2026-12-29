@@ -7,6 +7,9 @@ import {verifyPoint} from './patient-model.js'
 import {identity,serializeScaffold,parseScaffold,voxels} from './scaffold-model.js'
 import {layouts} from './layout-core.js'
 import {exportCheck} from './layout-engine.js'
+import {parseSDF} from './ligand.js'
+import {applyRelaxation} from './engineering.js'
+import {availableLabels,defineRegions} from './antibody-regions.js'
 
 const format='peptide-studio/portable-check/1'
 const valid=(ok,message='The check package has unexpected or incomplete data.')=>{if(!ok)throw Error(message)}
@@ -17,7 +20,71 @@ const pick=(x,fields)=>Object.fromEntries(fields.split(' ').filter(k=>Object.has
 const atomFields='ri chain number icode name'
 const mismatch='The project, selected site or revision does not match the original check.'
 const unsupported='This edit cannot be replayed privately. Save the check without the source or use an earlier revision.'
+const engineVersion=v=>typeof v==='string'&&/^\d+(?:\.\d+){1,3}(?:[a-z]+\d+)?$/i.test(v)
+const index=i=>Number.isSafeInteger(i)&&i>=0
+const xyz=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)
+// A MOL header, SD property block, compound name and search provenance can
+// contain arbitrary text. Retain only the single validated chemical graph.
+function ligandEdit(row){
+  const edit={action:'ligand'}
+  if(row.remove!=null){
+    valid(index(row.remove)&&row.mol==null&&row.replace==null,unsupported)
+    return {...edit,ri:row.remove,remove:row.remove}
+  }
+  const records=parseSDF(row.mol)
+  valid(records.length===1,unsupported)
+  const r=records[0],lines=r.mol.split('\n')
+  lines[0]='Ligand'
+  lines[1]='Peptide Studio'.padEnd(20)+(r.is3D?'3D':'2D')
+  lines[2]=r.approximate?'Peptide Studio (approximate PDB graph)':''
+  valid(/^[ 0-9+-]+V2000\s*$/.test(lines[3]),unsupported)
+  for(const line of lines.slice(4,4+r.atoms.length)){
+    valid(line[30]===' '&&/^[ 0-9+-]*$/.test(line.slice(34)),unsupported)
+  }
+  for(const line of lines.slice(4+r.atoms.length,4+r.atoms.length+r.bonds.length))valid(/^[ 0-9+-]+$/.test(line),unsupported)
+  edit.mol=lines.join('\n')
+  if(row.replace!=null){
+    valid(index(row.replace),unsupported)
+    edit.ri=edit.replace=row.replace
+  }
+  if(row.center!=null){
+    valid(xyz(row.center),unsupported)
+    edit.center=row.center.slice()
+  }
+  return edit
+}
+function preparationEdit(row){
+  const edit=pick(row,'action scope removeWaters stripH refinement')
+  valid(edit.scope==null||Array.isArray(edit.scope)&&edit.scope.every(index),unsupported)
+  edit.choices=(row.choices??[]).map(r=>pick(r,'ri state'))
+  if(row.bond)edit.bond=pick(row.bond,'from to order')
+  return edit
+}
+function domain(row){
+  const message='The antibody numbering does not match the observed sequence or CDR definition.'
+  valid(row?.ok===true&&/^[A-Za-z0-9]?$/.test(row.id)&&['Heavy','Light'].includes(row.role)&&
+    Array.isArray(row.positions)&&row.positions.length<=1000&&Array.isArray(row.cdrs)&&row.cdrs.length===3,message)
+  const out=pick(row,'id ok role')
+  if(engineVersion(row.version))out.version=row.version
+  out.positions=row.positions.map(p=>{
+    valid(index(p.index)&&/^[A-Z]$/.test(p.letter)&&['imgt','kabat','chothia'].every(k=>
+      !Object.hasOwn(p,k)||typeof p[k]==='string'&&/^(?:[1-9]\d{0,2}[A-Z]{0,6})?$/.test(p[k])),message)
+    return pick(p,'index letter author imgt kabat chothia')
+  })
+  out.cdrs=row.cdrs.map(c=>pick(c,'name start end'))
+  const labels=availableLabels(out)
+  valid(labels.includes('imgt')&&['kabat','chothia'].every(k=>labels.includes(k)||out.positions.every(p=>!p[k])),message)
+  const checked=defineRegions(out,row.definition??'imgt',row.display??'author')
+  valid(same(checked.cdrs,out.cdrs)&&checked.positions.every((p,i)=>
+    row.positions[i].region===p.region&&(!row.definition||row.positions[i].displayLabel===p.displayLabel)),message)
+  return checked
+}
 function editRow(row){
+  if(['ligand','preparation','number'].includes(row?.action)){
+    const edit=row.action==='ligand'?ligandEdit(row):row.action==='preparation'?preparationEdit(row):
+      {action:'number',rows:row.rows.map(domain)}
+    return {...edit,summary:'Portable revision · '+edit.action}
+  }
   const fields={torsion:'ri kind degrees',mutate:'ri letter rotamer',pack:'ri minimize',chi1:'ri degrees',chemistry:'ri kind rj',
     annotate:'chain role',workbench:'mode ri chain other start count letters keepEnds shape direction renumber',relax:'ri before after'}
   valid(row&&Object.hasOwn(fields,row.action),unsupported)
@@ -53,7 +120,7 @@ function restoreSource(value){
     valid(same(edit,row),unsupported)
     // Recreate the ordinary Designer edit summaries locally. Where the source
     // was already anonymous this restores the exact task lineage as well.
-    delete edit.summary
+    if(edit.action!=='preparation')delete edit.summary
     change(doc,edit)
   }
   valid(same(source(doc),value),'Only an isolated, reproducible source project can be restored.')
@@ -149,6 +216,56 @@ async function verifiedSurface(doc,job){
   const result=surfaceResult(doc.model,payload)
   return {id,kind,revision,digest,reportSha256:await hash({settings,result}),settings,result}
 }
+// A relaxation archive is a result on the parent structure. Validate the
+// side-chain mapping without committing an edit or recalculating its energy.
+function relaxation(doc,options,payload){
+  const message='The relaxation is incomplete or belongs to a different site.'
+  const ri=options?.ri,r=doc.model.residues[ri]
+  valid(index(ri)&&r&&!r.hetero&&payload?.engine==='OpenMM'&&engineVersion(payload.version)&&
+    payload.positions&&typeof payload.positions==='object'&&!Array.isArray(payload.positions),message)
+  const {before,after}=payload
+  const positions=Object.fromEntries(Object.entries(payload.positions).map(([key,point])=>{
+    valid(/^[A-Za-z0-9]{1,4}$/.test(key)&&xyz(point),message)
+    return [key,point.slice()]
+  }))
+  const next=applyRelaxation(doc.model,{ri,before,after,positions})
+  const atoms=r.atoms.map(i=>doc.model.atoms[i]).filter(a=>Object.hasOwn(positions,a.name))
+  valid(atoms.length===Object.keys(positions).length&&atoms.length>0,message)
+  const result={engine:'OpenMM',version:payload.version,before,after,positions,site:site(doc,ri),
+    shifts:atoms.map(a=>({atom:a.name,distance:+Math.hypot(...positions[a.name].map((x,j)=>x-a[['x','y','z'][j]])).toFixed(5)}))}
+  valid(next.atoms.length===doc.model.atoms.length,message)
+  return {settings:{ri},result}
+}
+function numbering(doc,rows){
+  const message='The numbering archive does not match the parent chains.'
+  const chains=new Map()
+  for(const r of doc.model.residues)if(!r.hetero){
+    if(!chains.has(r.chain))chains.set(r.chain,[])
+    chains.get(r.chain).push(r)
+  }
+  valid(Array.isArray(rows)&&rows.length===chains.size&&rows.length<=32,message)
+  const result=rows.map(row=>{
+    const residues=chains.get(row.id)
+    valid(residues&&typeof row.ok==='boolean'&&typeof row.id==='string'&&/^[A-Za-z0-9]?$/.test(row.id),message)
+    chains.delete(row.id)
+    if(!row.ok)return {id:row.id,ok:false}
+    const cleaned=domain(row)
+    valid(cleaned.version&&cleaned.definition==='imgt'&&cleaned.display==='author'&&cleaned.positions.every(p=>{
+      const r=residues[p.index]
+      return r&&p.letter===r.letter&&p.author===String(r.number)+(r.icode||'')
+    }),message)
+    return cleaned
+  })
+  valid(!chains.size,message)
+  return {settings:{},result}
+}
+async function verifiedComputation(doc,job){
+  const {kind,revision,digest,id,payload}=job
+  valid(['numbering','relax'].includes(kind)&&revision===doc.cursor&&job.state==='Complete'&&/^[0-9a-f]{32}$/.test(id)&&
+    digest===await hashText(toPDB(doc.model)),'Choose a completed task from this revision.')
+  const body=kind==='relax'?relaxation(doc,job.settings,payload):numbering(doc,payload)
+  return {id,kind,revision,digest,reportSha256:await hash(body),...body}
+}
 async function replay(model,key,sketch,revision,run,designer){
   const parsed=parseScaffold(JSON.stringify(sketch),key)
   valid(same(JSON.parse(serializeScaffold(parsed,key)),sketch),'The sketch contains unrelated fields.')
@@ -169,7 +286,8 @@ export async function buildPackage(doc,options={},run=layouts){
   if(options.sketch)valid(doc.sketch?.[key],'No matching sketch at this revision.')
   const sketch=options.sketch?JSON.parse(serializeScaffold(doc.sketch[key],key)):null
   const report=sketch?await replay(doc.model,key,sketch,revision,run):null
-  const archive=options.job?await (options.job.kind==='surface'?verifiedSurface:verifiedInspection)(doc,options.job):null
+  const check=options.job?.kind==='surface'?verifiedSurface:options.job?.kind==='inspect'?verifiedInspection:verifiedComputation
+  const archive=options.job?await check(doc,options.job):null
   const observation=options.observation?await verifyLink(doc,doc.observation):null
   const witness={revision,coordinates:key,structureHash,lineage,site:options.site?site(doc,doc.options.selected):null}
   if(project){
@@ -203,13 +321,19 @@ export async function verifyPackage(data,current=null,run=layouts){
     if(project)doc.observation=ref.lineage===lineage?ref:mapped
   }
   if(archive){
-    valid(['surface','inspect'].includes(archive.kind)&&archive.revision===w.revision&&sha(archive.reportSha256)&&sha(archive.digest)&&/^[0-9a-f]{32}$/.test(archive.id))
+    valid(['surface','inspect','relax','numbering'].includes(archive.kind)&&archive.revision===w.revision&&sha(archive.reportSha256)&&sha(archive.digest)&&/^[0-9a-f]{32}$/.test(archive.id))
+    valid(same(archive,pick(archive,'id kind revision digest reportSha256 settings result')))
     if(archive.settings.site)valid(archive.digest===w.structureHash,mismatch)
     else if(!project)valid(archive.digest===await hashText(toPDB(doc.model)),mismatch)
-    if(archive.kind==='surface'){
+    if(archive.kind==='relax'||archive.kind==='numbering'){
+      const body=archive.kind==='relax'?relaxation(doc,archive.settings,archive.result):numbering(doc,archive.result)
+      valid(same(body.settings,archive.settings)&&same(body.result,archive.result)&&archive.reportSha256===await hash(body),
+        'The archived calculation changed.')
+    }else if(archive.kind==='surface'){
       const settings=surfaceSettings(archive.settings),result=surfaceResult(doc.model,archive.result)
       valid(same(archive.settings,settings)&&same(archive.result,result)&&archive.reportSha256===await hash({settings,result}),'Surface report changed.')
-    }else valid(same(archive.result,inspectGeometry(doc.model,archive.settings)),'The Scheduler contact archive did not reproduce.')
+    }else valid(same(archive.settings,pick(archive.settings,'positions radius site'))&&
+      same(archive.result,inspectGeometry(doc.model,archive.settings)),'The Scheduler contact archive did not reproduce.')
   }
   valid(Boolean(report)===Boolean(sketch))
   if(sketch){

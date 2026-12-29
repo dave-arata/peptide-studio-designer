@@ -6,6 +6,24 @@ Desktop CAD for peptides, proteins and antibodies. This is a local engineering p
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
 
+## Designer 0.31.0 and Investigator 0.18.0
+
+### Compare six ways to recover a ligand pose
+
+Open **Tools → Ligand geometry and ranking**. Select a row or move through seeds with the arrow keys. The chart connects each method's first-ranked pose with its closest pose among five. Choose **Atom names** or **Symmetry-aware** to see how equivalent atoms affect displacement. Expand the paired errors and the post-search receptor check. **Save CSV** includes all 90 paired method records. **Queue study · local CPU** reruns the panel with the optional docking environment and Vina 1.2.
+
+![Comparison of first-ranked and retained poses on five new complexes](geometry-review.png)
+
+The smooth optimizer converged in 480/480 single-conformer refinements, up from 308/480. First-ranked accuracy stayed at 0/15 until we changed ligand sampling. Generated conformers recovered 2/15. AutoDock Vina recovered 4/15, Vinardo and consensus 5/15 each. Those five hits came from only two complexes. The [full study](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/geometry-study) includes coordinate sources, paired errors, controls and limitations. Recovery of a crystal pose does not establish binding affinity.
+
+For your own project choose **Docking → Dock → Scoring function**. Vina remains the default. Select Vinardo to use its search and ranking terms. Jobs, reused settings, results and exports record the choice. Scores from different functions are not interchangeable. The six-way comparison and generated conformer ensemble are reference-study options only.
+
+### Restore a larger set of edits and results
+
+**File → Portable project** can now include one verified side-chain relaxation or antibody numbering report in addition to a surface or inspection report. Replay covers supported preparation, ligand placement, replacement and removal, and antibody numbering edits. The offline verifier checks the stored geometry or numbering against the original project. It does not rerun OpenMM or ANARCII.
+
+![Review a portable side-chain relaxation before saving](portable-relaxation.png)
+
 ## Designer 0.30.0 and Investigator 0.17.0
 
 ### Move a verified project between computers
@@ -744,7 +762,7 @@ npm test
 npm start
 ```
 
-To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates a Peptide Studio shortcut on the desktop and in the Start menu, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.30.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
+To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates a Peptide Studio shortcut on the desktop and in the Start menu, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.31.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
 
 Use `-ComputeProfile Minimal` for basic inspection, `-ComputeProfile CUDA` for CUDA-enabled OpenMM or `-Docking` to add the optional Python environment. Vina must be supplied separately in the docking environment. Use `-SkipCompute` only for an editor-only installation or when the runtime is already installed. Keep previous compute workspaces and user data if they contain active jobs, charts or results.
 

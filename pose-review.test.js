@@ -25,11 +25,19 @@ function target(row,alternative=model) {
 test('same name cannot substitute for the exact submitted ligand and all protocol fields',()=>{
   const reversed=Object.fromEntries(Object.entries(settings).reverse())
   assert.ok(sameSearch(settings,{...reversed,flex:[]}))
+  assert.ok(sameSearch(settings,{...settings,scoring:'vina'}))
   for(const changed of [{ligand:ligand.replace('1.3853','1.3854')},{flex:['A:3']},
-      {seeds:[4,1]},{reference:false},{geometry:'generate'},{chains:['B']},{energy_range:5},
+      {scoring:'vinardo'},{seeds:[4,1]},{reference:false},{geometry:'generate'},{chains:['B']},{energy_range:5},
       {center:[0,0,.1]},{exhaustiveness:8},{size:[20,24,24]},{modes:4},{other:'new method'}]){
     assert.equal(sameSearch(settings,{...settings,...changed}),false)
   }
+})
+
+test('Vinardo results stay separate across receptors and CSV exports',()=>{
+  const alt={...job,settings:{...settings,scoring:'vinardo'}}
+  const row=job=>({job,runs:seedReviews(job),label:'Control'})
+  assert.match(comparisonCSV({rows:[row(alt)],excluded:[]}),/vinardo_score_kcal_mol/)
+  assert.throws(()=>comparisonCSV({rows:[row(job),row(alt)],excluded:[]}),/one scoring function/)
 })
 
 test('first recovery and first clash-free recovery are independent within each seed',()=>{

@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "code": "1UDU",
+      "title": "PDE5 · tadalafil",
+      "split": "test",
+      "group": "O=C1NCC(=O)N2C1Cc1c([nH]c3ccccc13)C2c1ccc2c(c1)OCO2",
+      "track": "ligand",
+      "chain": "A",
+      "inputs": [
+        "2H40",
+        "CIA"
+      ]
+    },
+    {
+      "code": "1BRP",
+      "title": "Retinol-binding protein · retinol",
+      "split": "test",
+      "group": "C1=CCCCC1",
+      "track": "ligand",
+      "chain": "A",
+      "inputs": [
+        "1BRQ",
+        "RTL"
+      ]
+    },
+    {
+      "code": "1RFG",
+      "title": "Purine nucleoside phosphorylase · guanosine",
+      "split": "test",
+      "group": "O=c1[nH]cnc2c1ncn2C1CCCO1",
+      "track": "ligand",
+      "chain": "E",
+      "inputs": [
+        "1M73",
+        "GMP"
+      ]
+    },
+    {
+      "code": "4EY7",
+      "title": "Acetylcholinesterase · donepezil",
+      "split": "test",
+      "group": "O=C1c2ccccc2CC1CC1CCN(Cc2ccccc2)CC1",
+      "track": "ligand",
+      "chain": "A",
+      "inputs": [
+        "4EY4",
+        "E20"
+      ]
+    },
+    {
+      "code": "1FKG",
+      "title": "FKBP12 · SB3",
+      "split": "test",
+      "group": "O=C(OC(CCc1ccccc1)c1ccccc1)C1CCCCN1",
+      "track": "ligand",
+      "chain": "A",
+      "inputs": [
+        "2PPN",
+        "SB3"
+      ]
+    }
+  ],
+  "seeds": [
+    149,
+    401,
+    613
+  ],
+  "threshold": 2,
+  "samples": 4096,
+  "keep": 5,
+  "sources": {
+    "CIA.cif": "98230ec580f8c17d5a97b774dfa6fe7f6b84ae0e98e544bc3e67ab9d83b541f3",
+    "CIA_ideal.sdf": "cd51c1864df67646891f7bb709d6275ae6ca913464810f69bbc61ce936e17e2f",
+    "2H40.pdb": "4c094f5bc59d4c0c5c2ccd6d9a16257a34a0a46190077b1e6f58a0b9df6e2f98",
+    "1UDU.pdb": "472aa6bb224fafa0e214431ed42752ca6c8e9838e50ded27a5eed88dd880f170",
+    "RTL.cif": "16a259d19a1136ea7abf8a821dff8570c3ef241712f1e4a57a13aaa2d4e7f369",
+    "RTL_ideal.sdf": "f748ba16fe73087edba9e0a720b3bcff95c033d53e796de7600543f3da8ac9fe",
+    "1BRQ.pdb": "42b90e1860b525a030a11fb384c7c5384e6e08156ba90fdefd5d11e5b3b3fc45",
+    "1BRP.pdb": "450481caff5e20f5883e3ab2036f0c8c3528d88c6414ac3ca06afb013a3dae15",
+    "GMP.cif": "0624d53509c073c58377ad3f2033f1ac4b628f4185c44fb7a11583efb2f8a580",
+    "GMP_ideal.sdf": "611a18c866654c0d85585b2c54cfa4a3998988228908a324434da83800d09c4e",
+    "1M73.pdb": "20ba02f16d9f18e9b1a1e90f7fded5399b72b6ea62f24be09a377d855bd11c47",
+    "1RFG.pdb": "53a7d71e667af7d46bbf670ad15a4e44dd4497adbc5839794a4a01ccc8e842a2",
+    "E20.cif": "615879f6e5e1a27b4690643ff95bea8e64ff4f5b2830bcb16e5864dd8211681f",
+    "E20_ideal.sdf": "1104ecc7d8ba8f51bd44e837121cb9f4f96b7fe11a0c7d9a3afb8fc7b430ea8c",
+    "4EY4.pdb": "4d3e5b857dfda5589fc8be4f15419d1fbaf8a82a388059a5e8a88b83483f3790",
+    "4EY7.pdb": "6bca2109d7b512a576458c3261e597bb5159e8fb43162c5b6c88df71f9fcdbd2",
+    "SB3.cif": "efdb2df455b4e2e2e6bedfb295c526474a33139f39fe3ff7322bdb28ea020c49",
+    "SB3_ideal.sdf": "cd2d4c7e985a0d5f57baa7e7c24b90fcde31416893e3db96e31fa974547c910d",
+    "2PPN.pdb": "70fe9edfe8e939d17825c07d5da21dc127e5634c8464c1b3203f584eef8d4122",
+    "1FKG.pdb": "e198e1ebb0f15bce9cb972839c9f1cbb60c28b75bc760148f931fcc6cb9c270e"
+  },
+  "inputs": "9a4480bbe653203ef278dc6295151d852adf7dba62f047bcdc6b0066bf4f4175",
+  "answers": "11a2b5d022b57435c0a2ed676fc6cde455ef960394814448fba8bf5c73a3c545"
+}

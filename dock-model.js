@@ -181,7 +181,8 @@ export function receptorPDB(m,chains) {
   if(check.issues.length)throw Error(check.issues[0])
   return proteinPDB([{model:m,chains:new Map(chains.map(c=>[c,c]))}],'REMARK 900 SELECTED PROTEIN HEAVY ATOMS')
 }
-export function recipe({record,chains,grid,seeds,modes,exhaustiveness,energy_range,geometry,reference}) {
+export function recipe({record,chains,grid,seeds,modes,exhaustiveness,energy_range,geometry,reference,scoring='vina'}) {
+  if(!['vina','vinardo'].includes(scoring))throw Error('Select Vina or Vinardo scoring.')
   checkGrid(grid)
   if(!record||record.approximate)throw Error('Import a MOL or SDF with reviewed bond orders and charges before docking.')
   if(record.mol.length>64000||record.atoms.length<2||record.atoms.length>256||!record.bonds.length||record.bonds.length>512)
@@ -197,11 +198,11 @@ export function recipe({record,chains,grid,seeds,modes,exhaustiveness,energy_ran
   if(!Number.isInteger(modes)||modes<1||modes>15||!Number.isInteger(exhaustiveness)||exhaustiveness<1||exhaustiveness>64||
     !(energy_range>=.1&&energy_range<=50))throw Error('Use 1–15 poses, 1–64 exhaustiveness and 0.1–50 kcal/mol range.')
   if(!chains.length)throw Error('Select a receptor chain.')
-  return {ligand:record.mol,name:labelOf(record).slice(0,60),chains,...grid,seeds:values,modes,exhaustiveness,energy_range,reference,geometry}
+  return {ligand:record.mol,name:labelOf(record).slice(0,60),chains,...grid,seeds:values,modes,exhaustiveness,energy_range,reference,geometry,...(scoring==='vina'?{}:{scoring})}
 }
 export function scoreCSV(job) {
   const {settings:p}=job
-  return csv([['task','ligand','chains','seed','rank','vina_score_kcal_mol','reference_rmsd_A','symmetry_rmsd_A','symmetry_note','moving_sites','center_A','box_size_A','exhaustiveness','energy_range_kcal_mol','geometry','clash_pairs_lt_2_A'],
+  return csv([['task','ligand','chains','seed','rank',(p.scoring??'vina')+'_score_kcal_mol','reference_rmsd_A','symmetry_rmsd_A','symmetry_note','moving_sites','center_A','box_size_A','exhaustiveness','energy_range_kcal_mol','geometry','clash_pairs_lt_2_A'],
     ...job.poses.map(v=>[job.id,p.name,p.chains.join(','),v.seed,v.rank,v.score,v.rmsd,v.symmetryRmsd,v.symmetryWarning,p.flex?.join(','),p.center.join(' '),p.size.join(' '),p.exhaustiveness,p.energy_range,p.geometry,v.clashPairs])])
 }
 

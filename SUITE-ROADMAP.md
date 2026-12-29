@@ -17,6 +17,7 @@ Checked items describe implemented features. Open items include acceptance tests
 | Build or edit a peptide, protein or antibody | **Designer** → open a structure or start from a sequence | Local editing works offline. An Investigator peptide draft opens as an idealized model in a new tab. |
 | Run a calculation from a design | **Designer** → Tools → Compute Scheduler | Review the source revision, settings and destination. Release held jobs when ready. |
 | Transfer a project to another installation | **File** or **Proteins & NGS** → Portable project | Include the source to replay supported edits without the original file. Verify the package before opening a copy. |
+| Inspect ligand geometry and pose recovery | **Tools → Ligand geometry and ranking** | Review the five-complex panel. Compare paired errors per seed and export the full table. |
 | Compare rigid and flexible pose ranking | **Tools → Receptor flexibility and ranking** | Read the bundled study offline or use Scheduler for a local CPU replay. |
 | Manage devices, jobs and checkpoints | **Compute Scheduler** → Tasks, Queue, History or Settings | The docked pane and detachable suite window use the same queue. |
 | Plan dependent jobs | **Designer** → File → Research Campaigns, or **Scheduler** → Campaigns | Use the built-in Scheduler. Save a draft or review and launch a run. |
@@ -24,7 +25,7 @@ Checked items describe implemented features. Open items include acceptance tests
 
 ## Proposed releases in order
 
-Peptide Studio includes Designer 0.30.0, Investigator 0.17.0, Compute Scheduler and Research Campaigns in one window. A single Peptide Studio shortcut opens the suite. Earlier Investigator projects can be imported read-only. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
+Peptide Studio includes Designer 0.31.0, Investigator 0.18.0, Compute Scheduler and Research Campaigns in one window. A single Peptide Studio shortcut opens the suite. Earlier Investigator projects can be imported read-only. The manual comparison uses 0.20.0 as its baseline. These are proposed milestones. Version numbers indicate order. Dates are open. The [manual comparison](BIOLUMINATE-GAPS.md) gives the source pages and existing implementation for each gap. Open **File → Suite roadmap** and search for a version, tool, Maestro or BioLuminate. All page references below use the printed numbers in the BioLuminate 1.0 manual.
 
 ### Designer 0.21.0 and Investigator 0.8.0 · Compare structures in one workspace
 
@@ -131,11 +132,21 @@ Release check. The reference comparisons use published measurements or geometric
 - [x] **Release test.** Install into a clean isolated Windows profile directory. Reproduce the CPU report offline and verify revision 1. Rehearse keyboard navigation at 150% app zoom and verify upgrade, shortcut rollback and reversible retirement without loss of saved files.
 - [x] **Independent docking study.** Freeze the scoring changes before evaluating four new ligand complexes. All three methods scored 0/12 at rank one. The [report](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/flex-study) separates failed sampling and failed ranking. Routine docking is unchanged.
 
-### Proposed follow-up · Designer 0.31 and Investigator 0.18
+### Designer 0.31.0 and Investigator 0.18.0 · Ligand geometry and ranking
 
-- [ ] **Ligand geometry.** Generate multiple conformers without using the reference pose. Report symmetry-aware errors alongside the original named-atom metric and count nonconverged refinements explicitly.
-- [ ] **Evidence.** Validate the next ranking change on new receptor families. Report per-complex paired errors and preserve failures. Do not use the 0.30 cases as unseen data again.
-- [ ] **Portability.** Support additional verified archive types and more edit histories. Rehearse a clean OS account and physical network outage with dedicated test workers.
+- [x] **Ligand geometry.** Generate multiple conformers without using deposited poses. Report symmetry-aware and named-atom errors, local convergence and failure reasons. Cross-check all 1,612 distance calculations with RDKit.
+- [x] **Evidence.** Compare six methods on five new receptor–ligand pairs. Report errors and missing outcomes by complex and seed. Keep known receptor geometry checks separate from prediction.
+- [x] **Docking.** Make Vinardo available for regular searches. Preserve Vina as the default. Record the scoring selection and prevent comparisons between incompatible score scales.
+- [x] **Portability.** Support relaxation and numbering archives and replay supported preparation, ligand and numbering edits. Verify a dedicated worker across a real SSH disconnect and coordinator restart.
+- [ ] **Environment checks.** Repeat with a clean OS account and physical network interruption on dedicated equipment. This release used an isolated installation and disconnected only the disposable monitor session.
+
+The [ligand study](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/geometry-study) recovered 5/15 first poses with Vinardo and consensus, from two of five complexes. The single-conformer smooth search converged 480/480 times and recovered no first poses. Keep this panel for development going forward.
+
+### Proposed follow-up · Designer 0.32 and Investigator 0.19
+
+- [ ] **Receptor context.** Flag missing binding-site partners, metals, water and incomplete pocket residues. Compare unbound and alternative receptor structures on a fresh panel.
+- [ ] **Ranking.** Separate sampling from rescoring at equal effort. Test physical validity and clash rates alongside rank one, top five and symmetry RMSD. Report uncertainty across distinct proteins.
+- [ ] **Investigator.** Connect verified pose review and scoring provenance to portable research observations without copying unrelated records.
 
 ## Implemented milestones
 

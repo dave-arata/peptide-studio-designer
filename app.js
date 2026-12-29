@@ -301,6 +301,10 @@ async function act(action,payload) {
     throw Error('Open the parent project at revision '+payload.revision+' to review these loop models.')
   }
   if(action==='motionFrame')return playback.open(payload.id,null,payload)
+  if(action==='geometryReview'){
+    playback.pause()
+    return (await import('./geometry-review.js')).geometryReview({io,act},payload??{})
+  }
   if(action==='flexReview'){
     playback.pause()
     return (await import('./flex-review.js')).flexReview({io,act},payload??{})

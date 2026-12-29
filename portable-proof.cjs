@@ -86,6 +86,46 @@ module.exports=async({win,run,action,idClick,capture,wait,assert,saved,deliver})
   assert.equal(await run('proof.docs.length'),n+1)
   await fs.writeFile(saved(),bytes,'utf8')
   await idClick('portableDone')
+  await ready('!document.getElementById("portableCheck")')
+  // The fixture is from a separate CPU run on this synthetic revision.
+  // The scheduler lookup is local to the proof and never reads the live queue.
+  await run(String.raw`(async()=>{
+    const doc=proof.current()
+    const {openPortable}=await import('./portable-check.js')
+    const job={kind:'relax',settings:{ri:1},revision:1,state:'Complete',id:'3'.repeat(32),message:'PRIVATE',
+      payload:{engine:'OpenMM',version:'8.6.1',before:644.2593857877883,after:639.8423951137811,
+        positions:{CB:[-0.39874849096763637,4.333363929131662,-2.0642876107761925],
+          SG:[-0.344109232159454,3.346162854402218,-3.594232048772754]}}}
+    const {toPDB}=await import('./model.js')
+    const {hashText}=await import('./observation-link.js')
+    job.digest=await hashText(toPDB(doc.model))
+    const io={open:studio.open,write:studio.write,scheduler:async(action,params)=>{
+      if(action==='history')return [{...job,settings:{ri:0},id:'4'.repeat(32)},job]
+      if(action==='status'&&params.taskId===job.id&&params.settings.ri===1)return job
+      throw Error('Unexpected Scheduler operation')
+    }}
+    await openPortable({io,current:proof.current,add:()=>{throw Error('Unexpected restore')}})
+    return true
+  })()`)
+  await ready('!!document.querySelector("#portableCheck[open]")&&!portableSave.disabled')
+  await key('Tab')
+  await key('Space')
+  for(let i=0;i<4;i++)await key('Tab')
+  assert.equal(await run('document.activeElement.id'),'portableArchive')
+  await key('Space')
+  await ready('document.activeElement===portableJob&&portableJob.options.length===1')
+  await key('s',{altKey:true})
+  await ready('portableStatus.textContent.startsWith("Saved.")')
+  const archive=await fs.readFile(saved(),'utf8')
+  assert.equal(JSON.parse(archive).archive.kind,'relax')
+  assert.ok(!archive.includes('PRIVATE'))
+  await key('o',{altKey:true})
+  await ready('!portableRestore.hidden&&document.activeElement===portableRestore')
+  await fit()
+  assert.match(await run('portableDetails.innerText'),/639\.84 kJ\/mol/)
+  await wait(1250)
+  await capture('portable-relaxation')
+  await key('Escape')
   win.webContents.setZoomFactor(1)
   console.log('PORTABLE_PROJECT_OK')
 }
