@@ -1,0 +1,49 @@
+/* Respect the space left by Investigator and Sequence even on a tall display. */
+#inspector { container:inspection / size }
+#inspectorGrid {
+  --tool-height:clamp(24px,5.25cqh,32px);
+  position:sticky; top:0; z-index:3; flex:none;
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:2px 4px; padding:5px 8px;
+  border-bottom:1px solid var(--line); background:var(--shell-panel);
+}
+#inspectorGrid > button {
+  justify-self:center; width:min(100%,38px); min-width:0; height:var(--tool-height);
+  padding:0; min-height:0; border-radius:4px; color:#345662;
+}
+#inspectorGrid > button svg {
+  width:19px; height:19px; stroke:currentColor; fill:none;
+  stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+}
+#inspectorGrid > button:hover { color:var(--green); background:var(--light) }
+#inspectorGrid > button[aria-pressed=true] { color:white; background:var(--teal) }
+#inspectorGrid > button[aria-pressed=true]:hover { background:var(--green) }
+#inspectorGrid > button[aria-disabled=true] {
+  color:#74868c; background:transparent; cursor:help;
+}
+#inspectorGrid > button[aria-disabled=true]:hover { background:#e9eeef }
+#inspector #inspectorGrid > button:focus-visible {
+  outline:2px solid var(--shell-focus); outline-offset:0;
+  box-shadow:inset 0 0 0 2px white;
+}
+#inspectorGridTip {
+  position:absolute; top:calc(100% + 2px); pointer-events:none; z-index:2;
+  width:max-content; max-width:calc(100% - 12px);
+  padding:5px 9px; border-radius:4px; background:var(--bar); color:white;
+  font:600 12px/1.4 "Segoe UI Variable Text","Segoe UI",sans-serif;
+  overflow-wrap:anywhere; box-shadow:0 2px 5px #112f3826;
+}
+#inspectorGridTip small { display:block; font:inherit; font-weight:400; color:#dbe8eb }
+@container inspection (height < 510px) {
+  #inspectorGrid { row-gap:1px; padding-block:3px }
+  #inspectorGrid > button svg { width:18px; height:18px }
+}
+/* A nearly collapsed workspace needs to scroll the grid with the controls. */
+@container inspection (height < 315px) {
+  #inspectorGrid { position:relative }
+  #inspector > :is(.scroller,#workspacePanel) { min-height:130px }
+}
+@media (forced-colors:active) {
+  #inspectorGrid > button[aria-pressed=true] { outline:2px solid Highlight; outline-offset:-3px }
+  #inspectorGrid > button[aria-disabled=true] { color:GrayText }
+}

@@ -4,8 +4,71 @@ import {readFileSync} from 'node:fs'
 import {buildPeptide,parsePDB} from './model.js'
 import {makeProject,restore,serialize} from './project.js'
 import {contours} from './residue-plots-contours.js'
-import {residueReport,ramaClass,residueCSV,residuePin} from './residue-plots-model.js'
+import {residueReport,ramaClass,residueCSV,residuePin,plotTarget,locatePlotTarget} from './residue-plots-model.js'
 import {plotFixture} from './residue-plots-fixture.js'
+
+test('plot history follows stable entry, model, segment, insertion and atom despite reordered tabs and atoms',()=>{
+  const a=makeProject({kind:'pdb',text:plotFixture()}),b=makeProject({kind:'pdb',text:plotFixture()})
+  const original=plotTarget(a,8,'rama')
+  assert.equal(original.site.chain,'B')
+  assert.equal(original.site.icode,'A')
+  assert.equal(original.atom.name,'CA')
+  const first=locatePlotTarget([a,b],original)
+  assert.equal(first.ri,8)
+  assert.equal(first.changed,false)
+  const model=structuredClone(a.model)
+  const n=model.atoms.length
+  model.atoms.reverse()
+  for(const r of model.residues)r.atoms=r.atoms.map(i=>n-1-i)
+  model.residues.reverse()
+  for(const atom of model.atoms)atom.ri=model.residues.length-1-atom.ri
+  a.model=model
+  a.cursor++
+  const live=locatePlotTarget([b,a],original)
+  assert.equal(live.doc,a)
+  assert.equal(live.tab,1)
+  assert.equal(live.atom,n-1-first.atom)
+  assert.equal(live.ri,model.residues.length-9)
+  assert.equal(live.changed,true)
+  assert.equal(a.model.atoms[live.atom].serial,original.atom.serial)
+})
+
+test('plot history refuses changed identities, missing entries, ambiguous matches and previews',()=>{
+  const d=makeProject({kind:'pdb',text:plotFixture()})
+  d.model.cif={model:'7'}
+  const ai=d.model.residues[8].atoms[0]
+  d.model.atoms[ai].altloc='A'
+  const target=plotTarget(d,8,'polar',ai)
+  assert.equal(target.atom.altloc,'A')
+  assert.equal(target.model,'7')
+  assert.throws(()=>plotTarget(d,3,'polar',ai),/atom/)
+  assert.throws(()=>locatePlotTarget([],target),/closed/)
+  assert.throws(()=>locatePlotTarget([d,d],target),/ambiguous/)
+  d.model.cif.model='8'
+  assert.throws(()=>locatePlotTarget([d],target),/model/)
+  d.model.cif.model='7'
+  d.model.atoms[ai].altloc='B'
+  assert.throws(()=>locatePlotTarget([d],target),/alternate/)
+  d.model.atoms[ai].altloc='A'
+  d.model.residues[8].name='LYS'
+  assert.throws(()=>locatePlotTarget([d],target),/identity/)
+  d.preview={}
+  assert.throws(()=>locatePlotTarget([d],target),/preview/)
+})
+
+test('CSV and linked pins identify the selected atom and guard concurrent picks',async()=>{
+  const d=makeProject({kind:'pdb',text:plotFixture()})
+  const {ri,atom}=locatePlotTarget([d],plotTarget(d,8,'rama'))
+  Object.assign(d.options,{selected:ri,atom})
+  const pin=await residuePin(d,'rama')
+  assert.match(pin.context,/Model 1 · Selected atom CA #/)
+  const csv=residueCSV(d).split('\r\n')
+  assert.ok(csv[9].endsWith('"1","CA","'+d.model.atoms[atom].serial+'",""'))
+  assert.ok(csv[4].endsWith('"1","","",""'))
+  const stale=residuePin(d,'rama')
+  d.options.atom=-1
+  await assert.rejects(stale,/changed/)
+})
 
 test('Top8000 grids preserve sorted, nonoverlapping phi runs and periodic boundaries',()=>{
   const areas=[]

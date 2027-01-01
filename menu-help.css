@@ -1,0 +1,49 @@
+/* Each help trigger is a sibling of the real command. Keep the command's
+   disabled state and shortcut intact, even when the guide is open. */
+#suiteActions .suiteCommandLine {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 30px;
+  align-items:center;
+  scroll-margin-top:80px;
+}
+#suiteActions .suiteCommandLine > [data-suite-action] {min-width:0}
+#suiteActions .suiteCommandHelp {
+  display:grid;grid-template-columns:1fr;place-items:center;
+  min-height:29px;width:29px;line-height:1;gap:0;
+  padding:0;color:var(--muted);border-radius:3px
+}
+#suiteActions .suiteCommandHelp span {
+  display:grid;place-items:center;grid-column:1;width:16px;height:16px;
+  border:1.35px solid currentColor;border-radius:50%;
+  font:600 12px/1 "Segoe UI",sans-serif
+}
+#suiteActions .suiteCommandHelp:hover,
+#suiteActions .suiteCommandHelp:focus-visible {color:var(--green)}
+#suiteActions .suiteCommandHelp[aria-expanded=true] {background:var(--teal);color:white}
+#suiteActions .suiteCommandLine:has(.suiteCommandHelp[aria-expanded=true]) > [data-suite-action] {
+  background:var(--light);color:var(--green)
+}
+.commandHelpBody {
+  grid-column:1/-1;margin:2px 4px 7px;padding:9px 11px;
+  background:var(--shade);border-inline-start:3px solid var(--teal);
+  font-size:12.5px;line-height:1.45;color:var(--ink);
+  overflow-wrap:anywhere;user-select:text
+}
+#suiteActions .commandHelpBody p,.commandHelpBody p {
+  margin:0;color:var(--ink);font-size:12.5px;font-weight:500
+}
+.commandHelpBody dl,.commandHelpBody dd {margin:0}
+.commandHelpBody dt {margin-top:6px;color:var(--green);font-weight:650}
+@media (forced-colors:active){
+  #suiteActions .suiteCommandHelp[aria-expanded=true] {outline:2px solid Highlight}
+}
+
+#menu:has(.menuChoice) {width:min(356px,95vw)}
+#menu .menuChoice {display:grid; grid-template-columns:minmax(0,1fr) 30px;align-items:center}
+#menu .menuChoice button {white-space:normal;text-align:left}
+#menu .menuGuide,#toolDialogInfo {
+  min-height:25px;width:25px;justify-self:center;justify-content:center;
+  padding:0;border:1px solid var(--line);border-radius:50%;color:var(--green);font-weight:650
+}
+#menu .menuGuide[aria-expanded=true],#toolDialogInfo[aria-expanded=true] {background:var(--teal);color:white}
+#toolDialogHelp {flex:none;overflow:auto;max-height:32vh;margin:0 14px 7px}

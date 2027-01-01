@@ -1,4 +1,4 @@
-import {metrics,methods,scope,residueReport,residueCSV,residuePin} from './residue-plots-model.js'
+import {metrics,methods,scope,residueReport,residueCSV,residuePin,plotTarget,locatePlotTarget,plotModelId} from './residue-plots-model.js'
 import {contours} from './residue-plots-contours.js'
 import {selectedSites} from './bookmarks.js'
 
@@ -155,7 +155,7 @@ function image(data,doc){
   return canvas.toDataURL('image/png')
 }
 
-export function createResiduePlots({current,act,io,pin}){
+export function createResiduePlots({current,act,io,pin,entries=()=>[current()]}){
   const pane=document.createElement('aside')
   pane.id='residuePlots'
   pane.hidden=true
@@ -168,6 +168,10 @@ export function createResiduePlots({current,act,io,pin}){
     <div id="rpNotice" role="status"></div>
     <section id="rpBody">
       <p id="rpSource"></p>
+      <div id="rpRecent" class="rpBar" hidden>
+        <select id="rpHistory" aria-label="Recent plot picks across open entries"></select>
+        <button id="rpRecall" title="Return to this entry, model and atom">Return to pick</button>
+      </div>
       <div class="rpBar"><select id="rpMetric" aria-label="Residue property"></select>
         <select id="rpChain" aria-label="Show chain"></select>
         <select id="rpFilter" aria-label="Filter quality"><option value="">All sites</option></select></div>
@@ -180,13 +184,14 @@ export function createResiduePlots({current,act,io,pin}){
       <p id="rpHint"></p>
       <div id="rpActive">
         <div class="rpBar"><b id="rpSite"></b><span class="flex"></span><button id="rpFocus">Focus 3D</button><button class="primary" id="rpPin">Pin in Investigator</button></div>
+        <div class="rpBar"><label for="rpAtom">3D atom</label><select id="rpAtom"></select></div>
         <p id="rpValue"></p><small id="rpMissing"></small></div>
       <div class="rpBar"><h4>Chain quality</h4><span id="rpCounts"></span></div>
       <div class="rpScrolly"><table><thead><tr><th>Chain</th><th>Sites</th><th>Favored</th><th>Allowed</th><th>Outlier</th><th>Missing</th></tr></thead>
         <tbody id="rpChains"></tbody></table></div>
       <div class="rpBar"><h4>Residues</h4><span class="flex"></span><button id="rpPrev" aria-label="Previous residues">‹</button>
         <span id="rpPage"></span><button id="rpNext" aria-label="Next residues">›</button></div>
-      <div class="rpScrolly"><table><thead><tr><th>Site</th><th>φ °</th><th>ψ °</th><th id="rpHeading">Class</th><th>Quality</th></tr></thead>
+      <div class="rpScrolly"><table aria-label="Residues. Arrow keys move between rows. Enter selects a site."><thead><tr><th>Site</th><th>φ °</th><th>ψ °</th><th id="rpHeading">Class</th><th>Quality</th></tr></thead>
         <tbody id="rpSites"></tbody></table></div>
       <div id="rpNotes"><p id="rpContext"></p><p id="rpCharge"></p><p id="rpAreaNote"></p>
         <details><summary>Methods and limits</summary><div id="rpMethods"></div></details></div>
@@ -208,6 +213,21 @@ export function createResiduePlots({current,act,io,pin}){
   let model,report,data,hits=[],zoom=1,bounds,page=0,drag,active=-1,busy=false
   const pageSize=10
   const message=text=>{el('Notice').textContent=text}
+  const history=[]
+  function remember(target){
+    const same=t=>t.entryId===target.entryId&&t.revision===target.revision&&t.model===target.model&&
+      t.metric===target.metric&&t.atom.serial===target.atom.serial
+    const old=history.findIndex(same)
+    if(old>=0)history.splice(old,1)
+    history.unshift(target)
+    history.splice(20)
+    el('Recent').hidden=false
+    el('History').replaceChildren(...history.map((t,i)=>new Option(
+      t.title+' · r'+t.revision+' · model '+t.model+' · '+label(t.site)+' · '+t.atom.name+
+      (t.atom.altloc?' alt '+t.atom.altloc:'')+' #'+t.atom.serial+' · '+metrics[t.metric][0],i)))
+    el('History').value='0'
+  }
+  const valid=s=>s&&s.doc===current()&&s.model===s.doc.model&&s.revision===s.doc.cursor&&!s.doc.preview
   function close(){
     pane.hidden=true
     drag=null
@@ -223,6 +243,7 @@ export function createResiduePlots({current,act,io,pin}){
     el('Metric').focus()
   }
   function showPage(){
+    const snapshot=data
     const {rows,selected,marked,metric}=data
     page=clamp(page,0,Math.max(0,Math.ceil(rows.length/pageSize)-1))
     const start=page*pageSize,body=el('Sites')
@@ -234,7 +255,18 @@ export function createResiduePlots({current,act,io,pin}){
       tr.setAttribute('aria-current',String(selected===r.ri))
       b.textContent=label(r)
       b.title=label(r)+' · segment '+r.segment+' · residue index '+r.ri
-      b.onclick=()=>select([r.ri],true)
+      b.setAttribute('aria-label',b.title+' · '+reading(r,metric)+' · '+r.quality)
+      b.onclick=()=>select([r.ri],true,snapshot)
+      b.onkeydown=e=>{
+        if(!valid(snapshot)||!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return
+        e.preventDefault()
+        e.stopPropagation()
+        const n=e.key==='Home'?0:e.key==='End'?rows.length-1:
+          clamp(rows.indexOf(r)+(e.key==='ArrowDown'?1:-1),0,rows.length-1)
+        page=Math.floor(n/pageSize)
+        showPage()
+        body.rows[n%pageSize].querySelector('button').focus()
+      }
       tr.insertCell().append(b)
       const fields=[fmt(r.phi),fmt(r.psi),metric==='rama'?r.reference||'—':fmt(r[metric],metric==='rotatable'?' bonds':''),r.quality]
       for(const value of fields)tr.insertCell().textContent=value
@@ -246,6 +278,7 @@ export function createResiduePlots({current,act,io,pin}){
     el('Page').textContent=rows.length?start+1+'–'+Math.min(rows.length,start+pageSize)+' of '+rows.length:'No matching sites'
   }
   function chains(){
+    const snapshot=data
     const body=el('Chains')
     body.replaceChildren()
     for(const s of report.chains){
@@ -258,6 +291,7 @@ export function createResiduePlots({current,act,io,pin}){
         if(key==='Outlier'&&s[key])b.className='rpRed'
         b.title='Select '+(classes.includes(key)?key.toLowerCase():'all')+' sites in chain '+(s.chain||'–')
         b.onclick=()=>{
+          if(!valid(snapshot))return message('Entry changed. Pick a row in the current table.')
           el('Chain').value=JSON.stringify(s.chain)
           el('Filter').value=classes.includes(key)?key:''
           reset()
@@ -283,7 +317,7 @@ export function createResiduePlots({current,act,io,pin}){
     el('CSV').disabled=el('PNG').disabled=disabled
     if(disabled){message('Apply or cancel the preview to inspect this revision.');model=data=drag=null;return}
     const {selected}=d.options,metric=el('Metric').value,rama=metric==='rama',moved=active!==selected||model!==d.model
-    if(model!==d.model){
+    if(model!==d.model||data?.doc!==d||data?.revision!==d.cursor){
       model=d.model
       report=residueReport(model)
       el('Chain').replaceChildren(new Option('All chains',''))
@@ -308,10 +342,19 @@ export function createResiduePlots({current,act,io,pin}){
       if(r&&bounds&&!inBounds(point(metric,r),bounds))bounds=null
     }
     if(!bounds){bounds=full;zoom=1}
-    data={rows,marked,selected,metric,reference,bounds,full}
+    data={rows,marked,selected,metric,reference,bounds,full,doc:d,model:d.model,revision:d.cursor}
     const source=el('Source')
     source.title=d.entryId
-    source.textContent=d.name+'   ·   r'+d.cursor+'   ·   '+d.entryId.slice(0,8)
+    source.textContent=d.name+'   ·   r'+d.cursor+'   ·   model '+plotModelId(d)+'   ·   '+d.entryId.slice(0,8)
+    const atom=el('Atom'),snapshot=data
+    atom.replaceChildren(new Option('Select an atom…',''))
+    atom.disabled=!r
+    if(r)for(const i of d.model.residues[r.ri].atoms){
+      const a=d.model.atoms[i]
+      atom.add(new Option(a.name+(a.altloc?' · alt '+a.altloc:'')+' · #'+a.serial,i))
+    }
+    atom.value=r&&d.model.atoms[d.options.atom]?.ri===r.ri?String(d.options.atom):''
+    atom.onchange=()=>{if(r&&atom.value!=='')select([r.ri],false,snapshot,Number(atom.value))}
     el('Ref').hidden=el('Shades').hidden=el('RefName').hidden=!rama
     el('RefName').textContent=el('Contour').value?'':reference
     el('Reset').textContent=zoom+'×'
@@ -339,10 +382,15 @@ export function createResiduePlots({current,act,io,pin}){
     page=0
     update()
   }
-  async function select(sites,focus=false){
-    if(!sites.length||model!==current()?.model||current().preview)return
+  async function select(sites,focus=false,snapshot=data,atom=null){
+    if(!sites.length)return
+    if(!valid(snapshot))return message('Entry changed. Pick a point in the updated plot.')
     try{
-      await act('highlightSites',{sites})
+      const target=sites.length===1?plotTarget(snapshot.doc,sites[0],snapshot.metric,atom):null
+      const pick=target?locatePlotTarget([snapshot.doc],target):null
+      await act('highlightSites',{sites,atom:pick?.atom})
+      if(!valid(snapshot))return
+      if(target)remember(target)
       if(focus)pane.querySelector('tr[aria-current=true] button')?.focus({preventScroll:true})
     }catch(e){message(e.message)}
   }
@@ -374,6 +422,21 @@ export function createResiduePlots({current,act,io,pin}){
     }
   }
   el('Close').onclick=close
+  el('Recall').onclick=async()=>{
+    const target=history[Number(el('History').value)]
+    if(!target||!valid(data))return
+    try{
+      const pick=locatePlotTarget(entries(),target)
+      if(current()!==pick.doc)await act('tab',pick.tab)
+      const live=locatePlotTarget(entries(),target)
+      if(current()!==pick.doc||live.doc!==pick.doc)throw Error('Active entry changed. Choose the point again.')
+      el('Metric').value=target.metric
+      el('Chain').value=el('Filter').value=''
+      reset()
+      await select([live.ri],false,data,live.atom)
+      if(current()===live.doc&&live.changed)message('Same site and atom. Values reflect the current revision.')
+    }catch(e){message(e.message)}
+  }
   el('CSV').onclick=()=>save('csv')
   el('PNG').onclick=()=>save('png')
   el('Pin').onclick=()=>save('pin')

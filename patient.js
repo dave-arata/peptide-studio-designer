@@ -1,4 +1,4 @@
-import {hashText} from './observation-link.js'
+import {hashText,inspectionPDB,revisionLineage} from './observation-link.js'
 import {createSplit} from './patient-split.js'
 import {createPatientMap,loadPatientScan} from './patient-map.js'
 import {demoScan} from './patient-map-volume.js'
@@ -8,6 +8,7 @@ import {antibodyPanel} from './patient-antibody.js'
 import {publicTemplates} from './patient-antibody-model.js'
 import {contactPanel} from './patient-contacts.js'
 import {timePanel} from './patient-time.js'
+import {locatePlotTarget,plotModelId} from './residue-plots-model.js'
 import {blank,demo,sample,parseRows,matchingSites,classify,verifyPoint,geneOK} from './patient-model.js'
 const el=(tag,text,cls)=>{
   const n=document.createElement(tag)
@@ -22,7 +23,7 @@ const valueOf=s=>s.expression??s.value
 const expr=s=>valueOf(s)==null?'—':Number(valueOf(s).toPrecision(4))+' '+s.unit
 const hasPoint=s=>[s.x,s.y,s.z].every(Number.isFinite)
 const sorted=sites=>[...sites].sort((a,b)=>Number(!!b.mutation)-Number(!!a.mutation)||Math.abs(valueOf(b)||0)-Math.abs(valueOf(a)||0))
-export function createClinic({io,docs,current,act,opened,view,report,notify}){
+export function createClinic({io,docs,current,act,opened,view,report,add,notify}){
   const root=el('section'),dialog=el('dialog')
   root.id='patientDesk'
   root.hidden=true
@@ -31,16 +32,17 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   dialog.setAttribute('aria-labelledby','pcTitle')
   root.innerHTML=`
     <div id="pcHeader">
-      <strong title="Investigator 0.21.0 · Designer 0.34.0">Investigator</strong>
+      <strong title="Investigator 1.0.0 · Designer 1.0.0 · Release candidate">Investigator</strong>
       <label>Patient <select id="pcChoose"></select></label>
       <button id="pcNew" title="Create a local chart">+ New</button>
-      <div id="pcViews" role="group" aria-label="Chart view">
-        <button id="pcImage">Imaging &amp; anatomy</button>
-        <button id="pcData">Proteins &amp; NGS</button>
+      <div id="pcViews" role="group" aria-label="Investigator view">
+        <button id="pcImage" aria-label="Imaging and anatomy" title="Imaging and anatomy">Imaging<span class="pcFullLabel"> &amp; anatomy</span></button>
+        <button id="pcData" aria-label="Proteins and NGS" title="Proteins and NGS">Proteins<span class="pcFullLabel"> &amp; NGS</span></button>
+        <button id="pcCampaigns" aria-controls="pcCampaignBody" aria-pressed="false">Campaigns</button>
       </div>
       <span class="flex"></span>
       <button id="pcImport">Import</button>
-      <button id="pcNotes">Chart notes</button>
+      <button id="pcNotes" aria-label="Chart notes"><span class="pcFullLabel">Chart notes</span><span class="pcShortLabel" hidden>Notes</span></button>
       <button id="pcHide" aria-label="Collapse Investigator" title="Collapse Investigator">⌃</button>
     </div>
     <div id="pcBody">
@@ -56,6 +58,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       <div id="pcPins" class="pcScroll"></div>
       <section id="pcPaired" aria-label="Compare specimens" hidden></section>
     </div>
+    <div id="pcCampaignBody" hidden></div>
     <div id="pcResize" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Resize Investigator. Up or down to resize" title="Drag to resize · double click to reset"></div>`
   document.body.prepend(root)
   document.body.append(dialog)
@@ -63,6 +66,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   let index,patient,scan,rev,selected,mode='image',map,loading=0,writing=false,dialogVersion=0
   let images=[],activeSeries='',secondary,training,projection,mapped
   let pair={}
+  let pipeline,openingCampaigns,activeCampaigns=false
   function resetSeries(list=[]){
     activeSeries=''
     secondary=null
@@ -122,7 +126,11 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       localStorage.setItem('chartId',id)
       selected=p.sites.find(hasPoint)?.id
       $('pcSearch').value='';$('pcFilter').value='All'
-      setMode(p.paired?'paired':image||p.demo?'image':'data')
+      const view=p.paired?'paired':image||p.demo?'image':'data'
+      if(activeCampaigns){
+        mode=view
+        pipeline?.chartChanged()
+      }else setMode(view)
       if(index.warning)status(index.warning)
     }finally{
       if(token===loading){$('pcBody').inert=false;if(patient)choose.value=patient.id}
@@ -141,7 +149,53 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       draw()
     }finally{writing=false}
   }
+  function campaignView(active){
+    if(!active)pipeline?.suspend()
+    activeCampaigns=active
+    $('pcCampaignBody').hidden=!active
+    $('pcBody').hidden=active
+    $('pcImport').hidden=$('pcNotes').hidden=$('pcNew').hidden=active
+    $('pcCampaigns').setAttribute('aria-pressed',String(active))
+    $('pcGrip').setAttribute('aria-controls',active?'pcCampaignBody':'pcBody')
+    if(active)for(const id of ['pcImage','pcData'])$(id).setAttribute('aria-pressed','false')
+  }
+  async function campaigns(options={}){
+    // Campaigns have no dependency on an open chart. Preserve a chart that is
+    // already loaded, but defer loading a patient when opened via the menu.
+    if(!index)try{await catalog()}catch(e){notify('Charts unavailable. Campaigns can still be used without a patient.',true)}
+    root.hidden=false
+    split.showChart()
+    resize()
+    $('patientToggle').setAttribute('aria-expanded','true')
+    localStorage.setItem('chartOpen','yes')
+    if(!patient){
+      if(!choose.querySelector('option[value=""]')){
+        const placeholder=new Option('No patient selected','')
+        placeholder.disabled=true
+        choose.prepend(placeholder)
+      }
+      choose.value=''
+    }
+    campaignView(true)
+    if(!pipeline){
+      openingCampaigns??=import('./campaigns.js').then(({mountCampaigns})=>mountCampaigns(io,{
+        mount:$('pcCampaignBody'),current,chart:()=>({patient,revision:rev,selected}),
+        close:safe(async()=>{await chartView(mode);$(mode==='image'?'pcImage':'pcData').focus()})
+      })).catch(e=>{openingCampaigns=null;throw e})
+      pipeline=await openingCampaigns
+    }
+    return pipeline.show(options)
+  }
+  async function chartView(v){
+    if(!patient){
+      if(!index)await catalog()
+      const id=localStorage.getItem('chartId')
+      await load([...choose.options].some(o=>o.value===id)?id:'example')
+    }
+    setMode(v)
+  }
   function setMode(v){
+    if(activeCampaigns)campaignView(false)
     mode=v
     $('pcBody').dataset.view=v
     $('pcImage').setAttribute('aria-pressed',v==='image')
@@ -154,7 +208,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
     draw()
   }
   function showMap(){
-    if(mode!=='image'||root.hidden)return
+    if(mode!=='image'||root.hidden||activeCampaigns)return
     map??=createPatientMap($('pcMap'),{select:id=>{
       selected=id
       $('pcSearch').value='';$('pcFilter').value='All'
@@ -206,7 +260,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
     box.scrollTop=0
   }
   function draw(){
-    if(!patient)return
+    if(!patient||activeCampaigns)return
     const p=patient,info=$('pcSummary')
     if(mode==='paired'){
       if(map){map.destroy();map=null}
@@ -223,6 +277,17 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
     projection=registeredView(p,training?.primary||scan,secondary,activeSeries)
     mapped=new Set(projection.sites.filter(hasPoint).map(s=>s.id))
     info.replaceChildren(el('h4',p.demo?'Synthetic · Research only':studies().length?'Public sample':'Local · De-identified'),el('h3',p.code))
+    const review=action('Review & share…',async()=>{
+      const {openRecordReview}=await import('./record-review.js')
+      if(patient!==p||writing||$('pcBody').inert)return
+      return openRecordReview({io,chart:p,projection,selected,docs,current,
+        valid:()=>patient===p&&!writing&&!$('pcBody').inert,
+        openDoc:doc=>{split.showDesigner();add(doc);view.focus(doc.options.selected)},
+        browse:site=>safe(models)(site)})
+    },'outline')
+    review.id='pcRecordReview'
+    review.title='Inspect the research record, check registration and prepare an offline report'
+    info.append(review)
     if(mode==='image'&&(images.length||scan&&!studies().length))seriesMenu(info)
     info.append(el('p',p.source))
     if(p.note)info.append(el('p',p.note,'pcSnippet'))
@@ -265,8 +330,26 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
     predictions.id='pcPredictions'
     const portable=action('Portable project',()=>act('portableCheck'),'outline')
     portable.id='pcPortable'
-    pins.replaceChildren(time,antibodies,compare,predictions,portable,el('h4','Compare entries'),row(action('Align & compare',()=>act('correspondence')),action('Grid review',()=>act('gridReview'))),
-      row(el('h4','Residue pins'),action('Open plots',()=>act('residuePlots'))))
+    const proteins=action('Compare proteins',()=>act('proteinPanel'),'outline')
+    proteins.id='pcProteinPanel'
+    const compounds=action('Compare compounds',()=>act('series'),'outline')
+    compounds.id='pcCompoundSeries'
+    const assays=action('Assay series',()=>act('series',{assays:true}),'outline')
+    assays.id='pcAssaySeries'
+    assays.title='Compare compound measurements independently of this chart'
+    pins.replaceChildren(time,antibodies,compare,predictions,portable,el('h4','Compare entries'),proteins,compounds,assays,
+      row(action('Align & compare',()=>act('correspondence')),action('Grid review',()=>act('gridReview'))))
+    const reviews=Array.isArray(p.proteinReviews)?p.proteinReviews:[]
+    if(reviews.length){
+      pins.append(el('h4','Protein reviews · '+reviews.length))
+      for(const [i,item] of [...reviews].reverse().entries()){
+        const b=action('',()=>engineeringDetails(item),'pcProteinReview')
+        b.id='pcProteinReview'+i
+        b.append(el('strong',engineeringLabel(item)),el('small',item?.created?new Date(item.created).toLocaleString():'Date unavailable'))
+        pins.append(b)
+      }
+    }
+    pins.append(row(el('h4','Residue pins'),action('Open plots',()=>act('residuePlots'))))
     if(!p.pins.length)pins.append(el('p','Choose a residue in Plots and pin a measurement here.'))
     for(const item of [...p.pins].reverse()){
       const b=action('',()=>pointDetails(item),'pcPin')
@@ -293,13 +376,16 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
         if(n>=0)return act('tab',n)
         await act('new',{name:'Peptide',sequence:item.sequence,shape:'extended'})
         await save({...p,peptides:p.peptides.map(v=>v===item?{...v,entryId:current().entryId}:v)})
-      }))
+      }),action('Check chemistry',()=>act('peptideFormats',{text:item.sequence,name:'Peptide sequence'}),'outline'))
     }
-    pins.append(action('Open a sequence…',peptide))
+    pins.append(action('Open a sequence…',peptide),action('Review active peptide',()=>act('peptideReview'),'outline'),
+      action('Sequence formats…',()=>act('peptideFormats'),'outline'))
   }
   function pointName(p){
     const r=p.site
-    return (r.chain||'_')+' · '+r.name+' '+r.number+(r.icode||'')+' · '+p.quality
+    const target=p.target?.atom
+    const detail=target?' · '+target.name+(target.altloc?' / '+target.altloc:''):''
+    return (r.chain||'_')+' · '+r.name+' '+r.number+(r.icode||'')+detail+' · '+p.quality
   }
   const fmt=n=>Number.isFinite(n)?String(+n.toFixed(3)):'Missing'
   const pointValue=p=>p.metric==='rama'?'φ '+fmt(p.values.phi)+' / ψ '+fmt(p.values.psi)+' °':p.metric+' · '+fmt(p.value)+' '+p.units
@@ -314,7 +400,8 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       dialog.close()
       await act('tab',docs.indexOf(doc))
       if(current()!==doc||!await verifyPoint(doc,p))throw Error('The linked structure changed. Reopen this measurement.')
-      await act('highlightSites',{sites:[p.site.ri]})
+      const atom=p.target?locatePlotTarget([doc],p.target).atom:undefined
+      await act('highlightSites',{sites:[p.site.ri],atom})
       view.focus(p.site.ri)
     }
     pane.append(action('Locate in Designer',async()=>{
@@ -329,11 +416,13 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
     const doc=current()
     if(!await verifyPoint(doc,p))throw Error('The model changed. Select the residue again.')
     await open()
+    if(activeCampaigns)await chartView('data')
     const pane=popup('Pin to '+patient.code+'?')
     pane.append(el('p',pointName(p)+' · '+pointValue(p)),el('small','Saved locally with its source revision. Switch patients first if this is the wrong chart.'))
     return new Promise(resolve=>{
       dialog.addEventListener('close',()=>resolve(false),{once:true})
       const b=action('Pin measurement',async()=>{
+        if(current()!==doc||!await verifyPoint(doc,p))throw Error('The entry or atom changed. Pick the measurement again.')
         await save({...patient,pins:[...patient.pins,{...p,title:doc.name}]})
         setMode('data')
         resolve(true)
@@ -341,6 +430,108 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       b.id='pcConfirmPin'
       pane.append(b)
     })
+  }
+  const reviewTypes={Alignment:'Sequence alignment',Variants:'Variant comparison',Antibody:'Antibody pair',Flags:'Developability'}
+  const engineeringLabel=p=>(reviewTypes[p?.focus]||'Protein review')+' · r'+p?.revision+' · '+(p?.sites?.length||0)+' sites'
+  function engineeringDoc(p){
+    const matches=docs.filter(d=>d.entryId===p.entryId)
+    const d=matches[0]
+    if(matches.length!==1||d.preview||d.cursor!==p.revision||plotModelId(d)!==p.modelId||
+        !Array.isArray(p.sites)||p.sites.length>100||p.sites.some(i=>!Number.isSafeInteger(i)||!d.model.residues[i]||d.model.residues[i].hetero))
+      throw Error('Open the original entry at revision '+p.revision+' with no pending preview. The saved summary remains available.')
+    return d
+  }
+  async function engineeringSource(p){
+    const d=engineeringDoc(p),model=d.model,roles=d.roles
+    const [lineage,structureHash]=await Promise.all([revisionLineage(d),hashText(inspectionPDB(model))])
+    if(d!==engineeringDoc(p)||d.model!==model||roles!==d.roles||p.lineage!==lineage||p.structureHash!==structureHash)
+      throw Error('The source history, chain assignments or coordinates changed. Reopen the exact structure revision.')
+    return d
+  }
+  function engineeringSummary(pane,p){
+    const source=docs.find(d=>d.entryId===p.entryId)
+    pane.append(el('strong',engineeringLabel(p)),el('small','Source · '+(source?source.name+' · ':'')+p.entryId+' · model '+p.modelId))
+    if(p.pair)pane.append(el('span','Heavy chain '+(p.pair.heavy||'–')+' · light chain '+(p.pair.light||'–')))
+    const table=el('table'),head=el('tr')
+    table.append(el('caption','Saved comparison across '+p.rows.length+' entries'),head)
+    for(const name of ['Entry','Revision','Coverage','Changes','Flags']){
+      const th=el('th',name);th.scope='col';head.append(th)
+    }
+    for(const r of p.rows){
+      const tr=el('tr'),name=docs.find(d=>d.entryId===r.entryId)?.name||r.entryId.slice(0,10)
+      const th=el('th',name+(r.entryId===p.entryId?' (source)':''));th.scope='row';th.title=r.entryId
+      tr.append(th,el('td','r'+r.revision),el('td',Number.isFinite(r.coverage)?(r.coverage*100).toFixed(1)+'%':'—'),el('td',r.changes??'—'),el('td',r.flags))
+      table.append(tr)
+    }
+    pane.append(table,el('small','Names are shown from open tabs. Coverage is the fraction of reference residues aligned. Flags are screening observations for review.'))
+  }
+  async function pinEngineering(p){
+    if(dialog.open||writing||$('pcBody').inert)throw Error('Finish the current chart operation before pinning a protein review.')
+    if(p?.format!=='ps-protein-review/1'||!Object.hasOwn(reviewTypes,p.focus)||!Array.isArray(p.rows)||!p.rows.length||p.rows.length>16||
+        !p.rows.some(r=>r.entryId===p.entryId&&r.revision===p.revision))throw Error('Refresh the protein review before pinning.')
+    const d=engineeringDoc(p)
+    // Keep only references and counts. Even project titles can contain pasted sequences.
+    const rows=p.rows.map(({entryId,revision,changes,coverage,flags})=>{
+      if(!docs.some(doc=>doc.entryId===entryId&&doc.cursor===revision&&!doc.preview)||!Number.isSafeInteger(flags)||
+        !(changes===null||Number.isSafeInteger(changes))||!Number.isFinite(coverage))throw Error('Refresh the comparison after changing an entry.')
+      return {entryId,revision,changes,coverage,flags}
+    })
+    const pair=p.pair?{heavy:p.pair.heavy,light:p.pair.light}:null
+    if(pair&&Object.values(pair).some(c=>!d.model.residues.some(r=>r.chain===c)))throw Error('Review the antibody chain assignments first.')
+    const item={format:p.format,entryId:d.entryId,revision:d.cursor,modelId:p.modelId,focus:p.focus,
+      sites:[...new Set(p.sites)],pair,rows}
+    const [lineage,structureHash]=await Promise.all([revisionLineage(d),hashText(inspectionPDB(d.model))])
+    Object.assign(item,{lineage,structureHash})
+    if(dialog.open||writing||$('pcBody').inert)throw Error('Finish the current chart operation first.')
+    await open()
+    if(activeCampaigns&&!patient)await chartView('data')
+    if(!patient||dialog.open||writing||$('pcBody').inert)throw Error('Choose the target chart first.')
+    const target=patient,version=rev,pane=popup('Pin protein review to '+target.code+'?'),epoch=dialogVersion
+    engineeringSummary(pane,item)
+    pane.append(el('p','Save entry references, counts, chain IDs and up to 100 site indices in this local chart. Sequences, names and coordinates stay in Designer. Close to choose another chart.'))
+    const guard=()=>{
+      if(!dialog.open||epoch!==dialogVersion||patient!==target||version!==rev||choose.value!==target.id||$('pcBody').inert)
+        throw Error('The chart changed. Review the destination again.')
+    }
+    return new Promise(resolve=>{
+      dialog.addEventListener('close',()=>resolve(false),{once:true})
+      const confirm=action('Pin protein review',async()=>{
+        guard()
+        confirm.disabled=true
+        try{
+          if(d!==await engineeringSource(item))throw Error('Reopen the source review first.')
+          guard()
+          await save({...target,proteinReviews:[...(target.proteinReviews??[]),{...item,created:new Date().toISOString()}]})
+          setMode('data')
+          $('pcProteinReview0')?.focus()
+          resolve(true)
+        }finally{confirm.disabled=false}
+      },'primary')
+      confirm.id='pcConfirmEngineering'
+      pane.append(confirm)
+    })
+  }
+  function engineeringDetails(item){
+    if(item?.format!=='ps-protein-review/1'||!Array.isArray(item.rows)||item.rows.length>16||!Array.isArray(item.sites))
+      throw Error('This review format is unavailable.')
+    const p=patient,pane=popup('Protein review · '+p.code),epoch=dialogVersion
+    engineeringSummary(pane,item)
+    pane.append(el('small','Saved '+new Date(item.created).toLocaleString()+' · source history '+item.lineage.slice(0,12)+'…'))
+    const go=action(item.sites.length?'Locate sites in Designer':'Show source in Designer',async()=>{
+      if(current()?.preview)throw Error('Finish the active preview before switching structures.')
+      const doc=await engineeringSource(item)
+      if(!dialog.open||epoch!==dialogVersion||patient!==p||current()?.preview)return
+      dialog.close()
+      split.showDesigner()
+      await act('tab',docs.indexOf(doc))
+      if(doc!==await engineeringSource(item)||current()!==doc||patient!==p)throw Error('The source or chart changed. Reopen the review.')
+      if(item.sites.length){
+        await act('highlightSites',{sites:item.sites})
+        view.focus(undefined,item.sites)
+      }
+    },'primary')
+    go.id='pcLocateEngineering'
+    pane.append(go)
   }
   async function compareComplexes(){
     const p=patient,panel=popup('Complex contacts'),epoch=dialogVersion
@@ -441,12 +632,12 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
     const link={gene,mutation:change,code:hit.code,entryId:doc.entryId,id:s.id}
     await save({...patient,models:[...(patient.models||[]),link]})
     if(!change||change==='—')return
-    const matches=matchingSites(file.text,doc,m,change)
-    if(!matches.length){status('Opened '+hit.code+' · No verified number match for '+change+'.');return}
+    const matches=matchingSites(file.text,doc,m,change,s.accession)
+    if(!matches.length){status('Opened '+hit.code+' · No verified number match for '+change+(s.accession?' on '+s.accession:'')+'.');return}
     await act('highlightSites',{sites:matches.map(r=>r.ri)})
     view.focus()
     const menu=popup('Check '+change+' in '+hit.code)
-    menu.append(el('p','Candidate positions use matching chain, residue, and UniProt DBREF endpoints. Verify isoform and sequence numbering before editing.'))
+    menu.append(el('p','Candidate positions use '+(s.accession?'accession '+s.accession+', ':'')+'matching chain, residue and UniProt DBREF endpoints. Verify isoform and sequence numbering before editing.'))
     for(const r of matches)menu.append(action(r.label+' · '+(r.letter===r.to?'Focus deposited residue':'Preview '+change),async()=>{
       await act('select',r.ri);view.focus(r.ri)
       if(r.letter!==r.to)await act('preview',{letter:r.to,rotamer:0})
@@ -725,7 +916,7 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
       date.type='date';date.id='pcCollectionDate';date.setAttribute('aria-label','Collection date')
       a.append(el('h4','Append results · CSV, TSV or VCF'),
         el('p','Lab columns — test, value, unit, date. RNA or variant columns — gene, mutation, log2fc, label, x, y, z. Omit unused columns. For absolute expression use value and unit.'),
-        el('p','To compare specimens, include specimen and date (YYYY-MM-DD) or set file defaults below. Optional fields include assay, depth (read count), alt_depth and accession (UniProt). Use de-identified labels.'),
+        el('p','To compare specimens, include specimen and date (YYYY-MM-DD) or set file defaults below. Optional fields include assay, depth (read count), alt_depth and accession (UniProt). For a mapped specimen, uncertainty_mm records the reported location uncertainty. Use de-identified labels.'),
         row(specimen,date),
         el('p','Registered biopsies use the reference image fractions x, y, z from 0 (first voxel) to 1 (last voxel). Switch to Reference before adding spatial rows. VCF reads GENE and HGVSp in INFO.'),
         row(table,action('Append rows',async()=>{
@@ -755,12 +946,14 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   }
   function hide(){
     if(dialog.open)dialog.close()
+    pipeline?.suspend()
     root.hidden=true;resize()
     $('patientToggle').setAttribute('aria-expanded','false')
     localStorage.setItem('chartOpen','no')
     map?.destroy();map=null
   }
   async function open(){
+    if(activeCampaigns)return campaigns()
     if(!root.hidden&&patient){split.showChart();return}
     if(!index)await catalog()
     root.hidden=false;resize()
@@ -775,12 +968,13 @@ export function createClinic({io,docs,current,act,opened,view,report,notify}){
   }
   choose.onchange=safe(()=>load(choose.value))
   $('pcNotes').onclick=notes
-  $('pcImage').onclick=()=>setMode('image')
-  $('pcData').onclick=()=>setMode('data')
+  $('pcImage').onclick=safe(()=>chartView('image'))
+  $('pcData').onclick=safe(()=>chartView('data'))
+  $('pcCampaigns').onclick=safe(()=>campaigns())
   $('pcCompare').onclick=()=>{setMode('paired');$('pcPairA')?.focus({preventScroll:true})}
   $('pcNew').onclick=newChart
   $('pcImport').onclick=imports
   $('pcHide').onclick=hide
   $('pcSearch').oninput=$('pcFilter').onchange=()=>list()
-  return {open,toggle:()=>root.hidden?open():hide(),pin,showDesigner:split.showDesigner}
+  return {open,campaigns,toggle:()=>root.hidden?open():hide(),pin,pinEngineering,showDesigner:split.showDesigner}
 }

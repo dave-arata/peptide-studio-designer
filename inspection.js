@@ -1,35 +1,36 @@
+import {scopeLabel} from './workspace-tools.js'
 import {Viewport} from './viewport.js'
 import {change,goTo} from './project.js'
 import {Vector3} from './node_modules/three/build/three.module.js'
 import {sourceMetadata,principalCamera,siteLabel,hydrogenContacts,neighborCopies,preparationPreview,alternatives,stateSites} from './inspection-model.js'
 
 const markup=`
-<header>
-  <h2>Structure review</h2>
-  <button id="irInspect">Inspection</button><button id="irPrepare">Preparation</button>
-  <span id="irSource" class="flex"></span><button id="irClose" class="outline">Done</button>
-</header>
 <div class="irBody">
-  <div class="irScene">
+  <div class="irScene" role="region" aria-label="Structure preview">
     <div class="irBar">
+      <select id="irStyle" aria-label="Representation"><option value="cartoon">Cartoon</option><option value="tube">B-factor tubes</option><option value="sticks">Sticks</option><option value="spheres">Spheres</option></select>
+      <select id="irLabel" aria-label="Metadata label"><option value="site">Residue</option><option value="atom">Atom &amp; serial</option><option value="b">B factor</option><option value="occ">Occupancy</option><option value="off">No label</option></select>
+      <select id="irNav" aria-label="Preview navigation"><option value="orbit">Orbit</option><option value="fly">Fly</option></select>
       <button id="irFit">Fit</button><button id="irFocus">Focus</button>
       <button id="irAxes" title="Align occupied heavy atoms in this preview by principal axes">Principal axes</button>
       <button id="irRock" aria-pressed="false">Rock</button>
-      <select id="irStyle" aria-label="Representation"><option value="cartoon">Cartoon</option><option value="tube">B-factor tubes</option><option value="sticks">Sticks</option><option value="spheres">Spheres</option></select>
-      <select id="irLabel" aria-label="Metadata label"><option value="site">Residue</option><option value="atom">Atom &amp; serial</option><option value="b">B factor</option><option value="occ">Occupancy</option><option value="off">No label</option></select>
     </div>
     <div id="irCanvas"><div id="irLegend"></div><div id="irHover"></div></div>
     <div class="irBar">
       <small class="flex" id="irHint"></small>
       <select id="irPixels" aria-label="PNG long edge"><option>2048</option><option>3072</option><option>4096</option></select>
       <button class="outline" id="irPng">Save PNG</button>
+      <button id="irClose" class="outline" title="Close preview and return to the entry (Esc)">Done</button>
     </div>
   </div>
   <div class="irPanel">
     <div class="irSection">
-      <h4>Review site</h4>
-      <div class="row"><select class="flex" aria-label="Review residue" id="irSite"></select><button id="irSend" class="outline">Select in entry</button></div>
+      <label for="irSite" class="irCaption">Preview site</label>
+      <select aria-label="Review residue" id="irSite"></select>
+      <div class="row" id="irAtomTools"><select aria-label="Review atom" id="irAtomPick"></select><button id="irSend" class="outline">Select in entry</button></div>
       <small id="irAtom"></small>
+      <dl id="irFacts"></dl>
+      <small id="irSource"></small>
     </div>
     <div id="irAnalysis">
       <div class="irSection">
@@ -40,7 +41,7 @@ const markup=`
           <div class="row"><label><input type="checkbox" id="irExplicit">Require H angle</label><label><input type="checkbox" id="irCross">Other chains</label></div>
         </div>
         <div id="irMates"><label>Heavy atoms within <input type="number" id="irRadius" min="2" max="12" value="5" step=".5"> Å</label></div>
-        <small id="irMethod"></small>
+        <details><summary>How contacts are defined</summary><small id="irMethod"></small></details>
       </div>
       <div class="irSection">
         <h4 id="irCount"></h4><div id="irRows"></div><small id="irNotes"></small>
@@ -56,6 +57,12 @@ const markup=`
         <small id="irBondHelp"></small>
         <div class="row"><button id="irBefore">Source</button><button id="irAfter">Preview copy</button></div>
         <div id="irDelta"></div>
+        <div id="irChanges" class="irChecks" aria-label="Proposed changes"></div>
+        <details id="irAudit"><summary id="irAuditCount">Review sites</summary>
+          <p>Source sites flagged for review. Select a row to inspect the site. A numbering gap alone does not establish a missing residue.</p>
+          <div id="irAuditList" class="irChecks"></div>
+          <button type="button" id="irMoreChecks">Show next sites</button>
+        </details>
       </div>
       <div class="irSection">
         <h4>Protonation &amp; tautomer proposals</h4>
@@ -70,36 +77,50 @@ const markup=`
         <small>Estimates use exported PDB records. The JSON report lists each component and proposal. No task is submitted.</small>
       </div>
     </div>
+    <div class="irSection" id="irRelated">
+      <button id="irInspect" class="outline">View atom information</button>
+      <button id="irPrepare" class="outline">Preview preparation</button>
+    </div>
   </div>
 </div>
-<div class="irFoot"><span class="flex" role="status" id="irStatus"></span><button class="outline" id="irReport">Save report</button><button class="primary" id="irCopy">Open undoable copy</button></div>`
+<div class="irFoot"><span role="status" id="irStatus"></span><button class="outline" id="irReport" title="Save the full JSON report">Save report</button><button class="primary" id="irCopy" title="Open a new entry with undoable preparation changes">Open copy</button></div>`
 
 const option=(label,value)=>new Option(label,String(value))
 const fmt=x=>x===null?'missing':x.toFixed(2)
 const point=a=>new Vector3(a.x,a.y,a.z)
 
-export function createInspection({current,act,view,io,add,makeProject}){
+const titles={inspectStructure:'Atom information',prepareCopy:'Preview preparation',hydrogenBonds:'Hydrogen bonds',crystalContacts:'Crystal & assembly contacts'}
+
+export function createInspection({current,act,view,io,add,makeProject,panel,selectAtom}){
   let active=null
   function update(){
     if(active&&active.changed())active.close()
   }
-  function open(tab){
-    if(active)return
+  function open(key){
+    update()
+    if(active)return active.switchMode(key)
+    if(!Object.hasOwn(titles,key))throw Error('Unknown inspection tool.')
+    let tab=key==='prepareCopy'?'prepare':'inspect'
     const doc=current(), model=doc.model, revision=doc.cursor
     if(doc.preview)throw Error('Apply or cancel the mutation preview first.')
     view?.release()
     const dialog=document.createElement('dialog')
     dialog.id='inspectionDialog'
-    dialog.setAttribute('aria-label','Structure review')
+    dialog.dataset.panelKey=key
+    dialog.setAttribute('aria-label',titles[key])
     dialog.innerHTML=markup
-    const el=k=>dialog.querySelector('#ir'+k),val=k=>el(k).value,num=k=>+val(k),checked=k=>el(k).checked
+    // The preview occupies the viewport while the tools live in the sidebar.
+    // Keep stable references after moving the canvas and its controls.
+    const stage=dialog.querySelector('.irScene'),scroll=dialog.querySelector('.irPanel')
+    const controls=new Map([...dialog.querySelectorAll('[id]')].map(n=>[n.id.slice(2),n]))
+    const el=k=>controls.get(k),val=k=>el(k).value,num=k=>+val(k),checked=k=>el(k).checked
     const text=(k,t)=>el(k).textContent=t
     const press=(k,v)=>el(k).setAttribute('aria-pressed',String(v))
     const hide=(k,v)=>el(k).hidden=v
     const changed=()=>current()!==doc||doc.cursor!==revision||doc.model!==model||!!doc.preview
     const {residues,atoms}=model, metadata=sourceMetadata(doc), ions=stateSites(model)
     const index=new Map(atoms.map((a,i)=>[a.serial,i]))
-    const selected=doc.options.marked.length?doc.options.marked:[doc.options.selected].filter(i=>residues[i])
+    const selected=doc.options.marked.length?[...doc.options.marked]:[doc.options.selected].filter(i=>residues[i])
     const choices=new Map()
     const previous=doc.history[revision-1]
     if(previous?.action==='preparation'&&doc.reference){
@@ -111,8 +132,9 @@ export function createInspection({current,act,view,io,add,makeProject}){
       }
       el('Refine').value=previous.refinement
     }
-    let site=Math.max(0,doc.options.selected),atom=doc.options.atom,preview=true
-    let scene,frame=0,report,params,copy,contact=-1
+    let lastSite=doc.options.selected,lastAtom=doc.options.atom
+    let site=Math.max(0,lastSite),atom=lastAtom,preview=true
+    let scene,frame=0,report,params,copy,contact=-1,mateMode='crystal'
     const label=i=>siteLabel(residues[i])+' · #'+(i+1)
     const atomText=i=>siteLabel(residues[atoms[i].ri])+' '+atoms[i].name+(atoms[i].altloc?' / '+atoms[i].altloc:'')
     function status(message,error=false){
@@ -131,13 +153,35 @@ export function createInspection({current,act,view,io,add,makeProject}){
       cancelAnimationFrame(frame);frame=0
       press('Rock',false)
     }
+    function dispose(){
+      if(active?.close===close)active=null
+      stop()
+      stage.remove()
+      scene?.dispose()
+      dialog.remove()
+    }
     function close(){
       if(active?.close!==close)return
-      active=null
-      stop()
-      scene?.dispose()
-      dialog.close()
-      dialog.remove()
+      if(!panel.close(dialog))dispose()
+    }
+    function follow(next){
+      const {selected,atom}=next.options
+      if(!scene||lastSite===selected&&lastAtom===atom)return
+      lastSite=selected;lastAtom=atom
+      if(residues[selected])siteChange(selected,atom)
+    }
+    function switchMode(next,reset=true){
+      if(!Object.hasOwn(titles,next))throw Error('Unknown inspection tool.')
+      key=next
+      tab=key==='prepareCopy'?'prepare':'inspect'
+      if(key==='hydrogenBonds'||key==='inspectStructure')el('Mode').value='polar'
+      if(key==='crystalContacts')el('Mode').value=mateMode
+      dialog.dataset.panelKey=key
+      dialog.setAttribute('aria-label',titles[key])
+      panel.retitle(dialog,titles[key])
+      if(reset)scroll.scrollTop=0
+      contact=-1
+      refresh()
     }
     function siteChange(i,chosen=-1){
       site=i;atom=chosen;contact=-1
@@ -166,6 +210,41 @@ export function createInspection({current,act,view,io,add,makeProject}){
       const {atomsBefore,atomsAfter,watersRemoved,hydrogensRemovedOutsideDroppedWaters:hs,bondChange,scheduler}=report
       text('Delta',atomsBefore+' → '+atomsAfter+' atoms · '+watersRemoved+' waters removed · '+hs+' other H / D / T removed'+
         (bondChange?' · bond '+bondChange.prior+' → '+bondChange.order:''))
+      const changes=el('Changes')
+      changes.replaceChildren()
+      const row=(caption,action,operation)=>{
+        const line=document.createElement('div'),undo=document.createElement('button')
+        undo.type='button'
+        undo.textContent=action
+        undo.setAttribute('aria-label',action+' · '+caption)
+        undo.onclick=()=>{operation();refresh()}
+        line.append(caption,undo)
+        changes.append(line)
+      }
+      if(params.removeWaters)row(watersRemoved+' waters to remove','Keep waters',()=>{el('Waters').checked=false})
+      if(params.stripH)row(hs+' hydrogens to remove','Keep H',()=>{el('H').checked=false})
+      if(params.bond)row('Bond '+params.bond.from+'–'+params.bond.to,'Restore',()=>{el('Bond').value=''})
+      for(const [ri,state] of choices)row(siteLabel(residues[ri])+' · '+state,'Clear',()=>{
+        choices.delete(ri)
+        if(num('Ion')===ri)el('State').value=''
+      })
+      text('AuditCount',report.reviewSites.length+' source issues to inspect')
+      hide('Audit',!report.reviewSites.length)
+      let start=0
+      el('AuditList').replaceChildren()
+      const drawIssues=()=>{
+        for(const issue of report.reviewSites.slice(start,start+30)){
+          const button=document.createElement('button')
+          button.textContent=issue.site+' · '+issue.reason
+          button.type='button'
+          button.onclick=()=>{siteChange(issue.ri);scene?.focus(issue.ri)}
+          el('AuditList').append(button)
+        }
+        start+=30
+        hide('MoreChecks',start>=report.reviewSites.length)
+      }
+      drawIssues()
+      el('MoreChecks').onclick=drawIssues
       const ion=report.sideChainProposals.find(s=>s.ri===num('Ion'))
       text('Proposal',ion?.state?'Proposed side-chain H sites · '+(ion.proposedProtonSites.join(', ')||'none'):'Unresolved choices remain in the report.')
       const flags=[...report.issues,...report.unresolved,...(scheduler?.intactComplexIssues||[]).map(s=>'Intact complex · '+s)]
@@ -197,7 +276,19 @@ export function createInspection({current,act,view,io,add,makeProject}){
           (row.angle==null?'angle missing':row.angle.toFixed(1)+'° via '+atoms[row.h].name):row.label+' · '+atoms[row.i].name
         button.append(name,value,info)
         button.setAttribute('aria-pressed',String(i===contact))
-        button.onclick=()=>{contact=i;refresh();scene.focus(site);el('Rows').children[i]?.focus()}
+        button.onclick=()=>{
+          contact=i
+          refresh()
+          scene.focus(site)
+          const row=el('Rows').children[i]
+          if(!row)return
+          row.focus({preventScroll:true})
+          // Above the fixed footer, leave the active pair and its operator
+          // fully visible even when the status message wraps to another line.
+          const bounds=row.getBoundingClientRect(),frame=scroll.getBoundingClientRect()
+          if(bounds.bottom+38>frame.bottom||bounds.top<frame.top+4)
+            scroll.scrollTop+=bounds.top-frame.top-(frame.height-bounds.height)/2
+        }
         return button
       }))
       const identity=i=>{
@@ -209,12 +300,15 @@ export function createInspection({current,act,view,io,add,makeProject}){
         rows:rows.map(row=>({site:identity(row.i),partner:identity(row.j),distance_A:row.distance,...(polar?
           {donor:identity(row.donor),hydrogen:row.h==null?null:identity(row.h),angle_deg:row.angle}:
           {operation:row.label,rotationColumns:row.matrix.toArray(),translation_A:row.offset.toArray()})}))}
-      status(warnings[0]||(mode==='polar'?'Choose a contact to focus its atom pair.':rows.length?'Select a row to inspect the labeled neighbor.':'No matching contacts within this radius.'),!!warnings.length)
+      const advice=key==='inspectStructure'?'Pick an atom to see its properties.':rows.length?
+        (polar?'Choose a pair to focus it.':'Choose a neighbor to focus it.'):
+        (polar?'No pairs match these filters.':'No contacts within this radius.')
+      status(warnings[0]||advice,!!warnings.length)
       return contact>=0&&rows[contact]?[rows[contact]]:rows.slice(0,100)
     }
     function draw(rows){
       const preparing=tab==='prepare'
-      const m=preparing&&preview?copy:model
+      const m=preparing&&preview&&copy?copy:model
       const style=val('Style'),tube=style==='tube'
       const scale=tube&&metadata.tube
       const mapped=m===model?null:m.atoms.map(a=>index.get(a.serial))
@@ -240,43 +334,85 @@ export function createInspection({current,act,view,io,add,makeProject}){
         }
       }
       if(local.size)items.push({indices:[...local],style:'sticks',color:'#178784'})
-      if(preparing&&!preview&&report.removedAtoms.length)items.push({indices:report.removedAtoms.map(a=>index.get(a.serial)),style:'spheres',color:'#c34a73'})
+      if(preparing&&!preview&&report?.removedAtoms.length)items.push({indices:report.removedAtoms.map(a=>index.get(a.serial)),style:'spheres',color:'#c34a73'})
       const camera=scene.model&&scene.getCamera(),roll=scene.roll
-      scene.setModel(m,{selected:chosen,atom:id,style:tube?'backbone':style,water:preparing||val('Group')==='water',
+      scene.setModel(m,{selected:chosen,atom:id,style:tube?'backbone':style,mode:val('Nav'),speed:doc.options.speed??1,
+        water:preparing||val('Group')==='water'||/^(HOH|DOD|WAT|H2O)$/.test(residues[site].name),
         tubeScale:scale?{colors:remap(scale.colors),radii:remap(scale.radii)}:null,layers:{items,labels}})
       scene.dockOverlay({lines})
       if(camera){scene.roll=roll;scene.setCamera(camera)}
       text('Legend',scale?'Cα B · '+scale.low.toFixed(1)+' – '+scale.high.toFixed(1)+' Å² · gray = missing':'')
       hide('Legend',!scale)
       text('Hint',preparing?(preview?'Copy preview · retained coordinates unchanged':'Source · removed atoms in pink'):
-        'Pick a site in 3D · double-click to focus')
+        val('Nav')==='fly'?'Fly · WASD or arrows · drag to look':'Preview · pick an atom or double-click to focus')
+    }
+    function atomInfo(){
+      const a=atoms[atom],details=key==='inspectStructure'
+      const pick=el('AtomPick')
+      if(pick.dataset.site!==String(site)){
+        pick.dataset.site=site
+        pick.replaceChildren(...residues[site].atoms.map(i=>option(atoms[i].name+(atoms[i].altloc?' · '+atoms[i].altloc:''),i)))
+      }
+      pick.value=atom
+      text('Atom',a.name+' #'+a.serial+' · source B '+fmt(metadata.factors[atom])+' Å² · occupancy '+fmt(metadata.occupancies[atom]))
+      hide('Atom',details)
+      hide('Facts',!details)
+      hide('Source',!details)
+      if(!details)return
+      const rows=[
+        ['Element',a.element],['Serial',a.serial],['Alternative',a.altloc||'None'],
+        ['Source B (Å²)',fmt(metadata.factors[atom])],['Occupancy',fmt(metadata.occupancies[atom])],
+        ['X (Å)',a.x.toFixed(3)],['Y (Å)',a.y.toFixed(3)],['Z (Å)',a.z.toFixed(3)]
+      ]
+      el('Facts').replaceChildren(...rows.flatMap(([label,value])=>{
+        const dt=document.createElement('dt'),dd=document.createElement('dd')
+        dt.textContent=label;dd.textContent=value
+        return [dt,dd]
+      }))
+      text('Source','Coordinates from revision '+revision+'. B factors and occupancy use matching source records.')
     }
     function refresh(){
       if(changed())return close()
       report=copy=params=null
-      el('Copy').disabled=el('Report').disabled=true
+      el('Copy').disabled=el('Report').disabled=el('Png').disabled=true
       const preparing=tab==='prepare'
       press('Inspect',!preparing);press('Prepare',preparing)
       hide('Analysis',preparing);hide('Plan',!preparing);hide('Copy',!preparing)
+      hide('Prepare',preparing);hide('Inspect',key==='inspectStructure')
       el('Site').value=site
       if(atoms[atom]?.ri!==site)atom=residues[site].atoms.find(i=>atoms[i].name==='CA')??residues[site].atoms[0]
-      text('Atom',atoms[atom].name+' #'+atoms[atom].serial+' · source B '+fmt(metadata.factors[atom])+' Å² · occupancy '+fmt(metadata.occupancies[atom]))
+      atomInfo()
       try{
         if(preparing)plan()
         draw(preparing?[]:contacts())
-        el('Report').disabled=false
+        if(!preparing){
+          const a=atoms[atom]
+          report.site.element=a.element
+          report.site.xyz_A=[a.x,a.y,a.z]
+        }
+        el('Report').disabled=el('Png').disabled=false
       }catch(e){
         status(e.message,true)
         text('Delta','Preview unavailable')
         el('Rows').replaceChildren()
         text('Count','Review input')
         el('Copy').disabled=true
-        hide('Canvas',true)
+        // Invalid limits and unsupported copies must not leave the previous
+        // overlay visible. Show the unchanged entry while the user corrects it.
+        report=params=copy=null
+        try {
+          draw([])
+          text('Hint','Source · check the options in the sidebar')
+          hide('Canvas',false)
+        }catch{hide('Canvas',true)}
         return
       }
       hide('Canvas',false)
     }
     el('Site').replaceChildren(...residues.map((_,i)=>option(label(i),i)))
+    const originalSelection=el('Scope').querySelector('[value=selected]')
+    originalSelection.disabled=!selected.length
+    originalSelection.textContent='Original selection ('+selected.length+')'
     el('Ion').replaceChildren(...ions.map(i=>option(label(i),i)))
     if(ions.includes(site))el('Ion').value=site
     stateOptions()
@@ -292,11 +428,13 @@ export function createInspection({current,act,view,io,add,makeProject}){
     text('BondHelp',pairs.size?'Only existing intra-ligand CONECT records can be revised. Verify orders independently.':'No intra-ligand CONECT pairs. Display edges do not establish bond order.')
     el('Style').querySelector('[value=tube]').disabled=!metadata.tube
     if(!metadata.tube)el('Style').querySelector('[value=tube]').textContent='B factors missing'
-    text('Source',doc.name+' · r'+revision)
+    el('Nav').value=doc.options.mode==='fly'?'fly':'orbit'
+    if(key==='inspectStructure')el('Label').value='atom'
+    if(key==='crystalContacts')el('Mode').value='crystal'
     el('Close').onclick=close
     dialog.oncancel=e=>{e.preventDefault();close()}
-    el('Inspect').onclick=()=>{tab='inspect';refresh()}
-    el('Prepare').onclick=()=>{tab='prepare';refresh()}
+    el('Inspect').onclick=()=>switchMode('inspectStructure')
+    el('Prepare').onclick=()=>switchMode('prepareCopy')
     el('Fit').onclick=()=>scene.fit()
     el('Focus').onclick=()=>scene.focus()
     el('Axes').onclick=guard(()=>{
@@ -321,7 +459,12 @@ export function createInspection({current,act,view,io,add,makeProject}){
     el('After').onclick=()=>{preview=true;refresh()}
     dialog.onchange=e=>{
       if(e.target===el('Pixels'))return
+      if(e.target===el('Mode')){
+        if(val('Mode')!=='polar')mateMode=val('Mode')
+        return switchMode(val('Mode')==='polar'?'hydrogenBonds':'crystalContacts',false)
+      }
       if(e.target===el('Site'))return siteChange(num('Site'))
+      if(e.target===el('AtomPick'))return siteChange(site,num('AtomPick'))
       if(e.target===el('Ion'))return siteChange(num('Ion'))
       if(e.target===el('State')){
         if(val('State'))choices.set(num('Ion'),val('State'))
@@ -331,7 +474,7 @@ export function createInspection({current,act,view,io,add,makeProject}){
     }
     // Programmatic change events in proof and assistive clients need not bubble.
     for(const node of dialog.querySelectorAll('input,select'))node.onchange=e=>{e.stopPropagation();dialog.onchange(e)}
-    el('Send').onclick=guard(()=>{close();return act('select',site)})
+    el('Send').onclick=guard(()=>{close();return selectAtom?selectAtom(site,atom):act('select',site)})
     el('Copy').onclick=guard(()=>{
       if(!params||!copy)throw Error('Review a valid preview first.')
       const draft=makeProject(structuredClone(doc.input),{name:doc.name.slice(0,70)+' · Preparation',example:doc.example,
@@ -352,10 +495,17 @@ export function createInspection({current,act,view,io,add,makeProject}){
     }
     el('Report').onclick=guard(()=>save('json',JSON.stringify(report,null,2)))
     el('Png').onclick=guard(()=>save('png',scene.snapshot(num('Pixels'))))
+    stage.onkeydown=e=>{
+      if(e.key==='Escape'&&!e.defaultPrevented&&!e.isComposing&&!e.target.matches('select')){
+        e.preventDefault();e.stopPropagation();close()
+      }
+    }
     document.body.append(dialog)
-    active={changed,close}
+    active={changed,close,switchMode}
     try{
-      dialog.showModal()
+      document.getElementById('scene').append(stage)
+      if(!panel.open(dialog,{title:titles[key],expandable:false,onClose:dispose,onUpdate:follow,
+        scope:d=>scopeLabel(d)}))return dispose()
       scene=new Viewport(el('Canvas'),{pick:i=>{
         const n=index.get(scene.model.atoms[i].serial)
         siteChange(atoms[n].ri,n)
@@ -364,6 +514,7 @@ export function createInspection({current,act,view,io,add,makeProject}){
         text('Hover',a?atomText(index.get(a.serial))+' #'+a.serial:'')
       }})
       refresh()
+      if(view?.model===model&&!view.autoFit)scene.setCamera(view.getCamera())
     }catch(e){close();throw e}
   }
   return {open,update}

@@ -1,3 +1,4 @@
+import {chainInfo} from './chain-names.js'
 import {contactsFor} from './pockets.js'
 const clean=s=>String(s??'').replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim()
 const code=s=>clean(s).replace(/[^\w.-]/g,'').slice(0,16)
@@ -55,6 +56,10 @@ export function structureFacts(doc){
   const facts=[...info,'Current model r'+doc.cursor+' · '+polymer+' polymer residues, '+components.length+' other components, '+water+' waters.']
   if(components.length)facts.push('Nonwater heterogens (component, address, heavy atoms) '+components.slice(0,50).map(c=>c.id+' '+c.address+' '+c.count).join(', ').slice(0,960))
   for(const [chain,{first,last,count}] of chains)facts.push('Chain '+(code(chain)||'_')+' · '+code(doc.roles[chain]?.role||'polymer')+' · '+count+' residues · '+first.number+code(first.icode)+'…'+last.number+code(last.icode))
+  for(const id of new Set([...chains.keys(),...components.map(c=>m.residues[c.ri].chain),...Object.keys(doc.chainNames||{})])){
+    const {custom,deposited}=chainInfo(doc,id)
+    if(custom||deposited)facts.push('Chain ID '+(code(id)||'blank')+(custom?' · display name '+JSON.stringify(custom):'')+(deposited?' · deposited name '+JSON.stringify(deposited):''))
+  }
   const selected=o.marked.length?o.marked:o.selected>=0?[o.selected]:[]
   facts.splice(1,0,selected.length===m.residues.length?'All sites selected. The active edit target is only one member.':selected.length?'Selected '+selected.length+' sites · '+selected.slice(0,32).map(i=>key(m.residues[i])).join(', '):'Nothing selected. Use the whole model for an overview.')
   if(doc.cursor)facts.splice(2,0,'Source annotations describe the starting model. Current revision may differ.')

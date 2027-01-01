@@ -1,0 +1,47 @@
+/* The same help control stays beside the active tool, even when expanded. */
+#toolDockHeader {
+  display:flex; align-items:center; gap:3px; background:var(--shade);
+  border-bottom:1px solid var(--line); padding:3px 7px 3px 12px;
+}
+#toolDockHeader h2 {
+  margin:0; flex:1; font-size:14px; font-weight:650; color:var(--ink);
+}
+#toolDockHeader button, #inspector #workspacePanel .wpBar button {
+  padding:0; min-width:24px; min-height:27px; color:var(--green);
+  display:inline-flex; align-items:center; justify-content:center;
+}
+#toolDockHeader button:hover { background:var(--light) }
+#inspector #workspacePanel .wpBar {
+  gap:2px; padding-inline:5px;
+}
+#inspector #wpTitle {
+  margin-inline:2px; font-size:13px; white-space:normal; overflow-wrap:anywhere;
+}
+#toolDockHeader button svg, #workspacePanel .wpBar #toolHelp svg, #workspacePanel .wpBar #toolGridFold svg {
+  width:18px; height:18px; fill:none; stroke:currentColor;
+  stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round;
+}
+#toolGridFold[aria-expanded=false] svg { transform:rotate(180deg) }
+#wpExpanded #toolGridFold { display:none }
+#toolDockHeader #toolHelp[aria-expanded=true], #workspacePanel .wpBar #toolHelp[aria-expanded=true] {
+  color:white; background:var(--teal)
+}
+#toolHelpBody {
+  display:block; flex:1 1 0; min-width:0; min-height:100px; overflow:auto;
+  padding:10px 11px 14px; color:var(--ink); background:white; user-select:text;
+  font-size:12.5px; line-height:1.46; overflow-wrap:anywhere;
+}
+body:has(> #queueToggle:not([hidden])) #inspector #toolHelpBody {
+  margin-right:12px; padding-right:3px
+}
+#wpExpanded #toolHelpBody { padding:14px 18px; font-size:14px }
+#toolHelpBody p { margin:0 0 9px; color:var(--ink) }
+#toolHelpBody dl { margin:0; border-top:1px solid var(--rule) }
+#toolHelpBody dt { margin:8px 0 1px; color:var(--green); font-weight:650 }
+#toolHelpBody dd { margin:0; color:var(--ink) }
+#toolHelpBody button { margin-top:12px; min-height:29px; font-size:12px }
+#toolHelpBody:not([hidden]) ~ .scroller,
+#toolHelpBody:not([hidden]) ~ #wpContent { display:none }
+@media (forced-colors:active) {
+  #toolHelp[aria-expanded=true] { outline:2px solid Highlight }
+}

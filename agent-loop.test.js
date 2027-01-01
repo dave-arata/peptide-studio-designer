@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {runAgent,resolveActions} from './agent-loop.js'
+import {runAgent,resolveActions,lastSidebar} from './agent-loop.js'
 import {agentContext,resolveSite,commandBridge} from './agent-bridge.js'
 import {makeProject} from './project.js'
 import {selectionContext} from './cad-model.js'
@@ -40,6 +40,29 @@ test('changed workspace and Stop prevent delayed actions',async()=>{
     await assert.rejects(runAgent({...options,...flag}),/changed|Stopped/)
     assert.deepEqual(actions,[])
   }
+})
+test('only completed typed navigation supplies a sidebar handoff, with the last key winning',async()=>{
+  const sidebar={id:'sidebar',label:'Open sidebar tool',argument:'tool key',auto:true}
+  const replies=[
+    {actions:[{id:'sidebar',value:'inspect'}],continue:true},
+    {actions:[{id:'sidebar',value:'measure'}],continue:true},
+    {actions:[{id:'sidebar',value:'repair'}]}
+  ]
+  const {options,messages}=setup(replies)
+  const snapshot=()=>({tools:[sidebar]})
+  await runAgent({...options,snapshot,perform:async action=>{
+    if(action.value==='repair')throw Error('Unavailable')
+  }})
+  assert.equal(messages[0].receipts[0].sidebar,'inspect')
+  assert.equal(messages[2].receipts[0].status,'Stopped')
+  assert.equal(messages[2].receipts[0].sidebar,undefined)
+  assert.equal(lastSidebar(messages).sidebar,'measure')
+  const review=setup([{actions:[{id:'sidebar',value:'inspect'}]}])
+  await runAgent({...review.options,snapshot,auto:false})
+  assert.equal(lastSidebar(review.messages),undefined)
+  const click=setup([{actions:['ctl12']}])
+  await runAgent({...click.options,snapshot:()=>({tools:[],controls:[{id:'ctl12',kind:'click',label:'Open sidebar tool · inspect'}]})})
+  assert.equal(lastSidebar(click.messages),undefined)
 })
 test('catalog includes the complete File and Tools menu and direct commands stay typed',async()=>{
   const d=makeProject({kind:'sequence',sequence:'ACAA',shape:'extended'},{name:'unrelated_private_label'})

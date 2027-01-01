@@ -126,12 +126,45 @@ function stats(a,min=-Infinity,max=Infinity){
 }
 function mean(values){return stats(values).mean}
 
+// Context for the retrospective examples in comparison-study.json. Match both
+// endpoint and source so imported panels never inherit these interpretations.
+const examples={
+  stability:['Unfolding ΔΔG (variant minus WT)','PMC10626973/',
+    'EmCAST · WT 6W2H','Chemical unfolding at 25 °C. Positive ΔΔG indicates stabilization.',
+    'The source reports fitting errors from three titrations. Only aggregate values are available here. The variants share a WT and were selected for favorable effects.'],
+  energy:['Helix side-chain coupling (i, i+4)','PMC2373962/',
+    'Perla · 303 K','Calibrated coupling from circular dichroism at 278 K and pH 5.',
+    'The first Perla setting uses two 5° steps. The paper varies fitted helicity to test sensitivity. These ranges do not measure replicate uncertainty. The 1 kcal/mol tolerance exceeds the spread of the three estimates.'],
+  aggregation:['Thermal aggregation class','PMC5397608/',
+    'Solubis ≥ 100','Thermal stress in WT antibodies. Class 1 means high aggregation.',
+    'The score cutoff is illustrative and was applied retrospectively. The source omits antibodies 1 and 6.'],
+  binding:['Change in binding Kd vs wild type','PMC5397608/',
+    'SPR vs thermophoresis','Cross-assay agreement in ΔKd for one antibody series.',
+    'SPR changes use a WT of 4.22 nM. Thermophoresis changes use a WT of 3.7 nM. Both columns come from experiments. No affinity calculation was performed.'],
+  pocket:['Pocket center within 4 Å','/recovery-study',
+    'Cavity search','The first cavity is compared with the deposited ligand center.',
+    'The 4 Å center cutoff measures site location. It cannot establish the strength of a ligand interaction.'],
+  scaffold:['Scaffold shape retrieval','/recovery-study',
+    'Shape retrieval','Chemical identity provides the reference for the shape match.',
+    'The test compares 19 distance quantiles with a 0.5 Å cutoff. Distinct chemical identities can have similar shapes. This control has no activity endpoint.'],
+  recovery:['Top pose within 2 Å','/recovery-study',
+    'Recovery forecast','A forecast can correctly predict a missed pose.',
+    'The class forecast uses development outcomes. The geometry measurement uses the first pose after receptor alignment. Repeat seeds share a complex. Confidence refers to the forecast, without measuring affinity.']
+}
+function example(p){
+  const entry=examples[p.kind]
+  if(!p.local&&p.endpoint===entry?.[0]&&typeof p.reference==='string'&&p.reference.endsWith(entry[1])){
+    const [,,method,endpoint,scope]=entry
+    return {method,endpoint,scope,crossAssay:p.kind==='binding'}
+  }
+}
+
 export function compare(p){
   valid(Object.hasOwn(kinds,p.kind)&&[p.unit,p.endpoint].every(text)&&Array.isArray(p.cases)&&p.cases.length&&p.cases.length<=10000,'Missing comparison type, units or observations.')
   const bin=binary(p.kind,p.unit),tolerance=bin ? .5 : p.tolerance
   valid(finite(tolerance)&&tolerance>0,'Choose a positive success tolerance.')
   const ids=new Set(),dev=new Set(p.cases.filter(c=>c.split==='development').map(c=>c.family))
-  const families=new Map()
+  const families=new Map(),context=example(p)
   const rows=p.cases.map((c,i)=>{
     valid(text(c.id)&&!ids.has(c.id)&&text(c.family)&&[undefined,'development','test'].includes(c.split),'Case IDs must be unique, with a named family and valid split.')
     ids.add(c.id)
@@ -139,8 +172,11 @@ export function compare(p){
     const pred=measure(c.predicted),observed=measure(c.observed),base=measure(c.baseline).mean
     valid(c.confidence==null||finite(c.confidence)&&c.confidence>=0&&c.confidence<=1,'Invalid prediction confidence.')
     const development=c.split==='development'
+    const missing=context?.crossAssay&&!pred.n?(
+      c.reason==='Non-binder by thermophoresis'&&!observed.n?'Non-binder':
+      c.reason==='SPR unavailable'?'SPR unavailable':'Assay unavailable'):''
     const code=c.unplanned?'unplanned case':development?'development':dev.has(c.family)?'family overlap':
-      c.issue||(!pred.n?'prediction failed':!observed.n?'measurement absent':base==null?'baseline absent':
+      c.issue||missing||(!pred.n?'prediction failed':!observed.n?'measurement absent':base==null?'baseline absent':
         bin&&(![0,1].includes(pred.mean)||![0,1].includes(observed.mean))?'disputed reference':'')
     const error=!code?pred.mean-observed.mean:null,baseError=!code?base-observed.mean:null
     const hit=error==null?null:Math.abs(error)<=tolerance
@@ -161,7 +197,7 @@ export function compare(p){
   })
   const tested=rows.filter(r=>!r.code)
   const planned=rows.filter(r=>!r.unplanned&&!r.development)
-  const failures=planned.filter(r=>!r.pred.n)
+  const failures=planned.filter(r=>!r.pred.n&&!context?.crossAssay)
   const issues=planned.length-tested.length
   const limit=bin?1:Infinity
   const model=stats(grouped.map(g=>g.model),0,limit),baseline=stats(grouped.map(g=>g.baseline),0,limit),gain=stats(grouped.map(g=>g.gain),-limit,limit)
@@ -180,7 +216,9 @@ export function compare(p){
   if(!bin&&tested.some(r=>r.observed.n<2))holds.push('Some outcomes lack independent repeats.')
   if(bin&&![0,1].every(x=>tested.some(r=>r.observed.mean===x)))holds.push('Both positive and negative controls are required.')
   if(p.kind==='recovery'&&!p.local)holds.push('Previously examined complexes cannot establish accuracy on new structures.')
-  if(['energy','stability','binding'].includes(p.kind)){
+  if(context?.crossAssay){
+    holds.push('Cross-assay agreement cannot validate a simulated affinity.')
+  }else if(['energy','stability','binding'].includes(p.kind)){
     if(tested.some(r=>r.parameters!=='pass'))holds.push('Parameter checks are incomplete or failed.')
     if(tested.some(r=>r.convergence!=='pass'||r.pred.n<2))holds.push('Convergence or model repeats are unverified.')
   }
@@ -188,9 +226,51 @@ export function compare(p){
     holds.push('Calibration needs confidence on successes and misses.')
   if(brier!=null&&brier>=.25)holds.push('Confidence did not beat a constant 50% forecast.')
   if(p.synthetic||!p.local)holds.push(p.synthetic?'Synthetic demonstration only.':'Reference data are for evaluation only.')
-  return {panel:p,bin,tolerance,rows,grouped,planned:planned.length,usable:tested.length,failures:failures.length,
+  return {panel:p,context,bin,tolerance,rows,grouped,planned:planned.length,usable:tested.length,failures:failures.length,
     model,baseline,gain,brier,bins,calibrated:calibrated.length,holds,eligible:!holds.length,
     falseMatches:tested.filter(r=>r.error>0).length,missed:tested.filter(r=>r.error<0).length,hits:tested.filter(r=>r.hit).length}
+}
+
+// Counts below describe supplied values, never inferred independent repeats.
+// Keep successful forecasts distinct from successful pose recoveries.
+export function evidenceInventory(panels){
+  return panels.map((p,index)=>{
+    const r=compare(p)
+    const tested=r.rows.filter(x=>!x.code)
+    const hasEnergy=['energy','stability','binding'].includes(p.kind)&&!r.context?.crossAssay
+    const supplied=key=>hasEnergy?{
+      pass:tested.filter(x=>x[key]==='pass').length,
+      fail:tested.filter(x=>x[key]==='fail').length,
+      unknown:tested.filter(x=>x[key]==='unknown').length
+    }:null
+    return {
+      index,kind:p.kind,unit:p.unit,local:!!p.local,synthetic:!!p.synthetic,context:r.context,
+      source:p.synthetic?'Synthetic':p.local?'Local':'Reference',
+      planned:r.planned,usable:r.usable,families:r.grouped.length,development:r.rows.filter(x=>x.development).length,
+      unplanned:r.rows.filter(x=>x.unplanned).length,failures:r.failures,
+      nonbinders:r.rows.filter(x=>x.code==='Non-binder').length,missingSPR:r.rows.filter(x=>x.code==='SPR unavailable').length,
+      metric:r.bin?'Mismatch rate':'Mean absolute error',model:r.model.mean,baseline:r.baseline.mean,
+      hits:r.hits,recovered:p.kind==='recovery'&&r.bin?tested.filter(x=>x.observed.mean===1).length:null,
+      forecasts:r.calibrated,brier:r.brier,parameters:supplied('parameters'),convergence:supplied('convergence'),
+      repeatedPredictions:tested.filter(x=>x.pred.n>=2).length,repeatedOutcomes:tested.filter(x=>x.observed.n>=2).length,
+      holds:r.holds
+    }
+  })
+}
+
+export function inventoryCSV(panels){
+  const fields=['panel_alias','comparison','source','unit','planned','compared','families','development','unplanned',
+    'predictions_failed','non_binders','spr_unavailable','metric','comparison_error','baseline_error','within_tolerance_or_correct',
+    'poses_recovered','confidence_count','brier','repeated_prediction_cases','repeated_observation_cases',
+    'parameter_flags_pass','parameter_flags_fail','parameter_flags_unknown','convergence_flags_pass','convergence_flags_fail',
+    'convergence_flags_unknown','review_gate','holds']
+  const flags=s=>[s?.pass,s?.fail,s?.unknown]
+  return csv([fields,...evidenceInventory(panels).map(x=>[
+    'P'+(x.index+1),kinds[x.kind],x.source,unitList.has(x.unit)?x.unit:'unit withheld',x.planned,x.usable,x.families,
+    x.development,x.unplanned,x.failures,x.nonbinders,x.missingSPR,x.metric,x.model,x.baseline,x.hits,x.recovered,x.forecasts,x.brier,
+    x.repeatedPredictions,x.repeatedOutcomes,...flags(x.parameters),...flags(x.convergence),
+    x.holds.length?'blocked':'review required',x.holds.join(' ')
+  ])])
 }
 
 // Export built-in terms and numbers only. No case IDs, hashes, free text, filenames or chart fields.
@@ -208,7 +288,7 @@ export function comparisonCSV(report,reviewed=false){
   const interval=a=>a.ci||[null,null]
   const data=rows.map(r=>{
     if(!families.has(r.family))families.set(r.family,'F'+(families.size+1))
-    return ['C'+r.index,r.unplanned?'':families.get(r.family),kinds[p.kind],unit,r.unplanned?'unplanned':r.development?'development':'test',
+    return ['C'+r.index,r.unplanned?'':families.get(r.family),kinds[p.kind],unit,r.unplanned?'unplanned':r.development?'development':p.cases[r.index-1].split==='test'?'test':'reference',
       r.observed.mean,r.observed.n,r.observed.sd,...interval(r.observed),r.pred.mean,r.pred.n,r.pred.sd,...interval(r.pred),r.base,r.error,
       r.baseError,r.result,r.excluded,r.confidence,report.tolerance,r.parameters,r.convergence,model.n,
       model.mean,baseline.mean,gain.mean,...interval(gain),...interval(model),...interval(baseline),brier,report.planned,report.usable,report.failures,state,holds.join(' ')]

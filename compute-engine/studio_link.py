@@ -1,6 +1,7 @@
 """Version 2 of the local Designer bridge. No job is released by this module."""
 import json
 import math
+import os
 from pathlib import Path
 import re
 import uuid
@@ -237,6 +238,31 @@ def submission(req,result,receipt=None):
     return result
 
 
+def _publish_input(path,blob):
+    """Publish a complete frozen file once, even across concurrent submissions."""
+    if not path.exists():
+        tmp=path.with_name(uuid.uuid4().hex+'.tmp')
+        try:
+            tmp.write_bytes(blob)
+            try:
+                if os.name=='nt':
+                    # On Windows rename refuses an existing destination. Never
+                    # replace the winning file while a worker is reading it.
+                    tmp.rename(path)
+                else:
+                    # POSIX rename would overwrite the other submitter.
+                    os.link(tmp,path)
+                return
+            except OSError as exc:
+                # Windows can report a sharing violation rather than EEXIST.
+                if not path.exists():
+                    raise ValueError('Cannot save the frozen Designer input. Check queue permissions and use a filesystem supporting atomic file creation.') from exc
+        finally:
+            tmp.unlink(missing_ok=True)
+    if path.read_bytes()!=blob:
+        raise ValueError('The saved Designer input differs from this snapshot.')
+
+
 def execute(q,req):
     validate(req)
     with q.db() as c:
@@ -273,13 +299,7 @@ def execute(q,req):
     if kind in ('loops','variants'):
         inputs.append((folder/'batch.json',encoded(dict(digest=req['digest'],settings=opts))))
     for path,blob in inputs:
-        if path.exists():
-            if path.read_bytes()!=blob:
-                raise ValueError('The saved Designer input differs from this snapshot.')
-        else:
-            tmp=folder/(uuid.uuid4().hex+'.tmp')
-            tmp.write_bytes(blob)
-            tmp.replace(path)
+        _publish_input(path,blob)
     params=parameters(q,req,source)
     name=f"Designer · {req['title'][:40]} · r{req['revision']} · {kind} · {key[:8]}"
     response=q.submit(dict(kind=KINDS[kind],name=name,hold=True,target=req.get('target','local'),

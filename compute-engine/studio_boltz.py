@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import time
 
 from studio_recovery import require, sha, encode, atomic
@@ -16,6 +17,7 @@ from studio_boltz_worker import predict
 
 ROOT=Path(__file__).resolve().parent
 KIND='analysis_boltz'
+DIRECT='Predict complex'
 PANEL='Five-protein comparison'
 RANK='Rank saved Vina poses'
 CPU='CPU'
@@ -27,6 +29,7 @@ IMPORT='Import Colab results'
 CIF='Import Boltz-2 model'
 CHAI='Import Chai-1 model'
 PLATFORMS=(CPU,GPU,SSH,SSH_GPU,COLAB,IMPORT,CIF,CHAI)
+AUTO='Standard on CPU, paired on GPU'
 PAIR='With and without potentials'
 ON='With potentials'
 OFF='Without potentials'
@@ -40,14 +43,27 @@ def specs():
     def choice(key,label,options,**kw):
         return dict(key=key,kind='choice',label=label,options=list(options),default=options[0],**kw)
     return [dict(id=KIND,title=LABEL,resource='gpu',env='dock',pausable=False,presets=[],
-        description='Compare the same five public complexes with and without physics potentials, or rank an existing docking search. Requires a separate Boltz runtime for direct inference.',
-        fields=[choice('study','Task',[PANEL,RANK]),choice('platform','Prediction source',PLATFORMS,
+        description='Predict a protein and ligand together with Boltz-2. A saved Vina search is only needed to reorder docking poses.',
+        fields=[choice('study','Task',[DIRECT,RANK,PANEL]),choice('platform','Prediction source',PLATFORMS,
             help='CPU and CUDA use a separate Python environment. SSH uses the configured Boltz host. Colab export creates a notebook without uploading data.'),
+            dict(key='sequence',kind='text',label='Protein sequence',default='',maxLength=5000,when={'study':DIRECT},
+                 help='One chain, 4–5000 standard amino acids in one-letter notation. No alignment or template is sent.'),
+            dict(key='smiles',kind='text',label='Ligand SMILES',optional=True,default='',when={'study':DIRECT},
+                 help='Enter one connected molecule or choose a ligand file below. Include stereochemistry and charge.'),
+            dict(key='ligandFile',kind='file',label='Ligand file',optional=True,default='',when={'study':DIRECT},
+                 help='One molecule in SDF, MOL or SMI format. Leave empty when using SMILES.'),
+            dict(key='molBlock',kind='text',label='Embedded ligand',optional=True,default='',maxLength=128000,when={'study':DIRECT}),
+            dict(key='referenceProtein',kind='file',label='Reference protein (optional)',optional=True,default='',when={'study':DIRECT},
+                 help='Local comparison after prediction only. Supply one complete matching chain in a PDB file and its bound ligand.'),
+            dict(key='referenceLigand',kind='file',label='Bound reference ligand (optional)',optional=True,default='',when={'study':DIRECT},
+                 help='A single 3D SDF or MOL in the same coordinate frame as the reference protein.'),
+            dict(key='planKey',kind='text',label='Evaluation receipt (optional)',optional=True,default='',maxLength=140,
+                 when={'study':DIRECT},help='Filled by Evaluation plan for paired local comparisons. Leave blank for regular predictions.'),
             dict(key='job',kind='text',label='Designer docking task ID',default='',when={'study':RANK}),
-            dict(key='chain',kind='text',label='Receptor chain',optional=True,default='',when={'study':RANK}),
-            choice('physics','Physics potentials',[PAIR,ON,OFF],when={'study':RANK}),
-            dict(key='seed',kind='int',min=1,max=2147483647,label='Seed',default=149,when={'study':RANK}),
-            dict(key='samples',kind='int',min=1,max=5,label='Predictions per setting',default=1,when={'study':RANK},
+            dict(key='chain',kind='text',label='Source protein chain',optional=True,default='',when={'study':[DIRECT,RANK]}),
+            choice('physics','Physics potentials',[AUTO,ON,OFF,PAIR],when={'study':[DIRECT,RANK]}),
+            dict(key='seed',kind='int',min=1,max=2147483647,label='Seed',default=149,when={'study':[DIRECT,RANK]}),
+            dict(key='samples',kind='int',min=1,max=5,label='Predictions per setting',default=1,when={'study':[DIRECT,RANK]},
                  help='Keep the top confidence prediction before any comparison.'),
             dict(key='prediction',kind='file',default='',label='Downloaded results ZIP or selected mmCIF',
                  when={'platform':[IMPORT,CIF,CHAI]})])]
@@ -58,14 +74,106 @@ def python_for(platform):
     return Path(os.environ.get(key,BASE/('gpu' if platform==GPU else 'cpu')/('Scripts/python.exe' if os.name=='nt' else 'bin/python')))
 
 
+def identity(info):
+    runner=sha((ROOT/'studio_boltz_cli.py').read_bytes().replace(b'\r\n',b'\n'))
+    fields=[info[k] for k in ('sequenceSha256','smilesSha256','referenceInputs','rdkit','scaffoldSha256')]
+    modules=('studio_boltz_profile.py','studio_boltz_worker.py','studio_boltz_direct.py','studio_boltz_rank.py','studio_boltz.py')
+    implementation=[sha((ROOT/name).read_bytes().replace(b'\r\n',b'\n')) for name in modules]
+    return dict(inputSha256=sha(encode(fields+[cli.ENGINE,cli.WEIGHT_SHA,runner,implementation])),
+                release=cli.ENGINE,weights=cli.WEIGHT_SHA,runner=runner)
+
+
+def preview(q,p):
+    info=_preview(q,p)
+    return dict(info,evaluation=identity(info))
+
+
+def _preview(q,p):
+    """Local RDKit checks use the docking environment even when Boltz is absent."""
+    require(isinstance(p,dict),'Check the protein and ligand inputs.')
+    exe=Path(q.PY['dock'])
+    require(exe.is_file(),'The docking environment is missing. Install the docking package to validate the ligand.')
+    if exe.samefile(sys.executable):
+        import studio_boltz_direct as direct
+        return direct.prepare(p)[0]
+    body=encode(p)
+    require(len(body)<=1_000_000,'The molecule request is too large.')
+    proc=subprocess.run([str(exe),'-I','-B','-X','utf8',str(ROOT/'studio_boltz_direct.py')],
+        input=body,capture_output=True,timeout=35,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+    require(0<len(proc.stdout)<128_000,'The docking environment could not prepare this ligand.')
+    info=json.loads(proc.stdout)
+    require(proc.returncode==0 and 'error' not in info,info.get('error','Invalid ligand.'))
+    return info
+
+
+def preflight(provider):
+    """Report local availability. Never invoke a model or contact a remote worker here."""
+    cache=Path(os.environ.get('BOLTZ_CACHE',str(Path.home()/'.boltz'))).expanduser().resolve()
+    exe=python_for(provider)
+    installing=(exe.parent.parent/'.peptide-boltz-installing').exists()
+    ready=exe.is_file() and not installing
+    disk=ram=total=None
+    issues=[]
+    try:
+        import psutil
+        memory=psutil.virtual_memory()
+        ram=round(memory.available/2**30,2)
+        total=round(memory.total/2**30,2)
+    except (OSError,ImportError):
+        pass
+    cached=False
+    try:
+        root=next(path for path in (cache,*cache.parents) if path.is_dir())
+        disk=round(shutil.disk_usage(root).free/2**30,2)
+        weights=cache/'boltz2_conf.ckpt'
+        cached=weights.is_file() and weights.stat().st_size>0 and (cache/'mols').is_dir() and any((cache/'mols').iterdir())
+    except (StopIteration,OSError):
+        issues.append('The local cache location could not be checked.')
+    if installing:
+        issues.append('Boltz installation is incomplete. Finish setup-boltz.ps1 before launching this task.')
+    elif not ready:
+        issues.append('Boltz '+provider+' runtime is missing. Run setup-boltz.ps1 for this device or choose another source.')
+    available=disk is None or disk>=(.25 if cached else 10)
+    if not available:
+        issues.append('Insufficient estimated cache space. Choose a larger BOLTZ_CACHE or install the offline weights.')
+    if not cached:
+        issues.append('First inference may download model weights and molecule data. Reserve about 10 GiB.')
+    if ram is not None and ram<4:
+        issues.append('Less than 4 GiB of RAM currently available. A large prediction may fail.')
+    return dict(ready=ready and available,cache=str(cache),diskGiB=disk,ramGiB=ram,totalRamGiB=total,
+                cached=cached,downloadGiB=0 if cached else 10,issues=issues)
+
+
+def check_plan(p,info):
+    key=p.get('planKey','')
+    if not key:
+        return
+    require(p['study']==DIRECT and p['platform'] in (CPU,GPU) and p['physics']==PAIR
+            and p['samples']==1 and info['referenceInputs'] and not info['warnings'],
+            'Planned tasks need both physics settings, one sample and a fully specified local reference.')
+    require(isinstance(key,str) and re.fullmatch('[a-f0-9]{64}[.][0-9]{2}[.][a-f0-9]{64}',key)
+            and key.split('.')[2]==identity(info)['inputSha256'],
+            'Planned input, reference or runtime changed. Review the evaluation plan.')
+
+
 def validate(kind,p):
-    require(kind==KIND and p.get('study') in (PANEL,RANK) and p.get('platform') in PLATFORMS,
+    require(kind==KIND and p.get('study') in (DIRECT,PANEL,RANK) and p.get('platform') in PLATFORMS,
             'Select a Boltz study and inference source.')
     provider=p['platform']
+    if p['physics']==AUTO:
+        p['physics']=ON if p['study']==DIRECT else OFF if p['study']==RANK and provider in (CPU,SSH) else PAIR
     require(type(p['samples']) is int and type(p['seed']) is int,'Seed and sample count must be integers.')
-    if p['study']==RANK:
-        require(re.fullmatch('[0-9a-f]{32}',p['job']) and re.fullmatch('[A-Za-z0-9]?',p['chain']),
-                'Choose a completed Designer docking task and a single receptor chain.')
+    if p['study'] in (DIRECT,RANK):
+        if p['study']==RANK:
+            require(re.fullmatch('[0-9a-f]{32}',p['job']) and re.fullmatch('[A-Za-z0-9]?',p['chain']),
+                    'Choose a completed Designer docking task and a single receptor chain.')
+        else:
+            import studio_queue as q
+            info=preview(q,p)
+            check_plan(p,info)
+            # Freeze the exact graph in the job. A later edit to the input file
+            # cannot silently change the molecule on release or retry.
+            p.update(smiles=info['smiles'],sequence=info['sequence'],molBlock='',ligandFile='')
         require(p['physics'] in (PAIR,ON,OFF) and type(p['samples']) is int and 1<=p['samples']<=5
                 and type(p['seed']) is int and 1<=p['seed']<=2147483647,'Check sampling options.')
     else:
@@ -74,6 +182,11 @@ def validate(kind,p):
         panel.protocol()
     if provider in (CPU,GPU):
         require(python_for(provider).is_file(),'Boltz '+provider+' runtime unavailable. Run setup-boltz.ps1 for that device or export the Colab notebook.')
+        if p['study']==DIRECT:
+            checks=preflight(provider)
+            require(checks['ready'],' '.join(checks['issues']))
+            if p.get('planKey'):
+                require(checks['cached'],'Stage the matching local weights and molecule cache before paired evaluation.')
     if provider in (SSH,SSH_GPU):
         require(REMOTE.is_file(),'Configure a verified Linux host in Boltz/linux.json first.')
     if provider in (IMPORT,CIF,CHAI):
@@ -96,38 +209,6 @@ def ssh_args():
           '-o','ConnectTimeout=15','-o','ServerAliveInterval=30','-o','UserKnownHostsFile="'+known.as_posix()+'"',
           '-i',str(key),'-p',str(port),host]
     return argv
-
-
-def study_enabled():
-    try:
-        return json.loads(REMOTE.read_bytes()).get('study') is True
-    except (ValueError, OSError):
-        return False
-
-
-def live(tag=None):
-    require(study_enabled(),'A Linux study is not configured on this computer.')
-    proc=subprocess.run(ssh_args()+['cd ~/PeptideStudio/boltz-034 && cat work/progress.json'],capture_output=True,
-                        timeout=20,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
-    require(proc.returncode==0 and len(proc.stdout)<150000,'The Linux study is unavailable. Check the connection.')
-    data=json.loads(proc.stdout)
-    require(data['panel']==panel.PANEL and data['state'] in ('Running','Complete','Stopped','Evaluating'))
-    tags={code+'_'+arm for code in panel.CASES for arm in panel.ARMS}
-    require(type(data['records']) is dict and set(data['records'])<=tags and
-            data['finished']==len(data['records']) and data['total']==len(tags))
-    if data['state']=='Complete':
-        require(data['finished']==data['total'] and data['validation']['panel']==panel.PANEL)
-    if tag is not None:
-        require(type(tag) is str and tag in tags and data['state']=='Complete' and
-                data['records'][tag], 'Select a model from a completed validation.')
-        code=tag.split('_')[0]
-        path=f'work/{tag}/boltz_results_{code}/predictions/{code}/{code}_model_0.cif'
-        model=subprocess.run(ssh_args()+['cd ~/PeptideStudio/boltz-034 && head -c '+str(panel.LIMIT+1)+' '+path],
-                             capture_output=True,timeout=30,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
-        require(model.returncode==0 and 0<len(model.stdout)<=panel.LIMIT and sha(model.stdout)==data['records'][tag],
-                'The saved Linux prediction is unavailable or changed.')
-        return dict(model=model.stdout.decode('utf8'),sha256=sha(model.stdout))
-    return dict(progress=data)
 
 
 def ssh_predict(data,arm,p):
@@ -153,7 +234,7 @@ def calculate(sources,arms,p,out):
         with Path(p['prediction']).open('rb') as f:
             data=f.read(panel.LIMIT+1)
         require(0<len(data)<=panel.LIMIT,'File too large.')
-        return {('docking','imported'):data},{}
+        return {(next(iter(sources)),'imported'):data},{}
     predictions,issues={},{}
     total=len(sources)*len(arms)
     for name,raw in sources.items():
@@ -166,8 +247,14 @@ def calculate(sources,arms,p,out):
                 if provider in (SSH,SSH_GPU):
                     data=ssh_predict(raw,arm,p)
                 else:
-                    data=predict(python_for(provider),ROOT/'studio_boltz_cli.py',source,out/tag,arm,
-                                 p['seed'],p['samples'],'gpu' if provider==GPU else 'cpu',out/(tag+'.log'),False)
+                    offline=p['study']==DIRECT and preflight(provider)['cached']
+                    runner=ROOT/'studio_boltz_cli.py'
+                    if p.get('planKey'):
+                        require(offline,'The paired model cache is missing.')
+                        runner=ROOT/'studio_boltz_profile.py'
+                        (out/(tag+'.profile.json')).unlink(missing_ok=True)
+                    data=predict(python_for(provider),runner,source,out/tag,arm,
+                                 p['seed'],p['samples'],'gpu' if provider==GPU else 'cpu',out/(tag+'.log'),offline)
                 require(type(data) is bytes and 0<len(data)<=panel.LIMIT,'Invalid model size.')
                 predictions[name,arm]=data
             except (ValueError,RuntimeError,OSError,subprocess.SubprocessError) as e:
@@ -179,7 +266,19 @@ def calculate(sources,arms,p,out):
     return predictions,issues
 
 
-def analyze(q,p,inputs,arms,blobs,out,issues):
+def _confidence(out,tag):
+    """Only report the top-ranked model confidence if supplied by this local run."""
+    files=list((out/tag).glob('boltz_results_*/predictions/*/confidence_complex_model_0.json'))
+    if len(files)==1 and files[0].stat().st_size<1_000_000:
+        try:
+            value=json.loads(files[0].read_bytes())['confidence_score']
+            if type(value) in (int,float) and 0<=value<=1:return value
+        except (ValueError,TypeError,KeyError,OSError):
+            pass
+    return None
+
+
+def analyze(q,p,inputs,arms,blobs,out,issues,prepared=None,elapsed=None):
     require(set(blobs)=={(name,arm) for name in inputs for arm in arms},'Incomplete prediction ledger.')
     records={}
     for (name,arm),raw in blobs.items():
@@ -193,10 +292,43 @@ def analyze(q,p,inputs,arms,blobs,out,issues):
              engine='Chai-1' if p['platform']==CHAI else 'Boltz-2',
              release=None if p['platform'] in (CIF,CHAI) else cli.ENGINE,
              inputs={k:sha(v) for k,v in inputs.items()})
+    if p['study']==DIRECT:
+        require(prepared is not None,'Missing direct prediction inputs.')
+        imported=p['platform'] in (CIF,CHAI)
+        run.update(physics=None if imported else p['physics'],elapsedSeconds=elapsed,
+                   weightsRelease=None if imported else 'boltz2_conf.ckpt',
+                   expectedWeightsSha256=None if imported else cli.WEIGHT_SHA,
+                   runnerSha256=None if imported else sha((ROOT/'studio_boltz_cli.py').read_bytes().replace(b'\r\n',b'\n')),
+                   alignment=None if imported else 'Single sequence, no MSA or templates',
+                   referenceInputs=prepared[0]['referenceInputs'])
+        if p.get('planKey'):
+            check_plan(p,prepared[0])
+            run['planKey']=p['planKey']
+            run['resources']={}
+            for arm in arms:
+                profile=out/('complex_'+arm+'.profile.json')
+                if profile.is_file() and not profile.is_symlink() and profile.stat().st_size<2048:
+                    run['resources'][arm]=json.loads(profile.read_bytes())
+        if imported:
+            run.update(samples=None,seed=None)
     atomic(out/'locked.json',encode(run))
     print('PROGRESS 92 Predictions locked. Checking coordinates.',flush=True)
     if p['study']==PANEL:
         run['validation']=panel.evaluate(blobs)
+    elif p['study']==DIRECT:
+        import studio_boltz_direct as direct
+        models={}
+        for arm in arms:
+            raw=blobs['complex',arm]
+            if raw is None:continue
+            tag='complex_'+arm
+            try:
+                confidence=_confidence(out,tag) if p['platform'] in (CPU,GPU) else None
+                models[arm]=direct.review(prepared,raw,run['engine'],tag,confidence)
+            except (ValueError,RuntimeError,IndexError,TypeError) as exc:
+                issues[tag]=str(exc)[:300]
+        require(models,'No usable prediction. '+next(iter(issues.values()),'Check model geometry.'))
+        run['direct']=dict(prepared[0],models=models)
     else:
         import studio_boltz_rank as ranking
         ranks={}
@@ -221,7 +353,14 @@ def run(kind,p,out):
     validate(kind,p)
     out=Path(out).resolve()
     out.mkdir(parents=True,exist_ok=True)
-    if p['study']==PANEL:
+    prepared=None
+    if p['study']==DIRECT:
+        import studio_boltz_direct as direct
+        prepared=direct.prepare(p)
+        check_plan(p,prepared[0])
+        inputs={'complex':direct.source(prepared[0])}
+        atomic(out/'complex.yaml',inputs['complex'])
+    elif p['study']==PANEL:
         inputs={k:panel.input_bytes(k) for k in panel.CASES}
     else:
         import studio_boltz_rank
@@ -232,10 +371,13 @@ def run(kind,p,out):
         import studio_boltz_colab as colab
         path=colab.export(out,inputs,arms,p['seed'],p['samples'])
         result=dict(version=1,study=p['study'],platform=COLAB,notebook=sha(Path(path).read_bytes()),
-                    job=p['job'],seed=p['seed'],samples=p['samples'],arms=list(arms))
+                    job=p.get('job',''),seed=p['seed'],samples=p['samples'],arms=list(arms))
+        if prepared:
+            result.update(physics=p['physics'],inputs={'complex':sha(inputs['complex'])})
     else:
+        start=time.monotonic()
         blobs,errors=calculate(inputs,arms,p,out)
-        result=analyze(q,p,inputs,arms,blobs,out,errors)
+        result=analyze(q,p,inputs,arms,blobs,out,errors,prepared,round(time.monotonic()-start,3))
     atomic(out/'boltz.json',encode(result))
     print('PROGRESS 100', 'Colab notebook prepared. No upload.' if p['platform']==COLAB else 'Prediction review saved.',flush=True)
 
@@ -248,12 +390,38 @@ def seal(q,key,out):
 
 
 def reports(q,req):
-    if req.get('live') is True:return live(req.get('model'))
+    require(not req.get('live') and not req.get('rerank'),'Use Compute Scheduler for task progress.')
+    if 'preview' in req:return preview(q,req['preview'])
+    if 'plan' in req:
+        plan=req['plan']
+        require(isinstance(plan,str) and re.fullmatch('[0-9a-f]{64}',plan),'Invalid evaluation plan.')
+        # Return attempts in submission order, including failures and retries.
+        # The ordinary result path still verifies each report before use.
+        with q.db() as c:
+            rows=c.execute("SELECT id,created,state,params FROM jobs WHERE kind=? AND params LIKE ? ORDER BY created,seq LIMIT 513",
+                           (KIND,'%'+plan+'.%')).fetchall()
+        require(len(rows)<=512,'Too many matching tasks. Review the Scheduler records.')
+        jobs=[]
+        for row in rows:
+            tag=json.loads(row['params']).get('planKey','')
+            if tag.startswith(plan+'.'):
+                jobs.append(dict(id=row['id'],created=row['created'],state=row['state'],key=tag))
+        return dict(jobs=jobs)
     key=req.get('id')
     with q.db() as c:
         if not key:
             rows=c.execute(q.ROWS+' WHERE j.kind=? ORDER BY j.seq DESC LIMIT 120',(KIND,)).fetchall()
-            return dict(live=study_enabled(),host=REMOTE.is_file(),cpu=python_for(CPU).is_file(),gpu=python_for(GPU).is_file(),
+            docking=[]
+            for item in c.execute("SELECT j.id,j.name,d.settings FROM designer_links d JOIN jobs j ON j.id=d.id WHERE j.state='Complete' AND d.tool='docking' ORDER BY j.updated DESC"):
+                try:
+                    settings=json.loads(item['settings'])
+                    chains=settings['chains']
+                    if type(chains) is list and chains and all(type(ch) is str for ch in chains):
+                        docking.append(dict(id=item['id'],name=item['name'],chains=chains))
+                except (TypeError,KeyError,ValueError):
+                    continue
+            return dict(docking=docking,host=REMOTE.is_file(),cpu=python_for(CPU).is_file(),gpu=python_for(GPU).is_file(),
+                        preflight={platform:preflight(platform) for platform in (CPU,GPU)},
                         jobs=[dict(id=r['id'],name=r['name'],state=r['state'],progress=r['pct'],message=r['message'],
                                    job=json.loads(r['params']).get('job'),platform=json.loads(r['params'])['platform']) for r in rows])
         r=c.execute(q.ROWS+' WHERE j.id=? AND j.kind=? AND j.state=?',(key,KIND,'Complete')).fetchone()
@@ -271,6 +439,8 @@ def reports(q,req):
                 sha(notebook.read_bytes())==result['notebook'],'Notebook changed since export.')
     tag=req.get('model')
     if tag:
+        if result.get('direct'):
+            require(any(item['tag']==tag for item in result['direct']['models'].values()),'The requested model failed geometry checks.')
         require(isinstance(tag,str) and isinstance(result.get('records'),dict) and result['records'].get(tag) and re.fullmatch('[a-zA-Z0-9_]+',tag))
         f=folder/(tag+'.cif')
         require(f.is_file() and not f.is_symlink() and f.resolve().parent==folder.resolve() and f.stat().st_size<=panel.LIMIT,'Prediction unavailable.')
@@ -278,3 +448,43 @@ def reports(q,req):
         require(sha(model)==result['records'][tag],'Prediction changed.')
         return dict(model=model.decode('utf8'),sha256=sha(model))
     return dict(report=result,id=key,sha256=expected)
+
+
+def command(argv=None):
+    """Queue a direct calculation using exactly the same protocol as the desktop."""
+    import argparse
+    import studio_queue as q
+    ap=argparse.ArgumentParser(description='Predict one complex in the local Peptide Studio queue.')
+    ap.add_argument('--sequence',required=True,help='One protein sequence in one-letter notation')
+    ligand=ap.add_mutually_exclusive_group(required=True)
+    ligand.add_argument('--smiles',default='')
+    ligand.add_argument('--ligand-file',dest='ligandFile',default='')
+    ap.add_argument('--chain',default='')
+    ap.add_argument('--reference-protein',dest='referenceProtein',default='')
+    ap.add_argument('--reference-ligand',dest='referenceLigand',default='')
+    ap.add_argument('--platform',choices=PLATFORMS,default=CPU)
+    ap.add_argument('--prediction',default='',help='CIF or ZIP for import only')
+    ap.add_argument('--seed',type=int,default=149)
+    ap.add_argument('--samples',type=int,default=1)
+    setting=ap.add_mutually_exclusive_group()
+    setting.add_argument('--without-potentials',dest='physics',action='store_const',const=OFF)
+    setting.add_argument('--paired',dest='physics',action='store_const',const=PAIR)
+    ap.set_defaults(physics=ON)
+    ap.add_argument('--hold',action='store_true',help='Save without launching')
+    ap.add_argument('--preview',action='store_true',help='Only check local inputs, without submitting a task')
+    values=vars(ap.parse_args(argv))
+    hold=values.pop('hold')
+    preview_only=values.pop('preview')
+    values['study']=DIRECT
+    if preview_only:
+        info=preview(q,values)
+        return dict(inputs=info,physics=values['physics'],platform=values['platform'],
+                    preflight=preflight(values['platform']) if values['platform'] in (CPU,GPU) else None)
+    return q.submit(dict(kind=KIND,params=values,target='local',name='Boltz-2 · Predict complex',hold=hold))
+
+
+if __name__=='__main__':
+    try:
+        print(json.dumps(command(),allow_nan=False))
+    except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:
+        sys.exit(str(exc))

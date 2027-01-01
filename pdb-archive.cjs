@@ -1,6 +1,7 @@
 // The renderer supplies a small set of typed filters, never a URL or GraphQL expression.
 const METHODS={xray:'X-RAY DIFFRACTION',nmr:'SOLUTION NMR',em:'ELECTRON MICROSCOPY'}
 const TYPES=['','Protein','Peptide','Antibody','Kinase']
+const coverage=require('./pdb-coverage.cjs')
 const PAGE=15
 const ENTRY=/^(?:[1-9][A-Z0-9]{3}|PDB_[A-Z0-9]{8})$/
 function normalizeCode(value) {
@@ -78,9 +79,9 @@ async function get(url,limit=4_000_000) {
   }
   return Buffer.concat(parts)
 }
-const fields='rcsb_id struct{title} rcsb_primary_citation{title} rcsb_binding_affinity{comp_id type} exptl{method} rcsb_accession_info{initial_release_date} '+
+const fields=coverage.assemblyFields+' rcsb_id struct{title} rcsb_primary_citation{title} rcsb_binding_affinity{comp_id type} exptl{method} rcsb_accession_info{initial_release_date} '+
   'rcsb_entry_info{resolution_combined deposited_atom_count} '+
-  'polymer_entities{rcsb_polymer_entity{pdbx_description pdbx_mutation} entity_poly{rcsb_mutation_count pdbx_strand_id type rcsb_sample_sequence_length} '+
+  'polymer_entities{'+coverage.mapped+' rcsb_polymer_entity{pdbx_description pdbx_mutation} entity_poly{rcsb_mutation_count pdbx_strand_id type rcsb_sample_sequence_length} '+
   'rcsb_entity_source_organism{ncbi_scientific_name rcsb_gene_name{value}} rcsb_polymer_entity_container_identifiers{uniprot_ids}} '+
   'nonpolymer_entities{pdbx_entity_nonpoly{comp_id} nonpolymer_comp{chem_comp{id name formula_weight} drugbank{drugbank_container_identifiers{drugbank_id}}}}'
 const strings=values=>[...new Set(values.filter(Boolean))].slice(0,24)
@@ -104,18 +105,21 @@ function hit(rec){
   const compounds=(rec.nonpolymer_entities||[]).map(p=>p.nonpolymer_comp).filter(c=>c?.chem_comp?.id).map(c=>({
     id:c.chem_comp.id,name:c.chem_comp.name,weight:c.chem_comp.formula_weight,drugbank:c.drugbank?.drugbank_container_identifiers?.drugbank_id}))
   const evidence=(rec.rcsb_binding_affinity||[]).map(x=>[x.comp_id,x.type].filter(Boolean).join(' '))
-  return {code,constructs,compounds,evidence,citation:rec.rcsb_primary_citation?.title||'',resolution:res,title:rec.struct?.title||code,detail:[...how,res&&res+' Å',date?.slice(0,4)].filter(Boolean).join(' · '),
+  const assemblies=(rec.assemblies||[]).slice(0,24).map(a=>({id:a.rcsb_id,count:a.pdbx_struct_assembly?.oligomeric_count,proteins:a.rcsb_assembly_info?.polymer_entity_count_protein,description:a.pdbx_struct_assembly?.oligomeric_details}))
+  const mappings=proteins.flatMap(coverage.mapsFor).slice(0,48)
+  return {code,assemblies,mappings,constructs,compounds,evidence,citation:rec.rcsb_primary_citation?.title||'',resolution:res,title:rec.struct?.title||code,detail:[...how,res&&res+' Å',date?.slice(0,4)].filter(Boolean).join(' · '),
     chains,protein:proteins.length>0,components:ligands.join(', '),organisms:organisms.join(', '),
     names:names.join(' · ').slice(0,650),genes,accessions,ligands,date,atoms}
 }
 async function search(data,read=get){
   const body=buildQuery(data)
   const exact=data.filters?.state==='exact'
-  if(exact)body.request_options.paginate={start:0,rows:1200}
+  const refine=coverage.parse(data.filters)
+  if(exact||refine)body.request_options.paginate={start:0,rows:exact?1200:300}
   const results=await read('https://search.rcsb.org/rcsbsearch/v2/query?json='+encodeURIComponent(JSON.stringify(body)))
   if(!results)return {hits:[],total:0}
   const {result_set=[],total_count}=JSON.parse(results)
-  let ids=result_set.slice(0,exact?1200:PAGE).map(x=>normalizeCode(x.identifier))
+  let ids=result_set.slice(0,exact?1200:refine?300:PAGE).map(x=>normalizeCode(x.identifier))
   let total=total_count
   if(exact){
     // The text index cannot search pdbx_mutation. Match gene-specific annotations locally.
@@ -133,7 +137,15 @@ async function search(data,read=get){
     }
     const start=data.start||0
     total=accepted.size
-    ids=ids.filter(code=>accepted.has(code)).slice(start,start+PAGE)
+    ids=ids.filter(code=>accepted.has(code))
+    if(!refine)ids=ids.slice(start,start+PAGE)
+  }
+  if(refine){
+    if(total>ids.length||ids.length>300)throw Error('Narrow to 300 entries using a gene, method or resolution before filtering assembly or coverage.')
+    ids=await coverage.refine(ids,refine,data,read)
+    total=ids.length
+    const start=data.start||0
+    ids=ids.slice(start,start+PAGE)
   }
   if(!ids.length)return {hits:[],total:0}
   const q='{entries(entry_ids:'+JSON.stringify(ids)+'){'+fields+'}}'

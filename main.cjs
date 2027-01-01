@@ -6,7 +6,9 @@ const proof = !app.isPackaged && process.argv.includes('--proof')
 const examples = {antibody:'1FDL',protein:'1UBQ',peptide:'1L2Y'}
 const formats = {
   pscheck:'Peptide Studio check package',psworkspace:'Designer workspace',
-  psscaffold:'Easy-Scaffold sketch',json:'Designer check report',psevidence:'Frozen evidence review',psdesign:'Designer project',pslink:'Investigator structure link', pdb:'Protein Data Bank coordinates',
+  psscaffold:'Easy-Scaffold sketch',psplan:'Paired evaluation plan',psaudit:'Paired recovery results',json:'Designer check report',psevidence:'Frozen evidence review',psdesign:'Designer project',pslink:'Investigator structure link', pdb:'Protein Data Bank coordinates',
+  rxn:'MDL reaction',rdf:'Reaction data file',rd:'Reaction data file',rsmi:'Reaction SMILES',smarts:'Reaction SMARTS',
+  fasta:'FASTA peptide',helm:'HELM polymer',cif:'Macromolecular CIF',svg:'Scalable drawing',txt:'Plain text',smi:'SMILES',smiles:'SMILES',cxsmiles:'CXSMILES',inchi:'InChI',inchikey:'InChIKey',
   png:'Viewport image', csv:'Data table', sdf:'Structure data file', mol:'MDL molecule'
 }
 const userDir = path.join(app.getPath('appData'),'Peptide Studio Designer')
@@ -14,6 +16,7 @@ app.setPath('userData', proof ? path.join(app.getPath('temp'),'designer-test-'+D
 app.setAppUserModelId('PeptideStudio.Designer')
 if (proof) app.commandLine.appendSwitch('enable-unsafe-swiftshader')
 const recovery = path.join(app.getPath('userData'),'workspace.json')
+const openReferencePanel=file=>require('./evaluation-inputs.cjs').readPanel(file,app.getPath('userData'))
 const grants = new Map()
 const {readDraft}=require('./investigator.cjs')
 const pendingDrafts=[]
@@ -96,9 +99,14 @@ async function acceptDraft(args,base=app.getPath('appData')){
   }catch(error){if(proof)throw error;dialog.showErrorBox('Investigator draft','The draft is missing, invalid or expired. Send it from Investigator again.')}
 }
 handle('boltz-file',async kind=>{
-  if(proof||!['zip','cif'].includes(kind))return ''
-  const choice=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[kind==='zip'?
-    {name:'Colab results',extensions:['zip']}:{name:'Predicted complex',extensions:['cif','mmcif']}]})
+  const filters={
+    zip:{name:'Colab results',extensions:['zip']},
+    cif:{name:'Predicted complex',extensions:['cif','mmcif']},
+    ligand:{name:'Ligand structure or SMILES',extensions:['sdf','mol','smi']},
+    reference:{name:'Reference structure',extensions:['pdb']}
+  }
+  if(proof||!Object.hasOwn(filters,kind))return ''
+  const choice=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[filters[kind]]})
   return choice.canceled?'':choice.filePaths[0]
 })
 handle('motion-file',async(op,content)=>{
@@ -123,6 +131,12 @@ handle('motion-file',async(op,content)=>{
 })
 handle('antibody-vault',require('./antibody-store.cjs').createVaultStore(app.getPath('userData'),writeSafe))
 handle('suite-roadmap',()=>fs.readFile(path.join(__dirname,'SUITE-ROADMAP.md'),'utf8'))
+handle('suite-tour',()=>fs.readFile(path.join(__dirname,'BETA-TOUR.md'),'utf8'))
+handle('assay-example',()=>fs.readFile(path.join(__dirname,'examples','assay-review','assay-review.json'),'utf8'))
+handle('campaign-dashboard',()=>require('./campaign-monitor.cjs').chooseDashboard(dialog,win))
+handle('campaign-portable',require('./campaign-portable.cjs').createPortable({
+  userData:app.getPath('userData'),window:()=>win,dialog,writeSafe
+}))
 handle('take-draft',()=>pendingDrafts.shift()||null)
 let win, closing = false, saved = false, writing = Promise.resolve()
 let floating=null, paneMode=proof?'hidden':'docked', paneWrite=Promise.resolve()
@@ -210,8 +224,12 @@ handle('pane',async(action,detail={})=>{
     floating=null
     if(child&&!child.isDestroyed())child.close()
     focusDesigner()
-  }else if(action==='new'||action==='play'||action==='loopReview'||action==='motionReview'||action==='recoveryReview'||action==='dockingAudit'||action==='flexReview'||action==='geometryReview'||action==='contextReview'||action==='stateReview'||action==='boltzReview'){
-    if(action!=='new'&&!/^[a-f0-9]{32}$/.test(detail?.id))throw Error('Unknown calculation.')
+  }else if(action==='campaigns'){
+    focusDesigner()
+    win.webContents.send('pane-change',{action})
+  }else if(action==='new'||action==='play'||action==='loopReview'||action==='motionReview'||action==='featureTrack'||action==='conformers'||action==='recoveryReview'||action==='dockingAudit'||action==='flexReview'||action==='geometryReview'||action==='contextReview'||action==='stateReview'||action==='boltzReview'){
+    const tracked=action==='boltzReview'&&typeof detail?.id==='string'&&/^tracked:[a-f0-9]{32}$/.test(detail.id)
+    if(action!=='new'&&!tracked&&!/^[a-f0-9]{32}$/.test(detail?.id))throw Error('Unknown calculation.')
     if(action==='motionReview'&&!['modes','helicity'].includes(detail?.tab))throw Error('Unknown motion report.')
     if(detail?.analysis&&!/^[a-f0-9]{32}$/.test(detail.analysis))throw Error('Unknown analysis.')
     focusDesigner()
@@ -261,9 +279,9 @@ if(proof&&process.argv.includes('--live-agent')){
     await ready
     return live.request(op,input)
   }
-  handle('assistant',explorerAgent)
+  handle('assistant',(op,data)=>explorerAgent(op,op==='ask'?{...data,designerWorkspace:true}:data))
   app.on('before-quit',live.cancel)
-}else handle('assistant',assistant.request)
+}else handle('assistant',(op,data)=>assistant.request(op,op==='ask'?{...data,designerWorkspace:true}:data))
 // Each entry question is independent of the Designer agent and its stop control.
 const entryRequests=new Map()
 app.on('before-quit',()=>{for(const request of entryRequests.values())request.cancel()})
@@ -299,8 +317,11 @@ handle('explorer-advice',async data=>{
 const agentWindow=require('./agent-window.cjs')({handle,owner:()=>win,cancel:assistant.cancel})
 app.on('before-quit',assistant.cancel)
 handle('example',async kind=>{
+  if(kind==='paired-inputs')return openReferencePanel(path.join(__dirname,'examples','paired-inputs.pspanel'))
+  if(kind==='paired-protocol')return fs.readFile(path.join(__dirname,'examples','PDB-3-CPU.psplan'),'utf8')
   if(kind==='remote')return fs.readFile(path.join(__dirname,'cpu-study','remote-comparison.json'),'utf8')
   if(kind==='recovery'||kind==='calibration')return fs.readFile(path.join(__dirname,'external-study',kind==='recovery'?'results.json':'calibration.csv'),'utf8')
+  if(kind==='paired-audit')return fs.readFile(path.join(__dirname,'examples','paired-review.psaudit'),'utf8')
   if(kind==='assay-example')return fs.readFile(path.join(__dirname,'examples','assay-example.csv'),'utf8')
   if(kind==='timed' || kind==='independent')return fs.readFile(path.join(__dirname,kind==='timed'?'cpu-study/report.json':'independent-study/results.json'),'utf8')
   if(kind==='sampling-domains')return fs.readFile(path.join(__dirname,'examples','sampling-panel','domains.json'),'utf8')
@@ -338,20 +359,39 @@ handle('fetch-id',async id=>{
   return text+decoder.decode()
 })
 handle('open',async(kind)=>{
-  const ligands={name:'Ligands (V2000)',extensions:['mol','sdf']}
-  const choice = await dialog.showOpenDialog(win,{properties:['openFile'],filters:kind==='pscheck'?[{name:formats.pscheck,extensions:['pscheck']}]:kind==='workspace'?[{name:formats.psworkspace,extensions:['psworkspace']}]:kind==='reference'?[{name:formats.pslink,extensions:['pslink']}]:kind==='ligand'?[ligands]:[
-    {name:'Structures and projects',extensions:['psworkspace','psdesign','pslink','pdb','ent','cif','mmcif','fasta','fa','faa','mol','sdf']},ligands,
+  if(kind==='pspanel'){
+    const choice=await dialog.showOpenDialog(win,{properties:['openFile','noResolveAliases'],
+      filters:[{name:'Peptide Studio reference panel',extensions:['pspanel']}]})
+    return choice.canceled?null:openReferencePanel(choice.filePaths[0])
+  }
+  const reactions={name:'Reaction records',extensions:['rxn','rdf','rd','rsmi','smarts','smi','smiles','txt']}
+  const peptide={name:'Single peptide',extensions:['txt','fa','faa','fasta','helm']}
+  const variation={name:'Variation input',extensions:['smi','smiles','cxsmiles','txt','mol','sdf']}
+  const series={name:'Small compound collection',extensions:['smi','csv','mol','sdf','smiles']}
+  const ligands={name:'Molecules',extensions:['mol','sdf']}
+  const chemistry={name:'Chemical records',extensions:['smi','smiles','cxsmiles','inchi','json','txt','mol','sdf']}
+  const choice = await dialog.showOpenDialog(win,{properties:['openFile'],filters:kind==='assaySeries'?[{name:'Assay series or measurement table',extensions:['csv','json']}]:kind==='pharmacophore'?[{name:'Pharmacophore pattern',extensions:['json']}]:kind==='psplan'||kind==='psaudit'?[{name:formats[kind],extensions:[kind]}]:kind==='variations'?[variation]:kind==='reactionReview'?[reactions]:kind==='peptideFormats'?[peptide]:kind==='series'?[series]:kind==='chemistry'?[chemistry]:kind==='pscheck'?[{name:formats.pscheck,extensions:['pscheck']}]:kind==='workspace'?[{name:formats.psworkspace,extensions:['psworkspace']}]:kind==='reference'?[{name:formats.pslink,extensions:['pslink']}]:kind==='ligand'?[ligands]:[
+    {name:'Structures and projects',extensions:['psworkspace','psdesign','pslink','psaudit','pdb','ent','cif','mmcif','fasta','fa','faa','helm','mol','sdf','smi','smiles','cxsmiles','inchi','rxn','rdf','rd','rsmi','smarts']},ligands,reactions,
     {name:formats.psdesign,extensions:['psdesign']},
     {name:'Coordinates',extensions:['pdb','ent','cif','mmcif']},{name:'FASTA',extensions:['fa','fasta','faa']}
   ]})
   if(choice.canceled) return null
   const file=choice.filePaths[0],ext=path.extname(file).toLowerCase()
+  if((kind==='reactionReview'||['.rxn','.rdf','.rd','.rsmi','.smarts'].includes(ext))&&(!reactions.extensions.includes(ext.slice(1))||(await fs.stat(file)).size>1048576))throw Error('Choose a reaction record up to 1 MiB.')
+  if(kind==='peptideFormats'&&(!peptide.extensions.includes(ext.slice(1))||(await fs.stat(file)).size>65536))throw Error('Choose one peptide record up to 64 KiB.')
+  if(kind==='pharmacophore'&&(ext!=='.json'||(await fs.stat(file)).size>524288))throw Error('Choose a saved pharmacophore pattern up to 512 KiB.')
+  if((kind==='psaudit'||ext==='.psaudit')&&(ext!=='.psaudit'||(await fs.stat(file)).size>4000000))throw Error('Choose a paired .psaudit file up to 4 MB.')
+  if(kind==='psplan'&&(ext!=='.psplan'||(await fs.stat(file)).size>150000))throw Error('Choose a Peptide Studio evaluation plan up to 150 kB.')
+  if(kind==='variations'&&(!variation.extensions.includes(ext.slice(1))||(await fs.stat(file)).size>1048576))throw Error('Choose a variation input up to 1 MiB.')
+  if(kind==='assaySeries'&&(!['.csv','.json'].includes(ext)||(await fs.stat(file)).size>12582912))throw Error('Choose CSV or JSON up to 12 MiB.')
+  if(kind==='series'&&(!series.extensions.includes(ext.slice(1))||(await fs.stat(file)).size>2097152))throw Error('Use Scheduler for collections over 2 MiB.')
+  if(kind==='chemistry'&&(!chemistry.extensions.includes(ext.slice(1))||(await fs.stat(file)).size>2097152))throw Error('Choose a chemical record up to 2 MiB.')
   if(kind==='pscheck'&&ext!=='.pscheck')throw Error('Choose a .pscheck file.')
   if(kind==='reference'&&ext!=='.pslink')throw Error('Choose a .pslink file.')
   if(ext==='.pslink'&&(await fs.stat(file)).size>64000)throw Error('Invalid link size.')
   if(kind==='ligand'&&!['.mol','.sdf'].includes(ext))throw Error('Choose an SDF or MOL file.')
   if(kind==='workspace'&&ext!=='.psworkspace')throw Error('Choose a .psworkspace file.')
-  if ((await fs.stat(file)).size>(ext==='.psworkspace'?240000000:(ext==='.psdesign'||ext==='.pscheck')?96000000:12000000)) throw Error('File too large for this release.')
+  if ((await fs.stat(file)).size>(kind==='assaySeries'?12582912:ext==='.psworkspace'?240000000:(ext==='.psdesign'||ext==='.pscheck')?96000000:12000000)) throw Error('File too large for this release.')
   return {ext,name:path.basename(file,path.extname(file)),text:await fs.readFile(file,'utf8'),
     token:ext==='.psdesign'?grant(file):null}
 })

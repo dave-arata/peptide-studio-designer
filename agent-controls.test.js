@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import agentWindow from './agent-window.cjs'
 import {createAgentControls} from './agent-controls.js'
 
@@ -27,6 +28,163 @@ function fixture(...nodes){
   return {doc,nodes,...createAgentControls(doc)}
 }
 function click(action){return element('button',{textContent:action,dataset:{action}})}
+
+// Identify only the exact known owners of synthetic controls. A matching
+// label or id outside the originating tool must never grant access.
+function within(node,parents){
+  const fallback=node.closest.bind(node)
+  node.closest=selectors=>{
+    for(const selector of selectors.split(','))if(Object.hasOwn(parents,selector))return parents[selector]
+    return fallback(selectors)
+  }
+  return node
+}
+function route(parent,dataset,textContent){
+  return within(element('button',{type:'button',dataset,textContent}),{[parent]:{}})
+}
+
+test('every current Designer grid button and category survives long residue tables',()=>{
+  const html=readFileSync(new URL('./index.html',import.meta.url),'utf8')
+  const panels=Array.from(html.matchAll(/<button [^>]*data-panel-tool="([^"]+)"[^>]*>/g),m=>m[1])
+  assert.ok(panels.length>=25)
+  const buttons=panels.map(panelTool=>route('#inspectorGrid',{panelTool},panelTool))
+  const menus='file prepare edit predict compare run examples'.split(' ').map(suiteMenu=>route('#suiteCategories',{suiteMenu},suiteMenu))
+  const rows=Array.from({length:140},(_,i)=>element('button',{id:'compareSite'+i}))
+  const ui=fixture(...rows,...buttons,...menus)
+  const {controls,more}=ui.snapshot()
+  assert.equal(controls.length,100)
+  assert.equal(more,rows.length+buttons.length+menus.length-100)
+  for(const n of [...buttons,...menus]){
+    const state=ui.snapshot().controls.find(c=>c.label===n.textContent+(n.dataset.panelTool?' · Sidebar':' · Menu'))
+    assert.ok(state&&!state.blocked,n.textContent)
+    assert.ok(ui.run(state).ok)
+    assert.deepEqual(n.events,['click'])
+  }
+})
+test('File help and safe commands have separate grants from opening, saving or exporting',()=>{
+  const file=route('#suiteCategories',{suiteMenu:'file'},'File')
+  const help=route('#suiteActions',{helpCommand:'save'},'Help for Save')
+  const open=route('#suiteActions',{suiteAction:'molecules'},'Browse Peptide Database')
+  const ui=fixture(file,help,open)
+  for(const n of [file,help,open]){
+    const ref=ui.snapshot().controls.find(c=>c.label.startsWith(n.textContent))
+    assert.equal(ref.blocked,undefined)
+    const receipt=ui.run(ref)
+    assert.ok(receipt.ok)
+    assert.ok(receipt.message.includes(n.textContent))
+    assert.equal(receipt.effect,undefined)
+    assert.deepEqual(n.events,['click'])
+  }
+  const blocked=[
+    ...'open openWorkspace save saveAs saveWorkspace interface image export undo redo plugin investigator'.split(' ')
+      .map(suiteAction=>route('#suiteActions',{suiteAction},'Review')),
+    route('#suiteActions',{helpCommand:'save',suiteAction:'save'},'Help for Save'),
+    route('#suiteActions',{suiteAction:'repair',action:'fit'},'Repair'),
+    route('#suiteCategories',{suiteMenu:'external'},'File'),
+    route('#suiteNext',{suiteAction:'save'},'Save'),
+    route('#other',{panelTool:'repair'},'Repair'),
+    route('#other',{suiteAction:'molecules'},'Browse Peptide Database'),
+    route('#inspectorGrid',{panelTool:'plugin'},'Inspect')
+  ]
+  blocked[0].id='jobSubmit'
+  for(const n of blocked){
+    const full=createAgentControls(fixture(n).doc,()=>true)
+    const ref=full.snapshot().controls[0]
+    assert.match(ref.blocked,/review/)
+    assert.equal(full.run(ref).ok,false)
+    assert.deepEqual(n.events,[])
+  }
+})
+test('controls are scoped to the active tool, tab, menu and revision',()=>{
+  const owner={dataset:{tool:'interfaces'}}
+  const button=within(element('button',{id:'ptSelect'}),{'#toolDialog':owner})
+  const ui=fixture(button),scope={textContent:'Private entry r1'},tab={dataset:{value:'1'}},menu={dataset:{suiteMenu:'prepare'}}
+  ui.doc.querySelector=selector=>selector.includes('suiteScope')?scope:selector.includes('suiteCategories')?menu:selector.includes('aria-selected')?tab:null
+  for(const change of [()=>tab.dataset.value='2',()=>scope.textContent='Private entry r2',
+    ()=>menu.dataset.suiteMenu='file',()=>owner.dataset.tool='partner']){
+    const data=ui.snapshot()
+    assert.doesNotMatch(JSON.stringify(data),/Private/)
+    const ref=data.controls[0]
+    assert.ok(!ref.blocked)
+    change()
+    assert.equal(ui.run(ref).ok,false)
+  }
+  assert.deepEqual(button.events,[])
+  assert.match(ui.snapshot().controls[0].blocked,/review/)
+})
+test('new docked tools expose scoped input, reversible preview and navigation controls',()=>{
+  for(const [tool,ids] of [
+    ['neighbors','ptFive ptEight ptIsolate ptRecenter ptFocus ptSelect ptNext ptPrev'],
+    ['interfaces','ptArea ptSelect'],['pockets','dkSelectLining dkUse'],['repair','editDiscard'],
+    ['surfaceArea','saInterface'],['differences','compareSite1']
+  ]){
+    const dialog={dataset:{tool}}
+    for(const id of ids.split(' ')){
+      const n=within(element('button',{id}),{'#toolDialog':dialog})
+      const ui=fixture(n)
+      assert.ok(ui.run(ui.snapshot().controls[0]).ok,id)
+      assert.deepEqual(n.events,['click'])
+    }
+  }
+  for(const [parent,ids] of [
+    ['#inspectionDialog','irMoreChecks irSend'],['.irScene','irFit irFocus irRock irAxes'],
+    ['#sceneLayers','layersFit'],['#workspacePanel','wpBack wpDock wpExpand toolGridFold toolHelp toolDialogInfo']
+  ])for(const id of ids.split(' ')){
+    const ui=fixture(within(element('button',{id}),{[parent]:{}}))
+    assert.ok(ui.run(ui.snapshot().controls[0]).ok,id)
+  }
+  const tool=name=>({dataset:{tool:name}})
+  for(const [id,value,parents] of [
+    ['ptLines','',{'#toolDialog':tool('neighbors')}],
+    ['dkPick','',{'#toolDialog':tool('pockets')}],
+    ['irCross','',{'#inspectionDialog':{}}],
+    ['','A',{'#toolDialog':tool('pockets'),'#dkChains':{}}],
+    ['','side',{'#toolDialog':tool('repair'),'#editChecks':{}}]
+  ]){
+    const n=within(element('input',{id,type:'checkbox',checked:false,value,attrs:{'aria-label':'Option'}}),parents)
+    const ui=fixture(n)
+    assert.ok(ui.run({id:ui.snapshot().controls[0].id,value:'on'}).ok,id||value)
+    assert.equal(n.checked,true)
+  }
+})
+test('chain editor, private labels, exports and unreceipted writes cannot be driven by controls',()=>{
+  const row=within(element('button',{textContent:'Personal chain',dataset:{action:'chain',value:'A'}}),{'[data-chain-id]':{dataset:{chainId:'A'}}})
+  const nodes=[row,within(element('input',{id:'chainNameInput',value:'Personal chain'}),{'#chainNameEditor':{}}),
+    route('[data-rename-chain]',{renameChain:'A'},'Personal name')]
+  for(const id of ['layersSave','layersDeleteNow','layersAdd','irPng','irCopy','irReport','ptCSV','dkSaveSite','dkForget','saCSV']){
+    nodes.push(within(element('button',{id}),{'#sceneLayers':{},'#inspectionDialog':{},'#toolDialog':{dataset:{tool:'pockets'}}}))
+  }
+  const full=createAgentControls(fixture(...nodes).doc,()=>true)
+  const data=full.snapshot()
+  assert.doesNotMatch(JSON.stringify(data),/Personal|chainName/)
+  assert.equal(data.controls.length,nodes.length-2)
+  assert.deepEqual(data.controls.filter(n=>!n.blocked).map(n=>n.label),['Select chain A'])
+})
+
+test('only a reviewed tool can supply the edit or queue receipt under Full access',()=>{
+  for(const [tool,id,effect] of [
+    ['repair','editApply','edit'],['workbench','editApply','edit'],['peptideTools','chemApply','edit'],['surfaceArea','saSubmit','job']
+  ]){
+    const owner={dataset:{tool}}
+    const n=within(element('button',{id}),{'#toolDialog':owner})
+    const ui=fixture(n)
+    assert.match(ui.snapshot().controls[0].blocked,/review/)
+    const full=createAgentControls(ui.doc,()=>true)
+    assert.equal(full.run(full.snapshot().controls[0]).effect,effect)
+    owner.dataset.tool='other'
+    assert.match(full.snapshot().controls[0].blocked,/review/)
+    assert.deepEqual(n.events,['click'])
+  }
+})
+
+test('raw compound, assay, chart and share dialogs expose no titles, controls or notes to the model',()=>{
+  for(const id of ['#assaySeries','#seriesBrowser','#recordReview','#chemEditor','#preferencesDialog','.psPrivate']){
+    const ui=fixture()
+    const modal={querySelector:()=>({textContent:'PRIVATE'}),closest:selectors=>selectors.split(',').includes(id)}
+    ui.doc.modals.push(modal)
+    assert.deepEqual(ui.snapshot(),{scope:'Private settings',controls:[]})
+  }
+})
 
 test('visible toolbar, tab and menu actions use one-shot references',()=>{
   const tools=element('button',{dataset:{menu:'toolsMenu'},textContent:'Tools'}),tab=click('tab')

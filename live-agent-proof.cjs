@@ -12,6 +12,7 @@ module.exports=async({run,action,waitFor,idClick,assert})=>{
   await action('clearSelection')
   await idClick('hmToggle')
   await waitFor('hmSource.innerText.includes("Antigravity")')
+  await idClick('hmRemote')
   const text=await ask('Give me a short overview of this current model. What does it do physiologically?')
   await idClick('hmAgent')
   assert.ok(await run('hmBackground.checked&&hmAuto.checked'))

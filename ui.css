@@ -490,7 +490,7 @@ dialog h2 { font-size:16px }
 }
 
 #suiteRoadmap[open] { width:min(810px,92vw); height:min(710px,90vh); display:flex; flex-direction:column }
-#suiteRoadmap .suiteControls { display:flex; align-items:center; gap:14px; padding:12px 20px; border-bottom:1px solid var(--line) }
+#suiteRoadmap .suiteControls:not([hidden]) { display:flex; align-items:center; gap:14px; padding:12px 20px; border-bottom:1px solid var(--line) }
 #suiteSearch { flex:1 }
 #suiteCount { min-width:108px; text-align:right; color:var(--muted) }
 #suiteItems { flex:1; overflow:auto; padding:0 22px 12px; user-select:text }
@@ -500,7 +500,11 @@ dialog h2 { font-size:16px }
 #suiteItems p { margin:0; display:flex; gap:15px; align-items:baseline; padding:10px 0; line-height:1.55; border-top:1px solid var(--rule) }
 #suiteItems b { flex:0 0 46px; text-align:center; font-size:12px; font-weight:600; background:var(--light); color:var(--green); border-radius:3px }
 #suiteItems .open b { background:#fff1da; color:#854600 }
-#suiteRoadmap .suiteNote { padding:12px 20px; border-top:1px solid var(--line); background:var(--shade); color:var(--muted) }
+#suiteItems section[data-tour] { max-width: 66ch; margin-inline:auto }
+#suiteItems section[data-tour] p { display:block; border:0; padding:5px 0 }
+#suiteItems section[data-tour] h3 { color:var(--green); line-height:1.4 }
+#suiteRoadmap .suiteNote button { flex:none }
+#suiteRoadmap .suiteNote { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 20px; border-top:1px solid var(--line); background:var(--shade); color:var(--muted) }
 /* The table is a view over open projects. Its ordering is independent of the tabs. */
 #projectTableButton {margin-left:auto}
 #projectTable {width:min(920px,95vw);max-height:90vh}

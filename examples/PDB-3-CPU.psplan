@@ -1,0 +1,248 @@
+{
+  "protocol": {
+    "format": "peptide-studio-paired-plan/1",
+    "created": 1798755507611,
+    "scope": "Human monomer X-ray complexes · Jul 2025–Jun 2026 · ≤2.2 Å, ≤260 residues. One per UniProt after local exposure and geometry checks. Single observed chain. Model training overlap unknown.",
+    "seed": 149,
+    "platform": "CPU",
+    "rules": {
+      "population": "One standard protein chain and one small molecule per target",
+      "method": "Direct Boltz-2, single sequence, no MSA or templates",
+      "arms": [
+        "plain",
+        "potentials"
+      ],
+      "samples": 1,
+      "cutoff": 2,
+      "alignment": "All receptor Cα",
+      "endpoint": "Symmetry-aware heavy-atom ligand RMSD ≤ 2 Å after whole-chain Cα alignment",
+      "count": "Earliest matching Scheduler submission per held-out case. No replacement by retries.",
+      "missing": "Missing, unfinished, invalid and failed arms count as no recovery. Interim while tasks are outstanding.",
+      "uncertainty": "Marginal Wilson 95% intervals by target. Paired changes are descriptive.",
+      "overlap": "Exact sequence, ligand, non-empty Murcko framework, user-assigned family and chemical series. Training exposure is declared, never inferred."
+    },
+    "rows": [
+      {
+        "code": "8Z3J",
+        "role": "Development",
+        "family": "Aha1",
+        "series": "R75",
+        "training": "Unknown",
+        "reason": "Prior pilot. Development use only. Training exposure unknown.",
+        "key": {
+          "input": "26c777c9877dab0fd4649babc8712d3deff3fb37721b7f749d6cb18351d847bf",
+          "sequence": "daff8ff0fcc6b618633767bc38f28e7d9ce6e250221e9b7c837219a7e35aa472",
+          "ligand": "93f8cb3bf9b6c34a61fa1f08178e7dd360f18352fec4382b3fb165055accf62c",
+          "scaffold": "c94893ce9c974a72e5b1a62845d1b9b088f4d85b37bd78864f0efb28aa470afb",
+          "proteinRef": "",
+          "ligandRef": "",
+          "release": "2.16.2",
+          "weights": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1",
+          "runner": "e282c60491960f06cf2e6d3819ef86c2bfb60020db471f29f2b65584f5f3e1c9",
+          "rdkit": "2026.09.3"
+        }
+      },
+      {
+        "code": "9EHA",
+        "role": "Development",
+        "family": "SHP2",
+        "series": "PTR",
+        "training": "Unknown",
+        "reason": "Prior pilot. Development use only. Training exposure unknown.",
+        "key": {
+          "input": "97ff51a39be8f3a4102f9f9cadeaa4320882f9ff6c93c061ff94c4f68f422a9f",
+          "sequence": "aeee8b7ecfad55419da6872484c34c62dd930b8e3fc5168d95c6dd7100e9af9b",
+          "ligand": "cdaf5aafa9814606a77aa8d58d43f417256a08a0d2b08a353870898edda053b6",
+          "scaffold": "13cad05ca8f49c509e5b7be8c67668484344ebf2b2d12b03b295f14d4b1c32d1",
+          "proteinRef": "",
+          "ligandRef": "",
+          "release": "2.16.2",
+          "weights": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1",
+          "runner": "e282c60491960f06cf2e6d3819ef86c2bfb60020db471f29f2b65584f5f3e1c9",
+          "rdkit": "2026.09.3"
+        }
+      },
+      {
+        "code": "9ZU4",
+        "role": "Development",
+        "family": "BRD9",
+        "series": "XHK",
+        "training": "Unknown",
+        "reason": "Prior pilot. Development use only. Training exposure unknown.",
+        "key": {
+          "input": "c33031a3e982ee1336416711c35567440df18667ac513e8596e2460fe3cac02b",
+          "sequence": "f3fcc62bea4f387a304dc1b43264e3a35ac4491d51f78c44a3819d6b0562f294",
+          "ligand": "8036d16e0c855ababf2e81c238aaa895ee35fd4b3e01e4bce708a1401aae90cd",
+          "scaffold": "f79521acd3a7fb8784e828cb4008406ae4c47984a61b6481412ecfdb76fe7215",
+          "proteinRef": "",
+          "ligandRef": "",
+          "release": "2.16.2",
+          "weights": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1",
+          "runner": "e282c60491960f06cf2e6d3819ef86c2bfb60020db471f29f2b65584f5f3e1c9",
+          "rdkit": "2026.09.3"
+        }
+      },
+      {
+        "code": "8ZCI",
+        "role": "Development",
+        "family": "FABP3",
+        "series": "IZP",
+        "training": "Unknown",
+        "reason": "Prior pilot. Development use only. Training exposure unknown.",
+        "key": {
+          "input": "9ab0ec63d447de89b4b5a890f11f69f63ea3ee5bdc260ec22a6edd07747a79cd",
+          "sequence": "15321c6a24653503fc98383e4edc446dc4783b8f9772c7b92a89416d3359f581",
+          "ligand": "970d7d1754fa03138eb1e1ba49f80e8ca34c78e1df0ba17cc748c019d699f5df",
+          "scaffold": "13cad05ca8f49c509e5b7be8c67668484344ebf2b2d12b03b295f14d4b1c32d1",
+          "proteinRef": "",
+          "ligandRef": "",
+          "release": "2.16.2",
+          "weights": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1",
+          "runner": "e282c60491960f06cf2e6d3819ef86c2bfb60020db471f29f2b65584f5f3e1c9",
+          "rdkit": "2026.09.3"
+        }
+      },
+      {
+        "code": "9KH4",
+        "role": "Development",
+        "family": "Galectin8",
+        "series": "RNQ",
+        "training": "Unknown",
+        "reason": "Prior pilot. Development use only. Training exposure unknown.",
+        "key": {
+          "input": "d122f516e1c51efbb17f7875b9e5d1526802310983a133dc14c3cfd718ce8c50",
+          "sequence": "f600719100614be1fecb1d7134147ad34ad6194cd4fd5785da75e7df2105166b",
+          "ligand": "6da2f200a0c3abd4e4db256e71e5a39d6b3277f8aaa5a53ffe74a898b09bce24",
+          "scaffold": "f6a6bf526061abde1c0da6053a7ad0f12457f20604fdb794124e30a8d0fbc479",
+          "proteinRef": "",
+          "ligandRef": "",
+          "release": "2.16.2",
+          "weights": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1",
+          "runner": "e282c60491960f06cf2e6d3819ef86c2bfb60020db471f29f2b65584f5f3e1c9",
+          "rdkit": "2026.09.3"
+        }
+      },
+      {
+        "code": "9I9G",
+        "role": "Held out",
+        "family": "eIF4A1",
+        "series": "A1I1L",
+        "training": "Unknown",
+        "reason": "P60842 · 2026-02-18 · 1.7 Å · 167/170 residues · Nearest crystal copy 4.925 Å. Training overlap unknown.",
+        "key": {
+          "input": "540e82acb9bc3e6f9a22bc1e4266113de085bf818f845c13e57c60db5a451a46",
+          "sequence": "f555c25d59f22dae7c80eb1049472d42578478b837466e15c707d980546c5a43",
+          "ligand": "0ebf1657eeb2e4ada9a8f64b20c8777264b93b85073856196dd748aef0bdb378",
+          "scaffold": "c4e6fd8512712dd3096a0f6de22cf7bee621fb0f49392129fc1184f64bed2ca3",
+          "proteinRef": "ee80f182dcaeff4c8cf16ff2778d9d3e7882425629162bd870ba2b7069f3d22c",
+          "ligandRef": "c93d6b6559e8969384276aefa0db837ac0c8b11017419276bf98f6006bde2019",
+          "release": "2.16.2",
+          "weights": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1",
+          "runner": "e282c60491960f06cf2e6d3819ef86c2bfb60020db471f29f2b65584f5f3e1c9",
+          "rdkit": "2026.09.3"
+        }
+      },
+      {
+        "code": "9X53",
+        "role": "Held out",
+        "family": "RhoGDI2",
+        "series": "A1EY6",
+        "training": "Unknown",
+        "reason": "P52566 · 2025-10-29 · 1.85 Å · 137/141 residues · Crystal contact 3.315 Å. Training overlap unknown.",
+        "key": {
+          "input": "1e3ee1f9fb5591bc3cafe607de3eb52eb682147cc4ba00aff7a1234355e6bd87",
+          "sequence": "7bafa80ddd1c8f7727c992d9a3d0245f804a7eba46f873dd2b2fc8977335a7a2",
+          "ligand": "b371d9478700a97e7fdc3d5e15ca815dde5cfef87d936dff92d370d710fc59cc",
+          "scaffold": "716a2e9fd0285dc123505d28d7ddfecdca6d44c3616cc48b97ec6c04d2abb27c",
+          "proteinRef": "06b1b80e3975539395b68894ee9bcd05fae5046187af324b12a474a0082bf740",
+          "ligandRef": "74a0d7f406860029e630e7a5b1275738715882a9b5a0b1dbe043b15946a22c87",
+          "release": "2.16.2",
+          "weights": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1",
+          "runner": "e282c60491960f06cf2e6d3819ef86c2bfb60020db471f29f2b65584f5f3e1c9",
+          "rdkit": "2026.09.3"
+        }
+      },
+      {
+        "code": "9M3N",
+        "role": "Held out",
+        "family": "TRIM21",
+        "series": "A1EMT",
+        "training": "Unknown",
+        "reason": "P19474 · 2025-07-16 · 2.08 Å · 180/180 residues · Crystal contact 3.405 Å. Training overlap unknown.",
+        "key": {
+          "input": "cdf9169643f37673b30485a807d57971149629b509efff128380275a702e48ef",
+          "sequence": "b40931effdf7dd0f49aadcc0df9ebdc42fe96a736fa84f340fa16beca7821a21",
+          "ligand": "8131de1d45090615ba9cc88c587363b35981da4e9e2db2008586856eb70722f3",
+          "scaffold": "48bef297e4cd42549afc6742bec6d23c6026f289d2a07baadf6d1f9628c90600",
+          "proteinRef": "fc109ed4a405072d8bf0a73160475cdc52b916bbd9acb95474d20361c6707553",
+          "ligandRef": "0c9a786f36edbdd12211f35300911d40b5aad3a5786226f676bccb4792bcf151",
+          "release": "2.16.2",
+          "weights": "090e82ac8c92f5e943fa1b39e7410a44027bea7243c0bbb3caa67a77fc1428e1",
+          "runner": "e282c60491960f06cf2e6d3819ef86c2bfb60020db471f29f2b65584f5f3e1c9",
+          "rdkit": "2026.09.3"
+        }
+      },
+      {
+        "code": "9EK5",
+        "role": "Excluded",
+        "reason": "Duplicate target. Kept 9M3N by resolution, then PDB ID."
+      },
+      {
+        "code": "9FOE",
+        "role": "Excluded",
+        "reason": "poor coverage"
+      },
+      {
+        "code": "9Q9P",
+        "role": "Excluded",
+        "reason": "Duplicate target. Kept 9M3N by resolution, then PDB ID."
+      },
+      {
+        "code": "9QDY",
+        "role": "Excluded",
+        "reason": "CCD map differs from heavy-atom list"
+      },
+      {
+        "code": "9QZG",
+        "role": "Excluded",
+        "reason": "CCD map differs from heavy-atom list"
+      },
+      {
+        "code": "9QZI",
+        "role": "Excluded",
+        "reason": "CCD map differs from heavy-atom list"
+      },
+      {
+        "code": "9RQQ",
+        "role": "Excluded",
+        "reason": "Gap or missing backbone"
+      },
+      {
+        "code": "9RRP",
+        "role": "Excluded",
+        "reason": "Gap or missing backbone"
+      },
+      {
+        "code": "9T9E",
+        "role": "Excluded",
+        "reason": "Gap or missing backbone"
+      },
+      {
+        "code": "9T9G",
+        "role": "Excluded",
+        "reason": "additional non-water component near ligand"
+      },
+      {
+        "code": "9X54",
+        "role": "Excluded",
+        "reason": "Duplicate target. Kept 9X53 by resolution, then PDB ID."
+      },
+      {
+        "code": "9X56",
+        "role": "Excluded",
+        "reason": "additional non-water component near ligand"
+      }
+    ]
+  },
+  "sha256": "0593a402a19ee10b018a31cfdd664be55303cfa6f56fc487893e75619dd2adc7"
+}

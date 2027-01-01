@@ -74,7 +74,7 @@ function element(tag,text,cls){
 }
 
 export async function openGridReview({docs,current,act,io,view,clinic},initial){
-  if(document.querySelector('dialog[open]'))return
+  if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return
   if(current()?.preview)throw Error('Apply or cancel the mutation preview first.')
   if(!document.getElementById('grStyle')){
     const link=document.createElement('link')

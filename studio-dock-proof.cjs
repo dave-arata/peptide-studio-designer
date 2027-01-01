@@ -6,7 +6,7 @@ module.exports=async({win,assert,run,until,capture,hit,action,deliver,wait})=>{
   }
   async function check(ids){
     const layout=await run(`(()=>{
-      const left=agentDock.offsetWidth+hmToggle.offsetWidth,right=innerWidth-suiteDock.offsetWidth
+      const left=agentDock.offsetWidth,right=innerWidth-suiteDock.offsetWidth
       const chart=patientDesk.getBoundingClientRect()
       const main=document.querySelector("main").getBoundingClientRect()
       const active=[...document.querySelectorAll('#suiteDock aside,#agentDock aside')].filter(p=>p.clientHeight)
@@ -28,10 +28,13 @@ module.exports=async({win,assert,run,until,capture,hit,action,deliver,wait})=>{
   await until("!!document.querySelector('#pcMap .pm-model .pm-tag')")
   await check(['queuePane'])
   assert.ok(await run('hmToggle.offsetWidth&&hmToggle.getBoundingClientRect().left===0&&!hmToggle.closest("header")'))
+  win.webContents.focus()
+  win.webContents.sendInputEvent({type:'mouseMove',x:1,y:466})
+  await until("hmToggle.matches(':hover')&&!!document.elementFromPoint(14,430).closest('#hmToggle')")
   const posTab=await run('hmToggle.getBoundingClientRect().toJSON()')
   for(const [type,dy] of [['mouseDown',0],['mouseMove',-48],['mouseUp',-48]]){
     win.webContents.sendInputEvent({type,x:14,y:Math.round(posTab.top+26+dy),button:'left',clickCount:1,modifiers:type==='mouseMove'?['leftButtonDown']:[]})
-    await wait(70)
+    await wait(230)
   }
   assert.ok(await run('hmToggle.offsetWidth>0&&hmToggle.getBoundingClientRect().top<'+(posTab.top-30)))
   const queueWidth=await run('queuePane.offsetWidth')
@@ -73,7 +76,14 @@ module.exports=async({win,assert,run,until,capture,hit,action,deliver,wait})=>{
   assert.ok(await query('hmPane.offsetHeight===innerHeight&&hmPane.offsetWidth===innerWidth'))
   await hit('hmSettings',floating)
   await until("!!document.getElementById('hmProvider')",floating)
+  for(const provider of ['Claude','Kimi']){
+    await query(`hmProvider.value='${provider.toLowerCase()}';hmProvider.dispatchEvent(new Event('change'))`)
+    assert.ok(await query(`document.getElementById('hm${provider}Key')?.type==='password'`))
+    assert.ok(await query("document.querySelector('#hmReasoning')?.options.length>1"))
+  }
+  // Close without saving. Draft choices must not change the active provider.
   await hit('hmConfigClose',floating)
+  assert.ok(await query("document.getElementById('hmSource')?.textContent.includes('Offline')"))
   await hit('hmAgent',floating)
   await hit('hmAuto',floating)
   await query('hmInput.value="Focus on this selection";hmInput.dispatchEvent(new Event("input"))')
@@ -156,6 +166,11 @@ module.exports=async({win,assert,run,until,capture,hit,action,deliver,wait})=>{
   await capture('suite-dock-desktop')
   await hit('queueHide')
   await until('queuePane.hidden')
-  assert.ok(await run('suiteDock.hidden&&agentDock.hidden&&hmToggle.offsetWidth&&patientDesk.offsetWidth+hmToggle.offsetWidth===innerWidth'))
+  assert.ok(await run('suiteDock.hidden&&agentDock.hidden&&hmToggle.offsetWidth&&patientDesk.offsetWidth===innerWidth'))
+  assert.ok(await run("queueToggle.offsetWidth>0&&queueToggle.getBoundingClientRect().right===innerWidth&&queueToggle.textContent.includes('Compute')&&!!queueToggle.querySelector('svg')"))
+  await hit('queueToggle')
+  await until("!queuePane.hidden&&queueToggle.offsetWidth===0")
+  await hit('queueHide')
+  await until("queuePane.hidden&&queueToggle.offsetWidth>0")
   console.log('SUITE_DOCK_OK')
 }

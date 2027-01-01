@@ -1,5 +1,6 @@
 // Version 1 plans contain only task settings. Importing one never submits work.
 export const gates={verified:'Verify output files',review:'Verify, then wait for approval',complete:'Task completion only'}
+export const conditions={always:'Require all prerequisites',skip:'Skip this stage',ifComplete:'Skip if any prerequisite was skipped',ifSkipped:'Run only if a prerequisite was skipped',join:'Wait for all branches, allow skipped stages'}
 export function blank(){
   return {version:1,name:'New campaign',computeHours:72,storageMB:8192,targets:['local'],stages:[]}
 }
@@ -19,7 +20,7 @@ export function ordered(stages){
   const done=new Set(),remaining=stages.slice(),sorted=[]
   while(remaining.length){
     const index=remaining.findIndex(s=>s.depends.every(id=>done.has(id)))
-    if(index<0)throw Error('Check for a circular dependency or a missing stage.')
+    if(index<0)throw Error('Check for a circular dependency or a missing stage at '+remaining.map(s=>s.id).join(', ')+'.')
     const [s]=remaining.splice(index,1)
     if(done.has(s.id))throw Error('Every stage needs a unique ID.')
     sorted.push(s)
@@ -34,10 +35,16 @@ export function readPlan(data,types){
   const item=x=>name(x?.name)&&['computeHours','storageMB'].every(k=>Number.isFinite(x[k])&&x[k]>0)&&Number.isInteger(x.storageMB)
   if(data?.version!==1||!item(data)||!ids(data.targets)||!Array.isArray(data.stages)||data.stages.length>100)
     throw Error('Choose a version 1 Research Campaigns file with valid budgets.')
+  for(const [key,min,max] of [['maxParallel',1,100],['retryLimit',0,3]]){
+    if(key in data&&(!Number.isInteger(data[key])||data[key]<min||data[key]>max))
+      throw Error('Check the parallel job and automatic retry limits.')
+  }
+  if('reuseRun' in data&&data.reuseRun!==''&&!id(data.reuseRun))throw Error('Check the source run ID.')
   for(const s of data.stages){
     const spec=types.find(t=>t.id===s?.kind)
     if(!spec)throw Error('This plan needs a task missing from the connected Scheduler.')
     if(!item(s)||!id(s.id)||!id(s.target)||!ids(s.depends)||!Object.hasOwn(gates,s.gate)||
+       ('condition' in s&&!Object.hasOwn(conditions,s.condition))||
        !s.params||typeof s.params!=='object'||Array.isArray(s.params)||
        !Object.entries(s.params).every(([k,v])=>spec.fields.some(f=>f.key===k)&&['number','string','boolean'].includes(typeof v)))
       throw Error('Check the task fields and enter positive estimates with whole MB for storage.')

@@ -83,7 +83,7 @@ def _read_record(q,job):
                    for j,i in pairs) or len(set(i for j,i in pairs))!=len(pairs)
             or len(set(j for j,i in pairs))!=len(pairs)):
         raise ValueError('Expected a one-to-one map of up to 48,000 heavy atoms.')
-    metadata=dict(id=job, name=row['name'],revision=row['revision'],digest=row['digest'],
+    metadata=dict(id=job, preparation=prep['id'], name=row['name'],revision=row['revision'],digest=row['digest'],
                   token=sha(encoded([job,row['snapshot'],row['output'],review['token']])),
                   replicas=replicas, sites=len(pairs),units='angstrom',**_timeline(protocol))
     metadata['chunk']=min(MAX_PAGE_FRAMES,MAX_PAGE_BYTES//(len(pairs)*12))
@@ -135,11 +135,11 @@ def _part(path,system,sites,expected,fingerprints=None,boxes=None):
         raise ValueError('Cannot read trajectory block '+path.name+'.') from exc
 
 
-def _positions(meta,folder,out,hashes,info,ids,replica,start):
+def _positions(meta,folder,out,hashes,info,ids,replica,start,block=None):
     import numpy as np
     part=None
     end=0
-    for i in range(start,min(meta['frames'],start+meta['chunk'])):
+    for i in range(start,min(meta['frames'],start+(1 if block else meta['chunk']))):
         t=_time(meta,i)
         if t==0:
             path=folder/'start_nm.npy'
@@ -156,7 +156,10 @@ def _positions(meta,folder,out,hashes,info,ids,replica,start):
             end=((t+step-1)//step)*step
             expected=np.arange(end-step+stride,end+1,stride)
             path=out/'runs'/f'PDB_{replica}'/f'part_{end:07d}.npz'
-            part=_part(path,hashes['system.xml'],info['nprotein'],expected)
+            fingerprints=[] if block else None
+            part=_part(path,hashes['system.xml'],info['nprotein'],expected,fingerprints)
+            if block and fingerprints!=[block]:
+                raise ValueError('This trajectory block changed since analysis. Recompute the track before opening this frame.')
         yield part[-1-(end-t)//stride,ids].astype(np.float64)*10.
 
 
@@ -188,9 +191,22 @@ def request(q,req):
     if (req.get('token')!=meta['token'] or type(start)!=int or not 0<=start<meta['frames']
             or type(replica)!=int or replica not in meta['replicas'] or type(align)!=bool):
         raise ValueError('Unexpected frame request. Reopen this simulation from Scheduler.')
+    if 'fitIds' in req:
+        fit=req['fitIds']
+        if (not isinstance(fit,list) or not 3<=len(fit)<=4096
+                or any(type(i)!=int or not 1<=i<=len(ids) for i in fit)
+                or len(set(fit))!=len(fit)):
+            raise ValueError('Choose 3–4096 distinct playback atoms for the trajectory fit.')
+        indices=np.asarray(fit,dtype=np.intp)-1
+    # A chart jump must verify the bytes it actually displays. Load just the selected
+    # frame so that a missing neighboring block cannot hide a valid observation.
+    block=req.get('block')
+    if 'block' in req and (not isinstance(block,str) or not re.fullmatch('[a-f0-9]{64}',block)
+                              or _time(meta,start)<=meta['eq']):
+        raise ValueError('Expected a production frame with a saved trajectory block digest.')
     result=[]
     rmsd=[]
-    for coords in _positions(meta,out/'models'/'PDB',out,hashes,info,ids,replica,start):
+    for coords in _positions(meta,out/'models'/'PDB',out,hashes,info,ids,replica,start,block):
         if align:
             coords=_fit(coords,reference,indices)
         if not np.isfinite(coords).all() or np.max(np.abs(coords))>1e6:
@@ -199,4 +215,4 @@ def request(q,req):
         result.append(coords)
         rmsd.append(float(np.sqrt(np.mean(np.sum(delta*delta,axis=1)))))
     return dict(token=meta['token'],replica=replica,start=start,align=align,rmsd=rmsd,
-                xyz=_encode(np.stack(result)))
+                xyz=_encode(np.stack(result)),**({'block':block} if block else {}))

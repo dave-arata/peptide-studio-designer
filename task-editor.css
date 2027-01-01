@@ -1,4 +1,11 @@
 /* One editor for the main viewport and the narrow, detached Scheduler. */
+.teChem{border-top:1px solid var(--line);padding:12px 0;min-width:0}
+.teChemResult{max-height:280px;overflow:auto;overflow-wrap:anywhere;line-height:1.4}
+.teChemResult:not(:empty){margin-top:10px;padding:10px;background:var(--shade)}
+.teChemResult table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+.teChemResult th,.teChemResult td{padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+.teChemResult th{position:sticky;top:0;background:var(--shade)}
+.teChemResult .teShortcuts select{width:auto;max-width:100%;flex:1}
 .teModal {
   --te-space:20px;
   width:min(712px,calc(100vw - 24px));
@@ -196,3 +203,10 @@
 #teEntryChat #teEntryStatus:not(:empty) {display:block;margin-top:6px}
 #teEntryChat #teEntryStatus.teError {color:#983628}
 #teEntryChat :is(textarea,[tabindex]):focus-visible {outline:2px solid var(--teal);outline-offset:1px}
+
+.tePersonal{min-width:0;flex:1;font-size:13px;align-self:center}
+.tePersonal summary{cursor:pointer;color:#1e555e;font-weight:600}
+.tePersonal input,.tePersonal .teShortcuts,.tePersonal p{margin-top:5px}
+.tePersonal p{font-size:12px;line-height:1.4}
+.teModal .teValue>p.teParamError{color:#943a16;font-weight:600}
+.teModal [aria-invalid=true]{border:2px solid #ae4418}

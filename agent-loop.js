@@ -17,6 +17,18 @@ export function resolveActions(actions,ctx){
   return result
 }
 
+// The hidden renderer sends receipts, not live DOM references. Only a
+// successful, typed sidebar command can request a foreground panel switch.
+export function lastSidebar(messages){
+  for(let i=messages.length-1;i>=0;i--){
+    const receipts=messages[i].receipts||[]
+    for(let j=receipts.length-1;j>=0;j--){
+      const receipt=receipts[j]
+      if(receipt.status==='Done'&&typeof receipt.sidebar==='string'&&receipt.sidebar)return receipt
+    }
+  }
+}
+
 export async function runAgent({snapshot,unchanged,ask,perform,log,progress,cancelled,active,auto,replan=false}){
   const results=[],seen=new Set()
   let retries=0
@@ -49,9 +61,13 @@ export async function runAgent({snapshot,unchanged,ask,perform,log,progress,canc
       if(['select-and-focus','focus','fit','view','shell5','shell8','isolate','contacts5','selection'].includes(action.id))receipt.camera=true
       message.receipts.push(receipt)
       try{
-        const detail=await perform(action)
+        const outcome=await perform(action)
+        const report=action.id.startsWith('chem-')&&outcome?.table
+        const detail=report?outcome.summary:outcome
+        if(report)receipt.table=report
         receipt.status='Done'
-        const measured=['ligand-contacts','select-sites','select-and-focus'].includes(action.id)
+        if(action.id==='sidebar'&&!action.control&&typeof action.value==='string')receipt.sidebar=action.value
+        const measured=['select-property','rename-chains','ligand-contacts','select-sites','select-and-focus','chem-properties','chem-similarity','chem-scaffolds'].includes(action.id)
         if(measured&&typeof detail==='string')receipt.detail=detail
         results.push({id:action.id,status:'done',detail:(label+(typeof detail==='string'?' · '+detail:'')).slice(0,measured?1600:240)})
       }catch(e){

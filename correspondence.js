@@ -86,7 +86,7 @@ const heavy=a=>!['H','D','T'].includes(a.element)
 const pageSize=50
 
 export function openCorrespondence({docs,current,act,io,view}){
-  if(document.querySelector('dialog[open]'))return
+  if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return
   if(current()?.preview)throw Error('Apply or cancel the preview before comparing entries.')
   if(!document.getElementById('corStyles')){
     const css=node('link')

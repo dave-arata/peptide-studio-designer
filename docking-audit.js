@@ -88,7 +88,7 @@ const markup=[
   '<button id="daSubmit" class="primary">Queue replay · local CPU</button></div>'].join('')
 
 export function dockingAudit({io,act},payload={}){
-  if(document.querySelector('dialog[open]'))return
+  if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return
   document.querySelector('#dockingAudit:not([open])')?.remove()
   if(!document.getElementById('dockingAuditStyle'))document.head.append(Object.assign(item('link'),{
     rel:'stylesheet',id:'dockingAuditStyle',href:new URL('./docking-audit.css',import.meta.url).href}))

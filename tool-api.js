@@ -10,13 +10,15 @@ import {submitted} from './agent-effects.js'
 
 export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
   const {model,cursor}=doc,ri=doc.options.selected
-  const checked=()=>{
-    if(doc!==current()||model!==doc.model||cursor!==doc.cursor||ri!==doc.options.selected)
+  // Comparison and area reports follow a revision, independent of the residue
+  // under the cursor. Residue edits still require the exact displayed site.
+  const checked=(site=ri)=>{
+    if(doc!==current()||model!==doc.model||cursor!==doc.cursor||(!workspace.structureScope&&site!==doc.options.selected))
       throw Error('The project or selection changed. Reopen the tool first.')
   }
-  function commit(edit,status){
-    checked()
-    change(doc,{...edit,ri})
+  function commit(edit,status,site=ri){
+    checked(site)
+    change(doc,{...edit,ri:site})
     doc.interfaceView=false
     if(edit.action==='chemistry'&&['acetyl','amide'].includes(edit.kind))doc.options.ligands=true
     render(status)
@@ -268,8 +270,8 @@ export function toolAPI(doc,io,current,render,docs=[],focus,workspace={}) {
       if(!rows?.length||rows.some(row=>!row.ok))throw Error('Choose one or more numbered chains.')
       commit({action:'number',rows},'Assigned '+rows.length+' variable domain(s) · '+[...new Set(rows.map(r=>(r.definition||'imgt').toUpperCase()))].join(', ')+' regions')
     },
-    async chemistry(kind,rj) {
-      commit({action:'chemistry',kind,rj},'Peptide chemistry edited · check geometry')
+    async chemistry(kind,rj,site=ri) {
+      commit({action:'chemistry',kind,rj},'Peptide chemistry edited · check geometry',site)
     },
     async applyRelax(result){
       commit({action:'relax',positions:result.positions,before:result.before,after:result.after,version:result.version},

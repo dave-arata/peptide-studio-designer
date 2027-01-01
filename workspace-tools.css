@@ -1,0 +1,27 @@
+#commandBrowser{border:1px solid #95b7ba;background:#f2f9f9;color:#124953;padding:0 10px}
+#commandBrowser:hover{background:#deeded}
+#wsCommands{width:min(680px,96vw);max-width:96vw;max-height:93vh;height:min(680px,93vh);padding:16px;color:#182f3a;box-sizing:border-box}
+#wsCommands[open]{display:flex;flex-direction:column;gap:9px}
+#wsCommands .wsHeader,#wsResults button{display:flex;align-items:center;justify-content:space-between}
+#wsCommands h2{font-size:19px;letter-spacing:0;text-transform:none;color:#173746}
+#wsCommands .wsScope,.wsScopeText{color:#315368;font-size:13px;overflow-wrap:anywhere;line-height:1.35;margin:0}
+#wsQuery{font-size:15px;width:100%;height:37px;flex:none}
+.wsFilters{display:flex;gap:3px;flex-wrap:wrap}
+.wsFilters button{height:28px;padding:0 9px;font-size:13px}
+.wsFilters button[aria-pressed=true]{background:#12625e;color:white}
+.wsCount{color:#375768;font-size:12px}
+#wsResults{overflow:auto;flex:1;min-height:90px;border-top:1px solid #c2d4db}
+#wsResults button{width:100%;min-height:36px;height:auto;text-align:left;gap:10px;font-size:14px;white-space:normal;padding:7px 10px;border-bottom:1px solid #e2eaec;border-radius:0}
+#wsResults button span:last-child{font-size:12px;color:#415e69;white-space:nowrap}
+#wsResults small{display:block;color:#3f5968;font-size:12px;margin-top:3px}
+#wsResults button:disabled,#menu button:disabled{opacity:1;color:#5a6d71;background:#f6f7f8}
+#wsResults button:not(:disabled):is(:hover,:focus){background:#e3f3f1}
+#wsResults p{padding:14px}
+#menu h4{color:#28565b;letter-spacing:.04em}
+#menu .wsScopeText{max-width:290px;white-space:normal;padding:6px 8px;border-bottom:1px solid var(--line)}
+body :is(button,input,select,textarea,[tabindex],summary):focus-visible{outline:2px solid #106fad;outline-offset:-2px;box-shadow:inset 0 0 0 3px white}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+@media(max-width:1400px){nav button{padding-inline:7px;gap:4px}nav button[data-action] svg:not(:only-child){display:none}}
+header nav[aria-label="Project tools"]{overflow-x:auto;scrollbar-width:thin;min-width:0}
+header nav[aria-label="Project tools"]>button{flex-shrink:0}
+@media(max-height:510px){#wsCommands{gap:4px;padding:8px}.wsFilters{max-height:70px;overflow:auto}}

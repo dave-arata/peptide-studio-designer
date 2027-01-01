@@ -2,6 +2,7 @@ import {stateFields,statePicker,stateCaption,preparationFromMol} from './ligand-
 import {Viewport} from './viewport.js'
 import {parseSDF,ligandAt,toSDF} from './ligand.js'
 import {selectedSites,resolveBookmark} from './bookmarks.js'
+import {takePocket} from './priority-tools.js'
 import {contactsFor,boxFor} from './pockets.js'
 import {labelOf,fmt,water,proteinChains,importRecords,siteName,placed,recordBox,checkGrid,
         recipe,receptorReport,receptorPDB,scoreCSV,poseDistance,flexReceptor,fixedProtocol} from './dock-model.js'
@@ -51,6 +52,8 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       <div id="dkDetail"></div>
       ${stateFields}
       <div id="dkLibraryTools" class="dkRow">
+        <button id="dkSeries" type="button">Compare compounds</button>
+        <button id="dkEditor" type="button">Edit a copy in 2D</button>
         <button id="dkSaveOne">Export SDF</button><button id="dkSaveAll">Export library</button><button id="dkRemove">Remove</button>
       </div>
       <div id="dkPlace">
@@ -153,7 +156,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
         <div class="dkRow"><button class="outline" id="dkApplyPose">Open pose in new tab</button><button id="dkCompare">Overlay input</button></div>
         <label id="dkOverlayRow">Compare with another pose<select id="dkOverlay"></select></label>
         <p id="dkDeviation" class="dkHint"></p>
-        <div class="dkRow"><button id="dkScores">Scores CSV</button><button id="dkSavePose">Pose SDF</button><button id="dkSavePoses">All poses</button></div>
+        <div class="dkRow"><button id="dkScores">Scores CSV</button><button id="dkSavePose">Pose SDF</button><button id="dkSavePoses">All poses</button><button id="dkMeasurePose">Compare…</button></div>
         <button id="dkPortablePose" class="outline">Save pose with Investigator site…</button>
         <p class="dkHint">Orange marks the docked pose. Scores are in kcal/mol. RMSD uses the supplied pose in the receptor frame. Ordered RMSD follows atom order. Symmetry RMSD also considers equivalent atom mappings. Neither fits the ligand. Clashes count protein–ligand heavy atom pairs closer than 2 Å. A dash means unavailable.</p>
       </div>
@@ -486,6 +489,18 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     const result=await io.write(type,doc.name+' '+description,contents,null)
     if(result)line('Saved '+result.name)
   }
+  on('Series',()=>{
+    if(!record)throw Error('Choose a readable molecule first.')
+    const query=record.mol
+    dialog.close()
+    api.showTool('series',{query})
+  })
+  on('Editor',()=>{
+    if(!record)throw Error('Choose a readable ligand first.')
+    const input=isModel()?{site:Number(source.slice(1))}:{library:Number(source.slice(1))}
+    dialog.close()
+    api.showTool('chemEditor',input)
+  })
   on('Benchmark',()=>{dialog.close();api.showTool('benchmark')})
   on('Partners',()=>{dialog.close();api.showTool('partner')})
   on('Import',async()=>{const file=await io.open('ligand');if(file&&dialog.open)addFile(file.text)})
@@ -854,7 +869,7 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
     const anchor=job
     const {boltzReview}=await import('./boltz-review.js')
     if(!dialog.open||job!==anchor)return
-    boltzReview({io,job,inspect:p=>{
+    boltzReview({io,job,showQueue:async id=>{await io.pane('show',id?{id}:{});dialog.close()},inspect:p=>{
       if(!dialog.open||job!==anchor)return
       const i=job.poses.findIndex(v=>v.rank===p.rank&&v.seed===p.seed)
       if(i>=0)setResults(i)
@@ -1094,6 +1109,20 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       RESCORE_PROTOCOL:job.settings.rescore,FIXED_VINARDO_KCAL_MOL:p.vinardoScore,FIXED_VINARDO_RANK:p.vinardoRank,POSE_PDBQT_SHA256:p.pdbqtSha256,
       REFERENCE_RMSD_A:p.rmsd,SYMMETRY_RMSD_A:p.symmetryRmsd,CLASH_PAIRS_LT_2_A:p.clashPairs})
       .filter(([,v])=>v!=null).map(([name,v])=>'>  <'+name+'>\n'+v+'\n\n').join('')})
+  on('MeasurePose',async()=>{
+    if(!job||!pose)throw Error('Select a completed pose first.')
+    const source='Docking task '+job.id
+    const chosen=get('Overlay').value
+    const other=chosen!==''?job.poses[+chosen]:null
+    const original={text:job.settings.ligand,name:'Docking input · '+job.settings.name,source}
+    const item=p=>({text:p.mol,name:poseRecord(p).name,source})
+    const records=other&&other!==pose?[item(other),item(pose),original]:[original,item(pose)]
+    for(const p of job.poses)if(p!==other&&p!==pose&&records.length<256)records.push(item(p))
+    const {openPoseCompare}=await import('./pose-compare.js')
+    if(!dialog.open)return
+    openPoseCompare({io,records,save:(name,text)=>io.write(name.split('.').at(-1),name.split('.')[0],text,null),
+      context:'An input pose is a reference only if its coordinates are verified in this receptor frame. Ligand fitting does not establish pose recovery.'})
+  })
   on('SavePose',()=>save('sdf',scoringLabel(job.settings)+' pose',toSDF(poseRecord(pose))))
   on('PortablePose',()=>{
     const poseSelection={id:job.id,seed:pose.seed,rank:pose.rank}
@@ -1238,7 +1267,12 @@ export function docking({body,actions,dialog,doc,api,action,run,apply,fail,clear
       view.fitGrid(grid)
       return
     }
-    go(action==='pockets'?1:0)
-    if(action==='pockets')measure(true)
+    const selected=takePocket(doc)
+    if(selected){
+      setChains(selected.chains)
+      setGrid(selected)
+      go(1)
+      view.fitGrid(grid)
+    }else go(0)
   }
 }

@@ -102,11 +102,11 @@ export function sceneOptions(d,m,docs){
   return {base:{...cfg.base,name:d.name},items,near:cfg.near,far:cfg.far,
     selected:cfg.selection&&resolveAtoms(m,cfg.selection)}
 }
-export function mountLayers({docs,current,view,render}){
+export function mountLayers({docs,current,view,render,panel}){
   const css=document.createElement('link')
   Object.assign(css,{rel:'stylesheet',href:new URL('./scene-layers.css',import.meta.url).href})
   document.head.append(css)
-  const panel=document.getElementById('structure'),title=panel.querySelector('h2')
+  const title=document.querySelector('#structure h2')
   const toggle=document.createElement('button')
   toggle.id='layersToggle'
   toggle.innerHTML='<svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M2 6 10 2 18 6 10 10Z M2 10 10 14 18 10 M2 14 10 18 18 14"/></svg>Layers'
@@ -117,10 +117,11 @@ export function mountLayers({docs,current,view,render}){
   title.append(toggle)
   const pane=document.createElement('section')
   pane.id='sceneLayers'
+  pane.dataset.panelKey='layers'
   pane.hidden=true
   pane.setAttribute('aria-label','Scene layers')
   pane.innerHTML=`
-    <section><h4>Scene layers</h4>
+    <section><h4>Active layer</h4>
       <select id="layersPick" aria-label="Active layer"></select>
       <div><label><input type="checkbox" id="layersVisible">Visible</label><label><input id="layersLabel" type="checkbox">Label</label></div>
       <div><select aria-label="Layer representation" id="layersStyle">
@@ -129,6 +130,10 @@ export function mountLayers({docs,current,view,render}){
         <input id="layersColor" type="color" aria-label="Layer color" title="Custom color">
         <button id="layersDefault" title="Restore default colors" aria-label="Reset layer color">↺</button></div>
       <div><button id="layersInclude" class="outline">Remove</button><button id="layersDelete">Delete</button><button id="layersFit">Fit</button></div>
+      <div id="layersConfirm" role="group" aria-labelledby="layersQuestion" hidden>
+        <span id="layersQuestion"></span>
+        <div><button id="layersKeep" class="outline">Keep</button><button id="layersDeleteNow">Delete layer</button></div>
+      </div>
       <small id="layersInfo"></small>
     </section>
     <section><h4>Overlay entry</h4>
@@ -160,6 +165,7 @@ export function mountLayers({docs,current,view,render}){
   const get=id=>pane.querySelector('#layers'+id)
   const status=t=>get('Status').textContent=t
   const pick=get('Pick'),entry=get('Entry')
+  const drafts=new WeakMap()
   let owner=null,rows=[],cached,chosen='base'
   function options(d,m){
     if(!d.layers){cached=null;return null}
@@ -210,26 +216,23 @@ export function mountLayers({docs,current,view,render}){
     return allowed
   }
   function open(){
-    if(!current())return
-    if(panel.hidden)document.querySelector('button[data-action=left]').click()
-    pane.hidden=false
-    panel.classList.add('layersOpen')
+    if(!current()||current().preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))return
+    if(!panel.open(pane,{title:'Scene layers',expandable:false,onClose:()=>{
+      if(owner)drafts.set(owner,{chosen,name:get('Name').value,source:get('Source').value,
+        entry:entry.value,operation:get('Op').value,only:get('Only').checked,steps:get('Steps').value,scroll:pane.scrollTop})
+      get('Confirm').hidden=true
+      toggle.setAttribute('aria-expanded','false')
+    }}))return
     toggle.setAttribute('aria-expanded','true')
     refresh()
-    pick.focus()
+    pick.focus({preventScroll:true})
   }
   function close(){
-    pane.hidden=true
-    panel.classList.remove('layersOpen')
-    toggle.setAttribute('aria-expanded','false')
-    toggle.focus()
+    panel.close(pane)
   }
   toggle.onclick=()=>pane.hidden?open():close()
-  pane.addEventListener('keydown',e=>{
-    if(e.key==='Escape'){e.stopPropagation();close()}
-  })
   document.addEventListener('keydown',e=>{
-    if(!e.defaultPrevented&&!document.querySelector('dialog[open]')&&(e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='y'){
+    if(!e.defaultPrevented&&!document.querySelector('dialog[open]:not([data-workspace-docked])')&&(e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='y'){
       e.preventDefault()
       if(!e.repeat)toggle.click()
     }
@@ -237,12 +240,16 @@ export function mountLayers({docs,current,view,render}){
   function refresh(){
     const d=current()
     if(!d||pane.hidden)return
+    const draft=owner!==d&&drafts.get(d)
     if(owner!==d){
       owner=d
-      chosen='base'
+      chosen=draft?.chosen||'base'
       status('')
-      get('Name').value=''
-      get('Source').value='selection'
+      get('Name').value=draft?.name||''
+      get('Source').value=draft?.source||'selection'
+      get('Only').checked=!!draft?.only
+      get('Op').value=draft?.operation||'replace'
+      get('Steps').value=draft?.steps??'1'
     }
     const cfg=readLayers(d.layers)
     rows=[{id:'base',layer:cfg.base,name:d.name+' · active',kind:'base'}]
@@ -255,7 +262,7 @@ export function mountLayers({docs,current,view,render}){
     chosen=row.id
     pick.replaceChildren(...rows.map(r=>new Option((r.layer.included?r.layer.visible?'':'Hidden · ':'Removed · ')+r.name,r.id)))
     pick.value=chosen
-    const prev=entry.value
+    const prev=draft?.entry??entry.value
     const possible=docs.filter(other=>other!==d&&other.entryId&&!cfg.entries.some(e=>e.entryId===other.entryId))
     entry.replaceChildren(...possible.map(other=>new Option(other.name+' · r'+other.cursor,other.entryId)))
     if(possible.some(other=>other.entryId===prev))entry.value=prev
@@ -280,6 +287,8 @@ export function mountLayers({docs,current,view,render}){
     get('Far').value=cfg.far
     get('Front').textContent=cfg.near+'%'
     get('Back').textContent=cfg.far+'%'
+    if(draft)pane.scrollTop=draft.scroll
+    if(get('Confirm').dataset.target!==chosen)get('Confirm').hidden=true
   }
   pick.onchange=()=>{chosen=pick.value;refresh();status('')}
   function edit(id,fn,event='onclick'){
@@ -309,11 +318,21 @@ export function mountLayers({docs,current,view,render}){
   },'onchange')
   edit('Default',(_,x)=>{x.color=''})
   edit('Include',(_,x)=>{x.included=!x.included;if(x.included)x.visible=true})
-  edit('Delete',cfg=>{
-    if(chosen==='base'||!confirm('Delete this layer and its settings? Source structures stay open.'))return false
+  get('Delete').onclick=()=>{
+    if(chosen==='base')return
+    get('Question').textContent='Delete '+rows.find(r=>r.id===chosen).name+' and its layer settings? The source structure stays open.'
+    get('Confirm').dataset.target=chosen
+    get('Confirm').hidden=false
+    get('Keep').focus()
+  }
+  get('Keep').onclick=()=>{get('Confirm').hidden=true;get('Delete').focus()}
+  edit('DeleteNow',cfg=>{
+    if(chosen==='base'||get('Confirm').hidden||get('Confirm').dataset.target!==chosen)return false
+    get('Confirm').hidden=true
     cfg.entries=cfg.entries.filter(e=>'entry:'+e.entryId!==chosen)
     cfg.sets=cfg.sets.filter(s=>'set:'+s.id!==chosen)
     chosen='base'
+    pick.focus()
     return 'Layer deleted.'
   })
   get('Fit').onclick=()=>{view.fit(); render()}

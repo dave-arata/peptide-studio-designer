@@ -1,4 +1,6 @@
 import extra from './agent-catalog.json' with {type:'json'}
+import {propertyMatches} from './property-selection.js'
+import {parseChainRename,chainInfo,hasNameStep} from './chain-names.js'
 import {structureFacts,directSelection} from './agent-structure.js'
 
 const clean=x=>String(x??'').replace(/[^a-zA-Z0-9_.-]/g,'').slice(0,16)
@@ -24,15 +26,15 @@ export function extraCommands(d){
     switch(id){
       case 'view':return !!d.bookmarks.views.length
       case 'selection':return !!d.bookmarks.selections.length
-      case 'undo':return d.cursor>0
-      case 'redo':return d.cursor<d.history.length
+      case 'undo':return d.cursor>0||hasNameStep(d,'undo')
+      case 'redo':return d.cursor<d.history.length||hasNameStep(d,'redo')
       default:return true
     }
   })
 }
 export function agentContext(ctx,d,docs){
   const {model,options:o}=d,{chains,ranges}=summary(model)
-  const byId=new Map(ctx.tools.map(t=>[t.id,{...t,auto:t.id!=='campaigns'}]))
+  const byId=new Map(ctx.tools.map(t=>[t.id,{...t,auto:!['campaigns','boltzReview','chemEditor','peptideFormats','chemAlerts','fragments','reactionReview','combinations','variations','conformers','poseCompare','pharmacophore','properties3d','featureTrack','pairedReview','series','assaySeries'].includes(t.id)}]))
   for(const t of extraCommands(d))if(!byId.has(t.id))byId.set(t.id,t)
   const overview=docs.slice(0,12).map((tab,i)=>(i+1)+(tab===d?'*':'')+': '+tab.model.residues.length+' residues, '+summary(tab.model).chains.slice(0,6).join('/')).join(' | ')
   return {...ctx,tools:[...byId.values()],state:{
@@ -42,7 +44,8 @@ export function agentContext(ctx,d,docs){
     summary:('Active tab '+(docs.indexOf(d)+1)+'. '+overview+'. Ranges '+ranges+'. Color '+o.color+', '+o.mode+
       ', water '+!!o.water+', ligands '+!!o.ligands+', interface '+!!d.interfaceView+', shell '+(o.pocket?o.radius+' Å':'off')+
       ', saved views '+d.bookmarks.views.length+', saved selections '+d.bookmarks.selections.length+'.').slice(0,980),
-    capabilities:['See structure for chain roles and component addresses. Selection is separate from source identity.',
+    capabilities:['Use rename-chains for display names. Use original IDs for all commands. Use sidebar to open any available structure tool.',
+      'See structure for chain roles and component addresses. Selection is separate from source identity.',
       'Saved view and selection numbers start at 1. Edit a copy via duplicate. Use differences to compare two tabs.',
       'The project table plots open entries. Use roadmap to look up release goals. Use evidence for observed and predicted results.',
       'A structure search is available via pdb-search. Fetch opens the archive. The browser also offers related entries.',
@@ -73,11 +76,11 @@ export function commandBridge({docs,current,act,cad,close,document=globalThis.do
   const native=id=>click(document.querySelector('[data-action="'+id+'"]'))
   return async function execute(id,value){
     const d=current()
-    if(!d||d.preview||document.querySelector('dialog[open]'))throw Error('Finish the open dialog first.')
+    if(!d||d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))throw Error('Finish the open dialog first.')
     if(cad.context().tools.some(t=>t.id===id))return cad.execute(id)
     const tool=extraCommands(d).find(t=>t.id===id)
     if(!tool)throw Error('This command is unavailable in the current project.')
-    if(tool.argument&&(!value||typeof value!=='string'||value.length>120))throw Error('Expected '+tool.argument)
+    if(tool.argument&&(!value||typeof value!=='string'||value.length>(id==='rename-chains'?2048:120)))throw Error('Expected '+tool.argument)
     const index=n=>{
       const i=Number(value)-1
       if(!Number.isInteger(i)||i<0||i>=n)throw Error('Choose an existing item from 1 to '+n+'.')
@@ -91,6 +94,26 @@ export function commandBridge({docs,current,act,cad,close,document=globalThis.do
         return result.detail
       }
       case 'select-site':case 'find-site':return act('select',resolveSite(d.model,id,value))
+      case 'rename-chains':{
+        const changes=parseChainRename(value)
+        await act('renameChains',{changes})
+        return changes.map(({chain})=>(chain||'blank')+' = '+chainInfo(d,chain).name).join(' · ')
+      }
+      case 'select-property':{
+        const [key,chain,extra]=value.trim().split(/\s+/)
+        if(extra)throw Error('Choose one property and optionally one chain ID.')
+        const sites=propertyMatches(d,key,{chain:chain==='blank'?'':chain})
+        if(!sites.length)throw Error('No matching sites in the requested scope. Selection preserved.')
+        await act('highlightSites',{sites,revealComponents:true})
+        return 'Selected '+sites.length+' matching sites.'
+      }
+      case 'sidebar':{
+        const button=[...document.querySelectorAll('#inspectorGrid [data-panel-tool]')].find(b=>b.dataset.panelTool===value)
+        if(!button||button.getAttribute('aria-disabled')==='true'||button.closest('[inert]'))throw Error(button?.getAttribute('aria-description')||'This tool is unavailable for the current entry.')
+        if(document.getElementById('inspector').hidden)native('right')
+        click(button)
+        return
+      }
       case 'chain':
         if(!summary(d.model).chains.includes(value))throw Error('Unknown chain.')
         return act('chain',value)

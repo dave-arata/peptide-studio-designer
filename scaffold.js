@@ -1,7 +1,8 @@
-import {amino,kinds,snapSizes,initialReference,identity,history,exampleRegions,parseScaffold,region,serializeScaffold,voxels,priority,directions} from './scaffold-model.js'
+import {amino,kinds,snapSizes,initialReference,identity,history,exampleRegions,parseScaffold,region,serializeScaffold,voxels,priority,directions,inspectMarker,reviewLayout,toleranceBounds,draftContext} from './scaffold-model.js'
 import {aminoCodes,requirementFor,sequenceFor} from './scaffold-amino.js'
 import {sceneFor} from './scaffold-scene.js'
 import {solve,exportCheck} from './layout-engine.js'
+import {appendConstraints} from './pharmacophore-scaffold.js'
 
 const remembered=new WeakMap()
 const symbols={
@@ -66,9 +67,11 @@ function body(){
     <div class="scSurface">
       <canvas id="scWorld" tabindex="0" aria-label="3D scaffold. Right drag to orbit. Middle drag to pan. Scroll to zoom."></canvas>
       <canvas id="scInk" aria-hidden="true"></canvas>
+      <div id="scPins" role="group" aria-label="Select a region in the model"></div>
       <div class="scView">
         <div class="scFloat">${icon('lock')}<select id="scReference" aria-label="Reference style"><option value="amino">Amino acids</option><option value="requirements">Requirements</option><option value="gray">Gray ghost</option><option value="hidden">Hide reference</option></select></div>
         <button id="scPaletteToggle">Color key</button>
+        <button id="scMarkers" aria-controls="scPins" aria-pressed="true" title="Show numbered region controls in Edit mode">Markers</button>
       </div>
       <div id="scPalette" class="scFloat" hidden></div>
       <div class="scNavigation scFloat">
@@ -85,11 +88,12 @@ function body(){
         ${inputs('Dimensions','Size',.5,10000)}
         ${inputs('Position · min','Min',-1000000,1000000)}
         <div class="scLimits">
-          <label>Rule<select id="scPriority"><option value="required">Required</option><option value="optional">Optional</option><option value="excluded">Excluded</option></select></label>
+          <label>Priority<select id="scPriority" aria-describedby="scConstraintNote"><option value="required">Required</option><option value="optional">Optional</option><option value="excluded">Excluded</option></select></label>
           <label>Direction<select id="scDirection">${directions.map(d=>'<option value="'+d+'">'+(d==='any'?'Any':d)+'</option>').join('')}</select></label>
-          <label>± Å<input id="scTolerance" type="number" min="0" max="30" step="0.5" aria-label="Tolerance in Å"></label>
+          <label>Tol. ± Å<input id="scTolerance" type="number" min="0" max="30" step="0.5" aria-label="Tolerance in Å" aria-describedby="scConstraintNote"></label>
         </div>
         <p id="scConstraintNote"></p>
+        <p id="scCollision" role="status"></p>
       </div>
       <div class="scSection">
         <div class="scCap">Place a region<span id="scMode"></span></div>
@@ -97,6 +101,7 @@ function body(){
         <div id="scKinds">${Object.entries(kinds).map(([key,[label,color]])=>'<button data-kind="'+key+'"><span style="background:'+color+'"></span>'+label+'</button>').join('')}</div>
         <div id="scAminos" hidden>${aminoCodes.map(code=>'<button data-amino="'+code+'" title="'+code+' · '+kinds[requirementFor(code)][0]+'"><span style="background:'+amino[code]+'"></span>'+code+'</button>').join('')}</div>
         <div class="scRow scNew">${button('AtSite','add','Add a region above this site','Above site')}<span id="scSite"></span></div>
+        <button id="scPharmacophore" aria-haspopup="dialog" title="Exchange donor, acceptor, nonpolar and keep-clear regions with a pharmacophore">Pharmacophore…</button>
       </div>
       <div class="scSection">
         <div class="scCap">Candidate layouts<label>Seed <input id="scSeed" type="number" value="17" min="1" max="999999"></label></div>
@@ -106,6 +111,7 @@ function body(){
         <div id="scResult" hidden>
           <select id="scCandidate" aria-label="Preview layout"></select>
           <p id="scDetails"></p><div id="scMisses"></div>
+          <details id="scReview"><summary>Review constraints</summary><div id="scChecks"></div></details>
           <button id="scSequences" aria-describedby="scEvidenceHold">Generate sequence drafts</button>
           <p id="scEvidenceHold">Geometry drafts only. Molecular recommendations and affinity rankings are withheld.</p>
           <button id="scEvidence" class="outline" aria-haspopup="dialog" aria-describedby="scEvidenceHold">Review evidence</button>
@@ -132,10 +138,13 @@ function body(){
     <p>Click the protein to select a residue. <b>Above site</b> starts a block above the highest occupied cell at that site’s X and Y. Alternatively click any face or the grid in Add mode. Resize with a face drag, Shift-drag to move or type coordinates. Position is the lower XYZ corner.</p>
     <p>The locked reference uses all non-water heavy atoms. At 0.5 and 1 Å, cells within 1.4 Å of an atom center are filled. Coarser grids use the cell containing each center. The closest atom sets the residue color. Changing snap resamples the reference and preserves exact sketch coordinates.</p>
     <p>Required targets come first, then optional targets and shorter routes. Excluded cells stay clear. An anchor shares a face with the reference. Tolerance expands a box on each side or lets a residue move by whole grid steps.</p>
+    <p>Use a numbered marker in Edit mode to change its priority and tolerance. Press [ or ] to step through regions. The orange outline shows the tolerance envelope. Red cells show where the drawn shape intersects the reference grid before any movement. These checks cannot resolve atomic clashes.</p>
+    <p>In a layout, marker lines point to assigned cells. Open Review constraints for the placement coordinates and missed requirements. Overlapping labels may hide some markers. All are available in Active region.</p>
     <p>Choose a direction to require a one-cell extension from a target, or to orient a residue template. Amino acids have fixed dimensions. Shift-drag to move one. Reference requirements are illustrative group labels.</p>
     <p>Use two or more targets to compare paths. Flexible, nonpolar and H-bond labels describe your intent. Layouts check space only. They cannot verify chemistry, folding or binding.</p>
+    <p>Use Pharmacophore to compare chemical features with regions in this coordinate frame. A sphere and a grid box cover different space. Review the conversion before adding boxes. Undo removes the whole addition in one step.</p>
     <p>To check contacts in a known complex, choose Done, then Tools → Scaffold grid review. Choose the known partner and Project sketch. The search leaves the partner out and compares the resulting target contacts with its observed atoms.</p>
-    <p>The sketch stays with these coordinates when you save the project. Save here to export it separately. Fly uses WASD, Space and Ctrl with Shift for speed. Hold the right button and drag to look while moving. Middle drag pans.</p>
+    <p>The sketch stays with these coordinates when you save the project. Save here to export it separately. In Fly, move with WASD or the arrow keys. Space rises, Ctrl descends and Shift boosts speed. Hold the right button and drag to look while moving. Middle drag pans.</p>
     <button id="scHelpClose">Close</button>
   </div>`
 }
@@ -169,7 +178,9 @@ export async function openScaffold({doc,io,changed,addPeptide}){
   const serialized=()=>serializeScaffold(state(),digest)
   let saved=same?memory.saved:serialized()
   let selected=same?memory.selected:prior?.regions.length?0:-1,site=doc.options.selected
-  let residue=null,draft=null,sequences=[]
+  let residue=null,draft=null,sequences=[],review,showMarkers=true
+  const pins=$('Pins')
+  const pinControls=()=>!pins.hidden?pins.children:null
   let tool='edit',kind='flexible',drawGrid=true,dims=true,busy=false,file=false,controller,ref,input,results=[]
   const name=r=>r?[r.chain,r.name,r.number+(r.icode||'')].join(' '):'No site'
   const hasSelection=()=>!!state().regions[selected]
@@ -198,6 +209,7 @@ export async function openScaffold({doc,io,changed,addPeptide}){
     $('Regions').replaceChildren(new Option('No selection',-1),...regions.map((r,i)=>new Option((i+1)+' · '+(r.amino||kinds[r.kind][0])+' · '+priority(r),i)))
     $('AtSite').disabled=!model.residues[site]||regions.length>=64
     $('Site').textContent=name(model.residues[site])
+    buildReview(results[+$('Candidate').value])
     select(selected)
   }
   function dimensions(box){
@@ -223,7 +235,77 @@ export async function openScaffold({doc,io,changed,addPeptide}){
     $('ConstraintNote').textContent=!box?'Select a region to change its constraints.':priority(box)==='excluded'?
       'Keep this region and its margin clear.':box.amino?'Fixed shape. Orient the side chain or set translation tolerance.':
       'Direction adds a one-cell exit. Tolerance extends each side.'
-    view.regions(state().regions,selected)
+    const preview=review.rows[selected]
+    const audit=inspectMarker(box,ref)
+    const collision=$('Collision')
+    collision.hidden=!box
+    collision.classList.toggle('scWarn',!!audit?.overlaps?.length||preview?.status==='missed')
+    let hint=''
+    if(preview?.status==='missed')hint='Missed. '+preview.reason+' '
+    else if(preview?.status==='met')hint='Assigned at '+preview.position.join(', ')+' Å. '
+    if(audit?.limited)hint+='Region exceeds the 32,768-cell preview limit.'
+    else if(audit){
+      hint+='Drawn shape · '+audit.overlaps.length+' / '+audit.cells+' cells overlap the reference.'
+      if(audit.sites.length){
+        hint+=' '+audit.sites.slice(0,3).map(i=>name(model.residues[i])).join(', ')+(audit.sites.length>3?' and '+(audit.sites.length-3)+' more.':'.')
+      }
+    }else if(box)hint+='This region is a barrier and receives no target placement.'
+    if(box?.tolerance){
+      const margin=toleranceBounds(box,ref.grid)
+      hint+=margin?' Orange margin ±'+(box.min[0]-margin.min[0])+' Å.':' Translation rounds down to zero on this grid.'
+    }
+    collision.textContent=hint
+    for(const [n,pin] of Array.from(pins.children).entries())pin.setAttribute('aria-pressed',String(n===selected))
+    const overlap=preview?.status==='met'?review.clashes:audit?.overlaps
+    view.regions(state().regions,selected,overlap)
+  }
+  function inspect(i,focus=true){
+    if(busy||file)return
+    setTool('edit')
+    $('Inspector').hidden=false
+    press('Pane',true)
+    select(i)
+    if(focus)view.fit(true)
+    $('Inspector').scrollTop=0
+    $('Priority').focus({preventScroll:true})
+  }
+  function buildReview(candidate){
+    review=reviewLayout(state(),ref,candidate)
+    const checks=$('Checks')
+    checks.replaceChildren()
+    pins.replaceChildren()
+    $('Review').hidden=!candidate
+    if(candidate){
+      const summary=document.createElement('p')
+      summary.textContent=review.clashes.length+' route cells overlap the reference. This grid check cannot confirm atomic fit.'
+      checks.append(summary)
+    }
+    for(const [i,row] of review.rows.entries()){
+      const pin=document.createElement('button')
+      pin.id='scPin'+i
+      pin.dataset.state=row.status
+      pin.type='button'
+      pin.textContent=i+1
+      const details=row.label+' · ±'+(state().regions[i].tolerance||0)+' Å'
+      pin.title=details+' · '+row.status
+      pin.setAttribute('aria-label','Edit region '+pin.title)
+      pin.setAttribute('aria-pressed',String(i===selected))
+      pin.setAttribute('aria-controls','scInspector')
+      pin.onclick=()=>inspect(i,false)
+      pins.append(pin)
+      if(candidate){
+        const b=document.createElement('button')
+        b.className='scCheck'
+        b.dataset.state=row.status
+        b.textContent=details
+        const status=document.createElement('span')
+        status.textContent=row.status==='met'?'Met at '+row.position.join(', ')+' Å':row.status==='excluded'?'Keep clear':row.reason||'Unknown'
+        b.append(status)
+        b.onclick=()=>inspect(i)
+        checks.append(b)
+      }
+    }
+    view.schedule()
   }
   function palette(specific){
     $('Aminos').hidden=!specific
@@ -241,8 +323,11 @@ export async function openScaffold({doc,io,changed,addPeptide}){
   function setTool(v){
     tool=v
     for(const key of Object.keys(names))press(key,key===tool)
-    $('Hint').textContent=$('Camera').value==='fly'?'WASD · Space up · Ctrl down · Shift fast · Drag to look':guides[v]
+    $('Hint').textContent=$('Camera').value==='fly'?'WASD or arrows · Space up · Ctrl down · Shift fast · Drag to look':guides[v]
     $('Mode').textContent=tool==='edit'?'Selected / new':'Brush'
+    pins.hidden=!showMarkers||tool!=='edit'
+    press('Markers',!pins.hidden)
+    if(!pins.hidden)view.schedule()
     if(tool==='edit'&&hasSelection())setKind(state().regions[selected].kind,state().regions[selected].amino)
     view.mode()
   }
@@ -331,7 +416,9 @@ export async function openScaffold({doc,io,changed,addPeptide}){
   function preview(){
     const c=results[+$('Candidate').value]
     view.result(c?.cells,c?.placements)
-    $('Details').textContent=c?counts(c):'Sketch only'
+    buildReview(c)
+    select(selected)
+    $('Details').textContent=c?counts(c)+' · '+c.misses.length+' missed · '+review.clashes.length+' reference overlaps':'Sketch only'
     $('Misses').replaceChildren()
     $('Drafts').hidden=true
     sequences=[]
@@ -345,12 +432,13 @@ export async function openScaffold({doc,io,changed,addPeptide}){
       const b=document.createElement('button'),r=state().regions[i]
       b.textContent='Region '+(i+1)+' ('+priority(r)+') · '+reason
       b.className='scMiss'
-      b.onclick=()=>{select(i);view.fit(true);$('Regions').focus()}
+      b.onclick=()=>inspect(i)
       parent.append(b)
     }
   }
   function lock(value){
     busy=value
+    pins.inert=value
     for(const el of dialog.querySelectorAll('.scTop,.scBar,.scView,.scSection:not(:has(#scRun)),#scSeed'))el.inert=value
     $('Run').hidden=$('Compare').hidden=value
     $('Result').inert=$('Comparison').inert=value
@@ -361,6 +449,8 @@ export async function openScaffold({doc,io,changed,addPeptide}){
     lock(true)
     results=[]
     view.result()
+    buildReview()
+    select(selected)
     $('Result').hidden=true
     controller=new AbortController()
     try{
@@ -428,7 +518,7 @@ export async function openScaffold({doc,io,changed,addPeptide}){
   $('AddPeptide').onclick=()=>{
     const c=results[+$('Candidate').value],sequence=sequences[+$('Sequence').value]
     if(!c||!sequence||busy||file||!addPeptide||doc.model!==model)return
-    draft={sequence,layout:{...c,grid:state().grid}}
+    draft={sequence,layout:{...c,grid:state().grid,...draftContext(state(),digest,c,review,doc.cursor)}}
     done()
   }
   async function ioAction(fn){
@@ -440,6 +530,30 @@ export async function openScaffold({doc,io,changed,addPeptide}){
   $('Evidence').onclick=()=>ioAction(async()=>{
     const {openComparison}=await import('./comparison-studio.js')
     if(dialog.open)openComparison({io},{kind:'scaffold',review:true})
+  })
+  $('Pharmacophore').onclick=()=>ioAction(async()=>{
+    const [{openPharmacophore},{seriesSources},{saveRecord}]=await Promise.all([
+      import('./pharmacophore.js'),import('./series-workspace.js'),import('./workspace-chemistry.js')
+    ])
+    if(!dialog.open)return
+    const snapshot=state(),revision=doc.cursor,original=serialized(),sketch=doc.sketch?.[digest]
+    const {records}=doc.docking?.library?seriesSources([doc],doc):{records:[]}
+    const unchanged=()=>dialog.open&&!busy&&!file&&doc.model===model&&doc.cursor===revision&&
+      doc.sketch?.[digest]===sketch&&state()===snapshot&&serialized()===original
+    const apply=async proposed=>{
+      // Copy and validate before awaiting the coordinate identity check.
+      const next=appendConstraints(snapshot.regions,proposed)
+      if(!next.added)throw Error('No new regions. Existing boxes are unchanged.')
+      if(!unchanged()||await identity(model)!==digest||!unchanged())
+        throw Error('The reference or sketch changed. Reopen the pattern from Easy-Scaffold.')
+      active.set({...snapshot,regions:next.regions})
+      afterEdit(null,snapshot.regions.length,true)
+      setTool('edit')
+      message('Added '+next.added+' region'+(next.added===1?'':'s')+'. Use Undo to remove this transfer.')
+      return {added:next.added,skipped:next.skipped}
+    }
+    openPharmacophore({io,records,save:(name,text)=>saveRecord(io,name,text),
+      scaffold:{digest,regions:structuredClone(snapshot.regions),apply}})
   })
   $('Save').onclick=()=>ioAction(async()=>{
     const text=serialized()
@@ -529,6 +643,10 @@ export async function openScaffold({doc,io,changed,addPeptide}){
     $(button).setAttribute('aria-expanded',String(!$(id).hidden))
   }
   $('PaletteToggle').onclick=()=>toggle('PaletteToggle','Palette')
+  $('Markers').onclick=()=>{
+    showMarkers=pins.hidden
+    setTool(showMarkers?'edit':tool)
+  }
   $('Help').onclick=()=>{
     toggle('Help','Guide')
     if(!$('Guide').hidden)$('HelpClose').focus()
@@ -568,7 +686,7 @@ export async function openScaffold({doc,io,changed,addPeptide}){
     else done()
   }
   dialog.onkeydown=e=>{
-    if(busy||file)return
+    if(busy||file||e.defaultPrevented||e.isComposing)return
     const ctrl=e.ctrlKey||e.metaKey,key=e.key.toLowerCase()
     if(ctrl&&key==='s'){
       e.preventDefault()
@@ -576,8 +694,16 @@ export async function openScaffold({doc,io,changed,addPeptide}){
       $('Save').click()
       return
     }
-    if(['INPUT','SELECT'].includes(e.target.tagName)){
+    if(e.target.isContentEditable||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)){
       if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur()
+      return
+    }
+    if(!ctrl&&!e.altKey&&(key==='['||key===']')&&state().regions.length){
+      e.preventDefault()
+      const count=state().regions.length
+      const i=selected<0?(key==='['?count-1:0):(selected+(key==='['?-1:1)+count)%count
+      select(i)
+      view.fit(true)
       return
     }
     const action=ctrl?{z:e.shiftKey?'Redo':'Undo',y:'Redo',o:'Open'}[key]:
@@ -589,7 +715,7 @@ export async function openScaffold({doc,io,changed,addPeptide}){
   $('Name').textContent=doc.name+' · r'+doc.cursor
   try{
     view=sceneFor($('World'),$('Ink'),model,{
-      tool:()=>tool,kind:()=>kind,amino:()=>residue,busy:()=>busy||file,error:err,select,change,add,remove,dimensions,hover,
+      tool:()=>tool,kind:()=>kind,amino:()=>residue,busy:()=>busy||file,error:err,select,change,add,remove,dimensions,hover,pins:pinControls,
       pick:(v,code)=>{setKind(v,code);setTool('paint')},
       site:ri=>{site=ri;$('Site').textContent=name(model.residues[ri]);$('AtSite').disabled=state().regions.length>=64}
     })

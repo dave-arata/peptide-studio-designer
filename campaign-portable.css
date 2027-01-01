@@ -1,0 +1,15 @@
+#cpPortable[open]{width:min(760px,95vw);max-height:90vh;display:flex;flex-direction:column;line-height:1.45;font-size:13px;user-select:text}
+#cpPortable header,#cpPortable .dialogButtons{flex:none;flex-wrap:wrap}
+#cpPortable .cpPortableBody{overflow:auto;padding:15px 18px;display:grid;grid-template-columns:minmax(0,1fr);gap:11px;overscroll-behavior:contain}
+#cpPortable h3{font-size:14px;overflow-wrap:anywhere}
+#cpPortable small,#cpPortable code,#cpPortable label{overflow-wrap:anywhere}
+#cpPortable label:not(.cpPortableCheck){display:grid;grid-template-columns:minmax(100px,2fr) minmax(100px,3fr)}
+#cpPortable .cpPortableLine{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:10px}
+#cpPortable .cpPortableLine>*:not(button){min-width:0;flex:1 1 160px;max-width:100%;overflow-wrap:anywhere}
+#cpPortable .cpPortableLine>.cpPortableCheck{flex:0 1 auto}
+#cpPortable .cpPortableLine>.cpPortablePath{color:var(--muted);font-size:12px;word-break:break-all}
+#cpPortable details>summary{color:var(--green);font-weight:600}
+#cpPortable details[open]>summary,#cpPortable details .cpPortableLine{margin-bottom:9px}
+#cpPortable .cpPortableError{color:#983923;overflow-wrap:anywhere;flex:1 1 240px;max-height:14vh;overflow-y:auto}
+#cpPortable pre{padding:10px;background:var(--shade);font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto}
+#cpPortable .dialogButtons{border-top:1px solid var(--rule)}

@@ -2,8 +2,8 @@
 from copy import deepcopy
 FAMILIES={}
 # Explicit registration keeps future project-specific methods out of Add task.
-PUBLIC=('analysis_cpu_panel','analysis_structure_panel','analysis_template_panel','analysis_blind_recovery','analysis_docking_audit','analysis_flex_validation','analysis_geometry_study','analysis_boltz','analysis_site_sensitivity','analysis_cofold_pilot','analysis_state_study','prepare_ligand_states','analysis_context_study','analysis_normal_modes','analysis_helicity','md_dynamics','dock_vina','partner_search','inspect','analysis_surface','analysis_variants','analysis_loops','analysis_volume','design_variant_fold','design_site_refine','design_numbering','design_relax','md_prepare','dock_prep_receptor',
-        'dock_prep_ligand','library_build','md_benchmark','analysis_contacts',
+PUBLIC=('analysis_cpu_panel','analysis_structure_panel','analysis_template_panel','analysis_blind_recovery','analysis_docking_audit','analysis_flex_validation','analysis_geometry_study','analysis_boltz','analysis_site_sensitivity','analysis_cofold_pilot','analysis_state_study','prepare_ligand_states','prepare_conformers','analysis_context_study','analysis_normal_modes','analysis_helicity','analysis_feature_track','md_dynamics','dock_vina','partner_search','inspect','analysis_surface','analysis_variants','analysis_loops','analysis_volume','design_variant_fold','design_site_refine','design_numbering','design_relax','md_prepare','dock_prep_receptor',
+        'dock_prep_ligand','library_build','library_search','md_benchmark','analysis_contacts',
         'analysis_pocket','analysis_torsion','analysis_extract','analysis_assay',
         'visual_compare','visual_viewer','visual_movie','analysis_replicas')
 def family(engine):
@@ -11,11 +11,21 @@ def family(engine):
 
 
 def saved_procedure(engine,p):
-    return False
+    return engine=='analysis_boltz' and p.get('study')=='Five-protein comparison'
 
 
 def menu(catalog):
     result={key:deepcopy(catalog[key]) for key in PUBLIC}
+    # Frozen controls are replayable from old records, not choices for a new calculation.
+    inferred=[s for f in result['analysis_boltz']['fields'] if f['key']=='platform'
+              for s in f['options'] if s not in ('Import Boltz-2 model','Import Chai-1 model')]
+    for field in result['analysis_boltz']['fields']:
+        if field['key']=='study':
+            field.update(default='Predict complex',options=['Predict complex','Rank saved Vina poses'])
+        if field['key']=='physics':
+            field.update(default='With potentials',options=['With potentials','Without potentials','With and without potentials'])
+        if field['key'] in ('physics','seed','samples'):
+            field['when']['platform']=inferred
     for key in ('inspect','md_dynamics','md_prepare','md_benchmark'):
         s=result[key]
         s['presets']=[]
@@ -64,6 +74,8 @@ def transfer(kind,p,form):
         keep.add('source')
     if kind in ('analysis_contacts','analysis_pocket','analysis_torsion'):
         keep.add('source')
+    if kind=='analysis_boltz' and not saved_procedure(kind,p):
+        keep.update(('study','physics','seed'))
     if (kind=='dock_vina' and p.get('ligand')=='Ligand library'):
         p=dict(p,ligand='Ligand library')
         keep.add('ligand')
@@ -76,10 +88,12 @@ def transfer(kind,p,form):
 
 
 def catalog_reply(catalog,selection=None,adapt=False):
+    import studio_boltz
     import studio_dynamics
     import studio_structure
     forms=menu(catalog)
     result=dict(types=list(forms.values()),models=list(studio_dynamics.PEPTIDES),
+                boltzPreflight={k:studio_boltz.preflight(k) for k in (studio_boltz.CPU,studio_boltz.GPU)},
                 structures={str(path):name for name,path in studio_structure.MODELS.items() if path.is_file()},
                 repairedModels={})
     if not selection:

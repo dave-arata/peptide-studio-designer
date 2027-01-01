@@ -40,7 +40,14 @@ function headless(t) {
   })
   v.bind()
   v.setModel(buildPeptide('AFWLRG'),{mode:'fly'})
-  const key = (code,mods={}) => emit(host,'keydown',{code,...mods})
+  const key = (code,mods={}) => {
+    // Emulate the browser's bubbling order for a focused viewport.
+    const e=Object.assign(new Event('keydown',{cancelable:true}),{code,...mods})
+    Object.defineProperty(e,'target',{value:document.activeElement})
+    host.dispatchEvent(e)
+    document.dispatchEvent(e)
+    return window.dispatchEvent(e)
+  }
   const up = code => emit(window,'keyup',{code})
   const pointer = (name,x,y) => emit(canvas,name,{pointerId:1,button:0,clientX:x,clientY:y})
   // Measure a 40 ms interval, after keyboard shortcut detection has settled.
@@ -76,6 +83,7 @@ test('flight uses local WASD, vertical Space/Ctrl and normalized, scalable Shift
   const {v,key,up,move} = headless(t)
   for (const [code,axis] of [
     ['KeyW',[0,0,-1]],['KeyS',[0,0,1]],['KeyA',[-1,0,0]],['KeyD',[1,0,0]],
+    ['ArrowUp',[0,0,-1]],['ArrowDown',[0,0,1]],['ArrowLeft',[-1,0,0]],['ArrowRight',[1,0,0]],
     ['Space',[0,1,0]],['ControlLeft',[0,-1,0]],['ControlRight',[0,-1,0]],
   ]) {
     key(code,{ctrlKey:code.startsWith('Control')})
@@ -96,6 +104,33 @@ test('flight uses local WASD, vertical Space/Ctrl and normalized, scalable Shift
   close(move().length(),2*normal)
   v.update({mode:'orbit'})
   key('KeyW')
+  close(move().length(),0)
+})
+
+test('arrow keys share Fly axes, release separately and stay native outside the focused viewport',t=>{
+  const {v,canvas,key,up,move}=headless(t)
+  assert.equal(key('ArrowUp'),false)
+  const step=move()
+  key('KeyW')
+  close(move().distanceTo(step),0)
+  up('KeyW')
+  close(move().distanceTo(step),0)
+  key('ArrowDown')
+  close(move().length(),0)
+  up('ArrowDown')
+  up('ArrowUp')
+  key('ArrowRight')
+  key('ControlLeft',{ctrlKey:true})
+  const dive=move()
+  assert.ok(dive.x>0&&dive.y<0)
+  up('ArrowRight')
+  up('ControlLeft')
+  canvas.blur()
+  assert.equal(key('ArrowLeft'),true)
+  close(move().length(),0)
+  canvas.focus()
+  v.update({mode:'orbit'})
+  assert.equal(key('ArrowLeft'),true)
   close(move().length(),0)
 })
 
@@ -165,6 +200,38 @@ test('only a primary click on empty canvas requests deselection',t=>{
     assert.equal(cleared,before+1)
     assert.deepEqual(picks,[])
   }
+})
+
+test('flight continues during mouse-look, stops in a tool panel and requires a fresh key after refocus',t=>{
+  const {v,canvas,key,move,pointer} = headless(t)
+  document.activeElement=v.host
+  key('KeyW')
+  emit(v.host,'focusout',{relatedTarget:canvas})
+  pointer('pointerdown',250,200)
+  pointer('pointermove',450,280)
+  close(move().normalize().dot(v.camera.getWorldDirection(new V())),1)
+  const field={tagName:'INPUT'}
+  document.activeElement=field
+  emit(v.host,'focusout',{relatedTarget:field})
+  assert.equal(v.drag,null)
+  assert.equal(canvas.captured,null)
+  canvas.focus()
+  key('KeyW',{repeat:true})
+  key('KeyA',{isComposing:true})
+  close(move().length(),0)
+  key('KeyW')
+  assert.ok(move().length()>0)
+})
+
+test('Escape stops flight and leaves focus in the viewport when the workspace cancels a preview',t=>{
+  const {canvas,key,move} = headless(t)
+  key('KeyW')
+  document.addEventListener('keydown',e=>e.preventDefault(),{once:true})
+  key('Escape')
+  close(move().length(),0)
+  assert.equal(document.activeElement,canvas)
+  key('Escape')
+  assert.equal(document.activeElement,null)
 })
 
 test('flight releases on focus loss, cancellation and Escape, and leaves shortcuts alone',t=>{

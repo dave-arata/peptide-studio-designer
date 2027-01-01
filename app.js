@@ -5,7 +5,10 @@ import {createUI} from './ui.js'
 import {Viewport,chainColors,measure} from './viewport.js'
 import {mountPlayback} from './playback.js'
 import {toPDB,backboneAngles,nearestContacts,mutate} from './model.js'
-import {samples,makeProject,fromFASTA,pairs,change,goTo,serialize,restore,highlights,closePairs} from './project.js'
+import {renameChains,readChainNames,recordChange,hasNameStep,stepNames,showDepositedNames} from './chain-names.js'
+import {readPreferences,openPreferences} from './preferences.js'
+import {mountContextualHelp} from './contextual-help.js'
+import {samples,makeProject as buildProject,fromFASTA,pairs,change,goTo,serialize,restore,highlights,closePairs} from './project.js'
 import {interfaceCSV} from './interface.js'
 import {chi1Angle,packSideChain} from './packing.js'
 import {qualityCSV,changesCSV} from './reports.js'
@@ -17,14 +20,43 @@ import {extendSelection,saveBookmark,removeBookmark,recallBookmark} from './book
 import {mountSelection} from './cad.js'
 import {mountLayers,readLayers} from './scene-layers.js'
 import {packWorkspace,unpackWorkspace} from './workspace.js'
+import {chemistryWorkspace,saveRecord} from './workspace-chemistry.js'
 import {draftPeptide} from './scaffold-amino.js'
+import {openCifReview} from './cif-review.js'
+import {openPeptideFormats,openAlertReview} from './peptide-formats.js'
+import {createInspection} from './inspection.js'
+import {mountMeasurePanel} from './measure-panel.js'
 
 const io=window.studio, host=document.getElementById('viewport')
+let prefs=readPreferences()
+showDepositedNames(prefs.showDeposited)
+function applyDisplay(doc){
+  const {style,color,ligands,water,radius,mode,speed}=prefs
+  if(doc.options.pocket)exitPocket(doc.options)
+  Object.assign(doc.options,{style:style==='auto'?(doc.model.residues.length<6?'sticks':'cartoon'):style,color,ligands,water,radius,mode,speed})
+}
+function makeProject(input,info){
+  const doc=buildProject(input,info)
+  applyDisplay(doc)
+  return doc
+}
+function applyWorkspace(){
+  showDepositedNames(prefs.showDeposited)
+  if(document.getElementById('inspectorGrid').hidden===prefs.gridOpen)document.getElementById('toolGridFold').click()
+}
 const ui=createUI(send), docs=[]
-const playback=mountPlayback(io,()=>docs,payload=>act('motionStudio',payload).catch(report))
+const playback=mountPlayback(io,()=>docs,payload=>act('motionStudio',payload).catch(report),payload=>act('featureTrack',payload).catch(report))
 let active=-1,view,rendered=null,timer,starting=true,closingTab=false
-let cad,hitman,layers,clinic,plots,inspection
+let cad,hitman,layers,clinic,plots,inspection,suiteShell
 const current=()=>docs[active]
+const measurePanel=mountMeasurePanel({panel:ui.panel,send,current,visible:()=>view.visible,onClose:doc=>{
+  if(!doc.measuring)return
+  doc.measuring=false
+  doc.options.distance=[]
+  // A switch of workspace tools can happen in the middle of render().
+  // Refresh only the originating entry, after the new panel has mounted.
+  queueMicrotask(()=>{if(current()===doc&&!doc.measuring)render()})
+}})
 function report(error) {
   console.error(error.stack||error)
   ui.toast(error.message||String(error),true)
@@ -62,7 +94,7 @@ function state(status='') {
     return true
   }):[]
   return {tabs:docs.map(({name,dirty})=>({name,dirty})),active,doc,chainColors:chainColors(model),
-    undo:doc.cursor>0,redo:doc.cursor<doc.history.length,canCompare:!!doc.reference&&!doc.preview,
+    undo:doc.cursor>0||hasNameStep(doc,'undo'),redo:doc.cursor<doc.history.length||hasNameStep(doc,'redo'),canCompare:!!doc.reference&&!doc.preview,
     clashCount:doc.preview?.clashes??0,
     chi1:r?chi1Angle(model,o.selected):null,
     angles:r?backboneAngles(model,o.selected):{phi:null,psi:null,omega:null},contacts,
@@ -98,7 +130,8 @@ function render(status='',switching=false) {
   const options=d.preview?{...d.options,ghost:d.model,atom:-1,distance:[]}:{...d.options,ghost:d.compare?d.reference:null}
   options.isolate=neighborhood(d,model)
   options.layers=layers?.options(d,model)
-  ui.render(state(status))
+  const snapshot=state(status)
+  ui.render(snapshot)
   const badge=document.getElementById('obsBadge')
   badge.hidden=!d.observation
   if(d.observation){
@@ -113,8 +146,10 @@ function render(status='',switching=false) {
     rendered=model
     if(prior) view.setCamera(prior)
   } else view.update(options)
+  measurePanel.update(snapshot.measurement)
   layers?.refresh()
   cad?.update()
+  suiteShell?.update()
   plots?.update()
   inspection?.update()
   hitman?.update()
@@ -127,7 +162,7 @@ function mergeAgent(source,before,result){
   camera()
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
   const different=k=>!same(before[k],after[k])
-  const revisions=['cursor','history'],meta=['sketch','layers','bookmarks','docking','properties']
+  const revisions=['cursor','history'],meta=['sketch','layers','bookmarks','docking','properties','chainNames']
   const geometry=revisions.some(different)
   const metadata=meta.filter(different)
   const fields=['selected','atom','marked','distance','hidden','ligands','water','pocket','radius','style','color','mode','surface']
@@ -138,7 +173,7 @@ function mergeAgent(source,before,result){
   const changes=geometry||metadata.length||looking
   const unsafe=!docs.includes(source)||source.preview||source.entryId!==before.entryId||
     revisions.some(k=>!same(before[k],source[k]))||metadata.some(k=>!same(before[k],source[k]))||
-    current()===source&&(cad?.camera()||document.querySelector('dialog[open]'))
+    current()===source&&(cad?.camera()||document.querySelector('dialog[open]:not([data-workspace-docked])'))
   const moved=fields.some(k=>!same(before.options[k],source.options[k]))
   const openCopy=data=>{
     const copy=restore(data,true)
@@ -162,7 +197,10 @@ function mergeAgent(source,before,result){
         if(after.options[k]===undefined)delete source.options[k]
         else source.options[k]=after.options[k]
       }
-      for(const k of metadata)source[k]=after[k]
+      for(const k of metadata){
+        if(k==='chainNames')recordChange(source,source.chainNames,readChainNames(after.chainNames))
+        else source[k]=after[k]
+      }
       if(followCamera)source.camera=after.camera
       if(metadata.length){source.saved=-1;source.dirty=true}
       for(const k of ['interfaceView','compare','measuring'])if(different(k))source[k]=after[k]
@@ -175,11 +213,11 @@ function mergeAgent(source,before,result){
       render(text)
       if(followCamera)view.setCamera(source.camera)
     }
-    else if(!document.querySelector('dialog[open]')&&!cad?.camera())ui.render(state(text))
+    else if(!document.querySelector('dialog[open]:not([data-workspace-docked])')&&!cad?.camera())ui.render(state(text))
     else ui.toast(text)
     schedule()
   }
-  return {edit,copy:copy?.entryId}
+  return {edit,copy:copy?.entryId,names:!copy&&metadata.includes('chainNames')?source.chainNames:undefined}
 }
 function show(index) {
   if(!docs[index]||active===index) return
@@ -201,6 +239,14 @@ async function example(kind) {
 async function opened(file) {
   if(!file) return
   const {name,ext,text,token}=file
+  if(['.rxn','.rdf','.rd','.rsmi','.smarts'].includes(ext)||(['.smi','.smiles'].includes(ext)&&/^[^\s>]*>[^\s>]*>[^\s>]+/m.test(text)))return act('reactionReview',{text,name,ext})
+  if(['.pdb','.ent'].includes(ext)&&text.startsWith('REMARK 950 PSK1 ')){
+    const {reopenInspection}=await import('./scaffold-campaign.js')
+    add(await reopenInspection(text,name))
+    return true
+  }
+  if(ext==='.psaudit')return act('pairedReview',{text,name})
+  if(ext==='.helm')return act('peptideFormats',{text,name})
   if(ext==='.psworkspace'){
     const loaded=unpackWorkspace(JSON.parse(text),docs)
     const offset=docs.length
@@ -208,6 +254,9 @@ async function opened(file) {
     show(offset+loaded.active)
     ui.toast('Opened '+loaded.docs.length+' entries alongside your existing tabs')
     return true
+  }
+  if(['.smi','.smiles','.cxsmiles','.inchi'].includes(ext)||(['.mol','.sdf'].includes(ext)&&/V3000\s*$/m.test(text))){
+    return act('chemEditor',{text,name})
   }
   if(['.mol','.sdf'].includes(ext)) {
     const d=current()
@@ -231,7 +280,7 @@ async function save(doc,as=false) {
   const data=serialize(doc)
   const result=await io.write('psdesign',doc.name,JSON.stringify(data),as?null:doc.token)
   if(!result) return false
-  doc.saved=['bookmarks','docking','properties','layers','sketch'].every(k=>doc[k]===data[k])?data.cursor:-1
+  doc.saved=['bookmarks','docking','properties','layers','sketch','chainNames'].every(k=>doc[k]===data[k])?data.cursor:-1
   doc.dirty=doc.cursor!==doc.saved
   doc.token=result.token
   render('Saved '+result.name)
@@ -266,7 +315,7 @@ function select(ri,atom=-1) {
   opts.atom=atom
 }
 function pick(index,event={}) {
-  if(cad?.camera())return
+  if(cad?.camera())cad.cancel({keepPanel:true})
   const d=current(),o=d.options,a=rendered?.atoms[index]
   if(!a) return
   if(d.preview) {
@@ -284,7 +333,7 @@ function pick(index,event={}) {
 }
 
 async function act(action,payload) {
-  cad?.cancel()
+  cad?.cancel({keepPanel:['select','clearSelection','extend','selectAll','chain'].includes(action)})
   if(action==='hitman')return hitman.open()
   if(action==='loopReview'){
     if(current()?.preview)throw Error('Apply or cancel the preview before switching projects.')
@@ -293,22 +342,34 @@ async function act(action,payload) {
       if(!tab||tab.preview||tab.cursor!==payload.revision)continue
       const jobs=await toolAPI(tab,io,()=>tab,render).history()
       if(!jobs.some(j=>j.kind==='loops'&&j.id===payload.id))continue
-      if(current()!==start||current()?.preview||!docs.includes(tab)||document.querySelector('dialog[open]'))
+      if(current()!==start||current()?.preview||!docs.includes(tab)||document.querySelector('dialog[open]:not([data-workspace-docked])'))
         throw Error('The active project changed. Reopen the loop review from Scheduler.')
       show(docs.indexOf(tab))
       return act('loops',{jobId:payload.id})
     }
     throw Error('Open the parent project at revision '+payload.revision+' to review these loop models.')
   }
+  if(action==='campaigns'){
+    playback.pause()
+    if(!clinic)throw Error('Open Campaigns in the main Peptide Studio window.')
+    return clinic.campaigns({monitor:payload?.monitor===true})
+  }
   if(action==='motionFrame')return playback.open(payload.id,null,payload)
   if(action==='boltzReview'){
     playback.pause()
-    const open=(text,title)=>{
-      const project=makeProject({kind:'cif',text},{name:'Predicted · '+title,source:'Predicted · Boltz-2 · '+title})
+    const open=(text,title,engine='Boltz-2')=>{
+      const project=makeProject({kind:'cif',text},{name:'Predicted · '+title,source:'Predicted · '+engine+' · '+title})
       add(project)
       schedule()
     }
-    return (await import('./boltz-review.js')).boltzReview({io,open,jobId:payload?.jobId})
+    const project=current()
+    if(project?.preview&&!payload?.jobId)throw Error('Finish the edit preview before selecting a prediction input.')
+    const addToCampaign=async prediction=>{
+      if(!clinic)throw Error('Campaigns requires the integrated Peptide Studio window.')
+      return clinic.campaigns({prediction})
+    }
+    return (await import('./boltz-review.js')).boltzReview({io,open,project,jobId:payload?.jobId,
+      addToCampaign,showQueue:id=>io.pane('show',id?{id}:{})})
   }
   if(action==='contextReview'||action==='stateReview'){
     playback.pause()
@@ -348,6 +409,14 @@ async function act(action,payload) {
     playback.pause()
     return (await import('./recovery-review.js')).recoveryReview({io,act},payload??{})
   }
+  if(action==='pairedReview'){
+    playback.pause()
+    return (await import('./evaluation-review.js')).openPairedReview({io},payload??{})
+  }
+  if(action==='featureTrack'){
+    playback.pause()
+    return (await import('./feature-track.js')).openFeatureTrack({io,playback,act},payload??{})
+  }
   if(action==='motionStudio'){
     playback.pause()
     return (await import('./motion-studio.js')).openMotionStudio({io,current,docs,act,notify:ui.toast,playback},payload??{})
@@ -360,10 +429,195 @@ async function act(action,payload) {
     throw Error('Apply or cancel the mutation preview first.')
   if(['undo','redo','hide','measure','interfaceView','compare','revision'].includes(action)) d.preview=null
   switch(action) {
+    case 'properties3d':case 'pharmacophore':case 'poseCompare':{
+      if(d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))throw Error('Finish this preview first.')
+      const show=action==='properties3d'?(await import('./properties3d.js')).openProperties3D:
+        action==='pharmacophore'?(await import('./pharmacophore.js')).openPharmacophore:(await import('./pose-compare.js')).openPoseCompare
+      const {seriesSources}=await import('./series-workspace.js')
+      if(current()!==d||d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))return
+      const {records}=seriesSources(docs,d)
+      view.release()
+      const dialog=show({io,records,save:(name,text)=>saveRecord(io,name,text)})
+      dialog.addEventListener('close',()=>{
+        view.release()
+        if(!document.querySelector('dialog[open]:not([data-workspace-docked])'))host.focus({preventScroll:true})
+      },{once:true})
+      return dialog
+    }
+    case 'conformers':{
+      if(d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))throw Error('Finish this preview first.')
+      const {openConformerLab}=await import('./conformer-lab.js')
+      const {seriesSources}=await import('./series-workspace.js')
+      if(current()!==d||d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))return
+      const {records,query}=seriesSources(docs,d)
+      view.release()
+      const dialog=openConformerLab({io,records,initial:payload?.records??(query?[records.find(r=>r.text===query)].filter(Boolean):[]),
+        job:payload?.job,save:(file,data)=>saveRecord(io,file,data),open:(text,name)=>send('chemEditor',{text,name}),notify:ui.toast})
+      dialog.addEventListener('close',()=>{
+        view.release()
+        if(!document.querySelector('dialog[open]:not([data-workspace-docked])'))host.focus({preventScroll:true})
+      },{once:true})
+      return dialog
+    }
+    case 'variations':{
+      if(d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))throw Error('Finish this preview first.')
+      const {openVariationReview}=await import('./variation-review.js')
+      if(current()!==d||d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))return
+      view.release()
+      const queue=async request=>{
+        const {openTask}=await import('./task-editor.js')
+        const record=await io.compute('request',{action:'chemistry',op:'variationStage',params:request})
+        if(!record?.file||record.sha256!==request.sha256)throw Error('The reviewed sample could not be pinned.')
+        const params={file:record.file,variation_sha:record.sha256,mode:'Reviewed variations',
+          invalid:'Quarantine',unique:true,batch_size:25}
+        const ticket=await openTask(io,{presetKind:'library_build',initial:{kind:'library_build',
+          name:'Library · '+request.mode,target:'local',params}})
+        if(ticket?.id)await io.pane('show',{id:ticket.id})
+      }
+      const dialog=openVariationReview({io,initial:payload?.text?payload:null,queue,load:()=>io.open('variations'),
+        draw:text=>send('chemEditor',{text,name:'Sample variation'}),notify:ui.toast})
+      dialog.addEventListener('close',()=>{
+        view.release()
+        if(!document.querySelector('dialog[open]:not([data-workspace-docked])'))host.focus({preventScroll:true})
+      },{once:true})
+      return dialog
+    }
+    case 'combinations':{
+      if(d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))throw Error('Finish this preview first.')
+      const {openCombinationReview}=await import('./combination-review.js')
+      if(current()!==d||d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))return
+      view.release()
+      const queue=async({file,core,limit,sha256})=>{
+        const {openTask}=await import('./task-editor.js')
+        const params={file,core,combination_limit:limit,combination_sha:sha256,mode:'Multi-site combinations',
+          invalid:'Quarantine',unique:true,batch_size:50}
+        const ticket=await openTask(io,{presetKind:'library_build',initial:{kind:'library_build',
+          name:'Multi-site library',target:'local',params}})
+        if(ticket?.id)await io.pane('show',{id:ticket.id})
+      }
+      const dialog=openCombinationReview({io,variations:()=>send('variations'),initial:{core:payload?.core},queue,
+        save:()=>io.compute('combinationExample'),draw:text=>send('chemEditor',{text,name:'Sample combination'}),notify:ui.toast})
+      dialog.addEventListener('close',()=>{
+        view.release()
+        if(!document.querySelector('dialog[open]:not([data-workspace-docked])'))host.focus({preventScroll:true})
+      },{once:true})
+      return dialog
+    }
+    case 'reactionReview':{
+      if(d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))throw Error('Finish this preview first.')
+      const {openReactionReview}=await import('./reaction-review.js')
+      if(current()!==d||d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))return
+      view.release()
+      const dialog=openReactionReview({io,initial:payload?.text?payload:null,save:(file,data)=>saveRecord(io,file,data),
+        draw:text=>send('chemEditor',{text,name:'Reaction component'}),load:()=>io.open('reactionReview'),notify:ui.toast})
+      dialog.addEventListener('close',()=>{
+        view.release()
+        if(!document.querySelector('dialog[open]:not([data-workspace-docked])'))host.focus({preventScroll:true})
+      },{once:true})
+      return dialog
+    }
+    case 'fragments':{
+      if(d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))throw Error('Finish this preview first.')
+      const {openFragmentReview}=await import('./fragment-review.js')
+      const {seriesSources}=await import('./series-workspace.js')
+      if(current()!==d||d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))return
+      view.release()
+      const {records,omitted}=seriesSources(docs,d)
+      const dialog=openFragmentReview({io,records,omitted,save:(file,data)=>saveRecord(io,file,data),
+        draw:text=>send('chemEditor',{text,name:'Reviewed molecule'}),combine:core=>send('combinations',{core}),notify:ui.toast})
+      dialog.addEventListener('close',()=>{
+        view.release()
+        if(!document.querySelector('dialog[open]:not([data-workspace-docked])'))host.focus({preventScroll:true})
+      },{once:true})
+      return dialog
+    }
+    case 'assaySeries':return act('series',{assays:true})
+    case 'series':{
+      if(d.preview)throw Error('Finish the current preview first.')
+      const {seriesWorkspace}=await import('./series-workspace.js')
+      return seriesWorkspace({docs,current,act,io,render,clinic,initial:payload,host,view,notify:ui.toast})
+    }
+    case 'peptideFormats':case 'chemAlerts':{
+      if(d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))throw Error('Finish this preview first.')
+      view.release()
+      const opts={doc:d,io,act,current,render,view,host,notify:ui.toast,save:(file,text)=>saveRecord(io,file,text)}
+      if(action==='chemAlerts')return openAlertReview(opts,payload)
+      return openPeptideFormats({...opts,panel:ui.panel},payload)
+    }
+    case 'peptideReview':case 'proteinPanel':case 'loopAnalysis':{
+      if(d.preview)throw Error('Finish the current preview first.')
+      const visit=async(doc,sites=[])=>{
+        if(!docs.includes(doc)||doc.preview)throw Error('Reopen the target entry.')
+        show(docs.indexOf(doc))
+        if(sites.length){
+          await act('highlightSites',{sites})
+          view.focus(undefined,sites)
+        }
+      }
+      const review=async(doc,pair)=>{
+        await visit(doc)
+        return act('loopAnalysis',{pair})
+      }
+      const save=(file,text)=>saveRecord(io,file,text)
+      const pin=report=>{
+        if(!clinic)throw Error('Open Investigator in the main window to link a review.')
+        return clinic.pinEngineering(report)
+      }
+      view.release()
+      if(action==='peptideReview'){
+        const {openPeptideReview}=await import('./peptide-review.js')
+        if(current()!==d||d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))return
+        const campaign=clinic?async()=>{
+          const {inspectionInput}=await import('./scaffold-campaign.js')
+          const model=d.model
+          const data=await inspectionInput(d)
+          const fresh=()=>d===current()&&model===d.model&&!d.preview&&data.revision===d.cursor
+          if(!fresh())throw Error('Draft changed. Reopen the review.')
+          const record=await io.compute('scaffoldInput',{pdb:data.pdb})
+          if(!fresh())throw Error('Draft changed before it could be added.')
+          const ok=await clinic.campaigns({sketch:{...record,positions:data.positions,fresh}})
+          if(!ok)throw Error('Inspection was not added. Check the Campaigns tab and Scheduler connection.')
+          return true
+        }:null
+        return openPeptideReview({doc:d,docs,current,act,save,visit,campaign,io,notify:ui.toast})
+      }
+      if(action==='proteinPanel'){
+        const {openProteinPanel}=await import('./protein-panel.js')
+        if(current()!==d||d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))return
+        return openProteinPanel({docs,current,act,save,visit,review,pin})
+      }
+      const {loopAnalysis}=await import('./loop-analysis.js')
+      if(current()!==d||d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))return
+      const api=toolAPI(d,io,current,render,docs)
+      return loopAnalysis({doc:d,io,api,act,current,save,visit,pair:payload?.pair,
+        openExample:(text,name)=>{
+          const example=makeProject({kind:'pdb',text},{name,source:'Bundled CDR-H3 validation · '+name})
+          add(example)
+          return example
+        }})
+    }
+    case 'newMolecule':case 'chemEditor':{
+      if(d.preview)throw Error('Finish the edit preview first.')
+      return chemistryWorkspace({doc:d,current,render,io,view,host,search:query=>send('series',{query}),alerts:text=>send('chemAlerts',{text}),option:action==='newMolecule'?{blank:true}:payload})
+    }
+    case 'cifReview':{
+      if(d.preview)throw Error('Finish the edit preview first.')
+      if(current()!==d||d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))return
+      view.release()
+      return openCifReview({panel:ui.panel,doc:d,current,model:d.model,text:d.input.kind==='cif'?d.input.text:'',name:d.name,selected:o.selected,
+        save:(filename,text)=>saveRecord(io,filename,text),
+        add:async(text,name)=>{
+          const draft=makeProject({kind:'cif',text},{name,source:'Assembly from '+d.name+' · r'+d.cursor})
+          draft.dirty=true
+          draft.saved=-1
+          add(draft)
+          return true
+        }})
+    }
     case 'project-table': {
       if(d.preview)throw Error('Apply or cancel the mutation preview first.')
       const {projectTable}=await import('./project-table.js')
-      if(current()!==d||d.preview||document.querySelector('dialog[open]'))return
+      if(current()!==d||d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))return
       return projectTable({docs,current,act,io})
     }
     case 'saveWorkspace': {
@@ -376,14 +630,15 @@ async function act(action,payload) {
     case 'openWorkspace':return opened(await io.open('workspace'))
     case 'refreshWorkspace':render('Workspace updated');return true
     case 'layers':return layers.open()
+    case 'conformation':return cad.openConformation()
     case 'scaffold': {
       if(d.preview)throw Error('Apply or cancel the mutation preview first.')
       const {openScaffold}=await import('./scaffold.js')
-      if(current()!==d||d.preview||document.querySelector('dialog[open]'))return
+      if(current()!==d||d.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))return
       view.release()
       try{
         return await openScaffold({doc:d,io,report,changed:()=>render('Sketch updated'),
-          addPeptide:(sequence,layout)=>{
+          addPeptide:async(sequence,layout)=>{
             const {rms,shape,text}=draftPeptide(sequence,layout)
             const draft=makeProject({kind:'pdb',text},{name:'Scaffold · '+sequence.slice(0,26),
               source:'Easy-Scaffold · idealized '+shape,
@@ -391,24 +646,21 @@ async function act(action,payload) {
             draft.layers=readLayers({version:1,sets:[],entries:[{entryId:d.entryId,name:d.name.slice(0,60),color:'#9aafbf',style:'cartoon'}]})
             draft.options.style='sticks'
             draft.options.mode=d.options.mode
-            draft.properties={'Draft sequence':sequence,'Layout RMS (Å)':+rms.toFixed(3)}
+            draft.sketch=layout.sourceSketch||{}
+            const {identity}=await import('./scaffold-model.js')
+            draft.properties={...layout.review,'Scaffold peptide SHA256':await identity(draft.model),'Draft sequence':sequence,'Layout RMS (Å)':+rms.toFixed(3)}
             draft.dirty=true
             draft.saved=-1
             add(draft)
           }})
       }finally{
         view.release()
-        if(!document.querySelector('dialog[open]'))host.focus({preventScroll:true})
+        if(!document.querySelector('dialog[open]:not([data-workspace-docked])'))host.focus({preventScroll:true})
       }
     }
     case 'evidence': {
       const {evidence}=await import('./evidence.js')
       return evidence(io)
-    }
-    case 'campaigns': {
-      if(!await io.scheduler('location')&&!await io.connect())return
-      const {openCampaigns}=await import('./campaigns.js')
-      return openCampaigns(io)
     }
     case 'molecules':case 'fetch': {
       if(d.preview)throw Error('Finish the mutation preview before opening another project.')
@@ -423,6 +675,23 @@ async function act(action,payload) {
       view.focus(ri)
       schedule()
     }},payload)
+    case 'preferences':
+      view.release()
+      return openPreferences({
+        onSave(next,applyCurrent){
+          prefs=next
+          applyWorkspace()
+          if(applyCurrent&&current()===d)applyDisplay(d)
+          render('Preferences saved')
+        },
+        agentSettings:()=>hitman.settings().catch(report),
+        computeSettings:()=>import('./compute-settings.js').then(({openSettings})=>openSettings(io)).catch(report)
+      })
+    case 'renameChains':{
+      const changed=renameChains(d,payload?.changes)
+      render(changed?'Chain names updated':'Chain names unchanged')
+      return true
+    }
     case 'roadmap':return suiteRoadmap(io)
     case 'investigator':return clinic?.toggle()
     case 'antibodyLibrary':{
@@ -478,14 +747,16 @@ async function act(action,payload) {
     case 'residuePlots':{
       if(d.preview)throw Error('Apply or cancel the mutation preview to inspect a saved revision.')
       const {createResiduePlots}=await import('./residue-plots.js')
-      plots??=createResiduePlots({current,act,view,io,pin:p=>clinic?.pin(p)})
+      plots??=createResiduePlots({current,act,view,io,entries:()=>docs,pin:p=>clinic?.pin(p)})
       return plots.open(payload)
     }
-    case 'inspectStructure':case 'prepareCopy':{
-      const {createInspection}=await import('./inspection.js')
-      inspection??=createInspection({current,act,view,io,add,makeProject})
-      return inspection.open(action==='prepareCopy'?'prepare':'inspect')
+    case 'hydrogenBonds':case 'crystalContacts':case 'inspectStructure':case 'prepareCopy':{
+      if(d.preview)throw Error('Apply or cancel the current preview first.')
+      inspection??=createInspection({current,act,view,io,add,makeProject,panel:ui.panel,
+        selectAtom:(ri,atom)=>{select(ri,atom);render()}})
+      return inspection.open(action)
     }
+    case 'neighbors':case 'interfaces':
     case 'loops':case 'pairReview':case 'fab':case 'variantBatch':case 'surfaceArea':case 'workbench':case 'repair':case 'docking':case 'benchmark':case 'partner':case 'pockets':case 'prepare':
     case 'numbering':case 'peptideTools':case 'scheduler':case 'relax':case 'differences':
       if(d.preview)throw Error('Apply or cancel the mutation preview first.')
@@ -494,7 +765,7 @@ async function act(action,payload) {
         render()
         view.focus(index)
         schedule()
-      },{add,send}),payload)
+      },{add,send,structureScope:['differences','surfaceArea','pockets','neighbors','interfaces','repair'].includes(action)}),payload,ui.panel,{view,send,io})
     case 'new': {
       const {name,sequence,shape}=payload
       add(makeProject({kind:'sequence',sequence:fromFASTA(sequence),shape},{name}))
@@ -511,6 +782,11 @@ async function act(action,payload) {
     }
     case 'export':case 'image':case 'interface': {
       const type={export:'pdb',image:'png',interface:'csv'}[action]
+      if(action==='export'&&d.input.kind==='cif'){
+        const {cifLosses}=await import('./cif-io.js')
+        const lost=cifLosses(d.model,d.input.text).pdb
+        if(lost.length&&!confirm('PDB export of '+d.name+' · r'+d.cursor+'\n\n'+lost.join('\n')+'\n\nContinue with PDB? Choose mmCIF in Export for more detail.'))return
+      }
       const data=action==='export'?toPDB(d.model):action==='image'?view.snapshot():interfaceCSV(d.model,d.roles,pairs(d.model))
       const result=await io.write(type,d.name+(type==='csv'?' contacts':''),data,null)
       if(result) ui.toast('Exported '+result.name)
@@ -535,7 +811,9 @@ async function act(action,payload) {
       return
     }
     case 'revision':goTo(d,payload);break
-    case 'undo':case 'redo':goTo(d,d.cursor+(action==='undo'?-1:1));break
+    case 'undo':case 'redo':
+      if(stepNames(d,action)){render(action==='undo'?'Chain name change undone':'Chain name change redone');return true}
+      goTo(d,d.cursor+(action==='undo'?-1:1));break
     case 'isolate': {
       const entering=!o.pocket
       if(entering) {
@@ -568,11 +846,17 @@ async function act(action,payload) {
     case 'highlightSites':{
       const sites=[...new Set(payload.sites)]
       if(!sites.length||sites.some(i=>!Number.isInteger(i)||!d.model.residues[i]))throw Error('Choose valid sites in this revision.')
+      if(payload.atom!=null&&(!Number.isInteger(payload.atom)||d.model.atoms[payload.atom]?.ri!==sites.at(-1)))
+        throw Error('Plot atom does not belong to the selected residue.')
       if(o.pocket)exitPocket(o)
-      select(sites.at(-1))
+      select(sites.at(-1),payload.atom??-1)
       o.distance=[]
       if(sites.length>1)o.marked=sites
       const chains=new Set(sites.map(i=>d.model.residues[i].chain))
+      if(payload.revealComponents)for(const i of sites){
+        const r=d.model.residues[i]
+        if(r.hetero)o[/^(HOH|DOD|WAT|H2O)$/i.test(r.name)?'water':'ligands']=true
+      }
       if(payload.ligand!=null){o.ligands=true;chains.add(d.model.residues[payload.ligand].chain)}
       o.hidden=o.hidden.filter(id=>!chains.has(id))
       render('Selected '+sites.length+' sites')
@@ -660,7 +944,25 @@ async function act(action,payload) {
       Object.assign(o,payload)
       break
     }
-    case 'measure':d.measuring=payload;o.distance=[];break
+    case 'measure':
+      if(payload&&d.preview)throw Error('Apply or cancel the preview before measuring.')
+      d.measuring=!!payload
+      o.distance=[]
+      break
+    case 'measureAtom': {
+      const atom=d.model.atoms[payload]
+      if(!d.measuring||d.preview||!Number.isInteger(payload)||!atom||
+        !view.visible[atom.ri]||d.model.hiddenAtoms?.has(payload))
+        throw Error('Choose a visible atom in the current model.')
+      return pick(payload)
+    }
+    case 'measureUndo':
+      if(d.measuring&&o.distance.length){
+        o.distance=o.distance.slice(0,-1)
+        const last=o.distance.at(-1)
+        if(last!=null)select(d.model.atoms[last].ri,last)
+      }
+      break
     case 'interfaceView':d.interfaceView=payload;break
     case 'compare':d.compare=!!d.reference&&payload;break
     case 'preview': {
@@ -699,11 +1001,14 @@ function send(action,payload) {
   return act(action,payload).catch(report)
 }
 document.addEventListener('keydown',e=>{
-  if(e.defaultPrevented||document.querySelector('dialog[open]')||!current()) return
-  if(e.key==='Escape'&&current().measuring) return send('measure',false)
+  if(e.defaultPrevented||e.isComposing||document.querySelector('dialog[open]:not([data-workspace-docked])')||!current()) return
+  if(e.target.isContentEditable||e.target.closest('#patientDesk,#queuePane,#agentDock,#hmPane,#hmPanel,#campaignEditor,#workspacePanel,[data-workspace-docked]'))return
+  if(e.key==='Escape'&&e.target.closest('input,textarea,select'))return
+  if(e.key==='Escape'&&current().preview){e.preventDefault();return send('preview',null)}
+  if(e.key==='Escape'&&current().measuring){e.preventDefault();return send('measure',false)}
   if(!(e.ctrlKey||e.metaKey)||e.altKey) return
   const key=e.key.toLowerCase()
-  if((e.target.isContentEditable||e.target.closest('input,textarea,select'))&&['z','y','a','l'].includes(key)) return
+  if(e.target.closest('input,textarea,select')&&['z','y','a','l'].includes(key)) return
   if(key==='a'&&!e.shiftKey){
     e.preventDefault()
     if(!e.repeat)send('selectAll')
@@ -726,7 +1031,7 @@ async function receiveDrafts() {
       if(pickId){
         let code=null
         try{
-          while(document.querySelector('dialog[open]'))await new Promise(done=>setTimeout(done,300))
+          while(document.querySelector('dialog[open]:not([data-workspace-docked])'))await new Promise(done=>setTimeout(done,300))
           const {browseProject}=await import('./task-editor.js')
           code=await browseProject(io,current(),{pickCode:true})
         }finally{await io.finishPick(pickId,code)}
@@ -735,24 +1040,24 @@ async function receiveDrafts() {
       if(await io.takeScheduler?.()){await io.pane('dock');continue}
       if(await io.takeChart?.()){await clinic?.open();continue}
       if(await io.takeHitman?.()){
-        while(current()?.preview||document.querySelector('dialog[open]'))await new Promise(done=>setTimeout(done,400))
+        while(current()?.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))await new Promise(done=>setTimeout(done,400))
         await act('hitman')
         continue
       }
       if(await io.takeCampaigns()){
-        while(current()?.preview||document.querySelector('dialog[open]'))await new Promise(done=>setTimeout(done,400))
+        while(current()?.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))await new Promise(done=>setTimeout(done,400))
         await act('campaigns')
         continue
       }
       const reference=await io.takeReference()
       if(reference){
-        while(current()?.preview||document.querySelector('dialog[open]'))await new Promise(done=>setTimeout(done,400))
+        while(current()?.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))await new Promise(done=>setTimeout(done,400))
         await act('observation',{reference})
         continue
       }
       const sequence=await io.takeDraft()
       if(!sequence)break
-      while(current()?.preview||document.querySelector('dialog[open]'))await new Promise(done=>setTimeout(done,400))
+      while(current()?.preview||document.querySelector('dialog[open]:not([data-workspace-docked])'))await new Promise(done=>setTimeout(done,400))
       playback.close()
       add(makeProject({kind:'sequence',sequence,shape:'extended'},
         {name:'Investigator draft',source:'Investigator · idealized, unrelaxed',description:'Synthetic peptide draft · '+sequence.length+' residues'}))
@@ -764,8 +1069,8 @@ async function start() {
   const task=io.agentCopy?await io.agentCopy():null
   if(io.agentCopy&&!task)throw Error('Stopped by user.')
   view=new Viewport(host,{pick,hover,empty:()=>send('clearSelection')})
-  mountSurface(view,send)
-  layers=mountLayers({docs,current,view,render})
+  const surface=mountSurface(view,send,ui.panel)
+  layers=mountLayers({docs,current,view,render,panel:ui.panel})
   let recovered=null
   try {
     const session=task?task.workspace:JSON.parse((await io.restore())||'null')
@@ -776,11 +1081,18 @@ async function start() {
     }
   } catch(err) {if(task)throw err;report(err)}
   if(!docs.length) docs.push(...await Promise.all(Object.keys(samples).map(example)))
+  applyWorkspace()
   show(recovered??0)
-  cad=mountSelection({io,current,act,view,host,report,
+  cad=mountSelection({io,current,act,view,host,report,panel:ui.panel,
     restore:camera=>{rendered=null;view.setCamera(camera);render()},
     ask:()=>hitman.open('Which tools would you recommend for this selection?'),
     plugins:()=>hitman?.commands()||[],runPlugin:id=>hitman.runCommand(id),closeChat:()=>hitman?.close()})
+  ui.commands({current,context:cad.context,execute:cad.execute,report})
+  {
+    const {mountSuiteShell}=await import('./suite-shell.js')
+    suiteShell=mountSuiteShell({current,cad,act,report,menus:ui.menus,panel:ui.panel})
+  }
+  ui.linkTools({surface:surface.open,sites:suiteShell?.openSites,cancelAngle:()=>cad.cancel()})
   const {mountHitman}=await import('./hitman.js')
   const {commandBridge,agentContext}=await import('./agent-bridge.js')
   hitman=mountHitman({io,current,revision:index=>act('revision',index),context:()=>agentContext(cad.context(),current(),docs),
@@ -788,6 +1100,7 @@ async function start() {
     visit:id=>{const i=docs.findIndex(d=>d.entryId===id);if(i<0)throw Error('This tab is closed.');return act('tab',i)},
     execute:commandBridge({docs,current,act,cad,close:()=>hitman.close(false)})})
   hitman.update()
+  mountContextualHelp(document)
   if(task){
     const doc=current()
     io.onStop(hitman.stop)
@@ -800,13 +1113,13 @@ async function start() {
   }
   if(io.patientCharts){
     const {createClinic}=await import('./patient.js')
-    clinic=createClinic({io,docs,current,act,opened,view,report,notify:ui.toast})
+    clinic=createClinic({io,docs,current,act,opened,view,report,add,notify:ui.toast})
     if(location.search!=='?proof=1'&&localStorage.getItem('chartOpen')!=='no')await clinic.open().catch(report)
   }
   starting=false
   io.onDraft(receiveDrafts)
   await receiveDrafts()
-  if(location.search==='?review=boltz'&&!document.querySelector('dialog[open]'))await act('boltzReview').catch(report)
+  if(location.search==='?review=boltz'&&!document.querySelector('dialog[open]:not([data-workspace-docked])'))await act('boltzReview').catch(report)
   if(location.search==='?proof=1') window.proof={docs,current,view,state,send:act,flush,pick,restore,serialize,opened,playback,cad,hitman,clinic}
 }
 start().catch(err=>{

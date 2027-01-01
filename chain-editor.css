@@ -1,0 +1,77 @@
+/* Keep the structural ID, role, length and both actions on one line.
+   The display name can use the full space below the edit and visibility icons. */
+#structure #chains .chain {
+  position:relative;
+  display:block;
+  padding:0;
+}
+#structure .chain .chainPick {
+  display:grid;
+  width:100%;
+  min-width:0;
+  min-height:34px;
+  padding:4px 3px 4px 8px;
+  text-align:left;
+  grid-template-columns:8px max-content minmax(0,1fr) max-content 45px;
+  gap:1px 5px;
+  align-items:center;
+  grid-template-rows:minmax(24px,auto);
+}
+#structure .chain .chainPick:hover {background:transparent}
+#structure .chainPick .chainRole {
+  overflow:hidden;text-overflow:ellipsis;font-size:12px;
+}
+#structure .chainPick .name,#identity .identityChainName {
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  white-space:normal;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+  font-size:12px;
+  line-height:1.35;
+  font-weight:400;
+  color:var(--muted);
+}
+#structure .chainPick .name {grid-column:2/-1;margin:0 3px 3px 0}
+#structure .chain.active .name {color:var(--green)}
+#structure .chain.dimmed .name {color:#647882}
+#structure .chain button:is([data-rename-chain],[data-action=hide]) {
+  position:absolute;
+  top:4px;
+  right:1px;
+  width:24px;
+  height:24px;
+  min-height:24px;
+  min-width:24px;
+  padding:0;
+  color:var(--muted);
+  border-radius:3px;
+}
+#structure .chain button[data-rename-chain] {right:25px}
+#structure .chain button[data-rename-chain]:hover:enabled,
+#structure .chain button[data-rename-chain][aria-expanded=true] {
+  background:var(--teal);color:white
+}
+#structure #chains:has(#chainNameEditor) {max-height:max(208px, 50%);overflow-x:hidden}
+#chainNameEditor {
+  margin:0 0 5px;
+  border-block:1px solid var(--line);
+  background:var(--shade);
+  padding:8px;
+  display:grid;
+  gap:6px;
+  grid-template-columns:minmax(0,1fr);
+  font-size:12px;
+  line-height:1.35;
+}
+#chainNameEditor label {font-weight:600}
+#chainNameEditor #chainNameInput {width:100%;font-size:13px;padding:5px}
+#chainNameEditor p {font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+#chainNameEditor #chainNameSource {user-select:text;max-height:54px;overflow:auto}
+#chainNameEditor [role=alert] {color:var(--shell-warning,#8c321c)}
+#chainNameEditor .chainNameActions {display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+#chainNameEditor button {padding:2px 4px;font-size:12px;min-height:26px}
+#chainNameEditor #chainNameReset {margin-right:auto;color:var(--green)}
+#chainNameEditor #chainNameSave {padding-inline:7px}
+#sequence #scope {text-overflow:ellipsis}

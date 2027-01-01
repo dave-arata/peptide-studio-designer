@@ -116,7 +116,7 @@ const html=`
 <div id="abStatus" role="status" aria-live="polite">Reading local references…</div>`
 
 export async function openAntibodyLibrary(ctx,payload={}){
-  if(document.querySelector('dialog[open]'))return
+  if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return
   document.querySelector('#antibodyLibrary:not([open])')?.remove()
   if(!document.getElementById('abStyle')){
     document.head.append(Object.assign(node('link'),{id:'abStyle',rel:'stylesheet',href:new URL('./antibody-library.css',import.meta.url).href}))

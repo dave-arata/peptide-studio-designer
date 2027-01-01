@@ -1,0 +1,62 @@
+#properties3D[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;width:min(1220px,97vw);height:min(820px,96vh);max-width:none;max-height:none;overflow:hidden;background:white;font:13px/1.4 'Segoe UI',sans-serif;color:var(--ink);padding:0}
+#properties3D :is(header,footer,.m3dRow,#m3dInputs,#m3dLegend,#m3dPick){display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:10px}
+#properties3D :is(header,footer){padding:10px 16px;background:var(--shade);height:auto}
+#properties3D footer{border-top:1px solid var(--line)}
+#properties3D h2{margin-right:15px;font-size:18px}
+#properties3D :is(label,input,select){margin:0;min-width:0}
+#properties3D label{display:flex;align-items:center;gap:7px}
+#properties3D select{width:auto;max-width:100%}
+#m3dStatus,#m3dVersion{flex:1;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+#m3dStatus{min-width:180px;max-height:62px;overflow:auto;user-select:text}
+#m3dInputs{border-bottom:1px solid var(--line);padding:10px 16px}
+#m3dInputs>label:first-child{flex:1}
+#m3dInputs #m3dRecord{width:0;flex:1}
+#m3dRadius{width:80px}
+#m3dBody{display:grid;min-height:0;grid-template-columns:minmax(0,1.09fr) minmax(470px,1fr);user-select:text;overflow:auto}
+#m3dView,#m3dSide,#m3dPanel{display:flex;flex-direction:column;min-width:0;min-height:0;gap:12px;overflow:auto;padding:13px 16px}
+#m3dSide{border-left:1px solid var(--line);padding:0;gap:0}
+#m3dSide nav{padding:12px 12px 9px;border-bottom:1px solid var(--rule);gap:5px}
+#m3dSide nav button[aria-pressed=true]{background:var(--teal);color:white}
+#m3dReset{margin-left:auto}
+#m3dScene{position:relative;min-height:245px;flex:1;background:#f7fafb;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+#m3dCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none}
+#m3dEmpty{max-width:350px;min-height:100%;padding:15px;display:flex;align-items:center;justify-content:center;text-align:center;gap:13px;flex-direction:column;margin:auto;color:var(--muted)}
+#m3dEmpty strong{font-size:17px;color:var(--ink)}
+#m3dLegend,#m3dPick{font-variant-numeric:tabular-nums}
+#m3dPick{background:var(--shade);padding:9px 10px;color:#1e4952}
+#m3dPick strong{color:var(--green);margin-right:auto}
+#m3dPick:empty,#m3dLegend:empty{display:none}
+#m3dLegend .m3dCharge,#m3dLegend .m3dArea{flex:1;height:10px;border-radius:3px;background:linear-gradient(90deg,#b94431,#f5f1e9,#2067b2)}
+#m3dLegend .m3dArea{background:linear-gradient(90deg,#dff5ef,#006e67)}
+#m3dAudit,#properties3D .m3dNote{color:var(--muted);font-size:12.5px}
+#m3dAudit summary{font-weight:600;color:var(--green)}
+#m3dDetails p{margin-top:5px;overflow-wrap:anywhere}
+#m3dPanel{flex:1;overflow-wrap:anywhere}
+#m3dPanel .m3dTable{overflow:auto;min-height:120px;position:relative}
+#m3dPanel table{border-spacing:0;min-width:100%;font-size:12.5px;white-space:nowrap;line-height:1.38;font-variant-numeric:tabular-nums}
+#m3dPanel :is(th,td){padding:5px 6px;text-align:right;border-bottom:1px solid var(--rule)}
+#m3dPanel th{padding:6px;position:sticky;top:0;z-index:1;background:var(--shade);font-weight:600}
+#m3dPanel :is(th,td):first-child{text-align:left}
+#m3dPanel table:has(button) td{padding-block:1px}
+#m3dPanel table button{min-height:25px;padding:0 4px;font-weight:600;color:var(--green)}
+#m3dPanel tr:has(button){cursor:pointer}
+#m3dPanel tr:hover{background:var(--shade)}
+#m3dPanel .m3dColumn{background:#eff8f7}
+#m3dPanel :is(.m3dSelected,.m3dSelected .m3dColumn){background:#d3eeea;color:var(--green)}
+#properties3D .m3dWarn{color:#933d16}
+.m3dBar{position:relative;min-width:160px;height:11px;background:linear-gradient(to right,#f0f5f6 49.8%,#82909a 49.8% 50.2%,#f0f5f6 50.2%)}
+.m3dBar>div{height:100%;position:absolute}
+.m3dStats{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:12.5px;border-bottom:1px solid var(--rule);padding-bottom:10px}
+.m3dStats strong{display:block;font-size:20px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+@media(max-width:985px){
+  #m3dBody{display:block}
+  #m3dView,#m3dSide,#m3dPanel{overflow:visible}
+  #m3dView{min-height:480px}
+  #m3dSide{border-top:1px solid var(--line)}
+  #m3dPanel .m3dTable{max-height:340px}
+}
+@media(max-height:670px){
+  #m3dView,#m3dSide,#m3dPanel{overflow:visible;min-height:max-content}
+  #m3dBody{grid-auto-rows:max-content}
+  #m3dPanel .m3dTable{max-height:320px}
+}

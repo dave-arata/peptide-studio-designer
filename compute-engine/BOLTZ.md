@@ -1,11 +1,30 @@
 # Boltz-2 in Peptide Studio
 
-Choose **Compute Scheduler → Add task → Boltz-2 prediction and pose ranking**. Select a prediction source below. Only local CPU and CUDA need the Windows installer. Keep the model environment separate from Scheduler's Python.
+Choose **Compute Scheduler → Add task → Boltz-2 prediction and pose ranking → Predict complex**. The recommended starting point for new predictions is **Boltz-2 with physics potentials enabled**. You can start directly from a sequence and ligand. No docking run, search box or Vina job ID is required. The choice is a product preference. The effect of the potentials on accuracy depends on the target.
 
-- **Five-protein comparison** runs both physics settings with seed 149 and one prediction per setting. Use all five cases, including failures, when interpreting pose recovery.
-- **Rank saved Vina poses** takes a completed Designer docking task ID and one receptor chain. Select **With and without potentials**, or run one setting. With 1–5 predictions per setting, the model with highest confidence is retained before comparison. An existing Boltz-2 or Chai-1 mmCIF can also be imported for this task.
+## Prepare a direct prediction
 
-Check `boltz.json` for rankings, validation results and errors. `locked.json` records the input and prediction hashes before evaluation. Inspect the saved CIFs before interpreting agreement. Pose agreement alone cannot establish binding affinity.
+1. Choose a protein chain in Designer or supply 4–5,000 standard one-letter amino acids. Check for missing residues. The model receives a single sequence with no alignment, template or site restraint. Your source chain label stays in the report. The predicted protein is chain A and the ligand is chain B.
+2. Use an eligible Designer ligand, one SMILES string, or a single molecule in an SDF, MOL or SMI file. Supply one connected molecule with 2–256 heavy atoms. Review charge and stereochemistry. The submitted ligand is a canonical isomeric SMILES. Input ligand coordinates do not guide inference.
+3. Choose the prediction source. Local inference needs a separate model runtime. Chemical checks and local result import need the docking environment, even if no Vina search is planned. Review the available memory, cache location and disk estimate. A missing runtime may be resolved by installing it or choosing another route explicitly.
+4. Keep **With potentials**, choose **Without potentials**, or run **With and without potentials** for a matched comparison. One to five samples are supported per setting. The highest-confidence sample from each setting is retained. A device change does not change a new direct prediction's physics setting. Older submitted jobs retain their recorded options.
+5. Open **Compute Scheduler → History** after completion. Inspect the original model and warnings in Designer. A single model imported from Boltz-2 or Chai-1 must match the chosen sequence and ligand atom naming. Imported model settings and unavailable confidence values remain unknown. Model confidence does not measure binding strength.
+
+**Optional reference comparison.** Supply a single-chain protein PDB and its matching 3D ligand MOL or SDF in the same experimental coordinate frame. The protein must match the submitted sequence completely and the ligand must match the submitted chemistry. Reference coordinates stay on the controller. The comparison aligns the full Cα trace and evaluates the ligand without fitting it separately. The reported recovery threshold is symmetry-corrected heavy-atom RMSD ≤2 Å. Each atom contributes a fraction of the total squared error. Residue contacts use 4 Å. Short heavy-atom contacts below 2 Å are warnings. Review short contacts both within the model and after transferring its ligand to the reference receptor. They are independent of the RMSD threshold.
+
+**Other workflows.** Select **Rank saved Vina poses** to reorder a completed Designer docking search using the selected receptor chain. Original ranks and scores are retained. You can also use compatible model imports or the manual Colab exchange. Existing paired study reports remain available in History.
+
+**Reproduction.** Direct predictions save `complex.yaml`, the complete predicted complex in a CIF per successful setting, `locked.json` with input and prediction hashes, and `boltz.json` with settings, report and warnings. A missing or rejected arm stays in the record. An imported model is checked against the requested chemistry and coordinates. A downloaded hash check detects changes to a saved file but cannot authenticate who generated an imported prediction.
+
+## Scheduler command line
+
+From the Scheduler folder, run this local chemistry and runtime check on a small example. It does not start a prediction, contact an SSH host or submit a job.
+
+```powershell
+& .\.venv\Scripts\python.exe -B .\studio_boltz.py --sequence PEPTIDE --smiles CCO --preview
+```
+
+Use `--hold` instead of `--preview` to save a held task after successful validation. Omitting both submits to Scheduler. The default source is CPU and the default direct setting enables physics. Use `--without-potentials` or `--paired` to change the setting. See `--help` for optional fields. The separate `studio_boltz_cli.py` is the versioned model runner used internally for both standard and physics runs.
 
 ## Windows CPU or CUDA
 
@@ -42,26 +61,20 @@ Copy this release's `studio_boltz_worker.py` and `studio_boltz_cli.py` into that
 
 Choose **Linux CPU via SSH** or **Linux GPU via SSH**. Scheduler starts the worker with `runtime/bin/python`, sends the structure input over SSH and retrieves the top prediction. Check `prediction.log` on Linux after errors.
 
-## Follow a detached CPU validation
+## Track progress
 
-The optional Linux monitor is separate from an ordinary Scheduler submission. Use it for the public five-protein study if the Windows controller will be disconnected. Start from a clean study directory with the offline model cache already populated. Keep the Linux host powered on and awake. The cache must contain `boltz2_conf.ckpt` and the extracted `mols` directory.
-
-In the [Scheduler repository](https://github.com/dave-arata/peptide-studio-compute-scheduler), copy the contents of `boltz-study` to `~/PeptideStudio/boltz-034/boltz-study`. Copy its five YAML files, `watch_cpu.py` and `runlive.sh` one level up alongside the two worker scripts, `studio_recovery.py` and `studio_boltz_panel.py`. Use LF endings. From that parent directory on Linux, run the following once.
-
-```bash
-export BOLTZ_CACHE="${BOLTZ_CACHE:-$HOME/.boltz}"
-test -f "$BOLTZ_CACHE/boltz2_conf.ckpt" && test -d "$BOLTZ_CACHE/mols" || exit 1
-runtime/bin/python -c "import gemmi, numpy, studio_boltz_panel as p; [p.input_bytes(k) for k in p.CASES]" || exit 1
-sha256sum 8Z3J.yaml 8ZCI.yaml 9EHA.yaml 9KH4.yaml 9ZU4.yaml studio_boltz_cli.py > frozen_final.txt
-nohup bash runlive.sh > validation.log 2>&1 < /dev/null &
-echo $! > validate.pid
-nohup runtime/bin/python -Bu watch_cpu.py > watcher.log 2>&1 < /dev/null &
-```
-
-Add `"study":true` to the controller's existing Linux configuration. In **Tools → Boltz-2 prediction and ranking**, choose **Linux · unattended validation** under Results. The monitor refreshes every 30 seconds. It checks the prediction files, records failed attempts, then saves `work/sealed.json`, `work/results.json` and `work/paired.csv`. After scoring, select a distance to open the matching hash-verified model. This is a detached session. Rebooting the Linux host will interrupt it.
+Open **Compute Scheduler → Tasks** and select the device. **Queue** shows remaining work. **History** opens a completed report. Each running calculation uses the same task views, including calculations that an independent worker reports to Scheduler. Monitored tasks retain their original controls on the worker.
 
 ## Colab GPU
 
 Choose **Export Colab notebook**. Inspect `boltz.ipynb` in the task output. It contains the selected sequence and ligand, so use only inputs authorized for cloud processing. Upload manually to Colab, choose a GPU runtime, run all cells and download `boltz-results.zip`. Queue **Import Colab results** with the original task inputs and settings. Import checks completeness and hashes. These checks cannot authenticate the person who created the archive.
 
 The Windows installer was syntax-checked only. Native Windows inference, CUDA and live Colab GPU execution still need end-to-end verification.
+
+## Paired CPU studies over SSH
+
+In Designer select a frozen CPU study, select the configured Linux CPU and submit a pair. The coordinator holds the job for review. Release in Compute Scheduler sends the generated single-chain sequence, ligand SMILES, seed and pinned inference scripts to the verified Linux account. No reference PDB or SDF files are needed on the worker. Do not send restricted material without permission.
+
+The host needs a running user systemd manager, the Linux runtime above, matching cached Boltz-2 weights and molecule files. It uses the existing /tmp/ps-boltz-UID cache or ~/.boltz. The worker runs one arm at a time at lower priority, without CUDA, and records CPU process peak resident memory and elapsed time. Remote files persist in ~/PeptideStudio/boltz-034/paired-v1 under the Scheduler job ID. For long jobs keep the worker signed in or ensure its user manager stays available.
+
+Scheduler retains the job ID when reconnecting. An absent original receipt blocks automatic resubmission. Cancel requires a working connection to confirm that the remote service stopped. The coordinator collects the predictions, verifies their checksums, compares the original local references and reports primary outcomes. Boltz geometry flags are separate supplementary checks. They do not change the original RMSD cutoff. Prediction, evaluation and chemistry check failures should be reported separately.

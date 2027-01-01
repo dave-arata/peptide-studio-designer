@@ -35,7 +35,7 @@ if ($Docking) { Install-PeptideDependencies '.dockenv' @('-r',(Join-Path $source
 # settings live under runs and are never replaced on a suite upgrade.
 'updating' | Set-Content -Encoding ASCII -LiteralPath $marker
 foreach($entry in Get-ChildItem -LiteralPath $source -Force){
-  if ($entry.Name -in @('runs','bin','.venv','.dockenv','.git','__pycache__')) {continue}
+  if ($entry.Name -like 'test_*.py' -or $entry.Name -in @('runs','bin','.venv','.dockenv','.git','__pycache__')) {continue}
   Copy-Item -LiteralPath $entry.FullName -Destination $Target -Recurse -Force
 }
 $python=Join-Path $Target '.venv\Scripts\python.exe'

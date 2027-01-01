@@ -8,7 +8,7 @@ shortcut, chart database, project, worker or task is opened. This exercises
 file and shortcut handling without provisioning a new Windows user account.
 #>
 [CmdletBinding()]
-param([ValidatePattern('^\d+\.\d+\.\d+$')][string]$Previous='0.33.0')
+param([ValidatePattern('^\d+\.\d+\.\d+$')][string]$Previous='0.42.0')
 $ErrorActionPreference='Stop'
 $installer=Join-Path $PSScriptRoot 'install.ps1'
 $manage=Join-Path $PSScriptRoot 'maintenance.ps1'
@@ -69,6 +69,16 @@ try {
     $files+=$file
   }
   $original=@(Get-FileHash -LiteralPath $files)
+  $oldMain=Join-Path $new 'resources\app\main.cjs'
+  $oldHash=(Get-FileHash -LiteralPath $oldMain).Hash
+  $null=& $installer -ProfileRoot $sandbox -NextLaunch -SkipCompute
+  Assert-RehearsalLinks "$release-next"
+  if ((Get-FileHash -LiteralPath $oldMain).Hash -ne $oldHash) {throw 'Staging modified the original app.'}
+  $nextCheck=Confirm-RehearsalPackage (Join-Path $base "$release-next") $package
+  $null=& $manage -Action Use -Version $release -ProfileRoot $sandbox
+  Assert-RehearsalLinks $release
+  $null=& $manage -Action Use -Version "$release-next" -ProfileRoot $sandbox
+  Assert-RehearsalLinks "$release-next"
   $null=New-Item -ItemType Directory -Path $old
   foreach ($item in Get-ChildItem -LiteralPath $previousDir) {
     if ($item.Name -eq 'previous-shortcuts') { continue }
@@ -97,7 +107,7 @@ try {
   }
   Assert-RehearsalLinks $Previous
   $again=Confirm-RehearsalPackage $retired $package
-  foreach ($check in @($after,$again)) {
+  foreach ($check in @($nextCheck,$after,$again)) {
     if ($proof.package -ne $check.package -or $proof.report -ne $check.report -or
         $proof.coordinates -ne $check.coordinates) { throw 'The CPU report or original revision changed.' }
   }

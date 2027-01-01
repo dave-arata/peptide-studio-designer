@@ -1,6 +1,7 @@
 """Inspect residue identities and nearby contacts before launching a long job."""
 import csv
 import hashlib
+import json
 import math
 import re
 from pathlib import Path
@@ -91,6 +92,7 @@ def run(task_id,p,out):
         summary.extend(['Exact site '+p['site'],'Radius '+str(float(p['radius']))+' Å',
                         'Residue '+selected[3]+' · Heavy-atom contacts across all chains'])
         partners=[]
+    contact_rows=0
     coverage=[]
     for ch,nums in chains.items():
         ns=sorted(nums)
@@ -112,6 +114,7 @@ def run(task_id,p,out):
                     distance=min(math.dist(a,b) for a in residues[key] for b in xyz)
                     if distance<=p['radius']:
                         w.writerow([*key,*adjacent,round(distance,4)])
+                        contact_rows+=1
                         if selected:
                             partners.append((distance,adjacent))
     if selected:
@@ -121,4 +124,7 @@ def run(task_id,p,out):
         summary.extend(['',*coverage])
     summary.extend(['','Contacts include adjacent residues. Distances describe these coordinates only.'])
     (out/'report.txt').write_text('\n'.join(summary),encoding='utf-8')
+    counts=dict(chains=len(chains),residues=len(residues),atoms=sum(map(len,residues.values())),
+                contacts=contact_rows if positions else None)
+    (out/'inspection.json').write_text(json.dumps(counts,allow_nan=False),encoding='utf8')
     print('PROGRESS 100 Chain report and contact table saved',flush=True)

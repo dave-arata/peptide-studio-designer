@@ -14,7 +14,7 @@ Switching the app does not convert projects to an earlier file format.
 [CmdletBinding(SupportsShouldProcess)]
 param(
   [ValidateSet('List','Use','Remove')][string]$Action='List',
-  [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version,
+  [ValidatePattern('^\d+\.\d+\.\d+(-next)?$')][string]$Version,
   [string]$ProfileRoot
 )
 $ErrorActionPreference='Stop'
@@ -39,7 +39,7 @@ function Assert-StudioPath([string]$Path) {
 }
 function Test-StudioBuild([string]$Directory) {
   $label=[IO.Path]::GetFileName($Directory)
-  if ($label -notmatch '^\d+\.\d+\.\d+$' -or [IO.Path]::GetDirectoryName($Directory) -ne $base) { return $false }
+  if ($label -notmatch '^\d+\.\d+\.\d+(-next)?$' -or [IO.Path]::GetDirectoryName($Directory) -ne $base) { return $false }
   Assert-StudioPath $Directory
   foreach ($relative in @("$name.exe",'resources','resources\app','resources\app\package.json',
                            'resources\app\main.cjs','resources\app\peptide.ico')) {
@@ -48,7 +48,7 @@ function Test-StudioBuild([string]$Directory) {
     Assert-StudioPath $file
   }
   $meta=Get-Content -LiteralPath (Join-Path $Directory 'resources\app\package.json') -Raw | ConvertFrom-Json
-  return ($meta.name -eq 'peptide-studio-designer' -and $meta.version -eq $label -and
+  return ($meta.name -eq 'peptide-studio-designer' -and $meta.version -eq ($label -replace '-next$','') -and
           $meta.productName -eq $name -and $meta.main -eq 'main.cjs')
 }
 
@@ -74,7 +74,7 @@ $links=foreach ($folder in 'Desktop','Programs') {
 }
 if ($Action -eq 'List') {
   Get-ChildItem -LiteralPath $base -Directory | Where-Object { Test-StudioBuild $_.FullName } |
-    Sort-Object { [version]$_.Name } -Descending | ForEach-Object {
+    Sort-Object { [version]($_.Name -replace '-next$','') } -Descending | ForEach-Object {
       $exe=Join-Path $_.FullName "$name.exe"
       [pscustomobject]@{Version=$_.Name;Desktop=$links[0].Target -eq $exe;StartMenu=$links[1].Target -eq $exe}
     }

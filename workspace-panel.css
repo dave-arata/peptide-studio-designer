@@ -1,0 +1,94 @@
+#inspector[data-workspace-tool] > .scroller { display:none }
+#workspacePanel {
+  display:flex; flex-direction:column; flex:1 1 0; min-width:0; min-height:0;
+  color:var(--ink); background:white; overflow:auto;
+}
+#workspacePanel .wpBar {
+  display:flex; align-items:center; flex:none; gap:4px; padding:6px 7px 2px;
+  background:var(--shade);
+}
+#workspacePanel .wpBar button {
+  padding:0 5px; min-height:28px; flex:none; gap:5px;
+  color:var(--green); font-size:12px; font-weight:600;
+}
+#workspacePanel .wpBar button:hover { background:var(--light) }
+#workspacePanel .wpBar svg {
+  height:16px; width:16px; stroke:currentColor; stroke-width:1.75; fill:none;
+  stroke-linecap:round; stroke-linejoin:round;
+}
+#wpTitle {
+  flex:1; font-size:14px; font-weight:650; line-height:1.3; overflow:hidden;
+  margin:0; text-overflow:ellipsis; white-space:nowrap;
+}
+#wpScope {
+  flex:none; color:var(--muted); font-variant-numeric:tabular-nums;
+  font-size:11px; line-height:16px; margin:0; padding:0 12px 7px;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+  overflow-wrap:anywhere; background:var(--shade); border-bottom:1px solid var(--line);
+}
+#wpContent { display:flex; flex:1 1 0; min-width:0; min-height:110px; overflow:auto }
+#wpContent > [data-workspace-docked] {
+  position:static; inset:auto; z-index:auto; margin:0; border:0; border-radius:0;
+  box-shadow:none; width:100%; max-width:none; min-width:0;
+  height:100%; max-height:none; min-height:0; overflow:auto;
+}
+#wpExpanded[open] {
+  display:flex; width:min(950px,94vw); height:min(700px,90vh); padding:0; overflow:hidden;
+}
+#wpExpanded[open]:has(#bookmarks) { width:min(460px,94vw); height:min(600px,90vh) }
+#wpExpanded .wpBar { padding:9px 12px 3px }
+#wpExpanded #wpTitle { font-size:16px }
+#wpExpanded #wpScope { font-size:12px; padding:0 17px 10px }
+#wpContent #reviewDialog > header,#wpContent #bookmarks > header { display:none }
+
+/* The grid switches between geometry and revisions. Expand to see both. */
+#inspector #reviewPanels { grid-template-columns:minmax(0,1fr); min-height:236px }
+#inspector #reviewPanels section { border-left:0 }
+#inspector [data-review-page=geometry] #reviewPanels section+section,
+#inspector [data-review-page=revisions] #reviewPanels section:first-child { display:none }
+#inspector #reviewDialog .reviewHeading { padding:6px 11px 8px; background:white }
+#inspector #reviewDialog .row { flex-wrap:wrap; gap:2px 5px }
+#inspector #reviewDialog h3 { font-size:12px }
+#inspector #reviewDialog select { max-width:100%; padding:3px }
+#inspector .reviewList button { padding:8px 10px; font-size:12px; gap:5px; align-items:start }
+#inspector .reviewList p { padding:12px; font-size:12px }
+/* Keep the scroll track clear of Compute without narrowing the row text. */
+body:has(> #queueToggle:not([hidden])) #inspector #reviewDialog .reviewList {
+  margin-inline-end:12px;
+  & button { padding-inline:6px 2px }
+}
+#inspector #issues button { grid-template-columns:47px minmax(0,1fr) 16px }
+#wpContent #issues [data-action=issue][aria-current=true] {
+  color:var(--green); background:var(--light); box-shadow:inset 3px 0 var(--teal); font-weight:600;
+}
+#inspector #qualityNotes { padding:7px 11px }
+#inspector .reviewButtons { flex-wrap:wrap; gap:3px; padding:5px 8px }
+#inspector .reviewButtons button { font-size:12px; min-height:27px; padding-inline:5px }
+
+/* Bookmarks also lives in the sequence strip when the panel closes. */
+#wpContent #bookmarks { padding:0; text-align:left }
+#wpContent #bookmarks section { padding:12px; border-color:var(--line) }
+#wpContent #bookmarks section:first-of-type { border-top:0 }
+#wpContent #bookmarks section .row { gap:5px }
+#wpContent #bookmarks section input { width:0; min-width:0 }
+#wpContent #bookmarks section h3 { flex:none }
+#wpContent #bookmarks .savedItems { max-height:none }
+#wpContent #bookmarks .savedRow button:first-child { text-align:left }
+#wpContent #bookmarks .savedRow b { min-width:0; white-space:nowrap }
+#wpContent #bookmarks [data-action=selectPocket] { text-align:left; white-space:normal }
+#wpContent #bookmarkStatus { padding-inline:12px; overflow-wrap:anywhere }
+
+/* New peptide and chain annotation share an entry form. Keep column labels
+   lined up with each CDR pair even with the inspector at minimum width. */
+#wpExpanded[open]:has(#entry) { width:min(520px,94vw); height:min(540px,90vh) }
+#wpContent #dialog #entry > header { display:none }
+#wpContent #entry { display:flex; flex-direction:column; min-height:100% }
+#wpContent #entry #fields { flex:1 0 auto }
+#wpContent #entry #fields textarea { width:100%; min-height:105px; overflow-wrap:anywhere }
+#wpContent #entry .dialogButtons { flex-wrap:wrap }
+#inspector #entry #fields { padding:12px; gap:10px }
+#inspector #entry #fields .row { grid-template-columns:46px repeat(2,minmax(0,1fr)); gap:6px }
+#inspector #entry #fields .row input { width:100%; font-size:13px; padding-inline:4px }
+#inspector #entry #error { padding:0 12px 12px; overflow-wrap:anywhere }
+#inspector #entry .dialogButtons { padding:9px 10px; gap:6px }
+#inspector #entry .dialogButtons button { padding-inline:8px; font-size:12px; min-width:0 }

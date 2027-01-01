@@ -1,39 +1,53 @@
-#inspectionDialog[open] {
-  display:grid;
-  width:min(1320px,96vw);
-  height:min(880px,94vh);
-  max-width:none;
-  max-height:none;
-  grid-template-rows:auto minmax(0,1fr) auto;
-  overflow:hidden;
+/* Keep the entry scene mounted at its original size and camera. The preview
+   owns its controls only while the corresponding inspection panel is open. */
+#scene:has(> .irScene) > :is(#viewport,.overlay,#flight,#measurement,#hover) {visibility:hidden}
+#scene > .irScene {
+  position:absolute;inset:0;z-index:2;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  min-height:0;min-width:0;background:#f3f7fa;overflow:hidden
 }
-#inspectionDialog header {padding:11px 16px;gap:6px}
-#inspectionDialog h2 {margin-right:12px}
-#inspectionDialog header [aria-pressed=true] {font-weight:650}
-#irSource {color:var(--muted);text-align:right;margin:0 10px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.irBody {display:grid;grid-template-columns:minmax(0,1fr) clamp(348px,31vw,395px);min-height:0}
-.irScene {display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;min-width:0;background:#f3f7fa}
-.irBar,.irFoot {display:flex;gap:6px;align-items:center;padding:9px 14px;background:white}
-.irBar {flex-wrap:wrap}
+#scene:has(> .irScene) > #notice {z-index:3}
+.irBar {display:flex;gap:5px;align-items:center;padding:6px 9px;background:white;flex-wrap:wrap}
 .irBar:first-child {border-bottom:1px solid var(--rule)}
 .irBar:last-child,.irFoot {border-top:1px solid var(--line)}
-.irBar select {max-width:145px}
-.irBar button {padding-inline:8px}
-.irBar #irStyle {margin-left:auto}
+.irBar select {height:28px;max-width:145px;font-size:12px}
+.irBar button {min-height:28px;font-size:12px;padding-inline:7px}
+.irBar #irFit,.irBar #irPixels {margin-left:auto}
+#irHint {min-width:120px}
 #irCanvas {position:relative;overflow:hidden;min-height:0;min-width:0}
+#irCanvas canvas:focus-visible {outline:2px solid var(--teal)!important;outline-offset:-2px}
 #irLegend,#irHover {position:absolute;z-index:1;pointer-events:none;left:15px;font-size:12px;background:#ffffffed;border:1px solid var(--line);padding:7px 10px;border-radius:6px}
 #irLegend {top:15px}
 #irLegend:before {content:"";display:inline-block;width:80px;height:8px;border-radius:4px;margin-right:8px;background:linear-gradient(90deg,#304ebd,#22a8d6,#64c431,#efbb3a,#e03825)}
 #irHover {bottom:12px}
 #irHover:empty {display:none}
-.irPanel {overflow:auto;min-height:0;border-left:1px solid var(--line);background:white}
-.irPanel select {min-width:0;max-width:100%}
-.irSection,#irPolar {display:flex;flex-direction:column;gap:9px;min-width:0}
-.irSection {padding:14px 16px;border-bottom:1px solid var(--rule)}
+#wpContent > #inspectionDialog[open] {
+  display:grid;grid-template-rows:minmax(115px,1fr) auto;grid-template-columns:minmax(0,1fr);
+  font-size:12px;line-height:1.42;overflow-wrap:anywhere
+}
+#inspector:has(#inspectionDialog) #wpTitle {font-size:13px;white-space:normal}
+.irBody {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0}
+.irPanel {overflow:auto;min-height:0;min-width:0;background:white}
+.irPanel select {min-width:0;max-width:100%;height:28px;text-overflow:ellipsis}
+.irSection,#irPolar {display:flex;flex-direction:column;gap:7px;min-width:0}
+.irSection {padding:9px 11px;border-bottom:1px solid var(--rule)}
+body:has(> #queueToggle:not([hidden])) .irPanel {margin-inline-end:12px}
+body:has(> #queueToggle:not([hidden])) .irSection {padding-inline:9px 3px}
 .irSection:last-child {border-bottom:none}
-.irSection .row {gap:12px;justify-content:space-between}
-.irSection label {gap:6px}
-.irSection input[type=number] {width:64px}
+.irSection .row {gap:4px 6px;flex-wrap:wrap;justify-content:space-between}
+.irSection label {min-width:0;gap:4px;flex-wrap:wrap}
+.irSection label select.flex {flex:1 1 90px}
+.irCaption {font-size:11px;text-transform:uppercase;color:var(--muted);font-weight:650;letter-spacing:.6px}
+.irSection input[type=number] {width:56px;padding-inline:3px}
+.irSection input[type=checkbox] {flex:none}
+.irSection summary {font-weight:600;color:var(--green);cursor:pointer}
+.irSection details[open] summary {margin-bottom:5px}
+#inspectionDialog :is(button,select,input) {font-size:12px}
+#inspectionDialog button {min-width:0;white-space:normal;min-height:28px;padding:4px 6px}
+#irAtomTools #irAtomPick {flex:1 1 44px}
+#irAtomTools #irSend {flex:1 1 auto}
+#irFacts {display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:8px;margin:0;background:var(--light);border-radius:4px}
+#irFacts dd {text-align:right;margin:0;color:var(--green);font:12px/1.45 var(--mono)}
+#irFacts,#irAtom,#irSource,#irDelta {user-select:text}
 #irRows {display:flex;flex-direction:column}
 #irRows button {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;padding:8px 9px;border-bottom:1px solid var(--rule);border-radius:4px}
 #irRows small {grid-column:1/-1;white-space:normal;overflow-wrap:anywhere}
@@ -41,11 +55,24 @@
 #irDelta {background:var(--light);border-radius:5px;padding:9px 11px;color:var(--green)}
 #irFlags,.irAlert {color:#864714}
 #irFlags p {margin:0 0 4px}
-#irStatus {max-height:54px;overflow:auto;font-size:12px}
-.irFoot {min-height:51px}
+#irStatus {grid-column:1/-1;max-height:54px;overflow:auto;font-size:12px}
+.irFoot {display:grid;grid-template-columns:1fr;align-items:center;gap:5px;padding:6px 9px;background:white}
+.irFoot:has(#irCopy:not([hidden])) {grid-template-columns:1fr 1fr}
 .irFoot [role=status] {user-select:text}
-@media (max-width:1070px){
-  .irBar {gap:4px;padding:6px 10px}
-  .irBar button {padding-inline:6px}
+@container canvasArea (width < 600px){
+  .irBar {gap:3px;padding:4px 6px}
+  .irBar button {padding-inline:5px}
   #irHint {font-size:11px}
+  .irBar select {max-width:105px;flex:1 1 auto}
 }
+@container canvasArea (width < 395px){
+  #irHint {display:none}
+  .irBar select {max-width:100%;flex:1 1 25%;min-width:0}
+  .irBar button {flex:1 1 auto}
+}
+
+#irChanges>div{display:flex;align-items:center;justify-content:space-between;gap:4px;border-bottom:1px solid var(--rule);padding-block:2px}
+#irAudit summary{cursor:pointer;font-weight:600;color:#235663}
+#irAudit p{font-size:12px;line-height:1.35;margin:5px 0}
+.irChecks{max-height:180px;overflow:auto;font-size:13px}
+#irAuditList button{text-align:left;display:block;white-space:normal;height:auto;width:100%;font-size:12px;line-height:1.4;padding:6px;border-bottom:1px solid var(--rule)}

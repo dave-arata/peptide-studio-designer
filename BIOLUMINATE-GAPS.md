@@ -1,8 +1,8 @@
-# What Peptide Studio still needs from the BioLuminate manual
+# BioLuminate manual comparison at Designer 0.20
 
-[Proposed releases](ROADMAP.md#proposed-releases-after-0200) · [Suite checklist and release tests](SUITE-ROADMAP.md#proposed-releases-in-order)
+[Current competitive comparison](SUITE-ROADMAP.md#competitive-comparison) · [Launch checklist](SUITE-ROADMAP.md#launch-roadmap) · [Implemented release records](SUITE-ROADMAP.md#proposed-releases-in-order)
 
-The biggest everyday gap is the ability to compare several structures in a single workspace. Designer can open a reference, a variant and a model in tabs. It still needs a table where a user can sort those entries, show two together, then pick a residue on a plot and inspect it on the right structure. That workflow ties the first three proposed releases together.
+This is the historical audit. “Missing” and “Partial” below refer to Designer 0.20. The project table, linked plots, scene layers and several other entries have since shipped. Use the unified checklist for current priorities and remaining validation.
 
 ## Scope and evidence
 

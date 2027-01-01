@@ -1,0 +1,69 @@
+#peptideFormats{padding:0;width:min(1080px,96vw);height:min(740px,94vh);color:var(--ink);max-height:94vh}
+#peptideFormats[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#peptideFormats :is(header,footer,.pfLine){display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#peptideFormats :is(header,footer){background:var(--shade);padding:12px 16px}
+#peptideFormats footer{height:auto}
+#peptideFormats :is(h2,h3,#pfStatus){flex:1;margin:0;overflow-wrap:anywhere}
+#peptideFormats .pfGrid{display:grid;grid-template-columns:minmax(265px,32%) minmax(0,1fr);border-block:1px solid var(--line)}
+#peptideFormats section{padding:16px;overflow:auto;min-width:0;line-height:1.45}
+#peptideFormats section+section{border-left:1px solid var(--line)}
+#peptideFormats .pfLine{margin-bottom:14px}
+#pfText{width:100%;font:14px/1.55 Consolas,monospace;margin:6px 0;min-height:85px;resize:vertical}
+#pfExamples,.pfTrack{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.pfTrack span{font-family:Consolas,monospace;background:#e2f2f1;color:#114b53;padding:4px 8px;border-radius:4px}
+.pfTrack .pfD,#peptideFormats .pfNote{color:#7d390d;background:#fff2dc;padding:5px 9px}
+#pfResult img{display:block;width:100%;height:auto;min-height:135px;max-height:255px;object-fit:contain}
+#pfResult table{width:100%;border-collapse:collapse;text-align:left}
+#pfResult :is(td,th){border-bottom:1px solid var(--line);padding:5px 8px}
+#pfResult caption{font-weight:600;text-align:left;margin-top:10px}
+#pfResult summary{color:#075b62;cursor:pointer}
+#pfResult pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto}
+@media(max-width:700px),(max-height:490px){#peptideFormats .pfGrid{display:block;overflow:auto}#peptideFormats section+section{border:0;border-top:1px solid var(--line)}}
+
+/* The workspace supplies the title and close controls in both sizes. */
+#wpContent #peptideFormats > header { display:none }
+#wpContent #peptideFormats { grid-template-rows:minmax(160px,1fr) auto }
+#wpContent #peptideFormats .pfGrid { border-top:0 }
+#wpContent #pfResult { user-select:text; overflow-wrap:anywhere }
+#wpContent #pfResult .pfTrack span { max-width:100% }
+#wpContent #pfResult pre { user-select:text; max-width:100% }
+#wpContent #pfResult th[scope=row] { font-weight:600 }
+#inspector #peptideFormats {
+  font-size:12px; grid-template-columns:minmax(0,1fr);
+}
+#inspector #peptideFormats .pfGrid { display:block; overflow:auto }
+#inspector #peptideFormats section { padding:10px 11px; overflow:visible }
+#inspector #peptideFormats section+section { border:0; border-top:1px solid var(--line) }
+#inspector #peptideFormats :is(button,select) {
+  padding:3px 5px; min-height:28px; max-width:100%; white-space:normal; line-height:1.25;
+}
+#inspector #peptideFormats h3 { font-size:12px }
+#inspector #peptideFormats .pfLine { gap:5px; margin-bottom:9px }
+#inspector #peptideFormats .pfLine :is(button,select) { flex:1 1 auto }
+#inspector #pfText { margin:4px 0 7px; font:13px/1.35 var(--mono); height:86px }
+#inspector #pfExamples { gap:3px; margin:4px 0 8px }
+#inspector #pfExamples button { background:var(--shade); color:var(--green); flex:auto }
+#inspector #pfExamples button:hover { background:var(--light) }
+#inspector #pfOriginal { margin-top:4px; color:var(--green) }
+#inspector #pfResult .pfLine { display:grid; gap:2px }
+#inspector #pfResult img { min-height:0 }
+#inspector #pfResult p { margin-block:5px; color:var(--muted) }
+#inspector #pfResult .pfNote { color:#7d390d }
+#inspector #peptideFormats footer {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:7px 10px; gap:5px; align-items:stretch;
+}
+#inspector #pfStatus { grid-column:1/-1; line-height:1.4; max-height:4.2em; overflow:auto }
+#inspector #pfEdit { background:white; border:1px solid var(--line); color:var(--green) }
+#inspector #pfEdit:hover:enabled { background:var(--light) }
+
+/* Retain row headers, export actions and checked text without a sideways scroll. */
+#inspector #pfResult :is(table,tbody,caption) { display:block }
+#inspector #pfResult thead { position:absolute; clip-path:inset(50%) }
+#inspector #pfResult tbody tr {
+  display:grid; align-items:center; grid-template-columns:minmax(0,1fr) auto;
+  padding:6px 0; border-bottom:1px solid var(--line);
+}
+#inspector #pfResult :is(td,th) { padding:0; border:0; min-width:0 }
+#inspector #pfResult td:nth-child(2) { grid-column:1/-1; grid-row:2 }
+#inspector #pfResult td button { color:var(--green); background:var(--shade) }
+#inspector #pfResult td button:hover:enabled { background:var(--light) }

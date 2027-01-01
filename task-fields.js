@@ -5,9 +5,9 @@ const setup = 'Use a Studio preparation'
 const extension = 'Extend a Studio dynamics job'
 
 export function groupOf(id) {
-  if (/^(inspect$|md_prepare$|dock_prep|dock_receptors$|dock_ligands$)/.test(id)) return 'Preparation'
+  if (/^(inspect$|prepare_conformers$|md_prepare$|dock_prep|dock_receptors$|dock_ligands$)/.test(id)) return 'Preparation'
   if (id.startsWith('md_')) return 'Simulation'
-  if (/^(design_|library_build$|dock_library$)/.test(id)) return 'Design'
+  if (/^(design_|library_search$|library_build$|dock_library$)/.test(id)) return 'Design'
   if (id.startsWith('dock_')) return 'Docking'
   if (/^(visual_|analysis_(viewer|movie|compare)$)/.test(id)) return 'Visualization'
   return 'Analysis'
@@ -102,6 +102,14 @@ export function supportsFastest(spec,p,target) {
 
 export function submission(spec,p,{target,name,edit,hold,fastest}) {
   if(!target)throw Error('Select a computer to run this task.')
+  if(spec.id==='analysis_boltz'&&p.study==='Predict complex'){
+    if(!/^[ACDEFGHIKLMNPQRSTVWY]{4,5000}$/i.test(String(p.sequence||'').replace(/\s/g,'')))
+      throw Error('Use 4 to 5000 standard amino acids in one-letter notation.')
+    if([p.smiles,p.ligandFile,p.molBlock].filter(v=>v?.trim()).length!==1)
+      throw Error('Provide one ligand as SMILES, a file or a molecule from Designer.')
+    if(!!p.referenceProtein?.trim()!==!!p.referenceLigand?.trim())
+      throw Error('Choose both reference files or clear both for a prediction without comparison.')
+  }
   const cloud=target==='colab'
   if(cloud&&(Number(p.replicas)!==1||Number(p.interval)!==20||Number(p.production_ns)>25))
     throw Error('For a free T4, choose one run, 20 ps checkpoints and at most 25 ns of production.')

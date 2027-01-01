@@ -1,9 +1,4 @@
 /* Conversation and selection-scoped tool calls in the workspace dock. */
-/* A shallow track leaves even the smallest workspace's File menu reachable. */
-body:has(>#hmToggle:not([hidden])) { padding-left:36px }
-body:has(>#hmToggle:not([hidden]))::before {
-  content:'';position:fixed;inset:0 auto 0 0;width:35px;border-right:1px solid #c4d5db;background:#e9f0f3
-}
 #hmToggle {
   position:fixed;left:0;top:clamp(52px,var(--agent-y,50%),calc(100% - 52px));transform:translateY(-50%);
   z-index:10;display:flex;flex-direction:column;gap:6px;min-width:36px;padding:9px 3px 11px;
@@ -71,6 +66,10 @@ body.hmWindow #hmPane{width:100%;height:100vh;border:none}
 .hmBody {padding:17px 20px;overflow:auto;user-select:text}
 #hmConfig h3 {font-size:14px;flex:1}
 #hmConfig .hmField {display:grid;gap:5px;font-weight:580}
+#hmConfig .hmReasoningGroup {display:grid;gap:5px}
+#hmConfig #hmReasoning:disabled {opacity:1;color:var(--muted);background:var(--shade)}
+#hmConfig .hmAuto {display:flex;align-items:center;gap:7px}
+#hmConfig .hmAuto input {margin:0;accent-color:var(--green)}
 #hmConfig select,#hmConfig input:not([type=checkbox]) {height:33px;width:100%;font-weight:400}
 #hmConfig .hmLine select {flex:1 0 140px}
 #hmConfig .hmAccount {font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
@@ -115,3 +114,34 @@ body.hmWindow #hmPane{width:100%;height:100vh;border:none}
 #hmToggle.hmBusy:after {content:'';width:8px;height:8px;background:#00cba6;border-radius:50%}
 #hmActivity {margin:0 var(--hm-pad) 6px;max-width:calc(100% - 2 * var(--hm-pad));overflow:hidden;text-overflow:ellipsis;display:block;white-space:nowrap;color:var(--green);font-size:12px}
 #hmActivity[hidden] {display:none}
+#hmTools{margin:0 var(--hm-pad) 7px;color:var(--ink,#183844)}
+#hmTools summary{font-size:12px;font-weight:620;cursor:pointer;color:var(--green);padding-block:3px}
+#hmTools :focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+#hmTools .hmToolsBody{display:grid;gap:5px;font-size:12px;overflow:auto;max-height:min(29vh,262px);padding:5px 5px 8px 2px}
+#hmTools [hidden]{display:none}
+#hmTools .hmToolTabs{gap:2px;border-bottom:1px solid var(--rule);padding-bottom:3px}
+#hmTools .hmToolTabs button{flex:1;white-space:nowrap}
+#hmTools .hmToolTabs button[aria-pressed=true]{background:var(--shade);font-weight:620;color:var(--green)}
+#hmTools :is(#hmScope,#hmScopeDetails,#hmPast){overflow-wrap:anywhere;user-select:text}
+#hmTools :is(#hmScopeDetails,#hmCount){color:var(--muted);line-height:1.4}
+#hmTools :is(#hmScope,label){font-weight:620}
+#hmTools :is(button,input,select){font-size:12px;min-height:28px;padding:4px 6px}
+#hmTools #hmPinSource{flex:1}
+#hmTools #hmMethods{display:flex;flex-wrap:wrap;gap:4px}
+#hmTools #hmMethods button{background:var(--shade);color:var(--green)}
+#hmTools #hmCatalog{max-height:150px;overflow-y:auto}
+#hmTools #hmCatalog button{display:grid;grid-template-columns:1fr auto;text-align:left;width:100%;align-items:baseline;white-space:normal;gap:3px;border-radius:0;border-top:1px solid var(--rule)}
+#hmTools #hmCatalog button span{font-size:11px;color:var(--green)}
+#hmTools #hmCatalog button small{grid-column:1/-1;font-size:12px;font-weight:400}
+#hmTools #hmPast ol{padding-left:18px;margin:4px 0}
+#hmTools #hmPast li{padding:3px 0}
+#hmPane .hmCompose .hmAuto{padding:0;line-height:1.3}
+#hmPane .hmCompose .hmAuto input{flex:none}
+#hmPane .hmGrid{overflow:auto;padding-bottom:3px}
+#hmPane .hmGrid table{width:100%;font-size:12px;border-collapse:collapse;font-variant-numeric:tabular-nums;line-height:1.45;margin:0 0 6px}
+#hmPane .hmGrid caption{text-align:left;white-space:normal;font-size:12px;padding:2px 0 6px}
+#hmPane .hmGrid :is(th,td){white-space:nowrap;padding:4px 3px;text-align:right;border-bottom:1px solid var(--rule)}
+#hmPane .hmGrid [scope=row]{text-align:left}
+#hmPane .hmGrid thead{background:var(--shade)}
+#hmPane .hmGrid :is(.hmNote,summary){font-size:12px}
+#hmPane .hmGrid summary{color:var(--green);cursor:pointer}

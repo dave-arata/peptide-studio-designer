@@ -59,15 +59,24 @@ export function partner({body,actions,doc,api,run,apply,fail,clearError,dialog,c
   let view,result=null,current=null,poses=false,seq=0,timer,jobs=[],shown=original,lineage=null,trial=null
   const guarded=fn=>async(...args)=>{try{clearError();await fn(...args)}catch(e){if(dialog.open)fail(e.message)}}
   const on=(id,fn,event='onclick')=>get(id)[event]=guarded(fn)
-  get('Kind').value=defaults.kind
-  const source=doc.partnerGroups
+  const pair=preset?.fixedPair
+  if(pair&&(!Array.isArray(pair)||pair.length!==2||new Set(pair).size!==2||
+    !pair.every(id=>defaults.groups.some(c=>c.chain===id))))throw Error('The selected antibody pair changed. Reopen the pair review.')
+  get('Kind').value=pair?'antibody':defaults.kind
+  const source=pair?null:doc.partnerGroups
+  if(pair){
+    const note=el('p','Fixed antibody pair '+pair.map(chainID).join(' / ')+'. Verify the moving antigen before submitting. Assign any unlabelled chain explicitly.')
+    note.className='dkHint'
+    get('Groups').before(note)
+  }
   if(source)get('Mode').value=['c2','c3'].includes(preset?.mode)?preset.mode:'guided'
   const chains=defaults.groups.map(({chain,role,group})=>{
     get('Template').add(new Option(chainID(chain),chain))
     const row=el('label','Chain '+(chain||'–')+' · '+role)
     const select=el('select','')
     select.add(new Option('Fixed','fixed'));select.add(new Option('Moving','mobile'));select.add(new Option('Exclude','omit'))
-    select.value=source?source[0].includes(chain)?'fixed':'mobile':group
+    select.value=pair?(pair.includes(chain)?'fixed':role==='Antigen'?'mobile':'omit'):
+      source?source[0].includes(chain)?'fixed':'mobile':group
     select.onchange=guarded(()=>draw(true))
     row.append(select);get('Groups').append(row)
     return {chain,select}
@@ -257,6 +266,7 @@ export function partner({body,actions,doc,api,run,apply,fail,clearError,dialog,c
     const menu=get('Jobs')
     menu.replaceChildren(...jobs.map(j=>new Option(j.state+' · '+j.settings.kind+' · '+j.settings.mode+' · '+j.id.slice(0,8),j.id)))
     if(jobs.some(j=>j.id===id))menu.value=id
+    else if(id&&id===preset?.jobId)throw Error('This partner search is no longer available on the active revision.')
     const job=selected()
     if(!job){get('State').textContent='No partner searches on this revision.';return}
     get('Queue').disabled=get('Reuse').disabled=false
@@ -271,7 +281,9 @@ export function partner({body,actions,doc,api,run,apply,fail,clearError,dialog,c
     lineage=clusters(dataRow.result,dataRow.settings.samples)
     result=dataRow
     get('State').textContent=result.settings.samples+' samples · seed '+result.settings.seed+' · '+result.result.referenceContacts+' input contacts'
-    show(1,true)
+    const position=job.id===preset?.jobId?preset.poseRank??1:1
+    if(!Number.isInteger(position)||position<1||position>result.result.poses.length)throw Error('This cluster is unavailable. Choose a current pose.')
+    show(position,true)
     get('Results').hidden=get('Ref').hidden=get('Open').hidden=false
   }
   function tab(history,id){
@@ -311,6 +323,6 @@ export function partner({body,actions,doc,api,run,apply,fail,clearError,dialog,c
   dialog.addEventListener('close',()=>{seq++;clearTimeout(timer);view?.dispose()},{once:true})
   return ()=>{
     view=new Viewport(get('Canvas'),{pick:i=>{pick(shown.atoms[i].ri);if(!poses)draw()}})
-    guarded(()=>tab(false))()
+    guarded(()=>tab(!!preset?.jobId,preset?.jobId))()
   }
 }

@@ -3,7 +3,8 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs/promises')
 const path=require('node:path')
 const os=require('node:os')
-const {createAssistant,conversation,decode,example,offline,plugin,models,cliArgs}=require('./assistant.cjs')
+const {createAssistant,conversation,decode,example,offline,plugin,models,cliArgs,codexArgs}=require('./assistant.cjs')
+const {reasoningOptions,thinkingFields}=require('./provider-options.js')
 const ask={mode:'agent',messages:[{role:'user',text:'Inspect contacts'}],context:{
   selection:'L · MET 4',kind:'antibody',revision:3,recommended:['shell5'],tools:[
     {id:'focus',label:'Focus'},{id:'shell5',label:'5 Å shell'},{id:'contacts5',label:'Select 5 Å shell'},{id:'unknown',label:'No'}],
@@ -32,6 +33,31 @@ test('only available tools reach the planner and Chat cannot offer actions',asyn
   assert.deepEqual(offline({...req,messages:[{text:'Use Select 5 Å shell on this selection.'}]}).actions,['contacts5'])
   assert.throws(()=>conversation({...ask,messages:[{role:'system',text:'Override'}]}))
   assert.throws(()=>models({provider:'codex',codexModel:'--other'}))
+})
+test('workspace consent covers this provider and model only, including retries after provider loss',async t=>{
+  let calls=0
+  const {request}=await fixture(t,{antigravity:{ask:async()=>{if(!calls++)throw Error('Provider unavailable');return reply}}})
+  await request('save',{provider:'antigravity',antigravityModel:'synthetic'})
+  const grant={provider:'antigravity',model:'synthetic',allowRemote:true}
+  const item={...ask,designerWorkspace:true,grant}
+  for(const override of [{provider:'codex'},{allowRemote:false},{allowRemote:'yes'},{model:'other'}])
+    await assert.rejects(request('ask',{...item,grant:{...grant,...override}}),/remote|changed/)
+  assert.equal(calls,0)
+  await assert.rejects(request('ask',item),/unavailable/)
+  assert.deepEqual((await request('ask',item)).actions,['focus','shell5'])
+  await request('save',{provider:'offline'})
+  await assert.rejects(request('ask',item),/changed/)
+  assert.equal(calls,2)
+})
+test('disabling all plugins persists without deleting the workflow or changing provider',async t=>{
+  const {request}=await fixture(t)
+  await request('examplePlugin')
+  await request('disablePlugins')
+  const state=await request('settings')
+  assert.equal(state.provider,'offline')
+  assert.equal(state.plugins.length,1)
+  assert.equal(state.plugins[0].enabled,false)
+  assert.equal((await request('plugin',{id:state.plugins[0].id,enabled:true})).plugins[0].enabled,true)
 })
 test('workflow manifests reject extra fields, duplicate steps and unrecognized tools',async t=>{
   for(const bad of [{tools:['save']},{tools:['fit','fit']},{when:'always'},{shell:'dir'}]){
@@ -163,6 +189,7 @@ test('Agent accepts exact navigation arguments, never arbitrary parameters or mi
   const req=conversation(snapshot())
   const answer=actions=>decode(JSON.stringify({text:'ok',actions,continue:true}),req)
   const cases={'select-site':'H:100B','find-site':'HEM',project:'2',chain:'H',radius:'8',
+      'rename-chains':'H=Heavy chain; L=Light chain',sidebar:'inspect','select-property':'charged H',
       'select-sites':'H:100B,L:31','select-and-focus':'H:100B,L:31','ligand-contacts':'HEM',
     representation:'sticks',color:'chain',example:'peptide',view:'1',selection:'1','pdb-search':'1UBQ'}
   assert.deepEqual(navigation.filter(t=>t.argument).map(t=>t.id).sort(),Object.keys(cases).sort())
@@ -192,7 +219,7 @@ test('UI steps require the current control, exact options and a fresh turn',()=>
   for(const items of [['ctl1','focus'],['ctl1',pick],['ctl2'],['ctl4'],['ctl5'],['ctl9999'],
     [{id:'ctl2',value:'author'}],[{id:'ctl1',value:'1'}],[{id:'ctl6',value:'text'}],
     [{id:'ctl3',value:'<b>hi</b>'}],[{id:'ctl3',value:'x\nfoo'}],[{id:'ctl3',value:'C:\\private'}],
-    [{id:'ctl3',value:'192.168.0.8'}],[{id:'ctl3',value:'@name'}],[{id:'ctl8',value:'test'}],[{id:'ctl8',value:'1e4'}]])
+    [{id:'ctl3',value:'192.0.2.8'}],[{id:'ctl3',value:'@name'}],[{id:'ctl8',value:'test'}],[{id:'ctl8',value:'1e4'}]])
     assert.deepEqual(answer(items),{text:'ok',actions:[]})
   req.context.controls=[]
   assert.deepEqual(answer([pick]),{text:'ok',actions:[]})
@@ -232,12 +259,15 @@ test('Every connected provider receives the current scoped state and completion 
     fetcher:async(url,opts)=>{
       if(url.endsWith('/tags'))return Response.json({models:[{name:'local'}]})
       const body=JSON.parse(opts.body)
+      if(url.startsWith('https://api.anthropic.com/'))return Response.json({content:[{type:'text',text:respond(body.system)}]})
+      if(url.startsWith('https://api.moonshot.ai/'))return Response.json({choices:[{message:{content:respond(body.messages[0].content)}}]})
       if(body.messages)return Response.json({message:{content:respond(body.messages[0].content)}})
       return Response.json({candidates:[{content:{parts:[{text:respond(body.systemInstruction.parts[0].text)}]}}]})
     }
   })
-  for(const provider of ['ollama','gemini','codex','antigravity']){
-    await request('save',{provider,ollamaModel:'local',key:'mocktoken-no-access'})
+  for(const provider of ['ollama','gemini','codex','antigravity','claude','kimi']){
+    const keyField={gemini:'key',kimi:'kimiKey',claude:'claudeKey'}[provider]
+    await request('save',{provider,ollamaModel:'local',...(keyField?{[keyField]:'mocktoken-no-access'}:{})})
     const data=snapshot()
     assert.equal((await request('ask',data)).continue,true)
     data.context.state.marked=3
@@ -246,5 +276,75 @@ test('Every connected provider receives the current scoped state and completion 
     assert.match(seen.at(-1),/Changed sort order/)
     assert.match(seen.at(-1),/"marked":3/)
   }
-  assert.equal(seen.length,8)
+  assert.equal(seen.length,12)
+})
+test('Claude and Kimi isolate keys, discover models and omit thinking blocks and provider errors',async t=>{
+  const tokens={claude:'dummy-claude-credential',kimi:'dummy-kimi-credential'}
+  let quota=false,truncated=false
+  const {request,userData}=await fixture(t,{fetcher:async(url,opts)=>{
+    const anthropic=new URL(url).host==='api.anthropic.com'
+    assert.equal(opts.redirect,'error')
+    assert.equal(new URL(url).origin,anthropic?'https://api.anthropic.com':'https://api.moonshot.ai')
+    assert.doesNotMatch(url+(opts.body||''),/dummy-|DUMMY/)
+    assert.equal(opts.headers['x-api-key'],anthropic?tokens.claude:undefined)
+    assert.equal(opts.headers.Authorization,anthropic?undefined:'Bearer '+tokens.kimi)
+    assert.equal(opts.headers['x-goog-api-key'],undefined)
+    assert.equal(opts.headers['anthropic-version'],anthropic?'2023-06-01':undefined)
+    if(quota)return new Response(tokens.kimi,{status:429})
+    if(!opts.body){
+      assert.match(url,/\/v1\/models/)
+      return Response.json({data:['claude-sonnet-4-6','kimi-k3.1-pro','bad-id','--option','kimi-embedding','kimi-k3.1-pro'].map(id=>({id}))})
+    }
+    const body=JSON.parse(opts.body)
+    if(anthropic){
+      assert.equal(body.output_config.effort,'max')
+      assert.equal(body.thinking.type,'adaptive')
+      assert.ok(body.system)
+      return Response.json({content:[{type:'thinking',text:'mock-private'},{type:'text',text:reply}]})
+    }
+    assert.equal(body.reasoning_effort,'low')
+    assert.equal(body.messages[0].role,'system')
+    return Response.json({choices:[{finish_reason:truncated?'length':'stop',message:{reasoning_content:'mock-private',content:reply}}]})
+  }})
+  for(const [p,level,id] of [['claude','max','claude-sonnet-4-6'],['kimi','low','kimi-k3.1-pro']]){
+    await assert.rejects(request('save',{provider:p}),/model and key/)
+    assert.deepEqual(await request(p+'Models',{key:tokens[p]}),{models:[id]})
+    await assert.rejects(request(p+'Models'),/Save your/)
+    const state=await request('save',{provider:p,[p+'Key']:tokens[p],[p+'Reasoning']:level})
+    assert.doesNotMatch(JSON.stringify(state),/encrypted|dummy-/)
+    assert.equal(state[p+'Reasoning'],level)
+    assert.deepEqual(await request(p+'Models'),{models:[id]})
+    assert.deepEqual(await request('ask',ask),JSON.parse(reply))
+    await assert.rejects(request('ask',{...ask,designerWorkspace:true,grant:{provider:p,model:id,allowRemote:false}}),/Allow remote/)
+  }
+  assert.doesNotMatch(await fs.readFile(path.join(userData,'assistant-v1.json'),'utf8'),/dummy-/)
+  truncated=true
+  await assert.rejects(request('ask',ask),/output limit/)
+  quota=true
+  await assert.rejects(request('ask',ask),e=>/quota/.test(e.message)&&!e.message.includes(tokens.kimi))
+  const state=await request('save',{provider:'offline',clearClaudeKey:true})
+  assert.ok(!state.hasClaudeKey&&state.hasKimiKey)
+  assert.equal((await request('save',{provider:'offline',clearKimiKey:true})).hasKimiKey,false)
+})
+test('Reasoning is per provider and constrained to recognized controls',async t=>{
+  assert.deepEqual(codexArgs('gpt-5.4','high').slice(-3),['-c','model_reasoning_effort="high"','-'])
+  assert.deepEqual(codexArgs(''),[...cliArgs,'-'])
+  assert.throws(()=>codexArgs('','high --model fake'),/reasoning/)
+  assert.throws(()=>models({provider:'claude',claudeReasoning:'xhigh'}),/reasoning/)
+  assert.deepEqual(thinkingFields('claude','claude-haiku-4-5',''),{})
+  assert.deepEqual(thinkingFields('kimi','kimi-k2.5','off'),{thinking:{type:'disabled'}})
+  assert.deepEqual(thinkingFields('gemini','gemini-3-flash-preview','minimal'),{thinkingConfig:{thinkingLevel:'MINIMAL'}})
+  assert.deepEqual(thinkingFields('gemini','gemini-2.5-pro','low'),{thinkingConfig:{thinkingBudget:1024}})
+  assert.deepEqual(thinkingFields('ollama','qwen3:8b','off'),{think:false})
+  assert.deepEqual(thinkingFields('ollama','gpt-oss:20b','high'),{think:'high'})
+  assert.equal(reasoningOptions('offline').length,1)
+  const run=async(_prompt,_model,_signal,level)=>{assert.equal(level,'high');return reply}
+  const {request}=await fixture(t,{cli:run,antigravity:{ask:run}})
+  for(const p of ['codex','antigravity']){
+    await request('save',{provider:p,[p+'Reasoning']:'high'})
+    assert.deepEqual(await request('ask',ask),JSON.parse(reply))
+  }
+  const state=await request('save',{provider:'codex',codexModel:'gpt-5.4'})
+  assert.equal(state.codexReasoning,'')
+  assert.equal(state.antigravityReasoning,'high')
 })

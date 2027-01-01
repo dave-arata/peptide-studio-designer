@@ -1,0 +1,42 @@
+const fs=require('node:fs/promises'),path=require('node:path')
+module.exports=async({win,run,idClick,capture,wait,assert,action,recovery,writeSafe,saved})=>{
+  win.webContents.session.webRequest.onBeforeRequest({urls:['https://*/*','http://*/*']},(_,done)=>done({cancel:true}))
+  const source=path.join(__dirname,'..','scheduler-public')
+  const copy=path.join(path.dirname(recovery),'proof-scheduler')
+  const python=process.env.DESIGNER_TEST_PYTHON||path.join(source,'.venv','Scripts','python.exe')
+  const exec=require('node:util').promisify(require('node:child_process').execFile)
+  await exec(python,['-I','-B','-X','utf8',path.join(__dirname,'proof_queue.py'),copy,'create',source,process.env.DESIGNER_TEST_DOCK],{windowsHide:true,timeout:90000,cwd:source})
+  await fs.access(path.join(copy,'test-copy'))
+  await writeSafe(path.join(path.dirname(recovery),'scheduler-location.json'),JSON.stringify({root:copy}))
+  const until=async condition=>{
+    for(let i=0;i<260;i++){if(await run(condition))return;await wait(100)}
+    await capture('ws39-error')
+    throw Error(condition+' '+await run("document.querySelector('dialog[open]')?.innerText.slice(-650)||document.body.innerText.slice(-200)"))
+  }
+  win.setContentSize(1366,768)
+
+  const launch=async name=>run("proof.send("+JSON.stringify(name)+");void 0")
+
+  await launch('combinations')
+  await until("!!document.querySelector('#combinationReview[open]')")
+  await idClick('comboExample')
+  await until("!comboQueue.disabled&&comboRows.querySelectorAll('button').length===4")
+  const file=await run('comboFile.value')
+  const sha=require('node:crypto').createHash('sha256').update(await fs.readFile(file)).digest('hex')
+  assert.equal(await run("comboRows.innerText.toLowerCase().includes('duplicate')"),true)
+  await capture('ws39-combinations')
+  await run("comboLimit.value=3;comboLimit.dispatchEvent(new Event('input'));void 0")
+  assert.equal(await run('comboQueue.disabled'),true)
+  await idClick('comboRun')
+  await until("!comboQueue.disabled&&comboRows.querySelectorAll('button').length===3")
+  await idClick('comboQueue')
+  await until("document.querySelector('#taskType')?.value==='library_build'")
+  for(const [field,value] of Object.entries({file,combination_limit:'3',combination_sha:sha,mode:'Multi-site combinations',invalid:'Quarantine'}))
+    assert.equal(await run("document.getElementById('taskField-"+field+"').value"),value)
+  await idClick('taskPreviewLibrary')
+  await until("document.querySelector('.teChemResult')?.innerText.includes('3 of 4 combinations')")
+  await run("taskPreviewLibrary.scrollIntoView({block:'center'})")
+  await capture('ws39-combinations-task')
+  await idClick('taskCancel')
+  console.log('Capped example, deduplication, review invalidation, CSV digest and Scheduler preview passed.')
+}

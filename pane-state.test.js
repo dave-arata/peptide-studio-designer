@@ -119,3 +119,18 @@ test('history searches across metadata and shows status events only by request',
   assert.deepEqual(recordRows(entries,'Online'),[])
   assert.deepEqual(recordRows(entries,'device',true),[entries[1]])
 })
+
+test('independent workers keep progress without queue controls or dispatch priority',()=>{
+  const a={id:'tracked:sample',name:'Protein analysis',assigned:'linux',state:'Running',tracked:true}
+  const paused={...a,id:'tracked:paused',state:'Paused'}
+  const offline={...a,id:'tracked:offline',state:'Offline'}
+  const items=[paused,offline,a,{id:'next',state:'Queued'}]
+  assert.deepEqual(queueCounts(items),{active:1,held:1,waiting:2})
+  assert.deepEqual(jobActions(a),[])
+  assert.deepEqual(jobActions(paused),[])
+  assert.deepEqual(jobActions({...a,state:'Complete',playable:true},true),[])
+  assert.equal(queueRows(items,false).at(-1).up,false)
+  const [machine]=taskDevices({devices:[{id:'linux'}],items})
+  assert.equal(machine.active,true)
+  assert.equal(machine.tasks[0].id,a.id)
+})

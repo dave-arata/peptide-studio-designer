@@ -223,7 +223,7 @@ function methods(root,report){
 }
 
 export function contextReview({io,openOverlay},{jobId}={}){
-  if(document.querySelector('dialog[open]'))return
+  if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return
   document.getElementById('contextReview')?.remove()
   if(!document.getElementById('crStyle'))document.head.append(Object.assign(el('link'),{
     id:'crStyle',rel:'stylesheet',href:new URL('./context-review.css',import.meta.url).href}))

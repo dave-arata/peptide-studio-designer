@@ -1,5 +1,7 @@
 # Example structures
 
+[Paired PDB benchmark, methods and reference-panel format](paired-benchmark.md)
+
 [Long-loop benchmark and test commands](sampling-validation.md) · [Nine experimental structures and IMGT mappings](sampling-panel/README.md)
 
 The supplied protein structures come from the [wwPDB archive](https://www.wwpdb.org/about/usage-policies) under CC0. Original atom records, depositor credits and literature references are in each file.

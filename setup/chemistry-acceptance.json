@@ -1,0 +1,63 @@
+{
+  "schema": "ps-chem-acceptance-1",
+  "workflow": {
+    "rdkit": "2026.09.3",
+    "original": "CCO",
+    "edited": "CCCO",
+    "held_atom_indices": [
+      0,
+      1,
+      2
+    ],
+    "malformed_rows": [
+      5
+    ],
+    "matched": 3,
+    "compared_cells": 9,
+    "selected": [
+      "R00000002",
+      "R00000003"
+    ],
+    "repeated_result": "65e42f96f244818465df100e173fcb9937f8858a6cf6546ae31e2c01c344b7f1",
+    "stereo_exact": [
+      1,
+      2
+    ],
+    "tautomer_substructure": [
+      1,
+      2
+    ],
+    "intentional_achiral_tie": 1.0,
+    "collision_morgan_r2": 1.0,
+    "mapped_rxn_reopened": true,
+    "duplicate_map_rejected": true,
+    "timed_out_after_rows": 1,
+    "input_sha256": "c837ffcc6149f235d23863f35aee706b5092f6b741761739722269ca37101f8e"
+  },
+  "scans": [
+    {
+      "rows": 1000,
+      "unique_inputs": 10,
+      "matches": 400,
+      "retained": 32,
+      "scan_complete": true,
+      "elapsed_s": 2.244,
+      "peak_working_set_MiB": 60.83,
+      "rdkit": "2026.09.3",
+      "input_sha256": "99fc3a11ef8f37084633d40879a434064b05344dab8d0be525e367c5436b5c51",
+      "results_sha256": "d9308bcbd69b5e980033dc10cf08c7a46de69e11c84cdd595a5153628b1f895e"
+    },
+    {
+      "rows": 100000,
+      "unique_inputs": 10,
+      "matches": 40000,
+      "retained": 32,
+      "scan_complete": true,
+      "elapsed_s": 28.713,
+      "peak_working_set_MiB": 61.77,
+      "rdkit": "2026.09.3",
+      "input_sha256": "27f7e9edbe363fdb0475139dd510cbce1908a527f3db1439d27f50344b9c98d7",
+      "results_sha256": "d9308bcbd69b5e980033dc10cf08c7a46de69e11c84cdd595a5153628b1f895e"
+    }
+  ]
+}

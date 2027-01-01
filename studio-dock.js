@@ -37,11 +37,11 @@ function layout(){
     const floating=toggle.dataset.floating==='yes'
     const expanded=visible||floating
     const caption=floating?'Show floating '+tool.title:(visible?'Hide ':'Show ')+tool.title
-    if(panel.id==='hmPane')toggle.hidden=expanded
+    toggle.hidden=expanded
     panel.classList.toggle('dockParked',!visible&&!panel.hidden&&!floating)
     grip.hidden=!visible
     toggle.setAttribute('aria-expanded',String(expanded))
-    toggle.title=caption+(panel.id==='hmPane'?' (Ctrl+Shift+H) · drag along the edge to move':'')
+    toggle.title=caption+(panel.id==='hmPane'?' (Ctrl+Shift+H)':'')+' · drag along the edge to move'
     if(launcher){
       launcher.setAttribute('aria-expanded',String(expanded))
       launcher.title=caption
@@ -56,7 +56,7 @@ function layout(){
     grip.setAttribute('aria-valuenow',tool.width)
     grip.setAttribute('aria-valuetext',tool.width+' pixels')
   }
-  const space=innerWidth-used-(el("hmToggle")?.offsetWidth||0)
+  const space=innerWidth-used // Collapsed launchers overlay the edges and reserve no space.
   const narrow=!!used&&space<872
   if(narrow!==slim){
     if(narrow)side=el('inspector').hidden?'left':'right'

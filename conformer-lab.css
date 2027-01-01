@@ -1,0 +1,51 @@
+#conformerLab[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-width:none;max-height:none;width:min(1200px,97vw);height:min(800px,95vh);padding:0;background:white;overflow:hidden;color:var(--ink);font-size:13px;line-height:1.4}
+#conformerLab [hidden]{display:none!important}
+#conformerLab :is(header,footer,.clLine){display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#conformerLab :is(header,footer){padding:10px 16px;background:var(--shade);border-bottom:1px solid var(--line);height:auto}
+#conformerLab footer{border-top:1px solid var(--line)}
+#conformerLab h2{font-size:18px;margin:0 13px 0 0}
+#clVersion,#clStatus{color:var(--muted);flex:1;min-width:110px;overflow-wrap:anywhere}
+#conformerLab #clStatus.clError{color:#963819}
+#conformerLab :is(header,#clStates) button[aria-pressed=true]{background:var(--teal);color:white}
+#clPrepare{display:grid;min-height:0;grid-template-columns:minmax(260px,28%) minmax(330px,1fr) minmax(255px,27%)}
+#clPrepare>*,#clHistory{min-width:0;min-height:0;overflow:auto;padding:15px 17px;user-select:text;scrollbar-gutter:stable}
+#clPrepare>aside{background:#f6f9fa}
+#clPrepare :is(h3,h4){margin:0;font-weight:600}
+#clPrepare h3{font-size:15px;flex:1}
+#clPrepare h4{font-size:13px;overflow-wrap:anywhere;margin:6px 0 2px}
+#clPrepare>*>*+*,#clPrepare #clEmbed>*+*{margin-top:10px}
+#clPrepare>aside h3:not(:first-child){border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+#clPrepare label{display:grid;gap:4px;color:var(--ink);font-weight:500;min-width:0;font-size:12px}
+#clPrepare label.clCheck{display:flex;gap:6px;align-items:center;cursor:pointer;padding:4px 3px;overflow-wrap:anywhere;margin:3px 0}
+#clPrepare input[type=checkbox]{width:15px;height:15px;flex:none;accent-color:var(--teal)}
+#clPrepare :is(input:not([type=checkbox]),textarea,select){width:100%;min-width:0;box-sizing:border-box;color:var(--ink);background:white;border:1px solid #b6cbd0;border-radius:4px;font-size:13px;padding:5px 7px}
+#clPrepare textarea{resize:vertical;font-family:var(--mono)}
+#clPrepare :is(p,small){display:block;overflow-wrap:anywhere;color:var(--muted);font-size:12px}
+#clSources,#clStates{max-height:25vh;overflow:auto;scrollbar-gutter:stable}
+#clSources:empty{display:none}
+#clStates{border-block:1px solid var(--line);padding:5px 0}
+#clStates .clLine{margin:1px 0}
+#clStates button{flex:1;white-space:normal;justify-content:flex-start;padding:3px 8px}
+#clStates button[aria-pressed=false]{background:var(--shade)}
+#clDetail{display:grid;gap:6px}
+#clDetail img{width:100%;max-height:195px;object-fit:contain}
+#clDetail :is(p,code){margin:0;overflow-wrap:anywhere}
+#conformerLab .clGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#conformerLab summary{cursor:pointer;color:var(--green);font-weight:600}
+#conformerLab details{padding:8px;background:var(--shade);border-radius:4px}
+#clPrepare details>*+*{margin-top:7px}
+#conformerLab pre{white-space:pre-wrap;font:12px/1.45 var(--mono);overflow-wrap:anywhere}
+#clHistory>.clLine{margin-bottom:11px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+#clHistory>.clLine label{display:flex;align-items:center;gap:12px}
+#clHistory #clJobs{max-width:min(435px,60vw)}
+#clBody>details{margin-top:12px}
+#conformerLab :focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+@media(max-width:920px){
+ #clPrepare{display:block;overflow:auto}
+ #clPrepare>*{overflow:visible}
+ #clPrepare .clGrid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+}
+@media(max-height:460px){
+ #conformerLab[open]{display:block;overflow:auto}
+ #clPrepare>*,#clHistory{overflow:visible}
+}

@@ -145,6 +145,67 @@ export function resizeBox(original,axis,direction,steps,grid){
   if(direction<0)box.min[axis]-=delta
   return region(box)
 }
+// Review the marker at its drawn position, before routing or tolerance.
+// This is intentionally separate from the layout worker and its scoring.
+export function inspectMarker(r,ref){
+  if(!r||priority(r)==='excluded')return null
+  const g=ref.grid,visited=new Set(),overlaps=[],sites=new Set()
+  const blocks=r.amino?aminoBlocks(r.amino,r.min,r.direction):[r.min]
+  for(const p of blocks){
+    const lo=p.map(v=>Math.floor(v/g)),end=p.map((v,k)=>Math.ceil((v+(r.amino?1:r.size[k]))/g))
+    if(end.reduce((v,n,i)=>v*(n-lo[i]),1)>32768)return {limited:true}
+    for(let x=lo[0];x<end[0];x++)for(let y=lo[1];y<end[1];y++)for(let z=lo[2];z<end[2];z++){
+      const key=x+','+y+','+z
+      if(visited.has(key))continue
+      visited.add(key)
+      const hit=ref.sites.get(key)
+      if(hit){
+        overlaps.push(hit.cell)
+        sites.add(hit.ri)
+      }
+    }
+  }
+  return {cells:visited.size,overlaps,sites:[...sites]}
+}
+
+// The orange frame describes the nominal tolerance extent. Residue translations
+// are quantized to whole snap steps. An excluded residue uses an expanded mask.
+export function toleranceBounds(r,grid){
+  if(!r?.tolerance)return null
+  const step=r.amino&&priority(r)!=='excluded'?Math.floor(r.tolerance/grid)*grid:r.tolerance
+  if(!step)return null
+  return {min:r.min.map(v=>v-step),size:r.size.map(v=>v+2*step)}
+}
+
+export function reviewLayout(state,ref,candidate){
+  const places=new Map(candidate?.placements.map(x=>[x.region,x]))
+  const misses=new Map(candidate?.misses.map(x=>[x.region,x.reason]))
+  const rows=state.regions.map((r,i)=>{
+    const p=places.get(i),rule=priority(r)
+    const label=(i+1)+' · '+(r.amino||kinds[r.kind][0])+' · '+rule
+    const status=rule==='excluded'?'excluded':!candidate?'sketch':p?'met':misses.has(i)?'missed':'unknown'
+    const position=p?.cell.map(v=>(v+.5)*state.grid)
+    return {label,rule,status,position,reason:misses.get(i)}
+  })
+  const clashes=candidate?.cells.filter(p=>ref.sites.has(p.join(',')))??[]
+  return {rows,clashes}
+}
+
+export function draftContext(state,digest,candidate,review,revision){
+  return {
+    sourceSketch:{[digest]:structuredClone(state)},
+    review:{
+      'Scaffold reference SHA256':digest,'Scaffold reference revision':revision,
+      'Scaffold layout':candidate.index,'Scaffold grid (Å)':state.grid,'Scaffold seed':state.seed,
+      'Required regions met':candidate.requiredHits+' / '+candidate.required,
+      'Optional regions met':(candidate.hits-candidate.requiredHits)+' / '+(candidate.total-candidate.required),
+      'Unmatched regions':review.rows.flatMap((r,i)=>r.status==='missed'?[i+1]:[]).join(', ')||'None',
+      'Route cells in reference':review.clashes.length,
+      'Scaffold evidence':'Grid geometry only. Draft folding and binding are untested.'
+    }
+  }
+}
+
 export function addToFace(point,normal,grid,kind){
   const min=point.map((v,i)=>grid*Math.floor((v+normal[i]*.0001)/grid))
   // Along the normal, start flush with the face. Keep this true even

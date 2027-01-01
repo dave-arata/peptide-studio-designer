@@ -1,5 +1,5 @@
 import * as T from './node_modules/three/build/three.module.js'
-import {amino,kinds,addToFace,resizeBox,region,priority,surfaceSites} from './scaffold-model.js'
+import {amino,kinds,addToFace,resizeBox,region,priority,surfaceSites,toleranceBounds} from './scaffold-model.js'
 import {aminoBlocks,requirementFor} from './scaffold-amino.js'
 
 const V=(...n)=>new T.Vector3(...n)
@@ -49,7 +49,7 @@ export function sceneFor(canvas,ink,model,ui){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false})
   const scene=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,.01,4000000)
   const fly=new T.PerspectiveCamera(48,1,.04,4000000)
-  let camera=ortho,flightFrame=0,lastMove=0
+  let camera=ortho,flightFrame=0,lastMove=0,descentAt=0
   const keys=new Set()
   const distance=()=>h/(2*scale*Math.tan(fly.fov*Math.PI/360))
   function setMode(value){
@@ -58,7 +58,7 @@ export function sceneFor(canvas,ink,model,ui){
     updateCamera()
     canvas.focus({preventScroll:true})
   }
-  function stopFlight(){keys.clear();cancelAnimationFrame(flightFrame);flightFrame=0}
+  function stopFlight(){keys.clear();cancelAnimationFrame(flightFrame);flightFrame=descentAt=0}
   function blur(){
     stopFlight()
     if(drag)canvas.onpointercancel()
@@ -68,23 +68,46 @@ export function sceneFor(canvas,ink,model,ui){
     if(!keys.size||camera!==fly||ui.busy())return stopFlight()
     const dt=clamp((time-lastMove)/1000,.001,.06)
     lastMove=time
-    const down=code=>Number(keys.has(code))
-    const travel=V().addScaledVector(right,down('KeyD')-down('KeyA')).addScaledVector(camDir,down('KeyS')-down('KeyW'))
-    travel.z+=down('Space')-Math.max(down('ControlLeft'),down('ControlRight'))
+    const down=(code,alias)=>Number(keys.has(code)||keys.has(alias))
+    const travel=V()
+      .addScaledVector(right,down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'))
+      .addScaledVector(camDir,down('KeyS','ArrowDown')-down('KeyW','ArrowUp'))
+    travel.z+=down('Space')-Number(descentAt>0&&time>=descentAt)
     aim.addScaledVector(travel.normalize(),dt*clamp(distance()*.45,3,90)*(down('ShiftLeft')||down('ShiftRight')?4:1))
     updateCamera()
     flightFrame=requestAnimationFrame(move)
   }
   canvas.onkeydown=e=>{
-    if(camera!==fly||e.altKey||e.metaKey||!/^Key[WASD]$|^Space$|^(Control|Shift)(Left|Right)$/.test(e.code))return
+    if(e.defaultPrevented||e.isComposing||e.altKey||e.metaKey)return
+    if(e.code==='Escape'&&(drag||keys.size||e.repeat)){
+      e.preventDefault()
+      blur()
+      return
+    }
+    if(camera!==fly)return
+    // As in Designer, a quick Ctrl+S saves. Holding Ctrl starts descent.
+    const arrow=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)
+    if(e.ctrlKey&&!arrow&&!/^(Control|Shift)(Left|Right)$|^Key[WAD]$|^Space$/.test(e.code)){
+      if(e.code!=='KeyS'||(!keys.has('KeyS')&&(!descentAt||performance.now()<descentAt))){
+        descentAt=0
+        return
+      }
+    }
+    if(!arrow&&!/^Key[WASD]$|^Space$|^(Control|Shift)(Left|Right)$/.test(e.code))return
     e.preventDefault()
     e.stopPropagation()
+    if(e.repeat)return
     keys.add(e.code)
+    if(e.code.startsWith('Control'))descentAt=performance.now()+110
     if(!flightFrame){lastMove=performance.now();flightFrame=requestAnimationFrame(move)}
   }
-  canvas.onkeyup=e=>keys.delete(e.code)
+  canvas.onkeyup=e=>{
+    keys.delete(e.code)
+    if(!keys.has('ControlLeft')&&!keys.has('ControlRight'))descentAt=0
+  }
   canvas.onblur=blur
   window.addEventListener('blur',blur)
+  document.addEventListener('visibilitychange',blur)
   const ctx=ink.getContext('2d')
   const sun=new T.DirectionalLight(0xffffff,1.8)
   sun.position.set(6,-4,12)
@@ -109,6 +132,12 @@ export function sceneFor(canvas,ink,model,ui){
   const frame=new T.LineSegments(edge,accent)
   frame.renderOrder=8
   scene.add(frame)
+  const margin=new T.LineSegments(edge,keep(new T.LineBasicMaterial({color:0xd56b05,transparent:true,depthTest:false,depthWrite:false})))
+  margin.visible=false
+  margin.renderOrder=7
+  scene.add(margin)
+  const clashMaterial=keep(new T.MeshBasicMaterial({color:0xd72748,depthTest:false,depthWrite:false,transparent:true,opacity:.4}))
+  let clashes=null,placed=new Map()
   const aim=V(),camDir=V(),right=V(),up=V()
   let az=-.93,alt=.53,scale=1,w=1,h=1,ref,gridMesh,assembly,path
   let show='amino',showGrid=true,dims=true,selected=-1,boxes=[],picks=[]
@@ -163,15 +192,56 @@ export function sceneFor(canvas,ink,model,ui){
     renderer.render(scene,camera)
     ctx.clearRect(0,0,w,h)
     drawCube()
-    if(frame.visible)drawDimensions(frame.position,frame.scale)
+    const labels=frame.visible?drawDimensions(frame.position,frame.scale):[]
     drawAxis()
+    drawMarkers(labels)
+  }
+  // Keep the handles to the side of editable geometry so a face can still be
+  // picked directly. The list in the inspector covers coincident and offscreen
+  // regions too. In a result, connect to the actual assigned route cell.
+  function drawMarkers(labels){
+    const controls=ui.pins?.()
+    if(!controls?.length)return
+    const occupied=[]
+    ctx.save()
+    ctx.strokeStyle='#374f6d'
+    ctx.lineWidth=1.3
+    for(const [i,r] of boxes.entries()){
+      const control=controls[i]
+      if(!control)continue
+      const location=placed.get(i)
+      const point=location?V(...location.map(n=>(n+.5)*ref.grid)):center(r)
+      const v=point.project(camera)
+      control.hidden=!!drag?.proposed||Math.abs(v.z)>1||Math.abs(v.x)>1||Math.abs(v.y)>1
+      if(control.hidden)continue
+      const x=w*(1+v.x)/2,y=h*(1-v.y)/2
+      let anchor
+      for(const [dx,dy] of [[24,-24],[-24,-24],[24,24],[-24,24],[54,-24],[-54,-24],[54,24],[-54,24],[0,54],[0,-54],[-60,55],[60,55]]){
+        const next=[x+dx,y+dy]
+        if(next[0]<15||next[0]>w-15||next[1]<15||next[1]>h-15)continue
+        if(next[1]<65&&next[0]<335||next[0]>w-118&&next[1]<122||Math.abs(next[0]-w/2)<130&&next[1]>h-70)continue
+        if(labels.some(p=>Math.abs(p.x-next[0])<46&&Math.abs(p.y-next[1])<25))continue
+        if(occupied.some(p=>Math.abs(p[0]-next[0])<27&&Math.abs(p[1]-next[1])<27))continue
+        anchor=next
+        break
+      }
+      if(!anchor){control.hidden=true;continue}
+      occupied.push(anchor)
+      control.style.transform='translate('+Math.round(anchor[0]-12)+'px,'+Math.round(anchor[1]-12)+'px)'
+      ctx.beginPath()
+      ctx.moveTo(x,y)
+      ctx.lineTo(...anchor)
+      ctx.stroke()
+    }
+    ctx.restore()
   }
   function fit(focus=false){
     const single=boxes[selected]
     const lo=V(...ref.min),hi=V(...ref.max)
     if(focus&&single){
       aim.copy(center(single))
-      scale=Math.min(w,h)*.43/Math.max(...single.size,ref.grid)
+      const bounds=toleranceBounds(single,ref.grid)||single
+      scale=Math.min(w,h)*.43/Math.max(...bounds.size,ref.grid)
     }else{
       for(const b of boxes){
         lo.min(V(...b.min))
@@ -262,7 +332,7 @@ export function sceneFor(canvas,ink,model,ui){
       ctx.fill()
       ctx.stroke()
     }
-    if(!dims)return
+    if(!dims)return []
     const mid=project(pos)
     const shown=[]
     for(const i of [2,1,0]){
@@ -305,6 +375,7 @@ export function sceneFor(canvas,ink,model,ui){
       ctx.stroke(box)
       text(label,tip.x,tip.y)
     }
+    return shown
   }
   function makeCells(cells,mat,color,step=ref.grid){
     const inst=new T.InstancedMesh(cube,mat,cells.length)
@@ -369,6 +440,7 @@ export function sceneFor(canvas,ink,model,ui){
     schedule()
   }
   function result(cells=[],placements=[]){
+    placed=new Map(placements.map(p=>[p.region,p.cell]))
     removeInstances(path)
     path=null
     if(cells.length){
@@ -399,7 +471,15 @@ export function sceneFor(canvas,ink,model,ui){
     obj.scale.set(...box.size)
     obj.updateMatrixWorld()
   }
-  function regions(data,index){
+  function showReview(r,overlaps=[]){
+    const bounds=toleranceBounds(r,ref.grid)
+    margin.visible=!!bounds
+    if(bounds)display(margin,bounds)
+    removeInstances(clashes)
+    clashes=overlaps.length?makeCells(overlaps,clashMaterial):null
+    if(clashes)clashes.renderOrder=6
+  }
+  function regions(data,index,overlaps=[]){
     boxes=data
     selected=index
     for(const p of picks)if(p.isInstancedMesh)p.dispose()
@@ -418,6 +498,7 @@ export function sceneFor(canvas,ink,model,ui){
     }
     frame.visible=!!boxes[selected]
     if(frame.visible)display(frame,boxes[selected])
+    showReview(boxes[selected],overlaps)
     ghost.visible=false
     updateCamera()
   }
@@ -563,12 +644,18 @@ export function sceneFor(canvas,ink,model,ui){
       display(picks[d.hit.index],proposed)
       display(draft.children[d.hit.index*2+1],proposed)
       display(frame,proposed)
+      showReview(proposed)
       ui.dimensions(proposed)
       schedule()
     }
   }
   canvas.onpointerleave=()=>{hover=-1;ui.hover(-1);ghost.visible=false;schedule()}
-  canvas.onpointercancel=()=>{drag=null;regions(boxes,selected);ui.dimensions(boxes[selected])}
+  canvas.onpointercancel=()=>{
+    const id=drag?.pointerId
+    drag=null
+    if(id!=null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)
+    ui.select(selected)
+  }
   canvas.onlostpointercapture=e=>{if(drag?.pointerId===e.pointerId)canvas.onpointercancel()}
   canvas.onpointerup=e=>{
     if(!drag||drag.pointerId!==e.pointerId)return
@@ -595,6 +682,7 @@ export function sceneFor(canvas,ink,model,ui){
   function destroy(){
     stopFlight()
     window.removeEventListener('blur',blur)
+    document.removeEventListener('visibilitychange',blur)
     for(const p of picks)if(p.isInstancedMesh)p.dispose()
     observer.disconnect()
     cancelAnimationFrame(frameId)
@@ -603,6 +691,7 @@ export function sceneFor(canvas,ink,model,ui){
     removeInstances(assembly)
     removeInstances(mask)
     removeInstances(path)
+    removeInstances(clashes)
     for(const m of materials)m.dispose()
     cube.dispose()
     edge.dispose()
@@ -610,5 +699,5 @@ export function sceneFor(canvas,ink,model,ui){
     renderer.forceContextLoss()
   }
   const getCamera=()=>({position:camera.position.toArray(),forward:camera.getWorldDirection(V()).toArray()})
-  return {setReference,regions,settings,result,fit,zoom,orient,destroy,mode,setMode,getCamera}
+  return {setReference,regions,settings,result,fit,zoom,orient,destroy,mode,setMode,getCamera,schedule}
 }

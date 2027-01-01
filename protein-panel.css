@@ -1,0 +1,42 @@
+#proteinPanel{width:min(1160px,97vw);height:min(820px,94vh);padding:0;max-height:94vh;max-width:97vw;color:var(--ink)}
+#proteinPanel[open]{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto}
+#proteinPanel .ppHead,#proteinPanel .ppFoot,#ppControls,#ppTabs{display:flex;align-items:center;gap:9px;padding:10px 15px;min-width:0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#proteinPanel .ppHead,#proteinPanel .ppFoot{background:var(--shade)}
+#proteinPanel .ppFoot{border-top:1px solid var(--line);border-bottom:none}
+#ppStatus{min-width:170px;flex:1;overflow-wrap:anywhere}
+#ppCaption{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#ppControls select{max-width:245px}
+#ppControls .ppChoice{min-width:0;flex:1;max-width:430px}
+#ppControls .ppChoice select{flex:1;min-width:0;width:130px;max-width:300px}
+#ppTabs{padding:0 10px;gap:1px;flex-wrap:nowrap;overflow:auto}
+#ppTabs button{height:37px;border-radius:0;border-bottom:3px solid transparent}
+#ppTabs [aria-pressed=true]{background:transparent;border-color:var(--teal)}
+#ppBody{min-height:0;min-width:0;overflow:auto;padding:14px 16px;user-select:text}
+#ppBody>*+*{margin-top:12px}
+#ppBody p,#ppBody small{line-height:1.5}
+#ppBody .ppLine{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ppBody .ppLine h3{margin-right:auto}
+#ppBody .ppLine select{max-width:275px}
+#proteinPanel .ppWarn{color:#8b430c;background:#fff7eb;padding:6px 9px;line-height:1.5;overflow-wrap:anywhere}
+#ppBody table{font-size:13px;border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+#ppBody :is(th,td){text-align:left;vertical-align:middle;padding:5px 9px;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+#ppBody th{font-weight:600;background:var(--shade);position:sticky;top:0;color:#274b5a;white-space:nowrap;z-index:1}
+#ppBody :is(td,th) button{min-height:25px;height:auto;padding:1px 2px;text-align:left;white-space:normal;color:var(--teal);overflow-wrap:anywhere;max-width:285px}
+#ppBody tr:focus-within,#ppBody tr:hover,#ppBody tr.ppSelected{background:#edf8f7}
+#ppBody .ppDiff{background:#fff4dd}
+#ppBody .ppUncertain{background:#f5f0fb}
+#ppBody .ppScroll{max-width:100%;max-height:310px;overflow:auto;border:1px solid var(--line);border-radius:4px}
+#ppBody .ppSequence{overflow:auto;background:#f5f8fa;padding:6px 10px;border:1px solid var(--line);border-radius:4px;font:14px/1.65 var(--mono);margin-bottom:6px}
+#ppBody .ppSequence pre{margin:0;font:inherit;white-space:pre;letter-spacing:1px}
+#ppBody .ppSequence span{display:inline-block;min-width:125px;letter-spacing:0;color:#375a68}
+#ppBody .ppSequence mark{background:#ffe2aa;color:#543714}
+#ppBody .ppSequence em{background:#e3d9f4;color:#442476;font-style:normal}
+#ppBody .ppPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#ppBody .ppTrace{background:#f4f8fa;border:1px solid var(--line);margin:0;padding:7px 10px;border-radius:4px}
+#ppBody figcaption{font-weight:600;overflow-wrap:anywhere}
+#ppBody .ppTrace svg{display:block;width:100%;height:148px}
+#ppBody summary{font-weight:600;cursor:pointer;color:var(--green)}
+#ppBody details p{margin-top:5px}
+#ppBody .ppText{max-width:530px}
+#ppBody .ppActions{background:var(--shade);padding:6px;border-radius:3px}
+@media(max-width:800px){#ppBody .ppPair{grid-template-columns:1fr}#ppControls .ppChoice{min-width:240px}#ppBody{padding:10px}#ppBody .ppLine select{max-width:175px}}

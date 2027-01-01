@@ -1,9 +1,15 @@
+import {hasNameStep} from './chain-names.js'
 import {createAgentControls} from './agent-controls.js'
 import {registerDock} from './studio-dock.js'
-import {runAgent} from './agent-loop.js'
+import {runAgent,lastSidebar} from './agent-loop.js'
 import {collectJobs,startJobs,canUndo} from './agent-effects.js'
+import {focusedContext,isChemistry,livePin,measure} from './agent-chemistry.js'
+import {mountDrawer} from './agent-drawer.js'
+import {reasoningOptions,modelDefaults} from './provider-options.js'
 // Chats live in memory, partitioned by project and provider. No transcript enters project files.
-const providers={offline:'Offline guide',antigravity:'Antigravity',ollama:'Ollama',gemini:'Gemini API',codex:'Codex'}
+const providers={offline:'Offline guide',antigravity:'Antigravity',ollama:'Ollama',gemini:'Gemini API',codex:'Codex',claude:'Claude',kimi:'Kimi'}
+const destinations={offline:'Runs on this computer',antigravity:'Sent via Google Antigravity',ollama:'Local Ollama server',
+  gemini:'Sent to Google Gemini',codex:'Sent through Codex CLI',claude:'Sent to Anthropic',kimi:'Sent to Moonshot AI'}
 const agentIcon='<img class="hmPortrait" src="./agent-icon.png" alt="">'
 const signs={
   detach:'M13 4h7v7M20 4l-9 9M9 5H4v15h15v-5',
@@ -57,7 +63,7 @@ export function pluginCommands(plugins,ctx){
   })))
 }
 export function messagesForModel(messages){
-  const list=messages.filter(m=>!m.failed).slice(-20)
+  const list=messages.filter(m=>!m.failed&&!m.local).slice(-20)
   if(list[0]?.role!=='user')list.shift()
   return list.map(({role,text})=>({role,text:text.slice(0,4000)}))
 }
@@ -67,7 +73,7 @@ export function toolList(mode,actions,ctx){
   return [...new Set(actions)].filter(id=>tools.has(id)).map(id=>tools.get(id))
 }
 function identity(doc,ctx){
-  return JSON.stringify([token(doc.model),token(doc.preview),ctx.selection,ctx.kind,ctx.revision,doc.options?.selected,doc.options?.marked])
+  return JSON.stringify([token(doc.model),token(doc.chainNames),token(doc.preview),ctx.selection,ctx.kind,ctx.revision,doc.options?.selected,doc.options?.marked,ctx.pinKey])
 }
 // A transcript must not retain every 3D model and preview it has seen.
 const tokens=new WeakMap()
@@ -84,7 +90,42 @@ export function matches(stamp,doc,ctx){
   return !!doc&&stamp===identity(doc,ctx)
 }
 
-export function mountHitman({io,current,context,execute,revision,workspace,merge,visit}){
+export function actionState(item,stamp,owner,ctx){
+  if(item.done)return item.id==='rename-chains'?'Applied':'Done'
+  if(!matches(stamp,owner,ctx)||!item.control&&!ctx.tools.some(t=>t.id===item.id))return 'Stale'
+  return item.auto===false?'Review':'Run'
+}
+
+// Capture only the originating view. Tab or tool changes during inference
+// defer the navigation, even if the user later switches back. This watcher
+// never stops the background computation or replays its other UI actions.
+export function watchSidebar(doc){
+  const panel=()=>doc.querySelector('#inspectorGrid [aria-pressed="true"]')?.dataset.panelTool
+  const initial=panel()
+  let touched=false
+  const changed=e=>{if(e.isTrusted&&!e.target.closest?.('[id^="hm"]'))touched=true}
+  const events=['pointerdown','keydown','input','change','wheel']
+  for(const type of events)doc.addEventListener(type,changed,true)
+  return {
+    end(){for(const type of events)doc.removeEventListener(type,changed,true)},
+    quiet(){return !touched&&initial===panel()&&doc.visibilityState!=='hidden'&&
+      !doc.querySelector('dialog[open]:not([data-workspace-docked]),#chainNameEditor,.cadActive,#workspacePanel [aria-busy="true"],#workspacePanel #toolCancel:disabled,#suiteActions:not([hidden]),#menu:not([hidden])')}
+  }
+}
+
+export async function followSidebar(messages,{cancelled,available,quiet,open}){
+  const receipt=lastSidebar(messages)
+  if(!receipt||cancelled()||!available(receipt.sidebar))return
+  if(quiet()){
+    try{await open(receipt.sidebar);return}
+    catch{ /* Keep the completed background work and offer a manual retry. */ }
+  }
+  if(cancelled())return
+  receipt.detail='Opened in the background. Show this tool when ready.'
+  return receipt
+}
+
+export function mountHitman({io,current,context:baseContext,execute,revision,workspace,merge,visit}){
   const css=el('link')
   Object.assign(css,{rel:'stylesheet',href:new URL('./hitman.css',import.meta.url).href})
   document.head.append(css)
@@ -156,8 +197,8 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
   automation.title='Execute supported steps until a review or stop. Uncheck to review each command.'
   const full=named('Full',el('input'))
   full.type='checkbox'
-  const fullLabel=wrap('label','hmAuto',full,'Full access · this tab')
-  const warning=named('Warning',note('Applies edits and starts new jobs on configured computers. Undo or cancel below. Colab still asks.'))
+  const fullLabel=wrap('label','hmAuto',full,'Full access · edits and remote jobs')
+  const warning=named('Warning',note('This tab can apply edits and send task inputs to configured workers. Undo or cancel below. Colab still asks.'))
   full.setAttribute('aria-describedby','hmWarning')
   full.onchange=()=>{
     if(!shown||sending||running)return
@@ -188,11 +229,24 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
   disclosure.append(info,privacy)
   const cancel=button('Stop','Stop',stop,'outline')
   cancel.hidden=true
-  const bottom=wrap('div','hmCompose',status,composer,line(disclosure,cancel,send))
-  pane.append(header,wrap('div','hmTop',bar,automation,bgLabel,fullLabel,warning,activity),site,log,bottom)
+  const remote=named('Remote',el('input')),consent=el('span')
+  remote.type='checkbox'
+  remote.onchange=()=>{if(shown&&!sending&&!running)shown.allowRemote=remote.checked;sync()}
+  const shareLabel=wrap('label','hmAuto',remote,consent)
+  const bottom=wrap('div','hmCompose',status,composer,shareLabel,line(disclosure,cancel,send))
+  const drawer=mountDrawer({current,conversation,context,commands,open:()=>{open();setMode('agent')},
+    busy:()=>!!sending||running,report,fill,update})
+  pane.append(header,wrap('div','hmTop',bar,automation,bgLabel,fullLabel,warning,activity,drawer.box),site,log,bottom)
   let config={provider:'offline',plugins:[]},loading,mode='chat',sending=null,running=false
   let shown=null,prior='',configured=false
   const threads=new WeakMap()
+  const external=()=>!['offline','ollama'].includes(config.provider)
+  function context(){
+    const ctx=baseContext()
+    if(!current())return ctx
+    const {pin,pinKey}=conversation()
+    return livePin(current(),pin)?focusedContext(ctx,pin,pinKey):ctx
+  }
   function conversation(){
     const doc=current()
     if(!threads.has(doc))threads.set(doc,new Map())
@@ -236,7 +290,7 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
       const doc=child.document
       doc.documentElement.lang='en'
       doc.title='Peptide Studio – Cancer Hitman'
-      for(const file of ['ui.css','hitman.css']){
+      for(const file of ['ui.css','hitman.css','menu-help.css','contextual-help.css']){
         const link=doc.createElement('link')
         Object.assign(link,{rel:'stylesheet',href:new URL(file,import.meta.url).href})
         if(file==='hitman.css')link.onload=()=>{log.scrollTop=scroll}
@@ -244,6 +298,9 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
       }
       doc.body.className='hmWindow'
       child.addEventListener('pagehide',()=>{if(floating===child)redock(false)},{once:true})
+      import('./contextual-help.js').then(({mountContextualHelp})=>{
+        if(floating===child)mountContextualHelp(doc)
+      })
       child.addEventListener('keydown',e=>{
         if(e.key==='Escape'&&sending&&pane.contains(e.target)){
           e.preventDefault();e.stopImmediatePropagation();stop()
@@ -273,10 +330,11 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
     if(typeof prompt==='string'&&prompt.trim())fill(prompt)
     composer.focus({preventScroll:true})
   }
-  function fill(prompt){
+  function fill(prompt,append=false){
     composer.value=shown.draft=prompt.slice(0,4000)
     composer.focus({preventScroll:true})
-    composer.select()
+    if(append)composer.setSelectionRange(composer.value.length,composer.value.length)
+    else composer.select()
     sync()
   }
   function setMode(value){
@@ -290,6 +348,8 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
     if((shown.messages.length||composer.value)&&!confirm('Clear this conversation on the current project?'))return
     shown.messages=[]
     shown.draft=''
+    shown.pin=null
+    shown.allowRemote=false
     composer.value=''
     report()
     update(true)
@@ -299,7 +359,8 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
     background.disabled=!!sending||running||!automatic.checked
     toggle.classList.toggle('hmBusy',!!sending)
     activity.hidden=!lastEntry||current()?.entryId===lastEntry
-    send.disabled=!configured||!!sending||running||!composer.value.trim()
+    remote.disabled=!!sending||running
+    send.disabled=!configured||!!sending||running||!composer.value.trim()||external()&&!shown?.allowRemote
     cancel.hidden=!sending
     send.hidden=!!sending
     setup.disabled=source.disabled=clear.disabled=!!sending||running
@@ -314,7 +375,7 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
       for(const id of ids){
         if(owner!==current()||!matches(stamp,current(),context())||!context().tools.some(t=>t.id===id))
           throw Error('Selection or revision changed. Review the current tools before running this action.')
-        if(document.querySelector('dialog[open]'))throw Error('Close the current dialog first.')
+        if(document.querySelector('dialog[open]:not([data-workspace-docked])'))throw Error('Close the current dialog first.')
         if(id==='edit')close(false)
         await execute(id)
       }
@@ -323,10 +384,26 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
   async function runCommand(id){
     const cmd=commands().find(c=>c.id===id)
     if(!cmd)throw Error('This command no longer applies to the selection.')
-    const owner=current()
-    return invoke(cmd.tools,anchor(owner,context()),owner)
+    const owner=current(),thread=conversation(),ctx=context()
+    const receipt={label:cmd.label,status:'Running',detail:cmd.description}
+    thread.messages.push({role:'assistant',site:(ctx.selection||'Structure')+' · r'+ctx.revision,
+      provider:'offline',local:true,text:'Plugin · '+cmd.label,receipts:[receipt]})
+    try{
+      await invoke(cmd.tools,anchor(owner,ctx),owner)
+      receipt.status='Done'
+    }catch(e){receipt.status='Stopped';receipt.detail=shortError(e);throw e}
+    finally{update(true)}
   }
-  const dialog=()=>[...document.querySelectorAll('dialog[open]')].at(-1)
+  const dialog=()=>[...document.querySelectorAll('dialog[open]:not([data-workspace-docked])')].at(-1)
+  const sidebarButton=key=>[...document.querySelectorAll('#inspectorGrid [data-panel-tool]')].find(n=>n.dataset.panelTool===key)
+  async function showSidebar(key,owner){
+    if(owner!==current()||!context().tools.some(t=>t.id==='sidebar')||!sidebarButton(key))
+      throw Error('This sidebar tool is unavailable in this entry.')
+    await execute('sidebar',key)
+    await settle()
+    if(current()!==owner||sidebarButton(key)?.getAttribute('aria-pressed')!=='true')
+      throw Error('The sidebar did not switch. Check the current tool and selection.')
+  }
   const controls=createAgentControls(document,()=>!!sending?.full&&!sending.cancelled&&sending.thread===conversation())
   const halt=button('RunStop','Stop agent · Esc',stop)
   halt.type='button'
@@ -374,8 +451,25 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
     }
     if(dialog())throw Error('Complete the open dialog first.')
     if(!context().tools.some(t=>t.id===item.id))throw Error('Tool no longer available for this selection.')
+    if(item.id==='sidebar'){
+      await showSidebar(item.value,current())
+      return 'Opened '+sidebarButton(item.value).getAttribute('aria-label')
+    }
+    if(isChemistry(item.id)){
+      const doc=current(),thread=conversation(),pin=thread.pin,request=sending
+      const result=await measure(io,item.id,pin,()=>!request?.cancelled&&!request?.intervened&&doc===current()&&
+        thread===conversation()&&thread.pin===pin&&livePin(doc,pin),true)
+      result.table.labels=pin.labels
+      return result
+    }
+    const nameDoc=current(),priorNames=nameDoc.chainNames
     const pending=Promise.resolve(execute(item.id,item.value))
-    if(['fetch','molecules','pdb-search','scaffold','evidence','campaigns','observation'].includes(item.id)){
+    if(item.id==='rename-chains'){
+      const detail=await pending
+      if(sending?.full&&nameDoc.chainNames!==priorNames)sending.thread.messages.at(-1).names=nameDoc.chainNames
+      return detail
+    }
+    if(['fetch','molecules','pdb-search','scaffold','evidence','campaigns','observation','boltzReview'].includes(item.id)){
       let timer
       try{
         await Promise.race([pending,new Promise(resolve=>{
@@ -385,7 +479,7 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
       if(dialog())pending.catch(error=>report(shortError(error),true))
     }else{
       const result=await pending
-      if(typeof result==='string'&&['ligand-contacts','select-sites','select-and-focus'].includes(item.id))return result
+      if(typeof result==='string'&&['select-property','ligand-contacts','select-sites','select-and-focus'].includes(item.id))return result
     }
     await settle()
     displayStop()
@@ -414,6 +508,19 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
       block.append(b)
     }
     if(msg.copy)add('Open result tab',()=>visit(msg.copy),'hmVisit')
+    if(msg.pendingSidebar){
+      const receipt=msg.pendingSidebar,key=receipt.sidebar
+      const name=sidebarButton(key)?.getAttribute('aria-label')||key
+      add('Open '+name+' in this tab',async()=>{
+        await showSidebar(key,doc)
+        receipt.detail='Opened in this tab.'
+        delete msg.pendingSidebar
+      },'hmVisit')
+    }
+    if(msg.names&&msg.names===doc.chainNames&&hasNameStep(doc,'undo'))add('Undo chain names',async()=>{
+      if(msg.names!==doc.chainNames||!hasNameStep(doc,'undo'))throw Error('These names have since changed.')
+      await execute('undo')
+    },'hmUndo')
     if(canUndo(doc,msg.edit))add('Undo edit · back to r'+msg.edit.from,async()=>{
       if(!canUndo(doc,msg.edit))throw Error('This revision changed. Use the revision history.')
       await revision(msg.edit.from)
@@ -429,24 +536,49 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
       },'hmCancelJob')
     }
   }
-  function actionButton(item,stamp,owner,ctx){
-    const ok=matches(stamp,owner,ctx)&&(item.control||ctx.tools.some(t=>t.id===item.id))
+  function actionButton(item,msg,owner,ctx){
+    const state=actionState(item,msg.stamp,owner,ctx)
+    const ok=state==='Review'||state==='Run'
     const b=button('',item.label+(item.value!=null?' · '+item.value:''),async()=>{
-      if(!ok||running||sending||owner!==current()||!matches(stamp,current(),context()))return
+      if(!ok||item.done||running||sending||owner!==current()||!matches(msg.stamp,current(),context()))return
       try{
         running=true
         sync()
         report()
-        await step(item)
+        const thread=conversation(),before=owner.chainNames,detail=await step(item)
+        item.done=true
+        if(item.id==='rename-chains'&&owner.chainNames!==before)msg.names=owner.chainNames
+        if(isChemistry(item.id)){
+          thread.messages.push({role:'assistant',site:'Pinned molecules · r'+ctx.revision,provider:'offline',text:'Local preview',
+            receipts:[{label:item.label,status:'Done',detail:detail.summary,table:detail.table}]})
+        }
         if(owner===current())report('Ran '+item.label+'.')
       }catch(e){report(shortError(e),true)}
       finally{running=false;update(true)}
     },'hmAction')
     b.dataset.command=item.id
     b.dataset.current=ok?'yes':'no'
-    b.title=ok?(item.description||item.label):'Selection or revision changed. Ask again.'
-    b.append(el('span',ok?item.auto===false?'Review':'Run':'Stale'))
+    b.title=ok?(item.description||item.label):item.done?'This step has already run.':'Selection or revision changed. Ask again.'
+    b.append(el('span',state))
     return b
+  }
+  function measurement({columns,cells,caption,header,labels}){
+    const table=el('table')
+    table.append(el('caption',header))
+    const head=table.createTHead().insertRow()
+    columns.forEach(text=>head.append(Object.assign(el('th',text),{scope:'col'})))
+    const body=table.createTBody()
+    cells.forEach(([id,...values],i)=>{
+      const tr=body.insertRow()
+      tr.append(Object.assign(el('th',id),{scope:'row',title:labels?.[i]||id}))
+      values.forEach(value=>tr.append(el('td',value)))
+      if(values.length===1)tr.lastChild.colSpan=columns.length-1
+    })
+    const section=wrap('div','hmGrid',table,note(caption))
+    if(labels?.length)section.append(wrap('details','',el('summary','Record key'),note(labels.map((name,i)=>'C'+(i+1)+' = '+name).join(' · '))))
+    section.tabIndex=0
+    section.setAttribute('aria-label',header)
+    return section
   }
   function renderLog(ctx){
     const oldPosition=log.scrollTop
@@ -470,12 +602,13 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
         const byline=line(el('b',role),el('small',msg.site))
         const block=wrap('article','hmTurn '+msg.role,byline,el('p',msg.text))
         for(const receipt of msg.receipts||[]){
-          block.append(wrap('div','hmReceipt'+(receipt.status==='Stopped'?' failed':''),el('b',receipt.status),el('small',receipt.label+(receipt.detail?' · '+receipt.detail:''))))
+          block.append(wrap('div','hmReceipt'+(receipt.status==='Stopped'?' failed':''),el('b',receipt.status),el('small',receipt.label+(receipt.detail&&!receipt.table?' · '+receipt.detail:''))))
+          if(receipt.table)block.append(measurement(receipt.table))
         }
         if(mode==='agent'&&msg.role==='assistant'&&msg.actions?.length){
-          for(const tool of msg.actions)block.append(actionButton(tool,msg.stamp,doc,ctx))
+          for(const tool of msg.actions)block.append(actionButton(tool,msg,doc,ctx))
         }
-        if(msg.edit||msg.jobs||msg.copy)recoveryButtons(block,msg,doc)
+        if(msg.edit||msg.names||msg.jobs||msg.copy||msg.pendingSidebar)recoveryButtons(block,msg,doc)
         if(msg.failed)block.classList.add('hmError')
         log.append(block)
       }
@@ -516,16 +649,22 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
     meta.textContent='Revision '+ctx.revision
     site.title=selection.textContent+' · '+meta.textContent
     bgLabel.hidden=fullLabel.hidden=automation.hidden=mode!=='agent'
+    drawer.box.hidden=mode!=='agent'
+    drawer.render()
     full.checked=!!(shown.full&&automatic.checked&&mode==='agent')
     warning.hidden=!full.checked
     chat.setAttribute('aria-pressed',String(mode==='chat'))
     agent.setAttribute('aria-pressed',String(mode==='agent'))
     source.textContent=providers[config.provider]
-    source.title='Change provider · '+(config[config.provider+'Model']||source.textContent)
+    const model=config[config.provider+'Model']||'',level=config[config.provider+'Reasoning']
+    const effort=level&&reasoningOptions(config.provider,model).find(([id])=>id===level)?.[1]
+    source.title=['Change provider',model||source.textContent,effort&&'Reasoning · '+effort].filter(Boolean).join(' · ')
     composer.placeholder=mode==='chat'?'Ask about this selection…':'What do you want to do?'
-    const where={offline:'Runs on this computer',antigravity:'Sent via Google Antigravity',ollama:'Local Ollama server',gemini:'Sent to Google Gemini',codex:'Sent through Codex CLI'}
-    info.textContent=where[config.provider]
-    privacy.textContent='Sends recent messages, selection, PDB metadata, chain roles, component IDs, structure counts and tools. Agent also sends available controls, choices and step results. No project files. Avoid sensitive details.'
+    info.textContent=[destinations[config.provider],effort].filter(Boolean).join(' · ')
+    shareLabel.hidden=!external()
+    remote.checked=shown.allowRemote===true
+    consent.textContent='Allow '+providers[config.provider]+' to receive this conversation, structure summary and step results'
+    privacy.textContent='Includes recent messages, selection, PDB metadata, component IDs and available tools. Agent also sends control labels and numeric results. Pinned molecule files and query text stay local. Clear this conversation to reset permission. Avoid sensitive details.'
     renderLog(ctx)
     sync()
   }
@@ -547,6 +686,12 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
     const question=composer.value.trim()
     if(!configured||!question||sending||running||!current())return
     const doc=current(),ctx=context(),thread=conversation()
+    if(external()&&!thread.allowRemote){
+      remote.focus()
+      return report('Allow remote processing here or choose Offline guide or local Ollama.',true)
+    }
+    const grant={provider:config.provider,model:config[config.provider+'Model']||'',allowRemote:thread.allowRemote===true}
+    drawer.box.open=false
     const siteLabel=(ctx.selection||'Structure')+' · r'+ctx.revision
     const provider=config.provider
     const request={cancelled:false,auto:mode==='agent'&&automatic.checked,thread,
@@ -569,7 +714,7 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
     progress('Waiting for '+providers[provider]+'…')
     try{
       if(mode==='chat'){
-        const answer=await call('ask',{mode,messages,context:ctx})
+        const answer=await call('ask',{mode,messages,context:ctx,grant})
         if(!request.cancelled)thread.messages.push({role:'assistant',site:siteLabel,provider,text:answer.text})
         if(thread===shown)report(request.cancelled?'Stopped.':'')
         return
@@ -577,16 +722,27 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
       if(request.background){
         if(doc.preview||ctx.state.preview)throw Error('Finish the current preview before starting a background run.')
         const frozen=workspace(),before=frozen.docs[frozen.active],originalStamp=anchor(doc,ctx)
-        const answer=await io.agentStart({workspace:frozen,full:request.full,messages,provider})
+        const watch=watchSidebar(document)
+        request.endWatch=watch.end
+        const answer=await io.agentStart({workspace:frozen,full:request.full,messages,provider,grant,pin:drawer.snapshot()})
         const responses=answer.messages
+        const unchanged=active()&&doc.entryId===request.entryId&&matches(originalStamp,doc,context())
         const applied=merge(doc,before,answer)
         for(const m of responses){
           delete m.edit
+          delete m.names
+          for(const r of m.receipts||[])if(r.table)r.table.labels=thread.pin?.labels
           if(m.actions?.some(x=>x.control))m.actions=[]
           if(m.actions?.length)m.stamp=originalStamp
         }
         if(!responses.length)responses.push({role:'assistant',site:siteLabel,provider,text:'No steps completed.'})
         Object.assign(responses.at(-1),applied)
+        const pending=await followSidebar(responses,{
+          cancelled:()=>request.cancelled,available:sidebarButton,
+          quiet:()=>unchanged&&active()&&!applied.copy&&!doc.preview&&watch.quiet(),
+          open:key=>showSidebar(key,doc)
+        })
+        if(pending)responses.at(-1).pendingSidebar=pending
         thread.messages.push(...responses)
         if(thread===shown)report(applied.copy?'Result in a new tab. Your changes are preserved.':request.cancelled?'Stopped.':'')
         return
@@ -611,9 +767,10 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
           const state={...details.state,fullAccess:request.full,capabilities:[...details.state.capabilities,
             request.full?'Full access. Apply requested edits and submit requested jobs. New desktop jobs start automatically.':'The user must review permanent edits and submissions.']}
           if(modal)state.capabilities=[...state.capabilities,'A dialog is open. Use only the current dialog controls until it closes.']
-          return {...details,...observed,state,...(modal?{tools:[],recommended:[]}:{} )}
+          const tools=details.tools.map(t=>request.full&&t.id==='rename-chains'?{...t,auto:true}:t)
+          return {...details,...observed,state,tools,...(modal?{tools:[],recommended:[]}:{} )}
         },
-        ask:context=>call('ask',{mode,messages,context}),
+        ask:context=>call('ask',{mode,messages,context,grant}),
         active,unchanged:()=>!request.intervened&&modal===dialog()&&signature===signatureFor(context()),
         cancelled:()=>request.cancelled,auto:request.auto,progress,replan:provider!=='offline',
         perform:async item=>{
@@ -667,9 +824,12 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
     const navigation=wrap('div','hmTabs',providerPage,pluginPage)
     dlg.append(header,navigation,body,actions)
     pane.ownerDocument.body.append(dlg)
-    let checking=false
+    let checking=false,finding=false
+    const credentials={}
+    const clearSecrets=()=>{for(const {key} of Object.values(credentials))key.value=''}
     dlg.onclose=()=>{
-      if(checking)call('cancel').catch(()=>{})
+      if(checking||finding)call('cancel').catch(()=>{})
+      clearSecrets()
       dlg.remove();update(true);setup.focus()
     }
     dlg.showModal()
@@ -697,40 +857,88 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
     const controls=el('div','','hmControls')
     const ollama=text('Ollama','text',config.ollamaModel||'')
     ollama.placeholder='Choose an installed model'
-    const gemini=text('Gemini','text',config.geminiModel||'gemini-3.5-flash-lite')
+    const gemini=text('Gemini','text',config.geminiModel||modelDefaults.gemini)
     const codex=text('Codex','text',config.codexModel||'')
     codex.placeholder='CLI default'
     const agy=text('Antigravity','text',config.antigravityModel||'')
     agy.placeholder='Use the Antigravity default'
-    const key=text('Key','password')
-    key.placeholder=config.hasKey?'Saved · leave blank to keep':'Google AI Studio API key'
-    key.autocomplete='new-password'
-    const forget=text('Forget','checkbox')
+    const inputs={ollama,gemini,codex,antigravity:agy,
+      claude:text('Claude','text',config.claudeModel||modelDefaults.claude),
+      kimi:text('Kimi','text',config.kimiModel||modelDefaults.kimi)}
+    for(const [id,label,issuer] of [['gemini','Gemini','Google AI Studio'],['claude','Claude','Anthropic'],['kimi','Kimi','Moonshot AI']]){
+      const suffix=id==='gemini'?'':label
+      const saved=!!config['has'+suffix+'Key']
+      const key=text(suffix+'Key','password')
+      key.placeholder=saved?'Saved · leave blank to keep':issuer+' API key'
+      key.autocomplete='new-password'
+      credentials[id]={key,label,issuer,saved,forget:text('Forget'+suffix,'checkbox'),
+        keyName:id==='gemini'?'key':id+'Key',clearName:'clear'+suffix+'Key'}
+    }
+    // Keep drafts per model. Typing an incomplete ID never discards a previous choice.
+    const efforts=new Map()
+    const effortKey=id=>id+'/'+(inputs[id]?.value.trim()||'')
+    for(const id of Object.keys(inputs))efforts.set(effortKey(id),config[id+'Reasoning']||'')
+    const reasoning=named('Reasoning',el('select'))
+    const explanation=named('ReasoningHelp',note(''))
+    reasoning.setAttribute('aria-describedby',explanation.id)
+    reasoning.onchange=()=>{
+      efforts.set(effortKey(provider.value),reasoning.value)
+      reasoning.title=reasoning.selectedOptions[0]?.textContent||''
+    }
+    function refreshReasoning(){
+      const id=provider.value,choices=reasoningOptions(id,inputs[id]?.value.trim()||'')
+      reasoning.replaceChildren(...choices.map(([value,label])=>new Option(label,value)))
+      const draft=efforts.get(effortKey(id))
+      reasoning.value=choices.some(([value])=>value===draft)?draft:''
+      reasoning.disabled=choices.length===1
+      reasoning.title=reasoning.selectedOptions[0]?.textContent||''
+      explanation.hidden=reasoning.disabled
+      explanation.textContent=id==='ollama'?'More reasoning may take longer on this computer.':'More reasoning may take longer and use more of your quota.'
+    }
+    for(const input of Object.values(inputs))input.oninput=input.onchange=refreshReasoning
     const back=button('ConfigCancel','Cancel',()=>dlg.close())
     const save=button('Save','Save settings',attempt(async()=>{
-      const data={provider:provider.value,antigravityModel:agy.value.trim(),ollamaModel:ollama.value.trim(),geminiModel:gemini.value.trim(),codexModel:codex.value.trim()}
-      if(provider.value==='gemini'&&key.value.trim())data.key=key.value.trim()
-      if(provider.value==='offline'&&forget.checked)data.clearKey=true
+      const id=provider.value,data={provider:id}
+      if(inputs[id]){
+        data[id+'Model']=inputs[id].value.trim()
+        data[id+'Reasoning']=reasoning.value
+      }
+      const credential=credentials[id]
+      if(credential?.key.value.trim())data[credential.keyName]=credential.key.value.trim()
+      if(id==='offline')for(const {forget,clearName} of Object.values(credentials))if(forget.checked)data[clearName]=true
       config=await call('save',data)
       configured=true
-      key.value=''
+      clearSecrets()
       report('Provider set to '+providers[config.provider]+'.')
       dlg.close()
     }),'primary')
-    function models(kind,input){
+    function models(kind,input,credential){
       const picker=named('Models',el('select'))
       picker.setAttribute('aria-label','Available models')
       picker.hidden=true
-      picker.onchange=()=>{if(picker.value)input.value=picker.value}
+      picker.onchange=()=>{if(picker.value){input.value=picker.value;refreshReasoning()}}
       const reload=button('ModelsLoad','Find models',attempt(async()=>{
         feedback('Looking for available models…')
-        const {models}=await call(kind)
+        const key=credential?.key.value.trim()
+        let models
+        finding=true
+        try{({models}=await call(kind,key?{key}:{}))}finally{finding=false}
+        if(!dlg.open)return
         picker.replaceChildren(new Option('Choose a model…',''))
         for(const m of models)picker.add(new Option(m,m))
         picker.hidden=!models.length
         feedback(models.length?models.length+' models found. Choose one from the list.':'No models available. Check the provider.')
       }),'outline')
-      if(kind==='geminiModels')reload.disabled=!config.hasKey
+      if(credential){
+        const {key,saved}=credential
+        key.oninput=()=>{
+          reload.disabled=!saved&&!key.value.trim()
+          picker.hidden=true
+          feedback()
+        }
+        key.oninput()
+        reload.title='List models with your '+credential.issuer+' key. No chat or workspace data is sent.'
+      }
       return line(reload,picker)
     }
     function googleAccount(){
@@ -784,17 +992,18 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
       if(provider.value==='offline'){
         controls.append(el('h3','Built-in tool guide'),
           note('Matches requests to actions available for the current selection. Try “focus”, “show conformation” or “inspect”. It runs locally without a language model.'))
-        if(config.hasKey)controls.append(wrap('label','',forget,'Remove saved Gemini API key'))
+        for(const {forget,label,saved} of Object.values(credentials))if(saved)controls.append(wrap('label','hmAuto',forget,'Remove saved '+label+' API key'))
       }else if(provider.value==='antigravity'){
         googleAccount()
       }else if(provider.value==='ollama'){
         controls.append(field('Ollama model',ollama),models('models',ollama),
           note('Start Ollama on this computer and install a local chat model. Use Find models or type the model name.'))
-      }else if(provider.value==='gemini'){
-        controls.append(field('Google API key',key))
-        if(config.hasKey)controls.append(note('To remove the saved key, select Offline guide.'))
-        controls.append(field('Gemini model',gemini),models('geminiModels',gemini),
-          note('Find models uses your saved key. Google controls free access and limits. Charges may apply on a billed account.'))
+      }else if(credentials[provider.value]){
+        const id=provider.value,credential=credentials[id],input=inputs[id]
+        controls.append(field(credential.issuer+' API key',credential.key),
+          field(credential.label+' model',input),models(id+'Models',input,credential),
+          note('Find models uses your '+credential.issuer+' key. API usage may cost money.'+
+            (credential.saved?' To remove the saved key, choose Offline guide.':'')))
       }else{
         controls.append(field('Codex model (optional)',codex),
           button('StatusCheck','Check Codex CLI',attempt(async()=>{
@@ -802,8 +1011,10 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
             feedback(status.message,!status.available)
           }),'outline'),note('Use the installed Codex CLI and its sign-in. Your account limits apply.'))
       }
+      refreshReasoning()
+      controls.append(wrap('div','hmReasoningGroup',field('Reasoning level',reasoning),explanation))
       if(provider.value!=='offline'){
-        const where={codex:'Codex',antigravity:'Google Antigravity',ollama:'your local Ollama server',gemini:'Google Gemini'}
+        const where={codex:'Codex',antigravity:'Google Antigravity',ollama:'your local Ollama server',gemini:'Google Gemini',claude:'Anthropic',kimi:'Moonshot AI'}
         controls.append(note('On Send, '+where[provider.value]+' receives recent messages, the selection, PDB annotations, chain roles, component IDs, available tools and in Agent mode, eligible control labels, choices and results. No project files are attached. Avoid confidential information.'))
       }
     }
@@ -826,6 +1037,8 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
         if(await call('exportPlugin',{context:context()}))feedback('Template exported.')
       }))
       body.append(line(add,sample,download))
+      if(config.plugins.some(p=>p.enabled))body.append(button('DisableAll','Disable all plugins',
+        manage('disablePlugins',{},'Every plugin is disabled.'),'outline'))
       if(!config.plugins.length)body.append(el('h3','No installed plugins'),note('Install the example to try a shortcut on the active selection.'))
       for(const plugin of config.plugins){
         const enabled=button('',plugin.enabled?'Disable':'Enable',manage('plugin',{id:plugin.id,enabled:!plugin.enabled},plugin.enabled?'Plugin disabled.':'Plugin enabled.'),'outline')
@@ -873,7 +1086,7 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
     if(e.key==='Escape'){e.preventDefault();close()}
   })
   document.addEventListener('keydown',e=>{
-    if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='h'&&!document.querySelector('dialog[open]')){
+    if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='h'&&!document.querySelector('dialog[open]:not([data-workspace-docked])')){
       e.preventDefault()
       if(!floating&&!toggle.offsetWidth)close()
       else toggle.click()
@@ -885,6 +1098,9 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
     mode='agent'
     open()
     const thread=conversation()
+    if(task.grant?.model!==(config[config.provider+'Model']||''))throw Error('The model changed. Start a new request.')
+    thread.allowRemote=task.grant?.allowRemote===true
+    drawer.restore(task.pin)
     thread.full=task.full===true
     thread.messages=task.messages.slice(0,-1)
     fill(task.messages.at(-1).text)
@@ -897,5 +1113,5 @@ export function mountHitman({io,current,context,execute,revision,workspace,merge
     activity.textContent=text
   })
   refresh()
-  return {open,close,update,commands,runCommand,runCopy,stop}
+  return {open,close,update,commands,runCommand,runCopy,stop,settings:configuration}
 }

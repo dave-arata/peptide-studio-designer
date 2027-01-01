@@ -28,21 +28,23 @@ export function areaCSV(p) {
     ...p.rows.map(r=>[r.chain,r.number,r.icode,r.name,r.hetero,r.altloc,r.atoms,r.area_A2,r.isolated_A2,r.buried_A2,p.settings.probe,p.settings.points,p.digest])])
 }
 const fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})
-export function surfaceArea({body,actions,doc,api,run,apply,dialog,cancel,fail,clearError}){
+export function surfaceArea({body,actions,doc,api,run,apply,dialog,cancel,fail,clearError,preset,locate,markSite}){
   const io=window.studio
   body.innerHTML=[
+    '<details class="panelSetup" id="saSetup" open><summary>Measurement settings</summary>',
     '<div class="saHeading"><b id="saScope"></b><span>All chains, including hidden chains and ligands. Water and hydrogen excluded.</span></div>',
     '<div class="saSettings">',
     '<label class="toolField">Probe (Å)<input id="saProbe" type="number" min="0" max="3" step="any" required></label>',
     '<label class="toolField">Points per atom<input id="saPoints" type="number" value="960" min="96" max="4096" required></label>',
     '<label class="toolField">CPU source<select id="saDevice"></select></label></div>',
-    '<div class="saHistory"><select id="saJobs" aria-label="Surface results for this revision"></select><button id="saRefresh" class="outline">Refresh</button></div>',
+    '</details><div class="saHistory"><select id="saJobs" aria-label="Surface results for this revision"></select><button id="saRefresh" class="outline">Refresh</button></div>',
     '<p id="saState" role="status"></p>',
     '<section id="saResult" hidden><div class="saStats"><div>Exposed area<b id="saTotal"></b></div><div>Buried by other chains<b id="saLoss"></b></div><div>Heavy atoms<b id="saAtoms"></b></div></div>',
     '<div class="saHistory"><select id="saOrder" aria-label="Order residues"><option value="area_A2">Most exposed</option><option value="buried_A2">Most buried by other chains</option><option value="ri">Sequence order</option></select>',
     '<button id="saInterface" class="outline">Select buried sites</button><button id="saCSV" class="outline">Export CSV</button></div>',
-    '<div id="saRows"><table><thead><tr><th>Residue</th><th>Exposed Å²</th><th>Chain alone Å²</th><th>Buried Å²</th></tr></thead><tbody id="saSites"></tbody></table></div>',
-    '<div class="saHistory"><button id="saPrevious">Previous</button><span id="saPage"></span><button id="saNext">Next</button></div><p id="saNotes"></p></section>',
+    '<div class="saHistory saPager"><button id="saPrevious">Previous</button><span id="saPage"></span><button id="saNext">Next</button></div>',
+    '<div id="saRows" tabindex="0" aria-label="Surface area by residue"><table><thead><tr><th>Residue</th><th>Exposed Å²</th><th>Chain alone Å²</th><th>Buried Å²</th></tr></thead><tbody id="saSites"></tbody></table></div>',
+    '<p id="saNotes"></p></section>',
     '<details><summary>How area is measured</summary><p>Shrake–Rupley sampling estimates the exposed portion of each heavy-atom sphere expanded by the probe. Use 1.4 Å for a water-sized probe or 0 for van der Waals area. Enclosed cavities can contribute. Estimates change with sampling density.</p>',
     '<p>Burial is the area lost relative to each chain alone in the same coordinates. Both sides of an interface count. Ligands share their PDB chain, so a ligand with the same chain ID as a protein will not count as a separate partner.</p>',
     '<p>Only occupied atoms in the first model are used. Shared atoms and the highest mean occupancy alternate are retained per residue. Coordinates are rounded to PDB precision.</p></details>'
@@ -51,7 +53,7 @@ export function surfaceArea({body,actions,doc,api,run,apply,dialog,cancel,fail,c
   cancel.textContent='Close'
   const get=id=>dialog.querySelector('#sa'+id)
   get('Scope').textContent=doc.model.residues.length.toLocaleString()+' residues and components · revision '+doc.cursor
-  get('Probe').value=surfaceSettings(doc.options.surface).probe
+  get('Probe').value=surfaceSettings({...doc.options.surface,probe:preset?.probe??doc.options.surface?.probe}).probe
   let history=[],active=null,data=null,page=0,ordered=[],timer
   const size=50
   function reset() {
@@ -59,6 +61,7 @@ export function surfaceArea({body,actions,doc,api,run,apply,dialog,cancel,fail,c
     active=data=null
     clearError()
     get('Jobs').value=''
+    get('Setup').open=true
     get('Open').hidden=get('Result').hidden=true
     get('State').textContent='New calculations start held. Release the task in Scheduler.'
     get('Submit').disabled=!get('Device').value
@@ -66,14 +69,17 @@ export function surfaceArea({body,actions,doc,api,run,apply,dialog,cancel,fail,c
   function table() {
     const nodes=get('Sites')
     nodes.replaceChildren()
+    get('Rows').scrollTop=0
     for(const r of ordered.slice(page*size,(page+1)*size)){
       const tr=nodes.insertRow()
       const b=document.createElement('button')
       b.textContent=(r.chain||'–')+' · '+r.name+' '+r.number+r.icode
-      b.onclick=()=>apply('Locating residue…',()=>api.inspect(r.ri))
+      tr.dataset.residue=r.ri
+      b.onclick=()=>locate(r.ri)
       tr.insertCell().append(b)
       for(const k of ['area_A2','isolated_A2','buried_A2'])tr.insertCell().textContent=fmt(r[k])
     }
+    markSite()
     get('Previous').disabled=!page
     get('Next').disabled=(page+1)*size>=ordered.length
     get('Page').textContent=(page*size+1)+'–'+Math.min(ordered.length,(page+1)*size)+' of '+ordered.length
@@ -97,6 +103,7 @@ export function surfaceArea({body,actions,doc,api,run,apply,dialog,cancel,fail,c
       const p=checkedAreas(job,doc.model)
       data=p
       get('Result').hidden=false
+      if(dialog.closest('#inspector'))get('Setup').open=false
       get('Total').textContent=fmt(p.area_A2)+' Å²'
       get('Loss').textContent=fmt(p.buried_A2)+' Å²'
       get('Atoms').textContent=p.atoms.toLocaleString()
@@ -147,6 +154,7 @@ export function surfaceArea({body,actions,doc,api,run,apply,dialog,cancel,fail,c
   get('Connect').onclick=()=>refresh('',true)
   get('Submit').onclick=()=>{
     const probe=get('Probe'),points=get('Points')
+    if(!probe.validity.valid||!points.validity.valid)get('Setup').open=true
     if(!probe.reportValidity()||!points.reportValidity()||!get('Device').value)return
     api.route(get('Device').value)
     run('Saving the frozen revision…',()=>api.job('surface','submit',{probe:+probe.value,points:+points.value}),job=>{
@@ -158,8 +166,13 @@ export function surfaceArea({body,actions,doc,api,run,apply,dialog,cancel,fail,c
   }
   get('Open').onclick=()=>apply('Opening Scheduler…',()=>io.pane('show',{id:active.id}))
   get('Order').onchange=order
-  get('Previous').onclick=()=>{page--;table()}
-  get('Next').onclick=()=>{page++;table()}
+  function movePage(delta){
+    page+=delta
+    table()
+    if(dialog.closest('#inspector'))get('Page').parentElement.scrollIntoView({block:'start'})
+  }
+  get('Previous').onclick=()=>movePage(-1)
+  get('Next').onclick=()=>movePage(1)
   get('CSV').onclick=()=>run('Exporting residue areas…',()=>io.write('csv',doc.name+' surface r'+doc.cursor,areaCSV(data),null),()=>{})
   get('Interface').onclick=()=>apply('Selecting interface residues…',()=>api.highlightSites(data.rows.filter(r=>r.buried_A2>=1).map(r=>r.ri)))
   dialog.addEventListener('close',()=>clearTimeout(timer),{once:true})

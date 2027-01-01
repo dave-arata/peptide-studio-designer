@@ -1,9 +1,15 @@
+import {mountCommands,organizeTools,scopeLabel,unavailable} from './workspace-tools.js'
 // The UI is a projection of the current document. Local state covers panels,
 // filters and form drafts only. Model edits always pass through send().
 import {analyzeStructure} from './quality.js'
 import {selectedSites,resolveBookmark} from './bookmarks.js'
 import {setupPane} from './pane.js'
 import {changeSide} from './studio-dock.js'
+import {helpForCommand,commandHelpBody} from './menu-help.js'
+import {mountWorkspacePanel} from './workspace-panel.js'
+import {openPropertySelection} from './property-selection.js'
+import {mountInspectorGrid} from './inspector-grid.js'
+import {chainInfo,getShowDepositedNames} from './chain-names.js'
 
 const reviews=new WeakMap()
 const $ = id => document.getElementById(id)
@@ -15,6 +21,10 @@ const AA = {
   T:'Thr', W:'Trp', Y:'Tyr', V:'Val'
 }
 const icons = {
+  settings:'M3 6h9m4 0h5M3 12h4m4 0h10M3 18h11m4 0h3M12 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  plot:'M4 3v17h17M7 15l4-5 3 2 6-8M19 14v3M11 14v3',
+  run:'M6 3v18l14-9z',
+  more:'M4 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2M12 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2M20 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2',
   projectTable:'M3 4h18v16H3zM3 9h18M3 14h18M10 4v16',
   queue:'M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h8',
   bookmark:'M6 3h12v18l-6-4-6 4V3Z',
@@ -121,11 +131,14 @@ const examples = [
   ['example','Peptide · 1L2Y','peptide','peptide']
 ]
 const createItems = [
+  ['peptideFormats','Sequence, FASTA & HELM…','peptide',null,'Check a peptide and convert its file format'],
+  ['newMolecule','New molecule…','peptide',null,'Draw a molecule with RDKit'],
   ['new','New peptide','plus'],
   ['open','Open file…','open'],
   ['fetch','Fetch from PDB…','database']
 ]
 const exportsList = [
+  ['cifReview','mmCIF & assemblies…','export'],
   ['interface','Interface contacts (.csv)','pair'],
   ['export','Coordinates (.pdb)','export'],
   ['image','Viewport image (.png)','image']
@@ -133,8 +146,8 @@ const exportsList = [
 const menus = {
   toolsMenu:[['correspondence','Align & compare entries…','compare'],['gridReview','Scaffold grid review…','review'],['residuePlots','Residue plots…','review'],['inspectStructure','Inspect structure…','focus'],['prepareCopy','Preview preparation…','peptide'],null,['scaffold','Easy-Scaffold…','peptide',null,'Block layout editor (Ctrl+Shift+K)'],['evidence','Evaluate predictions…','compare',null,'Evidence review (Ctrl+Shift+E)'],null,['templates','Templates, fragments and refinement…','compare'],['workbench','Edit structure and sequence…','peptide'],['repair','Repair geometry…','review'],
     ['variantBatch','Batch variant design…','compare'],['variantReview','Variants and surface patches…','review'],
-    ['comparisonStudio','Compare predictions and measurements…','compare'],['motionStudio','Motion and helicity…','ribbon'],null,
-    ['docking','Ligands and docking…','peptide'],['partner','Protein partner docking…','pair'],['recoveryReview','Blinded complex recovery…','review'],['dockingAudit','Docking diagnostics…','review'],['flexReview','Receptor flexibility and ranking…','compare'],['boltzReview','Boltz-2 prediction and ranking…','compare'],['stateReview','Ligand states and site preparation…','compare'],['contextReview','Receptor ensembles and rescoring…','compare'],['geometryReview','Ligand geometry and ranking…','compare'],['benchmark','Experimental pose recovery…','compare'],['surfaceArea','Solvent-accessible area…','focus'],['pockets','Find binding pockets…','focus'],null,
+    ['comparisonStudio','Compare predictions and measurements…','compare'],['pairedReview','Review paired results…','review'],['motionStudio','Motion and helicity…','ribbon'],['featureTrack','Track trajectory features…','ribbon'],null,
+    ['docking','Ligands and docking…','peptide'],['partner','Protein partner docking…','pair'],['recoveryReview','Blinded complex recovery…','review'],['dockingAudit','Docking diagnostics…','review'],['flexReview','Receptor flexibility and ranking…','compare'],['boltzReview','Predict complex with Boltz-2…','compare'],['stateReview','Ligand states and site preparation…','compare'],['contextReview','Receptor ensembles and rescoring…','compare'],['geometryReview','Ligand geometry and ranking…','compare'],['benchmark','Experimental pose recovery…','compare'],['surfaceArea','Solvent-accessible area…','focus'],['pockets','Find binding pockets…','focus'],null,
     ['numbering','Number antibody chains','antibody'],['fab','Antibody workbench…','antibody'],
     ['loops','Predict loop conformations…','ribbon',null,'Predict loop conformations (Ctrl+Shift+L)'],['pairReview','Pairing and germline review…','pair'],
     ['antibodyLibrary','Antibody reference library…','pair'],null,
@@ -142,16 +155,76 @@ const menus = {
     ['differences','Compare structures','compare'],null,['campaigns','Research Campaigns…','queue'],['queue','Compute Scheduler','queue'],['scheduler','New compute task…','plus']],
   newMenu:[...createItems, ...examples],
   exportMenu:exportsList,
-  fileMenu:[...createItems, ['project-table','Project table…','projectTable'], ['molecules','Browse peptide database…','database',null,'Browse structures (Ctrl+Shift+B)'], ['campaigns','Research Campaigns…','queue',null,'Open Research Campaigns (Ctrl+Shift+G)'], ['investigator','Open Investigator','open'], ['evidence','Evaluate predictions…','compare',null,'Evidence review (Ctrl+Shift+E)'], ['observation','Observation link…','review',null,'Review a linked structure (Ctrl+Shift+O)'], ['portableCheck','Portable project…','review'], ['roadmap','Suite roadmap…','review'], null, ['save','Save project','save'], ['saveAs','Save as…','save'],
+  fileMenu:[...createItems, ['project-table','Project table…','projectTable'], ['molecules','Browse peptide database…','database',null,'Browse structures (Ctrl+Shift+B)'], ['campaigns','Research Campaigns…','queue',null,'Open Research Campaigns (Ctrl+Shift+G)'], ['investigator','Open Investigator','open'], ['evidence','Evaluate predictions…','compare',null,'Evidence review (Ctrl+Shift+E)'], ['observation','Observation link…','review',null,'Review a linked structure (Ctrl+Shift+O)'], ['portableCheck','Portable project…','review'], ['preferences','Preferences…','settings'], ['roadmap','Suite roadmap…','review'], null, ['save','Save project','save'], ['saveAs','Save as…','save'],
     ['duplicate','Duplicate project','duplicate'],null,['saveWorkspace','Save workspace…','save'],['openWorkspace','Open workspace…','open'],['layers','Scene layers…','projectTable'], ...examples, 'Export', ...exportsList]
 }
 
+menus.toolsMenu=organizeTools(menus.toolsMenu)
 export function createUI(send) {
   let state, model, active, lastSelected, mode='inspect', currentChain
   let chains = new Map(), residueButtons = new Map(), rows = [], matches = [], cursor=-1
   let menuOwner, noticeTimeout, submitEntry, roleKey, tabKey
   const menu = $('menu'), dialog=$('dialog'), viewport=$('viewport')
   document.querySelectorAll('[data-icon]').forEach(el=>el.prepend(icon(el.dataset.icon)))
+  const panel=mountWorkspacePanel({current:()=>state?.doc,changed:syncTools})
+  const grid=mountInspectorGrid({activate:activateTool})
+  let linked={}
+  function linkTools(api){linked=api;syncTools()}
+  function currentTool(){
+    const el=panel.active
+    if(!el)return mode
+    if(el.dataset.panelKey)return el.dataset.panelKey
+    if(el.id==='toolDialog')return el.dataset.tool
+    if(el.id==='peptideFormats'||el.id==='cifReview')return el.id
+    if(el===dialog)return el.querySelector('#role')?'annotate':'new'
+    if(el.id==='reviewDialog')return $('workspacePanel').dataset.reviewPage==='revisions'?'revisions':'review'
+    return ({suiteContents:'sites',surfaceSettings:'surface',measurePanel:'measure',bookmarks:'bookmarks'})[el.id]
+  }
+  function unavailableTools(){
+    const disabled={}
+    if(!chains.get(currentChain)?.polymer.length)disabled.annotate='Choose a chain containing amino acids.'
+    if(!linked.sites)disabled.sites='Site search needs the main workspace.'
+    if(!linked.surface)disabled.surface='Surface controls are loading.'
+    if(state.doc.preview){
+      for(const key of ['review','revisions','sites','surface','measure','annotate','bookmarks','byProperty',
+        'peptideTools','peptideFormats','cifReview','differences','surfaceArea',
+        'layers','neighbors','conformation','pockets','prepareCopy','hydrogenBonds','crystalContacts','inspectStructure','interfaces','repair'])
+        disabled[key]='Apply or cancel the current preview first.'
+    }
+    return disabled
+  }
+  function syncTools(){
+    if(!state?.doc)return
+    grid.update(currentTool(),unavailableTools())
+  }
+  function activateTool(key){
+    if(!state?.doc)return
+    closeMenu()
+    const reason=unavailableTools()[key]
+    if(reason){syncTools();return toast(reason,true)}
+    if(currentTool()==='conformation'&&key!=='conformation')linked.cancelAngle?.()
+    if(key==='inspect'||key==='edit')return action(key).click()
+    if($('inspector').hidden||$('inspector').classList.contains('dockFold'))changeSide('right')
+    if(key===currentTool()){
+      if(key==='sites')$('suiteSiteQuery')?.focus()
+      return
+    }
+    switch(key){
+      case 'review':case 'revisions':
+        if(!panel.isOpen($('reviewDialog')))review()
+        if(panel.isOpen($('reviewDialog')))panel.page(key==='review'?'geometry':'revisions')
+        break
+      case 'sites':case 'surface':return linked[key]()
+      case 'annotate':return annotation(currentChain)
+      case 'bookmarks':return showBookmarks()
+      case 'byProperty':return openPropertySelection({panel,doc:state.doc,send})
+      case 'measure':return send('measure',true)
+      case 'layers':case 'neighbors':case 'conformation':case 'pockets':case 'prepareCopy':
+      case 'hydrogenBonds':case 'crystalContacts':case 'inspectStructure':case 'interfaces':case 'repair':
+      case 'peptideTools':case 'peptideFormats':case 'cifReview':case 'differences':case 'surfaceArea':return send(key)
+    }
+  }
+  new MutationObserver(syncTools).observe($('scene'),{attributes:true,attributeFilter:['class']})
   const queue=setupPane({send,toast})
   document.querySelectorAll('[data-arrow]').forEach(el=>el.append(icon('down',12)))
   document.querySelectorAll('[data-menu]').forEach(el=>{
@@ -192,13 +265,12 @@ export function createUI(send) {
     $('bookmarkStatus').classList.toggle('warning',warning)
   }
   function closeBookmarks(returnFocus=false) {
-    $('bookmarks').hidden=true
-    action('bookmarks').setAttribute('aria-expanded','false')
-    if(returnFocus)action('bookmarks').focus()
+    panel.close($('bookmarks'),{focus:returnFocus})
   }
   function showBookmarks() {
     if(!$('bookmarks').hidden)return closeBookmarks(true)
-    $('bookmarks').hidden=false
+    panel.open($('bookmarks'),{title:'Selections & views',
+      onClose:()=>action('bookmarks').setAttribute('aria-expanded','false')})
     action('bookmarks').setAttribute('aria-expanded','true')
     bookmarkStatus(state.doc.options.marked.length?'Edits target the active site shown in orange.':'Saved with this project.')
     drawBookmarks()
@@ -267,18 +339,64 @@ export function createUI(send) {
       }
     }
   }
-  for(const type of ['pointerdown','focusin'])document.addEventListener(type,e=>{
-    if(!$('bookmarks').hidden&&!e.target.closest('#bookmarks,[data-action=bookmarks]'))closeBookmarks()
-  })
+  function closeMenuHelp(){
+    const q=menu.querySelector('[data-help-command][aria-expanded=true]')
+    if(!q)return false
+    q.setAttribute('aria-expanded','false')
+    q.removeAttribute('aria-controls')
+    menu.querySelector('.commandHelpBody')?.remove()
+    q.previousElementSibling.focus({preventScroll:true})
+    return true
+  }
+  function menuEntry(b,id,name){
+    const info=helpForCommand(id)
+    if(!info)return b
+    const row=element('div',null,'menuChoice')
+    const q=element('button','?','menuGuide')
+    q.type='button'
+    q.dataset.helpCommand=id
+    q.title='Help for '+name+' (F1)'
+    q.setAttribute('aria-label','Help for '+name)
+    q.setAttribute('aria-expanded','false')
+    b.setAttribute('aria-keyshortcuts','F1')
+    q.onclick=()=>{
+      const shown=q.getAttribute('aria-expanded')==='true'
+      closeMenuHelp()
+      if(!shown){
+        const guide=commandHelpBody(info)
+        guide.id='entryGuide'
+        guide.setAttribute('role','region')
+        guide.setAttribute('aria-label',name+' help')
+        q.setAttribute('aria-controls',guide.id)
+        q.setAttribute('aria-expanded','true')
+        row.append(guide)
+        menu.style.top=Math.min(menuOwner.getBoundingClientRect().bottom+4,innerHeight-menu.offsetHeight-5)+'px'
+        q.focus({preventScroll:true})
+        row.scrollIntoView({block:'nearest'})
+      }
+    }
+    row.append(b,q)
+    return row
+  }
   function openMenu(owner) {
     if (owner === menuOwner) return closeMenu()
     closeMenu()
     menuOwner = owner
     owner.setAttribute('aria-expanded','true')
+    if(state?.doc)menu.append(element('p',scopeLabel(state.doc),'wsScopeText'))
     for (const item of menus[owner.dataset.menu]) {
       if (!item) menu.append(element('hr'))
       else if (typeof item==='string') menu.append(element('h4',item))
-      else menu.append(button(...item))
+      else {
+        const b=button(...item)
+        const reason=state?.doc?unavailable(item[0],state.doc):''
+        if(reason&&['chemEditor','cifReview','newMolecule'].includes(item[0])){
+          b.disabled=true
+          b.title=reason
+          b.setAttribute('aria-description',reason)
+        }
+        menu.append(menuEntry(b,item[0],item[1]))
+      }
     }
     const pos = owner.getBoundingClientRect()
     menu.hidden = false
@@ -293,11 +411,8 @@ export function createUI(send) {
     if (menuOwner && !event.target.closest('#menu,[data-menu]')) closeMenu()
   })
   document.addEventListener('keydown',event=>{
-    if (query('dialog[open]')) return
-    if(event.key==='Escape'&&!$('bookmarks').hidden) {
-      event.preventDefault()
-      return closeBookmarks(true)
-    }
+    if (event.defaultPrevented||event.isComposing||query('dialog[open]:not([data-workspace-docked])')) return
+    if(event.target.closest?.('input,textarea,select,[contenteditable=true]'))return
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase()==='n') {
       event.preventDefault()
       closeMenu()
@@ -307,31 +422,64 @@ export function createUI(send) {
       showSequence(true)
       $('query').focus()
       $('query').select()
+    } else if(menuOwner&&event.key==='F1'){
+      event.preventDefault()
+      event.target.closest('.menuChoice')?.querySelector('.menuGuide')?.click()
     } else if (event.key==='Escape' && menuOwner) {
+      if(closeMenuHelp())return
       menuOwner.focus()
       closeMenu()
     } else if (menuOwner && ['ArrowUp','ArrowDown'].includes(event.key)) {
       event.preventDefault()
-      const buttons = Array.from(menu.querySelectorAll('button'))
+      const buttons = Array.from(menu.querySelectorAll('button[data-action]:enabled'))
       const delta = event.key==='ArrowUp' ? -1 : 1
       buttons[(buttons.indexOf(document.activeElement)+delta+buttons.length)%buttons.length].focus()
     }
   })
 
-  function showDialog(title, confirm, fields, onSubmit) {
+  // Keep unfinished entries only in memory, scoped to the original tab.
+  // Chain annotations are also specific to a model and revision.
+  const drafts=new WeakMap()
+  let discardDraft
+  function showDialog(title, confirm, fields, onSubmit,chain) {
+    if(panel.isOpen(dialog))panel.close(dialog,{focus:false})
+    const doc=state.doc, {model:source,cursor}=doc
+    if(!drafts.has(doc))drafts.set(doc,new Map())
+    const forms=drafts.get(doc), old=forms.get(chain)
     $('dialogTitle').textContent = title
     $('confirm').textContent = confirm
     $('fields').replaceChildren(...fields)
     $('error').hidden = true
     submitEntry = onSubmit
-    dialog.showModal()
-    $('fields').querySelector('input,select,textarea')?.focus()
+    const inputs=[...$('fields').querySelectorAll('input,select,textarea')]
+    const original=inputs.map(field=>field.value)
+    $('entryReset').onclick=()=>{
+      inputs.forEach((field,i)=>{field.value=original[i]})
+      $('error').hidden=true
+      inputs[0]?.focus()
+    }
+    if(old&&(chain===undefined||(old.source?.deref()===source&&old.cursor===cursor)))
+      inputs.forEach((field,i)=>{if(old.values[i]!==undefined)field.value=old.values[i]})
+    let discard=false
+    discardDraft=()=>{discard=true;forms.delete(chain)}
+    const scope=chain===undefined?()=>'Builds a separate project tab.':d=>d.name+' · r'+d.cursor+' · '+chainCaption(chain)
+    panel.open(dialog,{title,scope,onClose:()=>{
+      if(!discard){
+        const values=inputs.map(field=>field.value)
+        if(values.some((value,i)=>value!==original[i]))forms.set(chain,{source:chain===undefined?null:new WeakRef(source),cursor,values})
+        else forms.delete(chain)
+      }
+      $('entryReset').onclick=discardDraft=submitEntry=null
+    }})
+    inputs[0]?.focus()
   }
   $('entry').addEventListener('submit',event=>{
     event.preventDefault()
     try {
+      if(!panel.isOpen(dialog)||!panel.update())return
       const call = submitEntry()
-      dialog.close()
+      discardDraft()
+      panel.close(dialog,{focus:false})
       send(...call)
     } catch (error) {
       $('error').hidden = false
@@ -344,8 +492,8 @@ export function createUI(send) {
     Object.assign(sequence,{id:'peptideSequence',required:true,placeholder:'One-letter sequence or a single FASTA record',spellcheck:false})
     const shape = selectInput([['helix','α helix'],['strand','β strand'],['extended','Extended chain']],'shape','helix')
     showDialog('New peptide','Build peptide',[
-      field('Project name',name),field('Sequence',sequence),field('Starting conformation',shape),
-      element('small','Builds an idealized chain from standard amino acids. The starting conformation is not a folding prediction.')
+      field('Sequence (required)',sequence),field('Project name',name),field('Starting conformation',shape),
+      element('small','Choose a starting shape for the chain. The default helix gives a compact model. This step does not predict folding.')
     ],()=>{
       const raw = sequence.value.trim(), header = raw.match(/^>([^\r\n]*)/)
       const seq = raw.slice(header?.[0].length || 0).replace(/\s/g,'').toUpperCase()
@@ -389,7 +537,7 @@ export function createUI(send) {
         cdrs.push({name,start,end})
       }
       return ['annotate',{chain,role:role.value,cdrs}]
-    })
+    },chain)
   }
 
 
@@ -464,8 +612,7 @@ export function createUI(send) {
       }
       pane.append(b)
     })
-    $('reviewDialog').showModal()
-    pane.children[doc.cursor]?.scrollIntoView({block:'nearest'})
+    panel.open($('reviewDialog'),{title:'Structure review',scope:d=>d.name+' · r'+d.cursor+' · Whole entry'})
   }
 
   function renderTabs() {
@@ -509,6 +656,119 @@ export function createUI(send) {
   function roleOf(chain) {
     return state.doc.roles?.[chain] || {role:'Protein',cdrs:[]}
   }
+  function chainCaption(id) {
+    const {name}=chainInfo(state.doc,id)
+    return 'Chain '+chainName(id)+(name?' · '+name:'')
+  }
+  const chainRows=new Map()
+  let rowDoc,rowModel,chainEdit
+  function finishRename(editor,focus=true) {
+    if(!editor || chainEdit!==editor)return
+    chainEdit=null
+    editor.form.remove()
+    editor.pen.setAttribute('aria-expanded','false')
+    editor.pen.removeAttribute('aria-controls')
+    if(focus&&editor.pen.isConnected)editor.pen.focus()
+  }
+  function startRename(id,row,pen) {
+    if(chainEdit?.pen===pen)return finishRename(chainEdit)
+    finishRename(chainEdit,false)
+    const doc=state.doc,source=doc.model
+    if(doc.preview)return toast('Finish the preview before renaming a chain.',true)
+    const {custom,deposited:sourceName,role}=chainInfo(doc,id)
+    const preferSource=getShowDepositedNames(),deposited=preferSource?sourceName:''
+    const form=element('form')
+    form.id='chainNameEditor'
+    const editor=chainEdit={id,custom,pen,form,preferSource}
+    const value=input('chainNameInput',deposited||role||'Display name',100)
+    value.value=custom||(deposited.length<=value.maxLength?deposited:'')
+    const label=element('label','Name for chain '+chainName(id))
+    label.htmlFor=value.id
+    const original=element('p',deposited?'PDB · '+deposited:'Default · '+role)
+    original.id='chainNameSource'
+    original.title=original.textContent
+    const hint=element('p','Only the display name changes. Clear to reset.')
+    hint.id='chainNameHint'
+    value.setAttribute('aria-describedby',original.id+' '+hint.id)
+    const actions=element('div',null,'chainNameActions')
+    const control=(key,caption)=>{
+      const b=element('button',caption)
+      b.id='chainName'+key
+      b.type='button'
+      return b
+    }
+    const save=control('Save','Save'),reset=control('Reset','Reset'),cancel=control('Cancel','Cancel')
+    save.type='submit'
+    save.className='primary'
+    reset.disabled=!custom
+    reset.title=deposited?'Restore the deposited name':'Restore the default name'
+    actions.append(reset,cancel,save)
+    form.append(label,value,original,hint,actions)
+    pen.setAttribute('aria-expanded','true')
+    pen.setAttribute('aria-controls',form.id)
+    row.after(form)
+    const current=()=>chainEdit===editor&&doc===state.doc&&doc.model===source&&getShowDepositedNames()===preferSource&&
+      !doc.preview&&chainInfo(doc,id).custom===custom
+    const commit=async name=>{
+      if(!current()||editor.busy)return
+      if(name===deposited||(!deposited&&name===role))name=''
+      if(name===custom)return finishRename(editor)
+      editor.busy=value.disabled=save.disabled=reset.disabled=cancel.disabled=true
+      const changed=await send('renameChains',{changes:[{chain:id,name}]})
+      if(chainEdit!==editor)return
+      if(changed||!current())return finishRename(editor)
+      editor.busy=value.disabled=save.disabled=cancel.disabled=false
+      reset.disabled=!custom
+      hint.textContent='The name could not be saved. Check the entry and try again.'
+      hint.setAttribute('role','alert')
+      value.focus()
+    }
+    form.onsubmit=event=>{
+      event.preventDefault()
+      commit(value.value.replace(/\s+/g,' ').trim())
+    }
+    form.onkeydown=event=>{
+      if(event.isComposing||event.key!=='Escape')return
+      event.preventDefault()
+      event.stopPropagation()
+      if(!editor.busy)finishRename(editor)
+    }
+    reset.onclick=()=>commit('')
+    cancel.onclick=()=>finishRename(editor)
+    value.focus({preventScroll:true})
+    value.select()
+    form.scrollIntoView({block:'nearest'})
+  }
+  function makeChainRow(id,info) {
+    const row=element('div',null,'chain')
+    row.dataset.chainId=id
+    const select=button(info.polymer.length?'chain':'select',null,null,info.polymer.length?id:info.all[0])
+    select.className='chainPick'
+    const role=element('span',null,'chainRole'),name=element('span',null,'name')
+    select.append(swatch(state.chainColors[id]),element('b',chainName(id)),role,
+      element('small',count(info.polymer.length || info.all.length)),name)
+    const pen=element('button')
+    pen.type='button'
+    pen.dataset.renameChain=id
+    pen.title='Rename chain '+chainName(id)+' (F2)'
+    pen.setAttribute('aria-label','Rename chain '+chainName(id))
+    pen.setAttribute('aria-expanded','false')
+    pen.setAttribute('aria-keyshortcuts','F2')
+    pen.append(icon('edit',15))
+    pen.onclick=()=>startRename(id,row,pen)
+    row.onkeydown=e=>{
+      if(e.key==='F2'&&!e.isComposing&&!e.repeat){
+        e.preventDefault()
+        pen.click()
+      }
+    }
+    const hide=button('hide',null,null,id)
+    row.append(select,pen,hide)
+    $('chains').append(row)
+    const nodes={row,select,role,name,pen,hide}
+    chainRows.set(id,nodes)
+    return nodes
+  }
   function loadChains() {
     const scope=$('scope'), previous=scope.value
     chains=new Map()
@@ -521,7 +781,7 @@ export function createUI(send) {
     scope.replaceChildren(new Option('All chains','*'))
     for (const [id,info] of chains) {
       if (!info.polymer.length) continue
-      scope.add(new Option('Chain '+chainName(id),id))
+      scope.add(new Option(chainCaption(id),id))
       const keys=info.polymer.map(ri=>code(model.residues[ri]))
       for (const {start,end,name} of roleOf(id).cdrs || []) {
         const first=keys.indexOf(String(start)), last=keys.indexOf(String(end))
@@ -536,17 +796,38 @@ export function createUI(send) {
   function updateChains(selected) {
     const pane=$('chains')
     const oldScroll=pane.scrollTop
-    pane.replaceChildren()
+    // Keep the editor DOM and caret during selection, visibility and camera
+    // changes. Never overwrite a new name supplied by another controller.
+    if(rowDoc!==state.doc||rowModel!==model) {
+      finishRename(chainEdit,false)
+      chainRows.clear()
+      pane.replaceChildren()
+      rowDoc=state.doc
+      rowModel=model
+    }else if(chainEdit&&(state.doc.preview||chainEdit.preferSource!==getShowDepositedNames()||chainInfo(state.doc,chainEdit.id).custom!==chainEdit.custom)){
+      const remote=!chainEdit.busy&&chainInfo(state.doc,chainEdit.id).custom!==chainEdit.custom
+      finishRename(chainEdit,chainEdit.busy||chainEdit.form.contains(document.activeElement))
+      if(remote)toast('The chain name changed. Reopen Rename to use the latest name.')
+    }
     currentChain=selected?.chain ?? chains.keys().next().value
     for (const [id,info] of chains) {
-      const hidden=state.doc.options.hidden?.includes(id)
-      const row=element('div',null,'chain'+(currentChain===id?' active':'')+(hidden?' dimmed':''))
-      const b=button(info.polymer.length?'chain':'select',null,null,info.polymer.length?id:info.all[0],'Select chain '+chainName(id))
-      b.append(swatch(state.chainColors[id]),element('b',chainName(id)),
-        element('span',info.polymer.length?roleOf(id).role:'Other','name'),
-        element('small',count(info.polymer.length || info.all.length)))
-      row.append(b,button('hide',null,hidden?'hidden':'eye',id,(hidden?'Show':'Hide')+' chain '+chainName(id)))
-      pane.append(row)
+      const hidden=!!state.doc.options.hidden?.includes(id)
+      const {row,select,role,name,pen,hide}=chainRows.get(id)||makeChainRow(id,info)
+      const data=chainInfo(state.doc,id)
+      row.classList.toggle('active',currentChain===id)
+      row.classList.toggle('dimmed',hidden)
+      role.textContent=data.role
+      name.textContent=data.name
+      name.hidden=!data.name||data.name===data.role
+      select.title='Select chain '+chainName(id)+' · '+data.name+(name.hidden?'':' · '+data.role)
+      select.setAttribute('aria-label',select.title)
+      pen.disabled=!!state.doc.preview
+      const title=(hidden?'Show':'Hide')+' chain '+chainName(id)
+      if(hide.title!==title){
+        hide.title=title
+        hide.setAttribute('aria-label',title)
+        hide.replaceChildren(icon(hidden?'hidden':'eye'))
+      }
     }
     pane.scrollTop=oldScroll
     const info=chains.get(currentChain)
@@ -555,7 +836,7 @@ export function createUI(send) {
     roles.replaceChildren()
     if (roles.hidden) return
     const top=element('div',null,'row')
-    top.append(element('h4','Chain '+chainName(currentChain)),button('annotate','Annotate','edit',currentChain,'Set chain role and CDR ranges'))
+    top.append(element('h4','Chain '+chainName(currentChain)),button('annotate','Annotate',null,currentChain,'Set chain role and CDR ranges'))
     roles.append(top)
     if (!info.ranges.length) {
       const role=roleOf(currentChain).role
@@ -595,6 +876,7 @@ export function createUI(send) {
       if (!info.polymer.length || (scope!=='*' && scope!==chain)) continue
       const color=state.chainColors[chain] || '#638794'
       const label=element('span',chainName(chain),'key')
+      label.title=chainCaption(chain)
       label.style.setProperty('--chain-color',color)
       fragment.append(label)
       const cdr=new Map()
@@ -608,7 +890,7 @@ export function createUI(send) {
         }
         row.indices.push(ri)
         row.letters+=letter
-        const title=chainName(chain)+' · '+short(res)+(cdr.has(ri)?' · '+cdr.get(ri):'')+' · Ctrl-click to toggle · Shift-click for range'
+        const title=chainName(chain)+' · '+short(res)+(cdr.has(ri)?' · '+cdr.get(ri):'')+' · '+label.title+' · Ctrl-click to toggle · Shift-click for range'
         const b=button('select',null,null,ri,title)
         b.style.setProperty('--chain-color',color)
         b.classList.toggle('inRange',cdr.has(ri))
@@ -765,6 +1047,12 @@ export function createUI(send) {
     if (region) info.push(region.name)
     if (!res.hetero) info.push(({sheet:'Sheet',helix:'Helix',coil:'Coil'})[res.ss] || 'Coil')
     identity.append(head,element('p',info.join(' · ')))
+    const chain=chainInfo(state.doc,res.chain)
+    if(chain.name&&chain.name!==chain.role){
+      const caption=element('p',chain.name,'identityChainName')
+      caption.title=chain.name
+      identity.append(caption)
+    }
     if (!res.hetero) {
       const role=roleOf(res.chain)
       const index=role.positions?chains.get(res.chain)?.polymer.indexOf(options.selected):-1
@@ -848,13 +1136,18 @@ export function createUI(send) {
 
   function render(next) {
     state=next
+    panel.update()
     const {doc,chainColors}=state
     const {options,roles}=doc
-    const key=JSON.stringify([roles,chainColors])
+    const key=JSON.stringify([roles,chainColors,doc.chainNames,getShowDepositedNames()])
     if(doc.preview)mode='edit'
     const switched=state.active!==active
     const rebuild=switched || model!==doc.model || key!==roleKey
     const moved=switched || options.selected!==lastSelected
+    if(moved&&panel.isOpen($('reviewDialog'))){
+      const flagged=$('issues').querySelector('[aria-current]')
+      if(flagged&&+flagged.dataset.value!==options.selected)flagged.removeAttribute('aria-current')
+    }
     model=doc.model
     roleKey=key
     if (switched) {
@@ -903,6 +1196,7 @@ export function createUI(send) {
     }
     updateChains(selected)
     showInspector(moved || rebuild)
+    syncTools()
     updateSequence(moved || rebuild)
     drawBookmarks()
     for (const id of ['ligands','water']) $(id).checked=!!options[id]
@@ -925,7 +1219,7 @@ export function createUI(send) {
     const b=event.target.closest('button')
     if (!b || b.disabled) return
     const owner=b.closest('dialog')
-    if (owner && owner!==dialog && owner!==$('reviewDialog')) return
+    if (owner && owner!==dialog && owner!==$('reviewDialog') && owner.id!=='wpExpanded') return
     if (b.dataset.menu) return openMenu(b)
     if (!b.dataset.action) return
     closeMenu()
@@ -935,21 +1229,27 @@ export function createUI(send) {
       case 'new': return newPeptide()
       case 'fetch': return send('fetch')
       case 'annotate': return annotation(value)
-      case 'cancel': return dialog.close()
+      case 'cancel':
+        discardDraft?.()
+        return panel.close(dialog)
       case 'review': return review()
-      case 'closeReview': return $('reviewDialog').close()
+      case 'closeReview': return panel.close($('reviewDialog'))
       case 'repair':
-        $('reviewDialog').close()
+        panel.close($('reviewDialog'),{focus:false})
         return send('repair')
       case 'issue':
-        $('reviewDialog').close()
+        if($('wpExpanded').open)panel.close($('reviewDialog'),{focus:false})
+        else {
+          $('reviewDialog').querySelector('[data-action=issue][aria-current]')?.removeAttribute('aria-current')
+          b.setAttribute('aria-current','true')
+        }
         send('select',+value)
         return send('focus')
       case 'revision':
-        $('reviewDialog').close()
+        panel.close($('reviewDialog'),{focus:false})
         return send('revision',+value)
       case 'qualityCSV': case 'changesCSV':
-        $('reviewDialog').close()
+        if($('wpExpanded').open)panel.close($('reviewDialog'),{focus:false})
         return send(name)
       case 'pack': return send('pack',{minimize:$('minimize').checked})
       case 'bookmarks': return showBookmarks()
@@ -982,8 +1282,10 @@ export function createUI(send) {
         return viewport.focus()
       case 'left': case 'right':return changeSide(name)
       case 'inspect': case 'edit':
+        panel.showInspector()
         if (mode===name) return
         mode=name
+        syncTools()
         $('inspector').querySelector('.scroller').scrollTop=0
         if (mode==='inspect' && state.doc.preview) return send('preview',null)
         return showInspector(true)
@@ -1003,5 +1305,6 @@ export function createUI(send) {
     })
   }
   $('speed').addEventListener('input',()=>send('options',{speed:+$('speed').value}))
-  return {render,hover,toast}
+  const commands=options=>mountCommands({...options,menus,closeMenu,send,review,newPeptide,queue,sidebar:grid.commands,activateTool})
+  return {render,hover,toast,commands,menus,panel,linkTools}
 }

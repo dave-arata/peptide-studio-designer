@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Peptide Studio</title>
 <link rel="stylesheet" href="ui.css">
@@ -24,43 +24,121 @@
 <link rel="stylesheet" href="residue-plots.css">
 <link rel="stylesheet" href="inspection.css">
 <script type="module" src="app.js"></script>
+<link rel="stylesheet" href="workspace-tools.css">
+<link rel="stylesheet" href="chem-editor.css">
+<link rel="stylesheet" href="series.css">
+<link rel="stylesheet" href="peptide-review.css">
+<link rel="stylesheet" href="peptide-formats.css">
+<link rel="stylesheet" href="chem-alerts.css">
+<link rel="stylesheet" href="fragment-review.css">
+<link rel="stylesheet" href="combination-review.css">
+<link rel="stylesheet" href="variation-review.css">
+  <link rel="stylesheet" href="conformer-lab.css">
+  <link rel="stylesheet" href="conformer-view.css">
+  <link rel="stylesheet" href="pose-compare.css">
+  <link rel="stylesheet" href="feature-track.css">
+  <link rel="stylesheet" href="evaluation-review.css">
+  <link rel="stylesheet" href="pharmacophore.css">
+  <link rel="stylesheet" href="properties3d.css">
+<link rel="stylesheet" href="reaction-review.css">
+<link rel="stylesheet" href="protein-panel.css">
+<link rel="stylesheet" href="loop-analysis.css">
+<link rel="stylesheet" href="suite-shell.css">
+<link rel="stylesheet" href="menu-help.css">
+<link rel="stylesheet" href="chain-editor.css">
+<link rel="stylesheet" href="property-selection.css">
+<link rel="stylesheet" href="preferences.css">
+<link rel="stylesheet" href="contextual-help.css">
+<link rel="stylesheet" href="workspace-panel.css">
+<link rel="stylesheet" href="measure-panel.css">
+<link rel="stylesheet" href="inspector-grid.css">
+<link rel="stylesheet" href="panel-tools.css">
+<link rel="stylesheet" href="priority-tools.css">
+<link rel="stylesheet" href="tool-help.css">
 </head>
 <body>
 <div id="agentDock" role="group" aria-label="Agent dock" hidden></div>
+<button type="button" id="queueToggle" title="Open Compute Scheduler" aria-label="Open Compute Scheduler" aria-controls="queuePane" aria-expanded="false" aria-description="Drag along the right edge or use Shift and arrow keys to move this tab.">
+  <svg id="computeMark" viewBox="0 0 104 124" width="46" height="55" aria-hidden="true" fill="none">
+    <defs>
+      <linearGradient id="gpuSteel" x1="0%" x2="30%" y1="0%" y2="100%">
+        <stop stop-color="#fff"/><stop offset=".4" stop-color="#b9c9d9"/>
+        <stop offset=".5" stop-color="#475368"/><stop offset="1" stop-color="#a9baca"/>
+      </linearGradient>
+      <radialGradient id="gpuRed" cx=".35" cy=".3" r=".82">
+        <stop stop-color="#ff4527"/><stop offset=".6" stop-color="#fc0c22"/><stop offset="1" stop-color="#a00018"/>
+      </radialGradient>
+      <path id="computeBlade" fill="url(#gpuSteel)" d="M-4-5C-12-8-12-12-10-15Q-4-19 2-18C-4-14-1-10 1-6Z"/>
+      <g id="computeTurbine">
+        <circle r="21" fill="#03050a" stroke="#8999a9" stroke-width="2"/>
+        <use href="#computeBlade"/><use href="#computeBlade" transform="rotate(45)"/>
+        <use href="#computeBlade" transform="rotate(90)"/><use href="#computeBlade" transform="rotate(135)"/>
+        <use href="#computeBlade" transform="rotate(180)"/><use href="#computeBlade" transform="rotate(225)"/>
+        <use href="#computeBlade" transform="rotate(270)"/><use href="#computeBlade" transform="rotate(315)"/>
+        <circle r="6" fill="#0d1721" stroke="#ff2a2a" stroke-width="2.3"/>
+        <path d="M1-4-4 1h3l-1 3 6-5H1Z" fill="white"/>
+      </g>
+    </defs>
+    <circle cx="52" cy="62" r="51" fill="url(#gpuRed)"/>
+    <g transform="translate(52 62) rotate(-52)">
+      <path fill="#03050b" d="M-52-24h96l9 8v32l-9 10H-51Z"/>
+      <path fill="#2c3543" d="M-49-29H43l10 8v35l-9 9h-93Z"/>
+      <path fill="url(#gpuSteel)" d="M-53-31h5v53h-5zM-48-29H1l-5 5h-44Zm60 0h31l10 8v4L40-25H8ZM-48 18h37l8 5h-45ZM7 23l5-5h30l11-9v5l-9 9Z"/>
+      <path fill="#0b1019" d="M-48-21h89l9 7V7l-10 9h-88Z"/>
+      <path fill="#ff1024" d="M-48-26h20l-13 7h-7ZM-9-25H9L0-10Zm8 10 7 11-7 17-7-13ZM33 19l13-8 5-2-7 10ZM-48 15h11l7 5h-18Z"/>
+      <path fill="#ffbf46" d="M-39 25h9v6h-9zm12 0h46v6h-46Z"/>
+      <path fill="#fff" d="M-55-31h7v3h-7ZM-47-29h40v2h-40ZM-3-23h9l-4 5ZM43 17l10-9v3l-10 9Z"/>
+      <use href="#computeTurbine" transform="translate(-24 -3)"/>
+      <use href="#computeTurbine" transform="translate(24 -3)"/>
+    </g>
+  </svg>
+  <span>Compute</span>
+</button>
 <div id="suiteDock" role="group" aria-label="Scheduler dock" hidden>
   <aside id="queuePane" aria-label="Compute Scheduler" hidden></aside>
 </div>
-<header>
+<header id="suiteHeader">
   <div class="tabbar">
-    <span class="brand"><svg width="25" height="25" viewBox="0 0 28 28" aria-hidden="true"><g stroke="#78dec6" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V8l10-6 10 6v11l-10 6-5-3v-11l5-3 5 3v5l-5 3"/><circle cx="4" cy="19" r="2" fill="#78dec6"/></g></svg>Designer</span>
+    <span class="brand" aria-label="Peptide Studio"><svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true"><g stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V8l10-6 10 6v11l-10 6-5-3v-11l5-3 5 3v5l-5 3"/><circle cx="4" cy="19" r="2" fill="currentColor"/></g></svg><span>Peptide Studio</span></span>
     <div id="tabs" role="tablist" aria-label="Open projects"></div>
     <button data-menu="newMenu" data-icon="plus" title="New project" aria-label="New project"></button>
-    <button data-action="investigator" id="patientToggle" title="Show or hide the patient chart" aria-controls="patientDesk" aria-expanded="false">Investigator</button>
-    <button data-action="residuePlots" id="plotToggle" title="Ramachandran and residue properties">Plots</button>
-    <button data-action="project-table" id="projectTableButton" aria-haspopup="dialog" data-icon="projectTable" title="Project table · Compare open structures">Entries</button>
+    <button id="commandBrowser" type="button" data-icon="search" title="Find a command (Ctrl+Shift+P)" aria-label="Find commands" aria-keyshortcuts="Control+Shift+P" aria-haspopup="dialog"><span>Commands</span><kbd>Ctrl Shift P</kbd></button>
+    <button data-action="investigator" id="patientToggle" data-icon="review" aria-label="Investigator" title="Show or hide the patient chart" aria-controls="patientDesk" aria-expanded="false"><span>Investigator</span></button>
+    <button data-action="residuePlots" id="plotToggle" data-icon="plot" aria-label="Plots" title="Ramachandran and residue properties"><span>Plots</span></button>
+    <button data-action="project-table" id="projectTableButton" aria-label="Entries" aria-haspopup="dialog" data-icon="projectTable" title="Project table · Compare open structures"><span>Entries</span></button>
   </div>
-  <nav aria-label="Project tools">
-    <button data-menu="fileMenu" data-arrow>File</button>
-    <button class="primary" data-action="new" data-icon="plus">New peptide</button>
-    <button data-action="open" data-icon="open" title="Open structure">Open</button>
-    <button data-action="molecules" data-icon="database" title="Browse the peptide database (Ctrl+Shift+B)" aria-keyshortcuts="Control+Shift+B">PDB</button>
-    <button data-action="save" data-icon="save" title="Save project">Save</button>
-    <button data-menu="exportMenu" data-icon="export" data-arrow>Export</button>
-    <i class="split"></i>
-    <button data-action="undo" data-icon="undo" title="Undo" aria-label="Undo" disabled></button>
-    <button data-action="redo" data-icon="redo" title="Redo" aria-label="Redo" disabled></button>
-    <i class="split"></i>
-    <button data-action="compare" data-icon="compare" title="Overlay geometry from before the last edit" aria-pressed="false" disabled>Compare</button>
-    <button data-action="interfaceView" data-icon="pair" title="Highlight interchain contacts" aria-pressed="false">Interface</button>
-    <button data-action="review" data-icon="review" aria-haspopup="dialog" title="Check geometry and review revisions">Review</button>
-    <button data-action="docking" data-icon="peptide" aria-haspopup="dialog" title="Ligands, binding pockets and docking">Docking</button>
-    <button data-menu="toolsMenu" data-arrow>Tools</button>
+  <nav aria-label="Project and research tools" id="suiteBar">
+    <div id="suiteCategories" role="toolbar" aria-label="Project and tool categories"></div>
+    <i class="split" aria-hidden="true"></i>
+    <button data-action="undo" data-icon="undo" title="Undo" aria-label="Undo" aria-keyshortcuts="Control+Z" disabled></button>
+    <button data-action="redo" data-icon="redo" title="Redo" aria-label="Redo" aria-keyshortcuts="Control+Y" disabled></button>
     <span class="flex"></span>
-    <button id="queueToggle" data-icon="queue" title="Compute Scheduler" aria-label="Compute Scheduler" aria-controls="queuePane" aria-expanded="false"><span>Scheduler</span></button>
     <button data-action="left" data-icon="left" title="Show or hide structure panel" aria-label="Structure panel" aria-pressed="true"></button>
-    <button data-action="right" data-icon="right" title="Show or hide inspector" aria-label="Inspector" aria-pressed="true"></button>
+    <button data-action="right" data-icon="right" title="Show or hide the structure tools" aria-label="Structure tools" aria-pressed="true"></button>
   </nav>
+  <div id="suiteContext" role="group" aria-label="Active entry and selection tools">
+    <div id="suiteScope" role="status" aria-live="polite" aria-atomic="true">
+      <strong id="suiteEntry"></strong><span id="suiteRev"></span><span id="suiteAddress"></span><span id="suiteMarkedCount"></span>
+    </div>
+    <button id="suiteClear" data-icon="x" title="Clear selection" aria-label="Clear selection"><span>Clear</span></button>
+    <div class="flex"></div>
+    <div id="suiteNext" role="group" aria-label="Suggested actions"></div>
+    <button id="suiteContextMore" title="All selection tools (Ctrl+K)" aria-haspopup="dialog" aria-controls="cadMenu" aria-keyshortcuts="Control+K" data-arrow>Selection</button>
+  </div>
+  <div id="suiteNative" hidden>
+    <button data-menu="fileMenu">File</button>
+    <button data-menu="exportMenu" data-icon="export">Export</button>
+    <button data-action="new" data-icon="plus">New peptide</button>
+    <button data-action="open" data-icon="open">Open</button>
+    <button data-action="molecules" data-icon="database">Browse PDB</button>
+    <button data-action="save" data-icon="save">Save</button>
+    <button data-action="compare" data-icon="compare" title="Overlay geometry from before the last edit" aria-pressed="false" disabled>Compare revision</button>
+    <button data-action="interfaceView" data-icon="pair" title="Highlight interchain contacts" aria-pressed="false">Chain interface</button>
+    <button data-action="review" data-icon="review" aria-controls="workspacePanel" title="Check geometry and review revisions">Review geometry</button>
+    <button data-action="docking" data-icon="peptide" aria-haspopup="dialog" title="Ligands, binding pockets and docking">Docking</button>
+  </div>
 </header>
+<section id="suiteActions" aria-labelledby="suiteGroupLabel" hidden></section>
 <main>
   <aside id="structure" aria-label="Structure">
     <h2>Structure</h2>
@@ -87,7 +165,7 @@
     </div>
     <div class="overlay" id="mode">
       <button data-action="orbit" data-icon="orbit" title="Drag to rotate, right-drag to pan, scroll to zoom">Orbit</button>
-      <button data-action="fly" data-icon="fly" title="Drag to look around and fly with WASD">Fly</button>
+      <button data-action="fly" data-icon="fly" title="Drag to look around and fly with WASD or the arrow keys">Fly</button>
     </div>
     <div id="neighborhood" class="overlay">
       <button data-action="isolate" aria-pressed="false" title="Show the surroundings of the selected residue or ligand">Isolate</button>
@@ -96,10 +174,10 @@
     <div id="camera" class="overlay">
       <button data-action="fit" data-icon="fit" title="Fit whole structure">Fit</button>
       <button data-action="focus" data-icon="focus" title="Center on selection">Focus</button>
-      <button data-action="measure" data-icon="ruler" title="Pick 2, 3 or 4 atoms to measure distance, angle or torsion" aria-pressed="false">Measure</button>
+      <button hidden data-action="measure" aria-controls="workspacePanel" title="Pick atoms in 3D or choose them by chain, residue and name to measure distance, angle or torsion" aria-pressed="false">Measure</button>
     </div>
     <div id="flight" hidden>
-      <span>WASD move · Drag look · Space up · Ctrl down · Shift boost</span>
+      <span>WASD or arrows · Drag to look · Space up · Ctrl down · Shift boost</span>
       <label>Speed <input type="range" min="0.25" max="4" step="0.25" id="speed"><output id="rate" for="speed"></output></label>
     </div>
     <output id="measurement" hidden></output>
@@ -107,8 +185,74 @@
     <div id="notice" hidden role="status"></div>
     <div id="loading" role="status">Opening workspace…</div>
   </section>
-  <aside id="inspector" aria-label="Residue inspector">
-    <div class="switch">
+  <aside id="inspector" aria-label="Structure tools">
+    <div id="inspectorGrid" role="toolbar" aria-label="Structure tools" aria-description="Use the arrow keys to move between tools. Press Enter or Space to open one below.">
+      <button type="button" id="suiteInspect" data-panel-tool="inspect" data-icon="inspect" aria-label="Inspect" aria-pressed="true"></button>
+      <button type="button" id="suiteDesign" data-panel-tool="edit" data-icon="edit" aria-label="Design" aria-pressed="false" tabindex="-1"></button>
+      <button type="button" data-panel-tool="review" data-icon="review" aria-label="Structure review" aria-pressed="false" tabindex="-1"></button>
+      <button type="button" data-panel-tool="measure" data-icon="ruler" aria-label="Measure" aria-pressed="false" tabindex="-1"></button>
+      <button type="button" data-panel-tool="sites" data-icon="search" aria-label="Find site" aria-pressed="false" tabindex="-1"></button>
+      <button type="button" data-panel-tool="bookmarks" data-icon="bookmark" aria-label="Selections &amp; views" aria-pressed="false" tabindex="-1"></button>
+      <button type="button" data-panel-tool="annotate" aria-label="Annotate chain" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h9l9 9-8 8-10-10ZM7 8a1 1 0 1 0 2 0 1 1 0 1 0-2 0M10 15l5-5m-2 7 4-4"/></svg>
+      </button>
+      <button type="button" data-panel-tool="byProperty" aria-label="Select by property" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 8v6l-4 2v-8z"/><path d="M4 9h2m11 8h4m-2-2v4"/></svg>
+      </button>
+      <button type="button" data-panel-tool="surface" aria-label="Molecular surface" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12a6 6 0 0 1 5-6 6 6 0 0 1 11 2 5.5 5.5 0 0 1-1 11 7 7 0 0 1-11-1A6 6 0 0 1 2 12ZM6 12c2-4 4 1 6-4 1-2 4-1 4 2 0 2 3 2 1 5-1 2-4 0-6 2-3 1-6-2-5-5Z"/></svg>
+      </button>
+      <button type="button" data-panel-tool="revisions" aria-label="Revision history" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 .5 6M12 7v5l4 2.5"/></svg>
+      </button>
+      <button type="button" data-panel-tool="peptideTools" aria-label="Peptide chemistry" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8M10 3v6l-6 9a2 2 0 0 0 1.7 3h12.6a2 2 0 0 0 1.7-3l-6-9V3M7 14c3-3 7 3 10 0"/></svg>
+      </button>
+      <button type="button" data-panel-tool="peptideFormats" aria-label="Peptide formats" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21H4V3h9l5 5h-5V3M9 14h12l-3-3M21 18H9l3 3"/></svg>
+      </button>
+      <button type="button" data-panel-tool="cifReview" aria-label="mmCIF &amp; assemblies" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+      </button>
+      <button type="button" data-panel-tool="differences" aria-label="Compare structures" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3m0 5v4m0 5v3M8 6l-6 4v5l6 3ZM16 4l6 7v5l-6 2Z"/></svg>
+      </button>
+      <button type="button" data-panel-tool="surfaceArea" aria-label="Surface area" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c6 0 7-7 13-6l5 12c-6-1-7 6-13 6ZM7 8l5 12M12 4l5 12M6 15c6 0 7-7 12-6"/></svg>
+      </button>
+      <button type="button" data-panel-tool="layers" aria-label="Scene layers" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h13v10H2zM6 17h13V7M10 21h12V11"/><circle cx="6" cy="8" r="1.5"/><path d="M10 8h2"/></svg>
+      </button>
+      <button type="button" data-panel-tool="neighbors" aria-label="Contacts and neighbors" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="3.5" r="2"/><circle cx="4.5" cy="16" r="2"/><circle cx="19.5" cy="16" r="2"/><path d="M12 6v3m-5.5 6 3-1.5m5 0 3 1.5M4 11q0-4 4-6m8 0q4 2 4 6M8 19q4 2 8 0"/></svg>
+      </button>
+      <button type="button" data-panel-tool="conformation" aria-label="Conformation" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="4" cy="7" r="2"/><circle cx="20" cy="17" r="2"/><path d="m5.5 9 3 6 7-6 3 6M8 4q6-4 10 1m-4 0h4V1M16 20q-6 4-10-1m4 0H6v4"/></svg>
+      </button>
+      <button type="button" data-panel-tool="pockets" aria-label="Find binding pockets" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6c6 0 2 10 10 10S16 6 22 6v11c-4 0-3 4-10 4s-6-4-10-4Z"/><path d="m12 2 4 2.5v5L12 12 8 9.5v-5Z"/></svg>
+      </button>
+      <button type="button" data-panel-tool="prepareCopy" aria-label="Preview preparation" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 4V3h13l1 2v11h-2M6 14l2.5 3 5-6"/></svg>
+      </button>
+      <button type="button" data-panel-tool="hydrogenBonds" aria-label="Hydrogen bonds" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="4" cy="6" r="2.5"/><circle cx="20" cy="18" r="2.5"/><path d="M6.5 8 9 10m7.5 5 .4.3M10 9v7m4-7v7m-4-3.5h4"/></svg>
+      </button>
+      <button type="button" data-panel-tool="crystalContacts" aria-label="Crystal and assembly contacts" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 5-3 5 3v6l-5 3-5-3ZM3 8l5 3 5-3m-5 3v6M13 8l5-3 4 3v6l-4 3-5-3m0-6 5 3 4-3m-4 3v6M8 17l5 3 5-3m-5-1v4"/></svg>
+      </button>
+      <button type="button" data-panel-tool="inspectStructure" aria-label="Atom and structure information" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 11h2v6M10 17h4"/><circle cx="12" cy="7.5" r=".6"/></svg>
+      </button>
+      <button type="button" data-panel-tool="interfaces" aria-label="Chain interfaces" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v4q0 2 2 2h2v6h-2q-2 0-2 2v4H3ZM21 3h-8v3h3v12h-3v3h8Z"/></svg>
+      </button>
+      <button type="button" data-panel-tool="repair" aria-label="Repair geometry" aria-pressed="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3a6 6 0 0 0-5.5 8L3 17.5 6.5 21l6.5-6.5A6 6 0 0 0 21 7l-4 4-4-4 4-4Z"/></svg>
+      </button>
+      <div id="inspectorGridTip" role="tooltip" hidden></div>
+    </div>
+    <div class="switch" hidden>
       <button data-action="inspect" aria-pressed="true" data-icon="inspect">Inspect</button>
       <button data-action="edit" aria-pressed="false" data-icon="edit">Design</button>
     </div>
@@ -160,7 +304,7 @@
     <button data-action="sequence" aria-expanded="true" data-icon="down">Sequence</button>
     <select id="scope" aria-label="Filter sequence by chain"></select>
     <small id="length"></small>
-    <button data-action="bookmarks" data-icon="bookmark" aria-controls="bookmarks" aria-expanded="false" title="Save and recall selections and camera views in this project">Selections &amp; views<span id="setCount" hidden></span></button>
+    <button data-action="bookmarks" aria-controls="bookmarks" aria-expanded="false" title="Save and recall selections and camera views in this project">Selections &amp; views<span id="setCount" hidden></span></button>
     <div class="flex"></div>
     <div class="search">
       <span data-icon="search"></span>
@@ -243,6 +387,7 @@
     <div id="fields"></div>
     <div id="error" role="alert" hidden></div>
     <div class="dialogButtons">
+      <button type="button" id="entryReset" title="Restore the starting values for this form">Reset</button>
       <button type="button" class="outline" data-action="cancel">Cancel</button>
       <button class="primary" id="confirm" type="submit"></button>
     </div>
@@ -314,7 +459,7 @@
     <span id="suiteCount" role="status"></span>
   </div>
   <div id="suiteItems" tabindex="0" aria-label="Development checklist"></div>
-  <div class="suiteNote">Designer 0.34.0 · Investigator 0.21.0 · Project milestones. Future versions are provisional.</div>
+  <div class="suiteNote"><span>Designer 1.0.0 · Investigator 1.0.0 · Release candidate · Unsigned</span><button id="suiteTour" class="outline" aria-pressed="false">Five-minute tour</button></div>
 </dialog>
 </body>
 </html>

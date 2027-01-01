@@ -5,9 +5,9 @@ import {analyzeStructure} from './quality.js'
 import {resolveBookmark} from './bookmarks.js'
 import {Viewport} from './viewport.js'
 
-export function workbench({doc,body,actions,dialog,api,run,apply,action,clearError}) {
+export function workbench({doc,body,actions,dialog,api,run,apply,action,clearError,docked,workspace,followSelection,onExit}) {
   const model=doc.model
-  const selected=doc.options.selected
+  let selected=doc.options.selected
   const chains=[...new Set(model.residues.filter(r=>!r.hetero).map(r=>r.chain))]
   const display=id=>id||'Blank'
   const field=(el,id)=>el.querySelector('#edit'+id)
@@ -88,7 +88,16 @@ export function workbench({doc,body,actions,dialog,api,run,apply,action,clearErr
     const index=String(choices.push(ids)-1)
     for(const id of ['Scope','Lock'])get(id).add(new Option(text,index))
   }
-  choice('Current selection',doc.options.marked.length?[...doc.options.marked]:selected>=0?[selected]:[])
+  const selection=()=>doc.options.marked.length?[...doc.options.marked]:doc.options.selected>=0?[doc.options.selected]:[]
+  const picked=()=>selection().join(',')
+  let priorPick=picked()
+  if(docked){
+    choices.push(selection())
+    for(const id of ['Scope','Lock'])get(id).add(new Option('Current selection','0'))
+    // A newly opened entry often has its first residue selected by default.
+    // Preserve chain-wide repair unless the user selected a group explicitly.
+    if(doc.options.marked.length>1)get('Scope').value='0'
+  }else choice('Current selection',selection())
   for(const entry of doc.bookmarks.selections) {
     const {sites,missing}=resolveBookmark(model,entry)
     if(!missing)choice(entry.name,sites)
@@ -104,6 +113,30 @@ export function workbench({doc,body,actions,dialog,api,run,apply,action,clearErr
     repair:'Linked and protected sites are skipped. Trans repair rotates downstream residues for 120° ≤ |ω| < 150°. Review new contacts before accepting.'
   }
   let view,ids=[],preview=null,command=null,original
+  const canvas=get('Canvas')
+  if(docked){
+    canvas.hidden=true
+    canvas.setAttribute('aria-label','Unapplied structure preview')
+    document.getElementById('scene').append(canvas)
+    const discard=document.createElement('button')
+    discard.id='editDiscard';discard.textContent='Discard preview';discard.className='outline'
+    discard.hidden=true
+    discard.onclick=()=>invalidate()
+    get('State').parentElement.after(discard)
+    onExit(()=>{view?.dispose();view=null;canvas.remove()})
+    followSelection(()=>{
+      const key=picked()
+      if(priorPick===key)return
+      priorPick=key
+      selected=doc.options.selected
+      choices[0]=selection()
+      // Never silently broaden a selection or discard a protection mask.
+      // Require a fresh scope choice before previewing an empty selection.
+      if(chains.includes(model.residues[selected]?.chain))get('Chain').value=model.residues[selected].chain
+      invalidate()
+      refresh()
+    })
+  }
   const settings=m=>({style:m.residues.length>90?'backbone':'sticks',ligands:true,water:false,
     ghost:m!==model&&get('Ghost').checked?model:null})
   const scope=()=>get('Scope').value==='chain'?ids:get('Scope').value==='all'?
@@ -111,6 +144,12 @@ export function workbench({doc,body,actions,dialog,api,run,apply,action,clearErr
   const count=(n,key)=>n+' '+key+(n===1?'':'s')
   const score=report=>count(report.counts.error,'error')+' · '+count(report.counts.warning,'warning')
   function draw(m,focus) {
+    if(docked){
+      canvas.hidden=false
+      get('Discard').hidden=false
+      workspace.view.release()
+      view??=new Viewport(canvas)
+    }
     view.setModel(m,settings(m))
     if(m.residues.length>30&&focus!=null&&m.residues[focus])view.focus(focus)
   }
@@ -144,7 +183,15 @@ export function workbench({doc,body,actions,dialog,api,run,apply,action,clearErr
   }
   function invalidate() {
     clearError()
-    if(preview&&view)draw(model,ids[+get('Start').value])
+    if(docked){
+      canvas.hidden=true
+      get('Discard').hidden=get('Ghost').parentElement.hidden=true
+      for(const id of ['Scope','Lock']){
+        const choice=get(id).querySelector('option[value="0"]')
+        choice.disabled=!choices[0].length
+        choice.textContent=choices[0].length?'Selection · '+choices[0].length+' sites':'Select sites in 3D first'
+      }
+    }else if(preview&&view)draw(model,ids[+get('Start').value])
     command=preview=null
     get('State').textContent='Original'
     get('Apply').disabled=true
@@ -198,7 +245,7 @@ export function workbench({doc,body,actions,dialog,api,run,apply,action,clearErr
       other:e.mode==='split'?get('Split').value:get('Join').value}
   }
   get('Ghost').onchange=()=>view.update({ghost:preview&&get('Ghost').checked?model:null})
-  get('Fit').onclick=()=>view.fit()
+  get('Fit').onclick=()=>docked&&!preview?workspace.view.fit():view.fit()
   body.querySelector('.editForm').oninput=e=>{
     invalidate()
     if(['editMode','editChain'].includes(e.target.id))refresh()
@@ -211,6 +258,8 @@ export function workbench({doc,body,actions,dialog,api,run,apply,action,clearErr
   get('Preview').onclick=()=>{
     invalidate()
     run('Checking proposed geometry…',()=>{
+      if(docked&&!choices[0].length&&(get('Lock').value==='0'||(['repair','move'].includes(mode())&&get('Scope').value==='0')))
+        throw Error('Choose sites in the model, or adjust the scope and protection fields.')
       const e=read(),out=editModel(model,e)
       return {e,out,report:analyzeStructure(out.model)}
     },({e,out,report})=>{
@@ -229,15 +278,18 @@ export function workbench({doc,body,actions,dialog,api,run,apply,action,clearErr
         return p
       }))
       get('Apply').disabled=false
+      if(docked){
+        get('Ghost').parentElement.hidden=false
+        body.querySelector('.editReview').scrollIntoView({block:'start'})
+      }
     })
   }
   get('Apply').onclick=()=>apply('Applying revision…',()=>api.editStructure(command,preview.focus))
-  dialog.addEventListener('close',()=>view?.dispose(),{once:true})
+  if(!docked)dialog.addEventListener('close',()=>view?.dispose(),{once:true})
   return ()=>{
     refresh()
     original=analyzeStructure(model)
     invalidate()
-    view=new Viewport(get('Canvas'))
-    draw(model,selected)
+    if(!docked){view=new Viewport(canvas);draw(model,selected)}
   }
 }

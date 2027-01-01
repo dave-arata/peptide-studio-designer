@@ -1,0 +1,96 @@
+/* Local, review-first molecular drawing workspace */
+#chemEditor {
+  width:min(1220px,97vw); height:min(870px,95vh); max-width:none; max-height:none;
+  padding:0; overflow:hidden; background:var(--paper); font-size:13px;
+}
+#chemEditor[open] { display:grid; grid-template-rows:auto auto minmax(0,1fr) auto }
+#chemEditor header { padding:9px 14px; gap:7px; background:var(--shade) }
+#chemEditor header h2 { white-space:nowrap }
+#ceTitle,#ceSize { flex:1; color:var(--muted); overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#chemEditor :is(.ceInput,.ceTools,.ceRow,.ceBar,.ceFooter,.ceCaption,.ceCanonical,#ceTabs,#ceModes) { display:flex; align-items:center; gap:6px }
+#chemEditor .ceInput { padding:8px 14px; border-bottom:1px solid var(--line) }
+#ceText { flex:1; height:32px; min-height:30px; max-height:15vh; resize:vertical; font:12px/1.5 var(--mono); white-space:pre; overflow:auto }
+#chemEditor .ceDesk { min-height:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(310px,31%) }
+#chemEditor .ceMain { display:grid; grid-template-rows:auto minmax(90px,1fr) auto auto auto; min-width:0; overflow:auto }
+#chemEditor .ceTools,#chemEditor .ceBar { padding:8px 12px; flex-wrap:wrap }
+#chemEditor .ceTools { border-bottom:1px solid var(--rule) }
+#ceModes { gap:2px; margin-right:auto }
+#ceModes button,#ceTabs button { border-radius:4px; padding:0 8px }
+#ceModes button[aria-pressed=true],#ceTabs button[aria-pressed=true] { box-shadow:inset 0 -2px var(--teal) }
+#ceBoard { position:relative; min-height:0; background:radial-gradient(#e8eff1 .75px,transparent .85px); background-size:18px 18px }
+#ceGraph { width:100%; height:100%; display:block; pointer-events:auto; touch-action:none; cursor:crosshair; text-anchor:middle; user-select:none }
+#ceGraph text { font-family:"Segoe UI",sans-serif; font-weight:600; dominant-baseline:central }
+#ceGraph g { cursor:pointer }
+#ceGraph g:hover circle { fill:#cef1ea }
+#ceGraph g:hover line:last-child { stroke:#13887833 }
+#ceEmpty { position:absolute; inset:0; display:grid; place-items:center; color:var(--muted); pointer-events:none; padding:25px; text-align:center }
+#ce3D { position:absolute; right:8px; top:8px; z-index:1; width:min(220px,36%); max-height:calc(100% - 16px); overflow:auto; padding:6px 8px; border-radius:5px; background:#fff; border:1px solid var(--line) }
+#ce3D summary { color:var(--green); font-weight:600 }
+#ce3DGraph { display:block; width:100%; aspect-ratio:1; max-height:28vh; pointer-events:auto; touch-action:none; cursor:grab }
+#ce3DGraph:active { cursor:grabbing }
+#ce3DGraph circle[data-source] { cursor:pointer }
+#ce3DGraph circle[data-source]:hover { stroke:#086c65; stroke-width:2 }
+#ce3DInfo { font-size:12px; color:var(--ink); user-select:text }
+#ceBoard:has(#ce3D[open]:not([hidden])) #ceGraph { width:calc(100% - min(220px,36%) - 12px) }
+#ceBoard:has(#ce3D[open] #ceOverlay:not([hidden])) #ceGraph { width:calc(100% - min(264px,42%) - 12px) }
+#ce3D[open]:has(#ceOverlay:not([hidden])) { width:min(264px,42%) }
+#ce3D #ceOverlay label { display:grid; gap:3px; margin-top:6px; font-size:12px; color:var(--muted) }
+#ce3D #ceOverlay select { width:100%; min-width:0; padding-block:2px; font-size:12px; text-overflow:ellipsis }
+#ce3D #ceRegion { border-left:4px solid var(--line) }
+#ce3D #ceRegionDetail { font-size:12px; line-height:1.4; color:var(--ink); user-select:text }
+#ce3D #ceNearest { font-size:12px; margin-block:4px; padding-inline:7px; white-space:normal }
+#ce3D #ceOverlay[hidden]~#ceOverlayInfo { display:none }
+#ce3D #ce3DGraph g[data-region] { pointer-events:none }
+#chemEditor .ceBar { border-top:1px solid var(--rule) }
+#chemEditor .ceCaption { font-size:12px; gap:10px; padding:0 12px 7px; color:var(--muted); justify-content:space-between }
+#ceLink { flex-shrink:0; color:var(--green) }
+#chemEditor .ceCanonical { padding:0 12px 10px }
+#chemEditor .ceCanonical input { flex:1; font:12px var(--mono) }
+#chemEditor aside { display:flex; flex-direction:column; min-height:0; padding:0; border-left:1px solid var(--line); background:var(--shade); overflow:hidden }
+#chemEditor #ceTabs { padding:8px; gap:1px; background:white; border-bottom:1px solid var(--line); justify-content:space-around; flex-wrap:wrap }
+#chemEditor aside>section { flex:1 1 auto; display:flex; flex-direction:column; gap:9px; align-items:stretch; overflow:auto; min-height:0; padding:12px }
+#chemEditor aside>section>* { flex-shrink:0 }
+#chemEditor aside p,#chemEditor aside pre,#ceWarnings,#ceStatus { user-select:text; overflow-wrap:anywhere }
+#chemEditor aside p { color:var(--muted); font-size:12px }
+#chemEditor aside pre { margin:5px 0; font:12px/1.5 var(--mono); white-space:pre-wrap }
+#chemEditor aside summary { color:var(--green); font-weight:600 }
+#chemEditor aside label { justify-content:space-between }
+#chemEditor aside label:has(textarea) { flex-direction:column; align-items:stretch }
+#chemEditor aside textarea { resize:vertical; font:12px/1.4 var(--mono); width:100% }
+#chemEditor aside select,#chemEditor aside input { max-width:68% }
+#chemEditor aside input[type=number] { width:92px }
+#chemEditor .ceGrid { border:1px solid var(--line); border-radius:5px; padding:8px; margin:0; min-width:0; display:grid; grid-template-columns:1fr 1fr; gap:6px }
+#chemEditor .ceGrid legend { padding:0 4px; color:var(--muted) }
+#chemEditor .ceGrid label { min-width:0; gap:4px; font-size:12px }
+#chemEditor .ceGrid label input { min-width:0; width:55%; max-width:70px }
+#chemEditor .ceRow { flex-wrap:wrap }
+#chemEditor #ceSteps { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:7px 0 }
+#chemEditor #ceSteps label { justify-content:flex-start; font-size:12px }
+#ceIsomers button,#ceBondList button { text-align:left; white-space:normal; overflow-wrap:anywhere }
+#cePreview { width:100%; max-height:240px; object-fit:contain; background:white; border:1px solid var(--line); border-radius:5px }
+#ceChanges,#ceIdentity { display:grid; gap:7px }
+#chemEditor .ceFooter { padding:8px 14px; border-top:1px solid var(--line); background:var(--shade) }
+#chemEditor .ceFooter>div { flex:1; min-width:0; overflow:auto; max-height:min(100px,14vh) }
+#chemEditor .ceError,#ceWarnings { color:#91391c }
+#chemEditor :focus-visible { outline:2px solid #06675f; outline-offset:-2px }
+@media(max-width:910px) {
+  #chemEditor .ceInput { flex-wrap:wrap }
+  #ceText { min-width:160px }
+  #chemEditor .ceTools,#chemEditor .ceBar { padding:4px; gap:3px }
+  #chemEditor aside>section { padding:8px }
+}
+@media(max-width:695px) {
+  #chemEditor[open] { overflow:auto; display:block }
+  #chemEditor .ceDesk { display:block }
+  #chemEditor .ceMain { height:440px }
+  #chemEditor aside { border-top:1px solid var(--line) }
+  #chemEditor header,#chemEditor .ceFooter { flex-wrap:wrap }
+}
+
+#ceMarks:not([hidden]){border-block:1px solid var(--line);margin:8px 0;padding:7px 0}
+#ceMarks summary{cursor:pointer;font-weight:600;color:#155f67}
+#ceMarks .ceRow{display:flex;gap:5px;flex-wrap:wrap}
+#ceMarks button{font-size:12px;padding:4px 8px}
+#ceMarks #ceCore{border-left:4px solid #165e84}
+#ceMarks #ceAttach{border-left:4px solid #ad5515}
+#ceMarks #ceExit{border-left:4px solid #88378c}

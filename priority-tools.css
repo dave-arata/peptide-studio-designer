@@ -1,0 +1,82 @@
+/* Narrow controllers share the panel header, status and footer. Their lists
+   move with the rest of the form instead of introducing a second scroll area. */
+#inspector #toolDialog:is([data-tool=neighbors],[data-tool=pockets],[data-tool=interfaces],[data-tool=repair]) {
+  & #toolBody {grid-template-columns:minmax(0,1fr);gap:10px;line-height:1.45}
+  & :is(.ptRow,.ptFields,.ptAxes,.ptList,.ptDetails,.ptOption,.ptPager) {min-width:0}
+  & :is(input,textarea,select) {min-width:0;max-width:100%;font-size:12px}
+  & :is(input[type=checkbox],input[type=radio]) {flex:none}
+  & :is(label,button) {white-space:normal;overflow-wrap:anywhere;line-height:1.32}
+  & :is(select,input:not([type=checkbox],[type=radio],[type=range])) {width:100%;height:28px;padding:3px 4px}
+  & .ptRow {display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+  & .ptRow > :is(button,label) {flex:1 1 72px;min-width:0}
+  & .ptRow > select {flex:1 1 100px}
+  & .ptRow:has(#ptRadius) {
+    display:grid;grid-template-columns:minmax(0,1fr) repeat(2,42px);align-items:end
+  }
+  & :is(.ptAxes,.ptFields) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:end}
+  & .ptAxes {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  & :is(.ptFields,.ptAxes) label {
+    display:flex;min-width:0;align-items:stretch;gap:4px;
+    flex-direction:column;font-size:12px;font-weight:600
+  }
+  & .ptFields > :only-child {grid-column:1/-1}
+  & .ptOption {display:flex;gap:6px;align-items:center;min-height:24px}
+  & .ptList {display:flex;flex-direction:column;gap:0}
+  & .ptList .ptSite {
+    display:flex;align-items:flex-start;justify-content:center;gap:3px;
+    flex-direction:column;width:100%;padding:7px 8px;text-align:left;
+    border-bottom:1px solid var(--line);border-radius:2px
+  }
+  & .ptSite :is(span,small) {display:block;min-width:0;max-width:100%;overflow-wrap:anywhere}
+  & .ptSite span {font-weight:600}
+  & .ptSite small {font-size:12px;line-height:1.38;font-weight:400}
+  & .ptSite:is([aria-current]:not([aria-current=false]),[aria-pressed=true]) {
+    color:var(--green);background:var(--light);box-shadow:inset 3px 0 var(--teal)
+  }
+  & .ptStatus {
+    border-radius:4px;padding:7px 8px;background:var(--light);color:var(--green);
+    font-size:12px;line-height:1.43;font-variant-numeric:tabular-nums;user-select:text
+  }
+  & .ptStatus:empty {display:none}
+  & .ptNote {display:block;color:var(--muted);font-size:12px;line-height:1.45;user-select:text}
+  & .ptPager {display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:12px}
+  & .ptPager > :is(small,span) {text-align:center;font-variant-numeric:tabular-nums}
+  & .ptPager button {padding-inline:4px;flex:0 1 auto}
+  & .ptDetails > summary {color:var(--green);font-weight:600;cursor:pointer;line-height:1.4;padding:4px 0}
+  & .ptDetails[open] > :not(summary) {margin-block:6px}
+}
+
+/* The form stays usable for all workbench operations. Only the temporary
+   working model occupies the main scene. */
+#scene:has(> #editCanvas:not([hidden])) > :is(#viewport,.overlay,#flight,#measurement,#hover) {visibility:hidden}
+#scene:has(> #editCanvas:not([hidden])) > #notice {z-index:3}
+#scene > #editCanvas {
+  position:absolute;inset:0;z-index:2;width:100%;height:100%;
+  border:0;background:#f3f7fa
+}
+#scene > #editCanvas canvas:focus-visible {outline:2px solid var(--teal)!important;outline-offset:-2px}
+#inspector #toolDialog[data-tool=repair] {
+  & :is(.editForm,.editReview) {gap:9px}
+  & .editForm .editRow {display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+  & :is(#editRotate,#editShift).editRow {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  & :is(#editShift,#editRotate) label {display:grid;gap:2px;font-size:12px}
+  & #editLetters {width:100%;resize:vertical}
+  & #editSeq {font-size:12px;line-height:1.35;max-height:66px;padding:6px}
+  & #editChecks {gap:5px}
+  & #editChecks label {align-items:baseline;font-size:12px;line-height:1.4}
+  & .editReview {padding-top:9px;border-top:1px solid var(--line)}
+  & .editReview .editRow {flex-wrap:wrap;gap:5px}
+  & #editState {flex:1 1 96px;font-size:12px;color:var(--green)}
+  & #editScore {padding:8px;font-size:12px;font-variant-numeric:tabular-nums}
+  & #editNotes:empty {display:none}
+  & :is(#editNotes,#editDelta) {font-size:12px;max-height:none;overflow:visible}
+  & #editDelta b {min-width:0;display:block}
+}
+
+/* Keep each result readable when there are more pockets than fit at once. */
+#inspector #toolDialog[data-tool=pockets] #dkFound {
+  max-height:none;overflow:visible
+}
+#inspector #toolDialog[data-tool=pockets] #dkFound .ptSite {
+  flex:none;min-height:47px
+}

@@ -1,0 +1,67 @@
+#pairedReview[open]{width:min(1150px,96vw);max-width:none;max-height:94vh;padding:0;border-radius:7px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;font:13px/1.46 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);background:white}
+#pairedReview :is(header,footer,.prRow,#prTitle){display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap;height:auto}
+#pairedReview :is(header,footer){padding:11px 17px;background:var(--shade)}
+#pairedReview header,#prLead{border-bottom:1px solid var(--line)}
+#pairedReview footer{border-top:1px solid var(--line)}
+#pairedReview h2,#prStatus,#prScope{flex:1;min-width:165px}
+#pairedReview h2{font-size:17px;margin:0}
+#pairedReview h3{font-size:15px;margin:0}
+#pairedReview h4{font-size:13px;margin:14px 0 5px}
+#pairedReview p{margin:4px 0 8px}
+#pairedReview :is(p,th,td,code,strong,#prStatus){overflow-wrap:anywhere}
+#pairedReview :is(small,#prStatus,#prCriteria,#prShowing,#prInfo,.prRow span){color:#496270;font-size:12px}
+#pairedReview #prStatus.prWarning{color:#962d13}
+#pairedReview #prStart{padding:32px;max-width:760px;overflow:auto}
+#prStart button{margin-top:10px}
+#prContent{display:flex;flex-direction:column;min-height:0;overflow:auto;user-select:text}
+#prLead{padding:13px 18px}
+#prTitle strong{font-size:15px}
+#prState{font-weight:600;color:#875013}
+#prScores{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(250px,1fr);align-items:center;gap:25px;margin-top:12px}
+#prCounts{border-left:2px solid #afccc8;padding-left:16px}
+#prCounts strong{color:#08695f;font-size:14px}
+#prCounts p{margin:3px 0}
+#prRates .prRate{display:grid;align-items:center;grid-template-columns:77px 40px minmax(35px,1fr) 52px 105px;gap:10px;margin:6px 0}
+#prRates .prBar{position:relative;height:3px;background:#dce5ea;color:#556e84}
+#prRates .prRate:nth-child(2) .prBar{color:#007969}
+#prRates .prBar i,#prRates .prBar b{position:absolute;display:block;background:currentColor;top:-1px;height:5px;border-radius:4px}
+#prRates .prBar b{top:-5px;width:13px;height:13px;border:2px solid white;transform:translateX(-50%);border-radius:50%}
+#prLayout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(345px,1fr);min-height:260px;height:min(458px,53vh)}
+#prLayout section{overflow:auto;min-width:0;padding:13px 17px}
+#prCases{border-right:1px solid var(--line)}
+#prCases label{display:flex;align-items:center;gap:9px;min-width:0;margin:0}
+#prCases select{margin:0;width:auto;max-width:100%}
+#pairedReview .prRow{justify-content:space-between}
+#pairedReview table{width:100%;border-collapse:collapse;margin:10px 0;text-align:left;font-size:12.5px;table-layout:fixed}
+#prDetail th:first-child{width:43%}
+#prRows table th:last-child{width:19%}
+#pairedReview :is(th,td){padding:7px 6px;border-bottom:1px solid #dce5ea;vertical-align:middle}
+#pairedReview th{background:#f1f5f7;font-weight:600}
+#prRows td button{padding:4px 7px;color:#007367;max-width:100%;height:auto;white-space:normal;display:block;font-size:12.5px}
+#prRows tr:has([aria-pressed=true]){background:#e8f6f2}
+#prRows button[aria-pressed=true]{background:#05776e;color:white}
+#prRows .prHit{color:#006359;font-weight:600}
+#prRows .prMiss{color:#964319}
+#prRows .prAbsent{color:#586b74;font-style:italic}
+#prRows small{display:block}
+#prDetail .prStateLine{padding:6px 9px;background:#eff4f7;font-weight:600}
+#prDetail .prStateLine p{font-weight:400;margin:3px 0}
+#pairedReview summary{cursor:pointer;color:#00685e;font-weight:600}
+#prDetail details{margin-top:9px}
+#pairedReview code{font:12px var(--mono);color:#425e6c}
+#prMethod{border-top:1px solid var(--line);padding:10px 17px}
+#prInfo{max-height:175px;overflow:auto;padding:8px 0}
+@media(max-width:950px){
+  #prLayout{display:block;height:auto;min-height:auto}
+  #prLayout section{max-height:345px;overflow:auto}
+  #prScores{grid-template-columns:1fr;gap:8px}
+  #prCounts{padding-left:0;border:0}
+  #prCases{border-right:0;border-bottom:1px solid var(--line)}
+  #prContent :is(#prLayout,#prLead,#prMethod){flex:none}
+}
+@media(max-width:535px){
+  #prRates .prRate{grid-template-columns:75px 39px minmax(20px,1fr) 42px}
+  #prRates .prRate span:last-child{grid-column:3/-1}
+  #prRows table{min-width:398px}
+  #prRows{overflow:auto}
+}

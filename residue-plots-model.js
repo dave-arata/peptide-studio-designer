@@ -143,13 +143,53 @@ export function residueReport(model){
   return report
 }
 
+// Plot history is local to this window. Remember molecular identity, never tab,
+// residue or atom offsets. A later revision may have shifted all three.
+export const plotModelId=d=>String(d.model.cif?.model??d.original?.model?.cif?.model??d.model.modelId??1)
+export function plotTarget(d,ri,metric,atom){
+  if(!d||d.preview||!Object.hasOwn(metrics,metric))throw Error('Choose a point on the current revision.')
+  const r=d.model.residues[ri]
+  if(!r||r.hetero)throw Error('Choose a polymer residue.')
+  const atoms=d.model.atoms
+  if(atom==null){
+    const sites=representative(atoms,r.atoms)
+    atom=sites.get('CA')??sites.get('P')??sites.values().next().value??r.atoms[0]
+  }
+  const a=atoms[atom]
+  if(!a||a.ri!==ri||!r.atoms.includes(atom))throw Error('Choose an atom in this residue.')
+  const {chain,name,number,icode,segment}=r
+  return {entryId:d.entryId,title:d.name,revision:d.cursor,model:plotModelId(d),metric,
+    site:{chain,name,number,icode,segment},
+    atom:{name:a.name,altloc:a.altloc,element:a.element,serial:a.serial},
+    coordinates:[a.x,a.y,a.z]}
+}
+
+export function locatePlotTarget(entries,target){
+  const matches=entries.filter(d=>d.entryId===target.entryId)
+  if(matches.length!==1)throw Error('The original entry is closed or ambiguous. Reopen the correct entry first.')
+  const d=matches[0]
+  if(d.preview||plotModelId(d)!==target.model)throw Error('The original model is unavailable. Check the model or close the preview.')
+  const same=(row,keys)=>Object.entries(keys).every(([k,v])=>row[k]===v)
+  const sites=d.model.residues.filter(r=>!r.hetero&&same(r,target.site))
+  if(sites.length!==1)throw Error('Residue identity changed or is ambiguous. Pick a fresh point.')
+  const ri=d.model.residues.indexOf(sites[0])
+  const atoms=sites[0].atoms.filter(i=>d.model.atoms[i]?.ri===ri&&same(d.model.atoms[i],target.atom))
+  if(atoms.length!==1)throw Error('The original atom, serial or alternate location changed. Pick a fresh point.')
+  const a=d.model.atoms[atoms[0]]
+  return {doc:d,tab:entries.indexOf(d),ri,atom:atoms[0],
+    changed:d.cursor!==target.revision||[a.x,a.y,a.z].some((x,i)=>x!==target.coordinates[i])}
+}
+
 export function residueCSV(doc){
   const {rows,areaNote}=residueReport(doc.model),selection=new Set(selectedSites(doc.options))
+  const a=doc.model.atoms[doc.options.atom]
+  const atom=r=>a&&a.ri===r.ri&&doc.options.selected===r.ri?[a.name,a.serial,a.altloc]:['','','']
   return csv([['entry_id','revision','selected','active','residue_index','polymer_order','chain','number','insertion','segment','name',
     'phi_deg','psi_deg','reference','quality_2deg','exposure_A2','polar_A2','nonpolar_A2','hydropathy_KD','side_chain_rotors',
-    'missing','charge_source','area_note','scope','sampling','reference_source'],
+    'missing','charge_source','area_note','scope','sampling','reference_source','model_id','selected_atom_name','selected_atom_serial','selected_atom_altloc'],
     ...rows.map(r=>[doc.entryId,doc.cursor,selection.has(r.ri),doc.options.selected===r.ri,r.ri,r.order,r.chain,r.number,r.icode,r.segment,r.name,
-      r.phi,r.psi,r.reference,r.quality,r.exposed,r.polar,r.nonpolar,r.hydropathy,r.rotatable,r.missing,r.chargeSource,areaNote,scope,methods.exposed,methods.rama])])
+      r.phi,r.psi,r.reference,r.quality,r.exposed,r.polar,r.nonpolar,r.hydropathy,r.rotatable,r.missing,r.chargeSource,areaNote,scope,methods.exposed,methods.rama,
+      plotModelId(doc),...atom(r)])])
 }
 
 export async function residuePin(doc,metric){
@@ -159,10 +199,14 @@ export async function residuePin(doc,metric){
   const {ri,chain,number,icode,segment,name,quality,chargeSource,reference,missing}=r
   const {phi,psi,exposed,polar,nonpolar,hydropathy,rotatable}=r
   const values={phi,psi,exposed,polar,nonpolar,hydropathy,rotatable}
-  const context=[selectedSites(options).length+' selected',scope,areaNote].filter(Boolean).join(' · ')
+  const atom=options.atom,a=model.atoms[atom]
+  const target=a?.ri===ri?plotTarget(doc,ri,metric,atom):null
+  const siteAtom=a?.ri===ri?'Selected atom '+a.name+' #'+a.serial+(a.altloc?' alt '+a.altloc:''):''
+  const context=[selectedSites(options).length+' selected','Model '+plotModelId(doc),siteAtom,scope,areaNote].filter(Boolean).join(' · ')
   const [lineage,structureHash]=await Promise.all([revisionLineage(doc),hashText(inspectionPDB(model))])
-  if(doc.model!==model||doc.cursor!==revision||doc.preview||doc.options.selected!==ri)throw Error('Selection or revision changed. Pick the point again.')
+  if(doc.entryId!==entryId||doc.model!==model||doc.cursor!==revision||doc.preview||doc.options.selected!==ri||doc.options.atom!==atom)
+    throw Error('Selection or revision changed. Pick the point again.')
   const method=(['polar','nonpolar'].includes(metric)?methods.exposed+' ':'')+methods[metric]
-  return {format:'peptide-studio-residue/1',entryId,revision,structureHash,lineage,site:{ri,chain,number,icode,segment,name},
+  return {format:'peptide-studio-residue/1',entryId,revision,structureHash,lineage,modelId:plotModelId(doc),target,site:{ri,chain,number,icode,segment,name},
     metric,value:metric==='rama'?null:values[metric],units:metrics[metric][1],values,quality,chargeSource,context,method,reference,missing}
 }

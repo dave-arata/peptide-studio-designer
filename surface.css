@@ -17,3 +17,18 @@
 #surfaceLegend span::before { content:""; width:9px; height:9px; border-radius:2px; background:#3d86c0 }
 #surfaceLegend span:nth-child(2)::before { background:#e5e1d7 }
 #surfaceLegend span:last-child::before { background:#e49342 }
+#wpContent #surfaceSettings {
+  padding:10px 12px 16px; gap:12px; align-content:start;
+  grid-template-columns:minmax(0,1fr); font-size:13px;
+}
+#wpContent #surfaceSettings label {display:flex;align-items:center;cursor:pointer}
+#wpContent #surfaceSettings .surfaceRange {display:grid;gap:5px}
+#wpContent #surfaceSettings select {min-width:0;max-width:72%;height:30px}
+#wpContent #surfaceStatus {font-size:12px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+#wpContent #surfaceReset {font-size:12px;color:var(--teal)}
+#wpContent #surfaceArea {width:100%}
+#surfacePresets {border-block:1px solid var(--line);padding:8px 0}
+#surfacePresets summary {font-weight:600;color:var(--green);cursor:pointer}
+#surfacePresets > div {display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin-top:7px}
+#surfacePresets input {min-width:0;width:100%}
+#surfacePresets button {font-size:12px;padding:0 6px}

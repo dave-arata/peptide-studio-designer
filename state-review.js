@@ -219,7 +219,7 @@ function methods(root,report){
 }
 
 export function stateReview({io,openOverlay},{id,jobId=id}={}){
-  if(document.querySelector('dialog[open]'))return
+  if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return
   document.getElementById('stateReview')?.remove()
   if(!document.getElementById('srStyle'))document.head.append(Object.assign(el('link'),{
     id:'srStyle',rel:'stylesheet',href:new URL('./state-review.css',import.meta.url).href}))

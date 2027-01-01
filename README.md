@@ -1,24 +1,275 @@
 # Peptide Studio
 
-Desktop CAD for peptides, proteins and antibodies. This is a local engineering preview. [Suite roadmap](SUITE-ROADMAP.md) · [Roadmap and acceptance tests](ROADMAP.md) · [BioLuminate manual comparison](BIOLUMINATE-GAPS.md) · [Example sources and CDR mappings](examples/README.md)
+Desktop CAD for peptides, proteins and antibodies. [Peptide Studio 1.0.0](RELEASE-CANDIDATE.md) is an unsigned Windows x64 release candidate. [Suite roadmap](SUITE-ROADMAP.md) · [Roadmap and acceptance tests](ROADMAP.md) · [BioLuminate manual comparison](BIOLUMINATE-GAPS.md) · [Example sources and CDR mappings](examples/README.md)
+
+**Download one installer** · [Classic Windows wizard](https://github.com/dave-arata/peptide-studio-designer/releases/download/v1.0.0-rc.1/Peptide-Studio-1.0.0-Wizard.exe) · [Quick setup](https://github.com/dave-arata/peptide-studio-designer/releases/download/v1.0.0-rc.1/Peptide-Studio-1.0.0-Setup.exe) · [Checksums and release notes](https://github.com/dave-arata/peptide-studio-designer/releases/tag/v1.0.0-rc.1)
 
 ![D1.3 Fab bound to lysozyme, with heavy chain residue 100 selected in the 3D view, sequence and inspector](workspace.png)
 
 Open **File → Suite roadmap** to search the combined checklist or show remaining work across Designer, Investigator, Compute Scheduler and Research Campaigns.
 
-## Designer 0.34.0 and Investigator 0.21.0
+For the [RDKit upgrade plan](SUITE-ROADMAP.md#rdkit-in-peptide-studio), search **RDKit** with **Remaining work** selected. Add **0.37** for the drawing editor, **0.38** for compound searches, **0.39** for peptide chemistry or **Later** for specialist tools after 1.0. The [chemistry coverage table](ROADMAP.md#rdkit-coverage) separates current tools from proposed features.
+
+## Peptide Studio 1.0.0
+
+**Cancer Hitman** supports Claude and Kimi alongside Codex, Antigravity, Gemini and local Ollama. Open **Agent → Settings → Provider**, choose the model and select a reasoning level. Leave the default to let the provider decide. The [provider guide](RELEASE-CANDIDATE.md#cancer-hitman) describes account requirements and how requests leave your computer.
+
+Designer, Investigator, Campaigns and Scheduler are versioned together. Start with the [five-minute tour](BETA-TOUR.md) or **Ctrl+Shift+G → CPU check**. In **Planning only** you can edit and export a campaign without installing Python. See [setup and recovery](WINDOWS-PREVIEW.md), [methods and limits](METHODS-AND-LIMITS.md), [chemistry acceptance](CHEMISTRY-ACCEPTANCE.md), [Scheduler acceptance](SCHEDULER-ACCEPTANCE.md) and [support](SUPPORT.md).
+
+## Designer 0.42.0 and Investigator 0.29.0
+
+Start with the [Windows preview guide](WINDOWS-PREVIEW.md). Open **File → Suite roadmap → Five-minute tour** or use **Compare → Assay series → Open offline example** to inspect a saved analysis without launching a worker. The [offline tour](BETA-TOUR.md), [RDKit support matrix](RDKIT-SUPPORT.md) and [independent software check](ASSAY-REVIEW-CHECK.md) are bundled in the app. The setup is an unsigned local preview.
+
+## Designer 0.41.0 and Investigator 0.28.0
+
+**Workspace.** One toolbar groups commands under File, Edit, Prepare, Predict, Compare, Run and Examples & validation. **File** brings together new projects, opening files, PDB search, saving, sharing and exports. Click **?** beside a menu command to read its purpose and options, or focus the command and press **F1**. Escape closes the guide first. Press the arrow keys to navigate or Escape to return. The scope strip names the active tab, revision and selection. Clear a selection to find a site by chain and number in the inspector. Hover over the small handle halfway down either edge or reach it with Tab. **Agent** opens from the left and **Compute** from the right. Drag either tab up or down to move it.
+
+**File → Preferences** groups Workspace, Chain names, Display, Navigation, Agent and Compute. Display and navigation settings apply to new entries. Check **Also apply** to change the current view. Opening a saved project preserves its own view. Use **File → New peptide** or **Ctrl+N** to start a new chain.
+
+**Chain names.** The chain list uses deposited molecule names when the PDB or mmCIF records identify the chain unambiguously. Click the pencil or press F2 in a chain row. Enter saves a local name, Escape cancels and Reset clears the override. Save the project to keep these names. Coordinates, numbering, chain IDs, roles and calculation inputs remain unchanged. Use the original IDs in commands.
+
+**Select by property.** Use the funnel in row two for groups such as hydrophobic, aromatic or charged residues. Choose the whole model, a chain or your current selection. Check the match count before replacing, adding or removing sites. The groups use residue identities and can overlap. They do not calculate charge at a particular pH.
+
+**Right sidebar.** Hover over an icon to see its name. The teal icon marks the active tool. Click any icon to switch the controls below the grid. With the grid focused, use the arrow keys to move and Enter or Space to choose. Home and End jump to the first and last tools. Use **Commands → Sidebar** (Ctrl+Shift+P) to search by name, including when the sidebar is hidden. Use **?** or **F1** in the sidebar for a guide to the current controls. Closing the guide leaves fields and previews intact. Collapse the grid with the chevron beside **?** to give the tool more space.
+
+| Grid position | First row | Second row | Third row |
+| --- | --- | --- | --- |
+| 1 | **Inspect** shows contacts and geometry. | **Selections & views** stores sites and camera positions. | **Peptide chemistry** follows the selected residue and checks the chosen edit. |
+| 2 | **Design** previews substitutions and adjusts torsions. | **Annotate chain** edits the chain role and CDR ranges. | **Peptide formats** checks sequences, FASTA and HELM. |
+| 3 | **Structure review** lists geometry findings. Click a finding to locate it in 3D. | **Select by property** filters groups of residues, ligands, ions or water in the current entry. | **mmCIF & assemblies** reviews models, copies and export limits. |
+| 4 | **Measure** picks atoms by name or in 3D. | **Molecular surface** adjusts atoms, colors, probe radius and opacity. | **Compare structures** fits a reference and locates changes by site. |
+| 5 | **Find site** filters residues, ligands and water. Select a result to focus it while keeping the search open. | **Revision history** lists this project's edits. Select a revision to return to it. | **Solvent-accessible area** sets up a measurement and displays saved results. |
+
+Use the back arrow to return to Inspect or Design. Where available, the diagonal arrow expands the tool and **Dock** returns it to the sidebar. Unfinished peptide and chain forms stay in memory while you switch tools. A chain draft belongs to the same tab, model and revision. Cancel discards the draft, and Reset restores the starting fields.
+
+| Grid position | Fourth row | Fifth row |
+| --- | --- | --- |
+| 1 | **Scene layers** adjusts visibility, style, saved atom sets and clipping. | **Hydrogen bonds** filters candidate contacts by distance, angle and partner. |
+| 2 | **Contacts and neighbors** isolates or selects a shell around a residue. | **Crystal and assembly contacts** shows neighboring copies around a selected site. |
+| 3 | **Conformation** previews torsion changes and restores the original if cancelled. | **Atom and structure information** shows atom identifiers, occupancy and B factors. |
+| 4 | **Find binding pockets** finds cavities, fits and saves a search box, and selects lining sites. | **Chain interfaces** filters contact pairs and exports the filtered list. |
+| 5 | **Preview preparation** compares proposed changes with the original before making a copy. | **Repair geometry** previews changes and rescored geometry before applying a revision. |
+
+Select a result in Compare structures or Solvent-accessible area to focus it in 3D. The list and filters stay open so you can step through several sites. Collapse the settings to see more results. Peptide formats remembers the input and checked conversions for each open tab. See the [sidebar checklist](SIDEBAR-PLAN.md) for proposed additions.
+
+**Surface presets.** Save the current display settings under a local name and reuse them on another structure. Applying a preset leaves the active selection and the Show surface switch unchanged. **Calculate area** switches to the Solvent-accessible area panel with the chosen probe radius. Use **Queue held task** to submit the full model.
+
+**Measure.** Choose atoms in the model or use the chain, residue and atom selectors and press **Add atom**. The second pick gives a distance, the third an angle and the fourth a dihedral. **Undo last** removes one pick. A fifth pick begins a new measurement. **Done** exits the tool.
+
+**Chemistry.** Start with **Compare → Assay series → Example**. Inspect a measured series alongside structures, sort the results, examine substitutions, and review ties, excluded records and ranking metrics. Select **Try grouped split** for a 16-structure practice table. For a real CSV, enable **Plan split before viewing CSV** to keep scores hidden while grouping compounds by scaffold, target and family. Preview a portable review under **Share** to see which calculations a second user can check offline. See [Assay series](ASSAY-SERIES.md) or try the [offline review exercise](examples/assay-review/README.md). Use [Agent tools](AGENT-TOOLS.md) to pin a small set for local chemistry operations. A large collection belongs in Compute Scheduler.
+
+**Investigator.** Choose **Review & share** on the chart to inspect one observation, compare contacts and save a selective record with optional coordinates and a reusable campaign outline. See [Record review](RECORD-REVIEW.md) and [Privacy and replay](PRIVACY-AND-REPLAY.md). In Peptide Explorer, filter an online search by biological assembly, distinct protein partners and aligned UniProt range. An entry can have several assemblies. Check the displayed chain against the relevant assembly and confirm the site has coordinates. These filters examine up to 300 broad hits and request a narrower search for larger result sets.
+
+## Designer 0.40.0 and Investigator 0.27.0
+
+### Paired evaluation
+
+Open **Predict complex → Evaluation plan → Open PDB benchmark** to check three crystallographic protein–ligand pairs against the frozen CPU plan. This step runs locally without prediction weights. **Use PDB inputs** opens an editable draft. **Import panel** loads a self-contained set of reference structures. The [panel description](examples/paired-benchmark.md) includes selection criteria, excluded cases, known limitations and the file format. The three-target study is a pilot. Its chemistry checks and ligand RMSD measure different aspects of a prediction.
+
+### Trajectory features
+
+**Reading pocket volume.** Each unblocked point inside the sphere contributes one grid cell of volume. A point is blocked if it is within a matched protein heavy atom’s radius plus the probe radius. Omission repeats the count on the same grid and fit without changing the trajectory. The sphere can include space outside the protein. Compare consistent grid settings and inspect the region in 3D before interpreting a change. The count alone cannot establish ligand access, affinity or an effect of mutating a residue.
+
+To see how far a side chain moves, open **Commands → Track trajectory features** and select a completed Designer dynamics task. Choose **Try a residue** for a starting example. From playback, select an atom, Shift-click a second atom and choose **Track features** to start with that distance instead.
+
+1. Set the production window in picoseconds, replicas and sampling stride. A stride of 3 uses every third saved frame starting at the first saved time in the window. The first production frame follows equilibration.
+2. Select a field and click atoms or **Residue** in the atom map. Numbers start at 1 in playback order. The map includes only protein heavy atoms shared by the input and prepared structure. For a signed torsion, enter four atoms in bond order. For contact, choose two disjoint groups. The nearest pair determines whether the groups are within the cutoff.
+3. For shape, pocket and feature measurements, choose at least three noncollinear fit atoms on a stable part of the structure. **Fit all Cα** uses the mapped alpha carbons. A single rigid fit places the selected atoms in the submitted reference frame. Shape compares weighted volume overlap on a 0.25 Å grid and reports displacement as RMSD in Å. For a feature, name a group of atoms and set a tolerance. A match means the geometric center is within that distance of its original location. These measurements alone cannot establish a bond or predict affinity.
+4. For **Pocket volume**, center a sphere on 1–32 mapped atoms or enter XYZ coordinates in Å. The center is fixed in the submitted structure after alignment. Choose **Try a side chain** to populate an example. To test the contribution of a specific residue, click **Omit** and use the **Residue** button for that row in the atom map. You can also leave the field blank for a single volume trace.
+5. Choose **Queue tracking**. Scheduler reads the existing trajectory using its local CPU and RDKit environment. Choose **Charts** or **Open feature chart** in task history. Click a plotted point or move the slider and choose **Open frame**. Orange marks the measured atoms. **Track features** returns to the chart. Use **Reuse settings** to change the window or atom groups.
+6. For an omitted group, the buttons below the chart switch between free space, free space after omission and the difference in Å³. **Focus pocket** centers the 3D view on the sphere. Turning off alignment hides it. **Preparation** and **Dynamics** open the original Scheduler records. **Set up helicity** transfers your sampling settings to the helicity tool. Check the settings before queuing a new job.
+7. Compare the valid counts and means by replica. Contact and match means are fractions. Torsion uses circular statistics. Individual frames can be correlated, so the displayed standard deviation describes frame variation. Missing values stay blank. Distances use the saved coordinates without periodic wrapping. Inspect positions near periodic boundaries before interpreting large jumps.
+
+**Save CSV** includes the frame rows and mapping records. **Save report** exports the complete JSON. Scheduler keeps the measurements available if the trajectory is archived. Returning to a frame requires its original files and a matching fingerprint.
+
+### Pharmacophore builder
+
+A pharmacophore is a spatial pattern of features you want a molecule to have. Open **Commands → Pharmacophore builder → Example**. The reference is salicylic acid. The probe is aspirin. In the example alignment, six sites match and the second donor is missing. Click **D2**, clear **Required**, then choose **Test probe** to see how that one change affects the result.
+
+1. Load a 3D MOL or SDF, start from the displayed shape in Conformer lab, or open the builder from Compare poses & shapes. **Find sites** lets you choose a subset. Click an atom and choose **Add site** or **Exclude volume** to place a new center. Edit the coordinates or radius and select **Apply**.
+2. Under **Distances**, choose two sites and set the allowed distance between the two assigned probe centers. The default suggestion extends 0.5 Å to each side of the reference distance. A missing optional endpoint leaves that pair untested. An optional-only pattern needs at least one match.
+3. Use **Original** for positions already in the reference frame. Shape and feature fits move a separate copy. Each test checks just one pose. A missing donor, a center outside its tolerance, two sites competing for one center or a probe atom inside an exclusion can change the result. Reaching the assignment limit yields an inconclusive result. The separate 2D fingerprint uses bond paths over the whole ligand.
+4. **Save pattern** writes reusable JSON with its reference, if present. **Open pattern** reloads the editable rules. **Table CSV** and **Full report** export measurements and an audit of the reviewed structures. Embedding failures and pruning in a linked Conformer lab job stay separate from matching.
+5. To exchange regions, open **Easy-Scaffold → Pharmacophore**. Start from the sketch or open a saved pattern. Check the frame and conversion notes, then append the reviewed boxes. Donor, acceptor, nonpolar and exclusion regions transfer approximately. A box and sphere cover different space. Distance rules, charge sites and aromatic centers stay in the original pattern. One undo removes the entire addition.
+
+### 3D properties & charges
+
+Use **Commands → 3D properties & charges → Example** or **Conformer lab → Results → 3D properties**. Choose a 3D conformer with 2–96 heavy atoms, set the solvent probe radius and select **Calculate**. Selecting another structure or radius removes the old values unless an exact cached result is available. This single-conformer preview uses the local Scheduler chemistry runtime.
+
+- **Atoms** links table rows and clickable atoms. Overlay Gasteiger, MMFF94, MMFF94s, Gasteiger minus MMFF94 or exposed area. Red indicates negative charge and blue positive charge. Darker teal shows more area. The scale is specific to the selected molecule. Site charges include attached hydrogen atoms. Exports also include individual heavy-atom charges.
+- **Shape & inertia** includes principal moments, normalized ratios, radius of gyration and distance to the best-fit plane. The surface calculation uses FreeSASA with Lee–Richards, RDKit van der Waals radii and heavy atoms only. It describes an isolated ligand in this geometry.
+- **Descriptor vectors** lists the available RDF, MORSE, WHIM, GETAWAY and 3D autocorrelation channels. Compare like indices and versions. Some families require coordinates that span three resolved axes. Missing parameters or unsuitable geometry leave measurements unavailable. Check **Conformer, methods & warnings**.
+- **Measurements CSV** and **Full report** preserve the method, atom order, source coordinates, input checksum and warnings. Partial charges and descriptors alone do not demonstrate binding.
+
+### Compare poses & shapes
+
+Open **Commands → Compare poses & shapes → Example**. The teal reference and orange probe are the same molecule at different positions. The example shows why you can get **5.298 Å original RMSD** and **0.000 Å fitted RMSD** for the same pair. Toggle **Original** and **Fitted copy**. Selecting a row highlights that pair in 3D. Drag to rotate, Shift-drag to pan and scroll to zoom.
+
+- In **Conformer lab → Results**, choose **Compare**. The current conformer is the reference. Other checked shapes appear next. Generated conformers have no receptor frame.
+- In **Docking → Poses**, choose **Compare**. The selected pose is the probe. Use the docking input or a second pose in the overlay menu as the reference. Verify that the reference belongs in this receptor frame before interpreting a docking displacement.
+- You can also open 3D V2000 MOL or SDF files. Choose a connected species with 2–96 heavy atoms. For an input with ordinary explicit hydrogens (up to 256 atoms total), choose **Make heavy copies**. Check original atom numbers under **Sources, checks & controls**. Input files stay intact.
+- Choose **Original coordinates** for an unmoved pair in matching atom order. **Least squares** moves only a copy. **Symmetry-aware fit** checks complete graph matches, up to 1,024, and reports the best original-frame assignment separately. **Choose atom pairs** accepts clicks or one-based probe:reference pairs such as 1:1 2:2 3:3. A partial map measures only those atoms. **TFD** compares internal torsions. **O3A** overlays similar environments using MMFF94 and may cover a subset.
+- Open **Shape & features → Example** to compare salicylic acid with acetylsalicylic acid. The table compares the inputs with two rigid fits. Choose the displayed alignment in **Show**. Dashed markers are unmatched. Matched sites share a type and fall within the center tolerance. Direction angles use heavy-atom geometry and do not predict hydrogen bonds. Volumes are approximate weighted heavy-atom occupancies, with directional differences reported as percentages. USR and USRCAT compare descriptors independent of translation and rotation.
+
+Use **Measurements CSV** for a table or **Full report** for both input structures, RDKit version, hashes, settings, transforms and available measurements. **Save fitted SDF** writes a separate probe copy only when a fit is displayed. Geometry alone does not establish pose recovery or binding strength.
+
+### Conformer lab
+
+Open **Commands → Conformer lab → Example → Review states** for a three-molecule example. The same tool accepts checked records from **Search & compare compounds**, workspace ligands, pasted SMILES, and local CSV, MOL and SDF files. Check the state and atom numbers in the drawing before choosing **Queue on local CPU**. Up to 16 compounds, eight chemical states per input and 128 total candidate shapes are supported. State alternatives have no assigned pH-dependent populations.
+
+Use **Generate** to sample new coordinates. **Minimize supplied** starts from the original 3D structure. Fixed atoms use one-based heavy atom numbers from the drawing. Soft distance, angle, torsion and position restraints act during minimization. Bounds and strengths are documented in the panel. The worker never substitutes a different force field.
+
+Open **Results → Refresh** or select **Inspect conformers** in Scheduler. Drag to rotate, select atoms to measure a distance, angle or torsion and click chart points to change shapes. Compare the same shape before and after minimization. Use **Keep shape** and **Save SDF** for copies or **State CSV** for measurements. Relative energies are available within a single compatible, converged state. Position restraints with different starting references disable the relative-energy plot. Minimization energies cannot establish affinity.
+
+Open **Blinded complex recovery** to see whether the first-ranked pose, a lower-ranked pose, or none of the saved poses passed the cutoff for each seed. The diagnostic CSV includes both development and held-out rows.
+
+### Plan a paired prediction test
+
+In **Predict complex**, check the sequence and ligand, then open **Evaluation plan**. Add a development record. Go back to prediction for each additional input. Supply a matching experimental protein PDB and bound ligand SDF or MOL for each held-out target. Choose **Excluded** to record an ineligible case without a valid structure. Keep patient details out of labels and notes.
+
+Choose a CPU or CUDA device and one shared seed. **Freeze and save** creates a local .psplan file with the settings and checksums. The file omits sequences, structures and paths. Keep the original inputs. If the prediction window closes, reopen the plan and check the same inputs to reconnect them.
+
+**Queue pair** creates a held Scheduler task for the first prediction with physics off and the first prediction with physics on. Local paired execution requires the matching installed Boltz-2 runtime, weights and molecule cache. Release the task in Scheduler to run. Return to **Refresh results** and **Per-case CSV**. Only the earliest attempt counts. Missing or invalid arms stay in the denominator. Keep the local history and plan for checking the source reports or refreshing the evaluation. For a configured Linux host, opt into **Run new pairs on the Linux CPU over SSH**. The local Scheduler retains the reference structures and performs the comparison. Keep the coordinator online to dispatch successive pairs. Remote tasks use one detached user service per pair, with no GPU access. A reconnect must find the original receipt. Failure to find it blocks a silent prediction retry.
+
+From the Scheduler working directory, use its Python with **recount_queue.py PLAN.psplan OUTPUT** to regenerate a portable audit and CSV from the same queue. Add **--wait** to observe state changes for up to 72 hours. Add **--worker-checks** to retrieve matching supplemental geometry counts over the original configured SSH connection. Counts in each .chemistry.json record give centers checked, inverted, flattened, bonds checked and bonds outside range. The portable audit keeps its original scoring rule. A negative chemistry check remains visible even if the calculated RMSD meets the cutoff.
+
+### Review paired results offline
+
+1. From the frozen plan, choose **Refresh results → Review & save → Save results**. This records the displayed evaluation as a .psaudit file. Review all codes, family and series labels, notes and scope before sharing. The file includes those fields, attempt IDs, settings, fingerprints, counts and measurements. It omits raw sequences, coordinates, file paths and worker messages from the automated records. Anything you type into a note stays in that note.
+2. On another computer, choose **Commands → Review paired results → Open results**. You can also use **File → Open**. Choose **Example** for the bundled synthetic study. Select **Full register** to include development cases and predeclared exclusions. The register, both recovery rates and their denominators stay fixed when filtering.
+3. Click a case to inspect the first submission, retries, RMSD, contacts, clashes and any recorded time and memory. For ligand poses, 2.00001 Å is a miss at the 2 Å cutoff. A missing result is counted as a miss, even if a later attempt succeeded. Compare the changes among complete pairs separately from changes caused by missing data.
+4. For an independent recount, use [verify_evaluation.py](verify_evaluation.py) with Python 3.9 or later. From the Designer source directory run `python verify_evaluation.py examples/paired-review.psaudit`. Replace the example path with the file to review. Add `--json` for a machine-readable result. No third-party libraries, model weights, or Scheduler installation are required. Run `node evaluation-example.mjs --write-example` to rebuild the synthetic example in a development checkout.
+
+The verifier checks the supplied first-attempt rows against the frozen rules, counts recoveries, and recalculates the 95% Wilson intervals. Checksums can detect accidental edits. Independent verification of the source data still requires the original queue history, input files and coordinates.
+
+### Inspect the comparison evidence
+
+Open **Compare predictions and measurements → All panels**. Select a row for the endpoint, underlying sources and review limits. The binding example compares surface plasmon resonance (SPR) and microscale thermophoresis (MST). Six non-binders and one missing SPR measurement leave three pairs to compare. The pose panel shows both recovery and correct forecasts. A forecast can correctly anticipate a missed pose. **Save overview CSV** uses aliases and omits case labels, paths and free text.
+
+## Designer 0.39.0 and Investigator 0.26.0
+
+Open **Peptide chemistry** to check termini, stereochemistry, covalent links and ring closure. From Investigator, use **Check chemistry** on a stored sequence. The local RDKit preview checks whether a supported FASTA or single-chain HELM conversion preserves the molecular graph. When a conversion would lose information, the preview explains what would change. It handles up to 64 residues and 512 atoms.
+
+Easy-Scaffold drafts retain a link to their reference structure. Inspect individual requirements and overlaps before returning to the model. The ligand editor records core atoms, attachment points and bond directions on the original structure. These notes describe design intent. They do not constrain the docking engine. Chemical alerts include the matching rule and source for review. A match alone cannot establish safety or activity.
+
+### Follow a scaffold into Campaigns
+
+Open **Peptide chemistry & topology → Compare geometry** on a peptide returned from Easy-Scaffold. Compare the initial and current peptide coordinates, locate occupied regions in 3D and inspect backbone angles. Use **Add inspection to Campaigns** at the original geometry for a local inspection draft. The review gate stays on. The staged peptide PDB carries the sketch, original coordinate identity and layout assumptions. Attach the PDB when exporting a portable campaign. Open it in Designer to recover the sketch. The reference protein stays in its own entry.
+
+### Measure motion in a scaffold draft
+
+Run Dynamics from the original draft and repeat after editing, keeping the simulation conditions and sampling times consistent. In **Peptide chemistry & topology → Simulated motion**, expand **Linked simulations** and choose **Queue Cα analysis** for each completed simulation. Release new held analyses in Scheduler. Refresh the panel and choose **View** for a single result or **Compare motion** for both.
+
+The shared scale shows the root mean square fluctuation (RMSF) in ångströms after alignment. Change is the edited mean minus the starting mean. Use **Locate in 3D** on the edited structure, export per-run CSV values or save the full report with trajectory identifiers. No motion is inferred from a single snapshot. The numerical tests used synthetic coordinates.
+
+### Compare compounds and review a library
+
+1. In **Commands → Fragments & R-groups**, try **Example**. Pick bonds on the molecule or in the list. After replacing a piece, use **Verify join** to check the attachment labels, valence and stereochemistry. The 2D editor can preview a returned graph while keeping the previous drawing available.
+2. In **Search & compare compounds**, check up to 32 rows and choose **R-groups**. Give one to four core structures in priority order. Review alternative matches, select a pair to see the changing atoms, and inspect any unmatched or unverified rows.
+3. In the standalone fragment review, **Save site CSV** exports compatible single-ended branches. **Use as library core** opens the mapped core. Choose the CSV and set an attempt limit. **Multi-site library → Local example** demonstrates the workflow with four combinations and one duplicate. **Review in Scheduler** opens an editable Molecular library task. Inspect the settings and sample before starting the job.
+4. Use **Reaction editor & atom mapping** to draw a record or inspect reaction SMILES, SMARTS, RXN or RD files. Check component roles, mapping, stereochemistry, bond changes and fingerprint differences. Unsupported conversions explain the risk of data loss.
+5. Choose **Commands → Structure variations**. Select positional variation, link nodes, repeating units, heterocycles, deprotection or a built-in reaction template. Each has a **Local example**. Inspect up to six records, confirm the attempt limit and choose **Draft in Scheduler**. Review the task before submitting. Changing the input or chemistry engine requires a new review.
+
+The [suite checklist](SUITE-ROADMAP.md) records the acceptance tests and remaining scientific checks.
+
+## Designer 0.38.0 and Investigator 0.25.0
+
+### Compare structures and revisit a finding
+
+Open two related models. In **Commands**, search **Compare proteins**. Choose the reference and the comparison entry. **Sequence alignment** shows uncertain matches and gaps. **Variant comparison** lets you sort by coverage, changes or a recorded measurement. Choose a row to inspect the affected sites. Check the source and units before comparing measurements from different experiments.
+
+For the bundled D1.3 Fab, choose **Antibody pair**. Confirm the heavy and light chains, numbering and loop coverage. Open **Loop & interface review** to compare the closest saved loop with the model the ranking method selected. Choose a structure ID to load the experimental example and select H3. Use **This structure’s results** for local job history. Displacement relative to a submitted structure is different from accuracy against an experimental reference.
+
+**Developability** lists the residues behind each flag. An exposed patch is a reason to inspect a site. It does not establish aggregation, toxicity or clinical suitability. Open **Methods and limits** for the assumptions. Export a CSV alignment or a local JSON report. The report includes coordinates and sequences. Review it before sharing.
+
+Choose **Pin in Investigator** and confirm the destination chart. The review link records the entry, revision, site indices and summary counts. It omits protein sequences and project titles. Reopen the matching project and use **Proteins & NGS** to locate the original sites. Changed source revisions must be reviewed again.
+
+### Search and compare molecules locally
+
+1. Select a ligand and search **Commands** for **Search & compare compounds**. You can also start in the drawing editor, docking library or Investigator. For an offline exercise, select **Examples** and **Search**. The ring query finds six of eight molecules, including two stereoisomers.
+2. Inspect the highlighted atoms, similarity matrix and scaffolds. Use **Properties & filters** to choose up to 32 columns from the installed RDKit registry. A property missing from a molecule fails a filter on that property. Saved panels and queries stay on this computer.
+3. With Morgan or Feature Morgan selected, choose **Map atom contributions** for a pair of molecules up to 128 atoms each. The map shows how the fingerprint similarity changes when environments containing each atom are removed. The changes can overlap. They do not measure binding energy.
+4. Check two hits and choose **Compare pair**. Review the shared atom and bond patterns, choose a correspondence and select **Pin alignment**. Export the atom mapping before changing pairs. The preview offers up to 16 mappings.
+5. Under **Diversity & common core**, try **MaxMin** with a subset size of two. Search again. Check the selected rows, then choose **Send to Campaigns**. This saves a local SDF and manifest and opens a draft. Review the input and costs before starting any job.
+
+Interactive previews accept up to 64 records, 4,096 atoms in total and 2 MiB per input file. For a larger file, choose **Queue search**. Supply the local CSV or SDF, optionally gzip compressed. Scheduler runs the search on this computer’s CPU. It can reuse an optional fingerprint index and retains up to 512 hits for matrix and subset calculations. Inspect the report for input issues, truncation or timeouts. Indexes contain derived molecular data and are disabled for persistent storage by default.
+
+## Designer 0.37.0 and Investigator 0.24.0
+
+### Find a command
+
+Press **Ctrl+Shift+P** or click **Commands**. Try “draw”, “assembly”, “neighbors” or “prediction”. Use arrow keys and Enter to run a command. **Ctrl+K** opens tools for the selection. Use **Sidebar** for the 25 tools beside the model, or **Examples & validation** for the benchmark workflows.
+
+### Draw a molecule and review it
+
+1. Choose **File → New molecule**. Draw an atom or ring, load a template or paste a SMILES string such as `CCO`. **Read** validates the input with the local RDKit runtime. Install the optional docking environment for these checks.
+2. To examine a bound ligand, right-click it and choose **Edit molecule**. The original structure stays intact. Rotate the inset with the arrow keys and use **[** and **]** to step through mapped atoms. The atom table provides a keyboard alternative.
+3. Use **Prepare** to try individual changes, compare with a reference or inspect possible stereoisomers. Review the atom and bond changes before keeping a preview. A canonical tautomer is a representation choice. It does not establish the population at a given pH.
+4. **Build 3D copy** creates one proposed conformation. For multiple states or conformers, use **Docking → Ligands → Prepare ligand states & ring conformers** in Scheduler. Preview coordinates have no docking score or validated binding geometry.
+5. Select **Export** to check possible losses before saving. **Add copy to Designer** adds a compatible V2000 copy to the current project library. Open **Docking** to place it or prepare a calculation. Use V3000 or chemical JSON for records that need richer features. Save the project to retain the library.
+
+The editor handles one molecule up to 512 atoms and 1,024 bonds. It can look up an InChIKey against the current project library. If several records match, choose the correct library record. For a collection choose **Scheduler → Add task → Molecular library → Group by molecular identity**. The optional registration.csv explains related records under the selected policy. Duplicate filtering is a separate setting. Check source properties before sharing.
+
+### Compare assemblies and revisit a measurement
+
+Choose **Export → mmCIF & assemblies**. Review the original model or open a biological assembly or crystal neighborhood as a new entry. Source operators and identifiers determine which choices are available. Use **Tools → Preview preparation** for a list of unresolved sites and reversible proposals. The review leaves hydrogen placement, protonation and refinement decisions for the relevant preparation tools.
+
+An unchanged imported mmCIF can be exported verbatim, including source metadata. Edited exports write a coordinate subset with a loss summary. Save a Designer project or workspace to retain edits, Investigator links and task references.
+
+**Plots** can return to a selected atom while its entry remains open. Pin the measurement to Investigator for later. **Locate in Designer** checks the entry, model, revision and atom against the stored measurement. Reopen the source project if needed. Older pins remain readable.
+
+**Scheduler → Add task** now includes personal presets. These store numeric settings, checkboxes and supported menu choices locally. Confirm files, identifiers and the destination for each task.
+
+[Reference performance measurements](SCALE-RESULTS.md) · [First-use test protocol](USABILITY.md)
+
+## Designer 0.36.0 and Investigator 0.23.0
+
+### Reuse a pipeline
+
+In **Investigator → Campaigns**, select a step and choose which input to vary. Enter one value per line or repeat a step. **Create branches** updates the plan. You can make later steps wait for all branches. A link to one branch still reads just that branch’s file. Review the job count, dependencies, budget, permitted workers, parallel limit and checkpoint retries before starting.
+
+Open **Runs → Revise & reuse** to change one input without repeating unrelated verified work. Review which outputs will be reused before submitting. Expand **Inputs and verification** for the source jobs and result digest. Reused outputs remain in their original folders. Keep those folders until the revised run is complete.
+
+**Save template** creates a portable .psbundle. Name the inputs, review all free text and attach only files you intend to share. On **Open template**, remap the files and workers. Importing does not submit tasks. **Monitor** reads the local queue cache or a saved dashboard.json. A snapshot cannot control its source computer.
+
+### Check a molecule collection
+
+1. In **Scheduler → Add task** or **Campaigns → Add stage**, choose **Molecular library**. Use **Check RDKit** to see the installed local build, optional Python modules and limits.
+2. Select SMILES CSV or SDF, including .csv.gz or .sdf.gz. Use **Preview records** to inspect the first 12 rows. Check the ID and SMILES columns for CSV files. Extra columns are optional and may contain identifying information.
+3. Keep **Stop** for strict input checks or choose **Quarantine** to continue past bad records. Set rows per checkpoint and review duplicate handling. A resumed task needs the same input, settings and RDKit build.
+4. Open the completed output. Use compounds.csv for the four properties and compounds.sdf for accepted structures. Check records.csv for every input row, issues.csv for exclusions and summary.json for counts, hashes and units. The next stage’s input picker lists compatible declared outputs.
+
+The Windows desktop and library tests used isolated local queues. Live remote recovery and chemistry builds still need verification on their destination computers.
+
+### Try Campaigns offline
+
+Open **Investigator → Campaigns**. You can work without selecting a patient. Choose **Compare two structures** to load local inspections of crambin and ubiquitin. Choose **Review plan**, confirm the inputs and destinations, then select **Start campaign**. In **Runs**, compare the residue counts (46 and 76) and open each stage’s output. **Use as new plan** lets you change inputs while keeping the original run.
+
+**Run → Research Campaigns** and **Scheduler → Plans** open the same tab. The editor remembers unsaved changes on this computer. Use **Save draft** to retain a named plan in the selected compute workspace. To associate a plan with a case, use the scope control. The link stays local and switching patients leaves the association unchanged.
+
+### Predict a protein–ligand complex
+
+Choose **Tools → Predict complex with Boltz-2**. Select a protein chain or paste a sequence. Choose a ligand from the workspace, load a file or paste SMILES. **Check inputs** verifies the chemistry and shows what the selected device needs. Direct prediction starts with physics potentials enabled and needs no docking search. You can also turn potentials off or compare both settings.
+
+Select **Queue prediction** to run on a ready device or **Add to campaign** to save the checked inputs while setup is pending. A local run requires the separate runtime and model weights. This release’s offline tests used saved predictions and simulated worker responses. Fresh inference remains to be tested.
+
+![Predict complex with sample inputs and simulated device readiness](boltz-review.png)
+
+The example shows simulated cache and memory values. Check the values on your own computer.
+
+Open a completed complex in a new Designer tab to inspect geometry and short contacts. To measure agreement with an experiment, supply a matching protein PDB and bound ligand SDF or MOL together. The report aligns the receptor and shows ligand RMSD, the 2 Å cutoff, retained contacts and each atom’s contribution to the error. Without a reference, recovery remains unknown.
 
 ### Compare a prediction with a docking search
 
-Open a completed Vina search under **Docking → Poses → Rank poses with Boltz-2**. Pick one receptor chain and a prediction source. Use both settings to see how physics potentials affect the order. The review aligns the protein first, then measures the ligand displacement without moving the ligand independently. A smaller distance means closer agreement with a prediction. It cannot establish potency or experimental accuracy. Inspect the best matches alongside their original Vina ranks. Use **Save CSV** for the full table.
+Open a completed Vina search under **Docking → Poses → Rank poses with Boltz-2**. Pick one receptor chain and a prediction source. Select both settings to see how physics potentials affect the order. The review aligns the protein first, then measures the ligand displacement without moving the ligand independently. A smaller distance means closer agreement with a prediction. It cannot establish potency or experimental accuracy. Inspect the best matches alongside their original Vina ranks. Use **Save CSV** for the full table.
 
 Install the docking environment with the installer's `-Docking` option. See the [Boltz setup guide](compute-engine/BOLTZ.md) for CPU, CUDA, Linux SSH and manual Colab exchange. Only Linux CPU inference has been exercised on actual model weights so far. Existing Boltz-2 and Chai-1 models can be imported for compatible searches.
 
-### Compare physics settings against experiment
+### Follow work in Compute Scheduler
 
-Open **Tools → Boltz-2 prediction and ranking** or launch the closed app with `--boltz-review` for the [five-complex study](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/boltz-study). It measures ligand pose recovery under a fixed budget. Predictions are recorded before the answers are used. Two targets represent additional families and three are related to earlier examples. The test does not cover kinases, peptide docking or Vina reranking. A separate [development study](https://github.com/dave-arata/peptide-studio-compute-scheduler/blob/main/site-sensitivity/report.md) tests extra conformer sampling and preparation assumptions.
+Open **Compute Scheduler → Tasks** for device activity and progress. Select a device to inspect the current step. In **Queue**, select a running task to see its inputs and timing when available. **History** keeps completed results. A task marked **Monitored** was started independently and stays under its original worker's control. If updates stop, Scheduler displays **Offline** and keeps the last count.
 
-![Paired validation in progress on a configured Linux host](boltz-review.png)
+Choose **Tools → Predict complex with Boltz-2 → Rank Vina poses** to compare a prediction with a compatible saved docking search. A [paired validation example](https://github.com/dave-arata/peptide-studio-compute-scheduler/tree/main/boltz-study) documents direct prediction against experimental structures. Agreement with a predicted pose must be evaluated separately for reranking.
 
 ### Follow a contact in Investigator
 
@@ -99,7 +350,7 @@ For your own project choose **Docking → Dock → Scoring function**. Vina rema
 
 ### Restore a larger set of edits and results
 
-**File → Portable project** can now include one verified side-chain relaxation or antibody numbering report in addition to a surface or inspection report. Replay covers supported preparation, ligand placement, replacement and removal, and antibody numbering edits. The offline verifier checks the stored geometry or numbering against the original project. It does not rerun OpenMM or ANARCII.
+**Examples & validation → Portable project** can now include one verified side-chain relaxation or antibody numbering report in addition to a surface or inspection report. Replay covers supported preparation, ligand placement, replacement and removal, and antibody numbering edits. The offline verifier checks the stored geometry or numbering against the original project. It does not rerun OpenMM or ANARCII.
 
 ![Review a portable side-chain relaxation before saving](portable-relaxation.png)
 
@@ -107,7 +358,7 @@ For your own project choose **Docking → Dock → Scoring function**. Vina rema
 
 ### Move a verified project between computers
 
-Open **File → Portable project** or **Investigator → Proteins & NGS → Portable project**. Select what to include. **Source project** makes the package self-contained for supported edits. Without it, open the matching original revision on the other computer. A saved Easy-Scaffold sketch, selected Investigator site, linked observation and one completed inspection or surface report are optional. **Save check** (Alt+S) writes a .pscheck file. On the second computer choose **Open check** (Alt+O), review the verified items and select **Open verified copy**. The original tab stays open.
+Open **Examples & validation → Portable project** or **Investigator → Proteins & NGS → Portable project**. Select what to include. **Source project** makes the package self-contained for supported edits. Without it, open the matching original revision on the other computer. A saved Easy-Scaffold sketch, selected Investigator site, linked observation and one completed inspection or surface report are optional. **Save check** (Alt+S) writes a .pscheck file. On the second computer choose **Open check** (Alt+O), review the verified items and select **Open verified copy**. The original tab stays open.
 
 ![Select portable project components and inspect verification status](portable-check.png)
 
@@ -179,7 +430,7 @@ The panel tests global rigid-body partner search and a simple ligand placement b
 
 ## Designer 0.27.0 and Investigator 0.14.0
 
-Open **Peptide Studio** on the Windows desktop or Start menu. Designer, Investigator, Compute Scheduler and Research Campaigns share one window. **Tools → Compute Scheduler** opens the queue. **File → Research Campaigns** opens the campaign editor. Background workers and campaign coordinators can run when the window closes.
+Open **Peptide Studio** on the Windows desktop or Start menu. Designer, Investigator, Compute Scheduler and Research Campaigns share one window. **Compute** opens the queue. **Run → Research Campaigns** opens the campaign editor. Background workers and campaign coordinators can run when the window closes.
 
 ### Explore a structure’s motion
 
@@ -332,7 +583,7 @@ Use the disposable test profile with `npm run proof -- --clinic`, `--plots` or `
 
 ![Two structures shown together with the scene layer controls](scene-layers.png)
 
-**Easy-Scaffold** starts at 0.5 Å when the reference fits 500,000 occupied cells. Larger references start at 1 Å or coarser. Dragging while flying preserves WASD movement. Show the reference by amino acid or by general requirement. Choose any of the 20 standard residue shapes, or specify a broader requirement. Generate layouts, inspect misses and compare grids. Select **Generate peptide candidates → Add peptide to Designer** to open a draft with its reference. The draft uses a rigid fit of an idealized backbone to the selected layout. Check the reported RMS distance and inspect clashes. A geometric match alone cannot establish binding or biological activity.
+**Easy-Scaffold** starts at 0.5 Å when the reference fits 500,000 occupied cells. Larger references start at 1 Å or coarser. Dragging while flying preserves WASD and arrow-key movement. Show the reference by amino acid or by general requirement. Choose any of the 20 standard residue shapes, or specify a broader requirement. Generate layouts, inspect misses and compare grids. Select **Generate peptide candidates → Add peptide to Designer** to open a draft with its reference. The draft uses a rigid fit of an idealized backbone to the selected layout. Check the reported RMS distance and inspect clashes. A geometric match alone cannot establish binding or biological activity.
 
 ![Peptide draft and the requirements palette in Easy-Scaffold](scaffold-sequence.png)
 
@@ -356,7 +607,7 @@ Use **Undo edit** below a completed step to return to the preceding revision, or
 
 Click empty space in the 3D view to deselect. **Ctrl+A** selects every residue and particle in the current tab, including hidden sites, without changing visibility. Inside a text field it selects the text.
 
-**PDB browser.** Open **+ → Fetch from PDB** to browse the experimental archive directly. **PDB** and **File → Browse peptide database** open the same browser on suggestions. Use **From this project** and **Find related entries** to follow available UniProt accessions, genes or component IDs. The archive uses the [RCSB Search API](https://search.rcsb.org/) and [RCSB Data API](https://data.rcsb.org/). Click Search with an empty query for the full list. Filter by method, resolution, organism, chain count or entry size.
+**PDB browser.** Open **+ → Fetch from PDB** to browse the experimental archive directly. **PDB** and **File → Browse PDB & peptide database** open the same browser on suggestions. Use **From this project** and **Find related entries** to follow available UniProt accessions, genes or component IDs. The archive uses the [RCSB Search API](https://search.rcsb.org/) and [RCSB Data API](https://data.rcsb.org/). Click Search with an empty query for the full list. Filter by method, resolution, organism, chain count or entry size.
 
 Archive browsing works without Scheduler. Public searches send the chosen terms and filters to RCSB. Assembly thumbnails and coordinate previews request an entry by ID. Metadata may be available for structures that Designer cannot open. Direct coordinate import supports compatible proteins up to 100,000 atoms and a 12 MB download limit. When a legacy PDB file is unavailable the browser can try mmCIF. An archive assembly image and a trace of the first deposited model can show different structures.
 
@@ -435,7 +686,7 @@ Affinity ranking remains disabled. These tests measure geometry or agreement wit
 
 ## 0.17.1 · Plan a series of tasks
 
-Open **File → Research Campaigns** (Ctrl+Shift+G). Campaigns use the selected compute workspace.
+Open **Investigator → Campaigns** or press **Ctrl+Shift+G**. Campaigns use the selected compute workspace.
 
 1. Name the campaign and enter the maximum planned compute hours and storage in MB. Local execution is selected initially. Allow only the destinations you intend to use. **Automatic** permits every eligible enabled worker, including configured SSH computers.
 2. Choose **Add stage**. Select a task, fill in its normal Scheduler form, and choose the worker. Adjust the starting estimates for your system. They are planning allowances, not measured speeds or hard runtime limits.
@@ -443,13 +694,13 @@ Open **File → Research Campaigns** (Ctrl+Shift+G). Campaigns use the selected 
 4. Choose when each stage can release its dependents. **Verify output files** checks their integrity. **Verify, then wait for approval** lets you examine results in **Runs → Output** before continuing. **Task completion only** skips the archive checksum gate. Integrity checks cannot establish scientific validity.
 5. **Save draft** stores an editable copy. **Review plan** checks budgets, task definitions and available inputs. Review all destinations and settings before you check the confirmation box and start the campaign. **Runs** shows the worker, reason for any delay and checkpoint for each stage. Use **Pause campaign** to hold upcoming stages and allow a running simulation to checkpoint. Non-pausable tasks finish first.
 
-![Campaign editor with two inspection stages and a verification dependency](research-campaigns.png)
+![Two completed inspections in Investigator above the active Designer model](research-campaigns.png)
 
 **Export** writes a version 1 .pscampaign file with settings and paths. It does not package data. Inspect it before sharing. After import, replace local paths and unavailable destinations before launching. **Use as new plan** copies a run without altering its history. Launching a plan submits work to the Scheduler. Closing Designer leaves the Scheduler in control.
 
 ## Browse peptide and protein structures
 
-Open **File → Browse peptide database** (Ctrl+Shift+B), use the PDB toolbar button or browse from a task input. The suite engine includes seven offline suggestions. Four examples remain available without an engine. Filter by molecule type, experiment, polymer chain count or resolution. Use the arrow keys to compare entries. **Search RCSB** sends a query to the public Protein Data Bank. Use **Load preview** for an archive result.
+Open **File → Browse PDB & peptide database** (Ctrl+Shift+B), use the PDB toolbar button or browse from a task input. The suite engine includes seven offline suggestions. Four examples remain available without an engine. Filter by molecule type, experiment, polymer chain count or resolution. Use the arrow keys to compare entries. **Search RCSB** sends a query to the public Protein Data Bank. Use **Load preview** for an archive result.
 
 ![Antibody examples filtered in the peptide browser with a rotatable chain preview](molecule-browser.png)
 
@@ -573,7 +824,7 @@ Open the **D1.3 Fab** example. Turn on **Surface** in the Structure pane and cho
 
 The preview runs locally. Set the probe to 0 Å for van der Waals spheres or 1.4 Å for the envelope traced by the center of a water-sized probe. This representation can include enclosed cavities. It does not compute the solvent-excluded surface. Switch between visible atoms, protein and the current selection. The preview limit is 25,000 visible, occupied heavy atoms outside water. Hide a chain or isolate a site for larger structures.
 
-**Calculate area** or **Tools → Solvent-accessible surface area** submits the full saved coordinate snapshot, including hidden chains, to [Compute Scheduler](https://github.com/dave-arata/peptide-studio-compute-scheduler). Choose automatic placement, the local CPU or a compatible SSH computer. Release the held job in Scheduler. Open the resulting table to focus on a residue, sort by exposure, select sites that lose at least 1 Å² to other chains or export CSV. Results stay with the submitted revision.
+Choose **Calculate area** or **Compare → Solvent-accessible area**. Select **Queue held task** to submit the full saved coordinate snapshot, including hidden chains, to [Compute Scheduler](https://github.com/dave-arata/peptide-studio-compute-scheduler). Choose automatic placement, the local CPU or a compatible SSH computer. Release the held job in Scheduler. Open the resulting table to focus on a residue, sort by exposure, select sites that lose at least 1 Å² to other chains or export CSV. Results stay with the submitted revision.
 
 The reported burial sums the loss of accessible area on **both** faces of each interface relative to the same chains in isolation. Ligands use their PDB chain ID. On the bundled 1FDL snapshot with a 1.4 Å probe and 960 points per atom, the measured area was 25,090.5 Å². An independent MDTraj calculation with matching radii gave 25,095.7 Å². This checks numerical agreement on one structure. Exposure alone does not establish an interaction energy.
 
@@ -807,7 +1058,7 @@ After applying antibody numbering, select a mapped residue to see its IMGT, Kaba
 | Orbit around the pivot | Left drag in Orbit |
 | Pan, zoom or fit | Right or middle drag, mouse wheel, Fit |
 | Frame a site | Select and press F in the viewport, double-click the site or click Focus |
-| Fly | Choose Fly, focus the viewport and drag to look. WASD moves relative to the camera. Space rises, Ctrl descends and Shift accelerates. Adjust Speed in the flight guide. |
+| Fly | Choose Fly, focus the viewport and drag to look. WASD or the arrow keys move relative to the camera. ↑ and ↓ move forward and back. ← and → strafe. Space rises, Ctrl descends and Shift accelerates. Adjust Speed in the flight guide. |
 | Release navigation | Esc or switch keyboard focus |
 | Create, open, save and save as | Ctrl+N, Ctrl+O, Ctrl+S and Ctrl+Shift+S |
 | Undo, redo, find | Ctrl+Z, Ctrl+Y, Ctrl+F |
@@ -841,7 +1092,9 @@ npm test
 npm start
 ```
 
-To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates a Peptide Studio shortcut on the desktop and in the Start menu, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.34.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
+For an app-only update while a session is open, run `.\install.ps1 -NextLaunch -SkipCompute` from the Designer directory. This stages a second copy for the two shortcuts. Finish your work and exit the original session before opening it. The two copies share one profile. The command leaves the compute engine unchanged. Run `.\maintenance.ps1` to check which copy the shortcuts use.
+
+To install the desktop suite on Windows, use 64-bit Python 3.11 with the py launcher. Close the app and run `.\install.ps1 -Launch`. The installer creates a Peptide Studio shortcut on the desktop and in the Start menu, copies the Electron app to `%LOCALAPPDATA%\Programs\Peptide Studio Designer\0.41.0` and provisions the Python engine under `%LOCALAPPDATA%\Peptide Studio\Compute`. The first installation downloads dependencies. The legacy WPF program and a separate checkout are unnecessary.
 
 Use `-ComputeProfile Minimal` for basic inspection, `-ComputeProfile CUDA` for CUDA-enabled OpenMM or `-Docking` to add the optional Python environment. Vina must be supplied separately in the docking environment. Use `-SkipCompute` only for an editor-only installation or when the runtime is already installed. Keep previous compute workspaces and user data if they contain active jobs, charts or results.
 

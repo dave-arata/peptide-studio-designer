@@ -4,6 +4,7 @@ import {closePairs} from './project.js'
 
 const $=id=>document.getElementById(id)
 const native=name=>document.querySelector('button[data-action="'+name+'"]')
+const blocked=()=>document.querySelector('dialog[open]:not([data-workspace-docked])')
 function node(tag,text,id){
   const n=document.createElement(tag)
   if(text)n.textContent=text
@@ -18,7 +19,7 @@ function button(label,fn,id){
 }
 const deg=n=>String(Math.round(n*10)/10).replace('-','−')+'°'
 
-export function mountSelection({io,current,act,view,host,restore,report,ask,plugins,runPlugin,closeChat}){
+export function mountSelection({io,current,act,view,host,restore,report,ask,plugins,runPlugin,closeChat,panel:workspace}){
   const context=()=>selectionContext(current())
   const scene=$('scene')
   const bar=node('div',null,'cadTools')
@@ -38,23 +39,40 @@ export function mountSelection({io,current,act,view,host,restore,report,ask,plug
 
   const panel=node('section',null,'cadPreview')
   panel.hidden=true
+  panel.dataset.panelKey='conformation'
   panel.setAttribute('aria-label','Conformation preview')
   panel.innerHTML=`
-    <div><strong id="cadResidue"></strong><select id="cadAxis" aria-label="Rotation axis"></select><span id="cadPresets"></span></div>
-    <div><output id="cadBase"></output><input id="cadAngle" type="range" min="-180" max="180" step="0.1" aria-label="Target angle in degrees"><output for="cadAngle" id="cadValue"></output></div>
-    <div><label><input type="checkbox" id="cadOverlay" checked> Original in amber</label><span id="cadStats" title="Across the full model. Close pairs count nonbonded heavy-atom contacts between this site and other sites below 2 Å."></span></div>
-    <div><small>Unrelaxed preview</small><button id="cadReset">Reset</button><button id="cadCancel" class="outline">Cancel</button><button id="cadApply" class="primary">Apply</button></div>`
+    <div id="cadFields">
+      <label for="cadResidue">Residue</label><select id="cadResidue"></select>
+      <p id="cadPrompt" role="status"></p>
+      <div id="cadRotation" hidden>
+        <label for="cadAxis">Rotation axis</label><select id="cadAxis"></select>
+        <div id="cadDegrees"><span>Original <output id="cadBase"></output></span><span>Target <output for="cadAngle" id="cadValue"></output></span></div>
+        <input id="cadAngle" type="range" min="-180" max="180" step="0.1" aria-label="Target angle in degrees">
+        <div id="cadPresets" role="group" aria-label="Target angle presets"></div>
+        <label id="cadOverlayLabel"><input type="checkbox" id="cadOverlay" checked> Original in amber</label>
+        <p id="cadStats" title="Across the full model. Close pairs count nonbonded heavy-atom contacts between this site and other sites below 2 Å."></p>
+        <small>Unrelaxed preview. Choosing a different residue discards the preview.</small>
+      </div>
+    </div>
+    <div id="cadActions"><button id="cadReset" disabled>Reset</button><button id="cadCancel" class="outline">Cancel</button><button id="cadApply" class="primary" disabled>Apply</button></div>`
   scene.append(panel)
-  let session=null,frame=0,prior=null
-  const axis=$('cadAxis'),angle=$('cadAngle')
-  function cancel(){
+  let session=null,frame=0,prior=null,restoring=false,sourceModel
+  const axis=$('cadAxis'),angle=$('cadAngle'),residue=$('cadResidue')
+  function restorePreview(){
     if(!session)return
-    const {camera}=session
+    const {camera,doc,model}=session
     session=null
-    panel.hidden=true
     scene.classList.remove('cadActive')
     cancelAnimationFrame(frame)
-    restore(camera)
+    if(doc===current()&&doc.model===model){
+      restoring=true
+      try{restore(camera)}finally{restoring=false}
+    }
+  }
+  function cancel({keepPanel=false}={}){
+    if(!keepPanel&&workspace.isOpen(panel))workspace.close(panel,{focus:false})
+    else restorePreview()
   }
   function draw(first=false){
     const {doc,ri,angles,sites,model}=session
@@ -73,6 +91,7 @@ export function mountSelection({io,current,act,view,host,restore,report,ask,plug
     $('cadValue').textContent=deg(target)
     $('cadBase').textContent=deg(angles[key])
     $('cadStats').textContent=moved+' heavy atoms moved · max '+max.toFixed(1)+' Å · '+closePairs(proposed,ri)+' close pairs'
+    $('cadReset').disabled=target===angles[key]
     $('cadApply').disabled=!moved
     angle.setAttribute('aria-valuetext',deg(target))
     for(const b of $('cadPresets').children)b.setAttribute('aria-pressed',String(target===+b.dataset.degrees))
@@ -82,14 +101,17 @@ export function mountSelection({io,current,act,view,host,restore,report,ask,plug
     else view.focus(ri)
   }
   function setAngle(value,first=false,lazy=false){
+    if(!session)return
     angle.value=String(value)
     session.degrees=value
+    $('cadApply').disabled=true
     cancelAnimationFrame(frame)
     const paint=()=>{try{draw(first)}catch(error){cancel();report(error)}}
     if(lazy)frame=requestAnimationFrame(paint)
     else paint()
   }
   function switchAxis(target,first=false){
+    if(!session||session.angles[axis.value]==null)return
     const presets=axes[axis.value].presets.map(n=>{
       const b=button(deg(n),()=>setAngle(n))
       b.dataset.degrees=n
@@ -98,33 +120,75 @@ export function mountSelection({io,current,act,view,host,restore,report,ask,plug
     $('cadPresets').replaceChildren(...presets)
     setAngle(target??session.angles[axis.value],first)
   }
-  function preview(key){
+  function syncPreview(key){
+    if(restoring||!workspace.isOpen(panel))return
     const doc=current(),model=doc.model,ri=doc.options.selected
-    const angles=anglesFor(model,ri)
+    const multiple=doc.options.marked.length>1
+    if(!key&&session&&session.model===model&&session.ri===ri&&!multiple){
+      // A general application render may have reapplied the normal display.
+      // Retain both the exact preview angle and the user's current camera.
+      setAngle(session.degrees)
+      return
+    }
+    restorePreview()
+    if(model!==sourceModel){
+      sourceModel=model
+      const choices=[new Option('Choose one residue','')]
+      model.residues.forEach((r,i)=>{
+        if(!r.hetero)choices.push(new Option((r.chain||'–')+' · '+r.name+' '+r.number+(r.icode||''),String(i)))
+      })
+      residue.replaceChildren(...choices)
+      residue.disabled=choices.length===1
+    }
+    const r=model.residues[ri]
+    residue.value=multiple||!r||r.hetero?'':String(ri)
+    const angles=multiple?{}:anglesFor(model,ri)
+    const ready=Object.keys(angles).length>0
+    $('cadRotation').hidden=!ready
+    $('cadPrompt').hidden=ready
+    $('cadReset').disabled=$('cadApply').disabled=true
+    if(!ready){
+      $('cadPrompt').textContent=residue.disabled?'This entry contains no protein residues.':
+        residue.value?'No rotatable angle is available at this site. Choose a different residue.':
+        'Pick one protein residue here, in the sequence or in the model to preview its angles.'
+      return
+    }
     session={doc,model,ri,angles,camera:view.getCamera(),sites:pocketSites(model,ri,5)}
-    $('cadResidue').textContent=context().selection
+    const previous=axis.value
     axis.replaceChildren(...Object.keys(angles).map(id=>new Option(axes[id].title,id)))
-    if(key)axis.value=key
-    panel.hidden=false
+    if(key&&angles[key]!=null)axis.value=key
+    else if(angles[previous]!=null)axis.value=previous
     scene.classList.add('cadActive')
-    switchAxis(key?-60:null,true)
-    angle.focus({preventScroll:true})
+    switchAxis(key&&angles[key]!=null?-60:null,true)
   }
+  function preview(key){
+    if(!current()||current().preview||blocked())return
+    if(!workspace.open(panel,{title:'Conformation',expandable:false,onClose:()=>{
+      sourceModel=null
+      restorePreview()
+    }}))return
+    syncPreview(key)
+    $('cadFields').scrollTop=0
+    if(session)angle.focus({preventScroll:true})
+    else if(!residue.disabled)residue.focus({preventScroll:true})
+  }
+  residue.onchange=()=>act('select',residue.value===''?-1:Number(residue.value)).catch(report)
   axis.onchange=()=>switchAxis()
   angle.oninput=()=>setAngle(+angle.value,false,true)
-  $('cadOverlay').onchange=()=>setAngle(session.degrees)
-  $('cadReset').onclick=()=>setAngle(session.angles[axis.value])
+  $('cadOverlay').onchange=()=>session&&setAngle(session.degrees)
+  $('cadReset').onclick=()=>session&&setAngle(session.angles[axis.value])
   $('cadCancel').onclick=()=>{cancel();host.focus()}
   $('cadApply').onclick=()=>{
+    if(!session||!workspace.isOpen(panel))return
     const {model,doc,ri,degrees}=session,kind=axis.value
-    if(doc!==current()||model!==doc.model||ri!==doc.options.selected)return cancel()
+    if(doc!==current()||model!==doc.model||ri!==doc.options.selected||doc.options.marked.length>1)return cancel()
     cancel()
     act(kind==='chi1'?'chi1':'torsion',{kind,degrees}).catch(report)
     host.focus()
   }
 
   async function execute(id){
-    if(document.querySelector('dialog[open]')||!context().tools.some(t=>t.id===id))
+    if(blocked()||!context().tools.some(t=>t.id===id))
       throw Error('This tool is unavailable for the current selection.')
     hide()
     cancel()
@@ -159,6 +223,7 @@ export function mountSelection({io,current,act,view,host,restore,report,ask,plug
   }
   function update(){
     hide()
+    syncPreview()
     const {recommended,tools}=context()
     bar.hidden=!tools.length
     const buttons=recommended.slice(0,2).map(id=>{
@@ -202,7 +267,7 @@ export function mountSelection({io,current,act,view,host,restore,report,ask,plug
     results.scrollTop=0
   }
   function open(source,x,y){
-    if(current().preview||session||document.querySelector('dialog[open]'))return
+    if(current().preview||session||blocked())return
     const rect=source.getBoundingClientRect()
     prior=source
     site.textContent=context().selection||'Whole structure'
@@ -235,7 +300,9 @@ export function mountSelection({io,current,act,view,host,restore,report,ask,plug
     forSite(b,residueFor(b),e).catch(report)
   })
   document.addEventListener('keydown',e=>{
-    if(document.querySelector('dialog[open]'))return
+    if(e.defaultPrevented||e.isComposing||blocked())return
+    if(e.target.isContentEditable||e.target.closest('#patientDesk,#queuePane,#agentDock,#hmPane,#hmPanel,#campaignEditor,#workspacePanel,[data-workspace-docked]'))return
+    if(!menu.contains(e.target)&&!panel.contains(e.target)&&e.target.closest('input,textarea,select'))return
     const stop=()=>{e.preventDefault();e.stopPropagation()}
     if(session&&e.key==='Escape'){stop();cancel();host.focus();return}
     if(!menu.hidden){
@@ -265,5 +332,5 @@ export function mountSelection({io,current,act,view,host,restore,report,ask,plug
   },true)
   window.addEventListener('resize',()=>hide())
   update()
-  return {context,execute,update,cancel,camera:()=>session?.camera}
+  return {context,execute,update,cancel,open,openConformation:()=>preview(),camera:()=>session?.camera}
 }

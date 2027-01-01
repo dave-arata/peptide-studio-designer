@@ -1,3 +1,4 @@
+import {readChainNames} from './chain-names.js'
 import {parsePDB,buildPeptide,mutate,setTorsion} from './model.js'
 import {parseCIF} from './cif.js'
 import {packSideChain,setChi1} from './packing.js'
@@ -64,7 +65,7 @@ export function fromFASTA(text) {
 export function makeProject(input,info={}) {
   const generated=input.kind==='sequence'
   if(!generated && !['pdb','cif'].includes(input.kind)) throw Error('Unsupported source in project.')
-  const model=generated?buildPeptide(input.sequence,input.shape):input.kind==='cif'?parseCIF(input.text):parsePDB(input.text)
+  const model=generated?buildPeptide(input.sequence,input.shape):input.kind==='cif'?parseCIF(input.text,{mapChains:true}):parsePDB(input.text)
   if(model.atoms.length>100000) throw Error('Choose a smaller structure for this build (100,000 atoms maximum).')
   const sample=Object.hasOwn(samples,info.example)?samples[info.example]:null
   const name=label(info.name||sample?.name||input.id||'New peptide')
@@ -83,7 +84,7 @@ export function makeProject(input,info={}) {
   const options={style:model.residues.length<6?'sticks':'cartoon',color:'chain',mode:'orbit',selected,atom:-1,
     hidden:[],water:false,ligands:true,distance:[],speed:1,highlight:[],radius:5,marked:[]}
   return {input,example:sample?info.example:null,name,description,source,model,roles,options,bookmarks:readBookmarks(),
-    entryId:normalizeEntryId(info.entryId),properties:normalizeProperties(info.properties),
+    entryId:normalizeEntryId(info.entryId),chainNames:readChainNames(info.chainNames),properties:normalizeProperties(info.properties),
     original:{model,roles},reference:null,preview:null,compare:false,measuring:false,interfaceView:false,
     docking:readDocking(),token:null,camera:null,history:[],cursor:0,saved:generated?-1:0,dirty:generated,cache:new Map()}
 }
@@ -262,7 +263,7 @@ export function highlights(doc) {
 export function serialize(doc,forRecovery=false) {
   const {name,example,input,description,source,options,history,cursor,camera,interfaceView,compare,measuring}=doc
   return {format:'peptide-studio-designer',version:1,name,description,source,example,input,options,
-    entryId:doc.entryId,properties:doc.properties,layers:doc.layers,sketch:doc.sketch,
+    entryId:doc.entryId,chainNames:doc.chainNames,properties:doc.properties,layers:doc.layers,sketch:doc.sketch,
     ...(doc.observation?{observation:structuredClone(doc.observation)}:{}),
     bookmarks:doc.bookmarks,docking:doc.docking,partnerGroups:doc.partnerGroups,history,cursor,camera,interfaceView,compare,measuring,saved:forRecovery?doc.saved:cursor}
 }

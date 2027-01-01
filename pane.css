@@ -91,10 +91,6 @@
 .jobRoute .toolNote { grid-column:1 / -1 }
 .jobRoute label:has(#jobFastest) { padding-bottom:6px }
 #jobTarget { width:100%; min-width:0 }
-@media (max-width:1160px) {
-  #queueToggle span { display:none }
-  #queueToggle { padding-inline:6px }
-}
 /* Devices and queue share one set of actions in both Scheduler views. */
 #queueSettings { gap:4px; padding-inline:5px; color:var(--green); font-size:12px; font-weight:600 }
 #queueGlobal { margin-left:auto }
@@ -225,7 +221,6 @@ body:has(>:is(#agentDock,#suiteDock):not([hidden])) #scene {container:canvasArea
   nav {gap:1px;padding:0 6px;overflow-x:auto}
   nav button,nav button.primary {padding-inline:6px;gap:4px}
   nav .split {margin:0 3px}
-  #queueToggle span {display:none}
   #structure {width:188px}
   #inspector {width:231px}
   #pcHeader {padding:0 6px;gap:4px}
@@ -308,3 +303,11 @@ body:has(>:is(#agentDock,#suiteDock):not([hidden])) #scene {container:canvasArea
   #mode {top:calc(var(--edge) + 39px)}
   #flight {top:calc(var(--edge) + 78px)}
 }
+#queueSteps {margin:6px 0 8px; font-size:12px}
+#queueSteps summary {cursor:pointer; color:var(--teal); font-weight:600; padding:4px 0}
+#queueSteps ol {list-style:none; margin:4px 0; padding:0}
+#queueSteps li {display:flex; gap:8px; justify-content:space-between; border-top:1px solid var(--line); padding:4px 0; overflow-wrap:anywhere}
+#queueSteps li span {color:var(--muted); text-align:right}
+#queueSteps li[data-state=Running] span {color:var(--teal); font-weight:600}
+#queueSteps li[data-state=Failed] span {color:#a13223}
+#queuePane .queueOverview strong {min-width:0; overflow-wrap:anywhere}

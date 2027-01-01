@@ -87,12 +87,13 @@ function createAntigravity(find=executable,exec=invoke){
     if(!state.signedIn)throw Error('Sign-in was not confirmed. Check again after completing the browser step.')
     return state
   }
-  async function ask(prompt,model,signal){
+  async function ask(prompt,model,signal,level=''){
     const file=await find()
     if(!file)throw Error(setup)
     if(model&&!/^[a-z0-9][a-z0-9._-]{0,100}$/i.test(model))throw Error('Use an Antigravity model ID without spaces.')
     if(!(await status(signal)).signedIn)throw Error(signedOut)
-    const args=[...flags,...(model?['--model',model]:[])]
+    if(!['','none','low','medium','high','xhigh','max'].includes(level))throw Error('Invalid Antigravity reasoning level.')
+    const args=[...flags,...(model?['--model',model]:[]),...(level?['--effort',level]:[])]
     const input=JSON.stringify({event:'user',message:{content:prompt}})+'\n'
     let output
     try{output=await exec(file,args,signal,input,150000)}

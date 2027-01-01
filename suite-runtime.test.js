@@ -31,7 +31,14 @@ test('suite resolves its managed engine, honors custom queues and never silently
   await fs.rename(custom,custom+'-absent')
   assert.equal(await current(),null)
   await assert.rejects(handlers['connect-scheduler']('managed'),/installer/)
-  await fs.writeFile(path.join(managed,'suite-engine.version'),'0.24.0\n')
-  assert.equal(await handlers['connect-scheduler']('managed'),managed)
+  for(const invalid of ['updating','1.0','not installed','2.0.0']){
+    await fs.writeFile(path.join(managed,'suite-engine.version'),invalid)
+    await assert.rejects(handlers['connect-scheduler']('managed'),/installer/)
+    assert.equal(await current(),null)
+  }
+  for(const version of ['0.24.0','0.42.0','1.0.0']){
+    await fs.writeFile(path.join(managed,'suite-engine.version'),version+'\n')
+    assert.equal(await handlers['connect-scheduler']('managed'),managed)
+  }
   assert.equal(await current(),managed)
 })

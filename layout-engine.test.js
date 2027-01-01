@@ -51,7 +51,13 @@ test('negative coordinates and unmapped targets are retained in coverage, empty 
 })
 test('reproducible Designer check, no coordinates in report and seed-sensitive input identity',async()=>{
   const check=await exportCheck(input,layouts(input),3)
-  assert.equal(check.designer,'0.34.0')
+  assert.equal(check.designer,JSON.parse(readFileSync(new URL('./package.json',import.meta.url))).version)
+  for(const version of ['0.41.0','0.42.0']){
+    const previous=await exportCheck(input,layouts(input),3,version)
+    assert.equal(previous.designer,version)
+    assert.deepEqual(await verify({input,revision:3},previous),previous)
+  }
+  await assert.rejects(exportCheck(input,layouts(input),3,'9.99.0'),/Unsupported Designer/)
   assert.deepEqual(await verify({input,revision:3},example('check')),example('check'))
   const {sha256,...body}=check
   assert.equal(sha256,createHash('sha256').update(JSON.stringify(body)).digest('hex'))

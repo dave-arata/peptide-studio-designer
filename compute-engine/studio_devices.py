@@ -140,7 +140,7 @@ def list_devices():
             seconds=row.get('idle') if time.time()-row.get('inputTime',0)<40 else None
             result.append(dict({k:v for k,v in d.items() if k not in ('key','fingerprint')},
                 idle=seconds if seconds is not None else -1,available=bool(row.get('available') and age<=180),
-                reserved=res,info=text,types=supported(d),idleStatus=q.setting(c,'activity_'+key)))
+                reserved=res,checked=row.get('checked'),info=text,types=supported(d),idleStatus=q.setting(c,'activity_'+key)))
         return result
 
 

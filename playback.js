@@ -39,7 +39,9 @@ function build() {
       <span class="flex"></span>
       <select id="trajMode" aria-label="Navigation"><option value="orbit">Orbit</option><option value="fly">Fly</option></select>
       <button id="trajFit" title="Fit the current structure to the window">Fit view</button>
+      <button id="trajPocket" class="outline" hidden title="Focus on the fixed measurement sphere in the aligned structure">Focus pocket</button>
       <button id="trajImage" title="Save this view as a PNG">PNG</button>
+      <button id="trajTrack" class="outline" title="Plot distances, contacts, torsions, pocket volume and feature positions across production frames">Track features</button>
       <button id="trajHelicity" class="outline" title="Compare α-helical geometry by residue, replica and frame">Helicity</button>
       <button id="trajAnalyze" class="outline">Analyze replicas</button>
     </div>
@@ -70,7 +72,7 @@ function build() {
   return {context,panel}
 }
 
-export function mountPlayback(io,projects=()=>[],onMotion=null) {
+export function mountPlayback(io,projects=()=>[],onMotion=null,onTrack=null) {
   const {context,panel}=build()
   let session
   function stop() {
@@ -105,6 +107,7 @@ export function mountPlayback(io,projects=()=>[],onMotion=null) {
     document.body.classList.add('playingTrajectory')
     panel.hidden=context.hidden=false
     $('Tools').hidden=$('Transport').hidden=$('Clear').hidden=$('Legend').hidden=true
+    $('Pocket').hidden=!frame?.pocket
     for(const key of ['Title','Id','Count','Rmsd','Selected']) $(key).textContent=''
     $('Close').focus({preventScroll:true})
     message('Checking the submitted revision and atom map…')
@@ -128,8 +131,24 @@ export function mountPlayback(io,projects=()=>[],onMotion=null) {
         }
         $('Replica').value=String(replica)
         s.index=meta.eq/meta.eqStride+timePs/meta.stride
+        if(frame.blocks){
+          if(frame.digest!==meta.digest||frame.index!==s.index){
+            delete s.meta
+            throw Error('Frame mapping changed. Recompute the track.')
+          }
+          s.anchor={index:s.index,replica,block:frame.blocks.find(b=>b.endPs===Math.ceil((timePs+meta.eq)/meta.step)*meta.step)?.sha256}
+          if(!s.anchor.block){
+            delete s.meta
+            throw Error('The report has no verified block for this frame.')
+          }
+          if(frame.fitIds?.length){
+            meta.fit='track ('+frame.fitIds.length+')'
+            s.fitIds=frame.fitIds
+          }
+          s.tracked=frame.atoms.map(id=>id-1)
+        }
       }
-      $('Style').value=meta.sites>350?'backbone':'sticks'
+      $('Style').value=meta.sites>350&&!frame?.pocket?'backbone':'sticks'
       $('Mode').value='orbit'
       $('Align').checked=$('Overlay').checked=true
       $('Source').textContent='Input r'+meta.revision
@@ -154,6 +173,7 @@ export function mountPlayback(io,projects=()=>[],onMotion=null) {
     const s=session
     s.pages=new Map()
     s.align=$('Align').checked
+    $('Pocket').disabled=true
     s.replica=+$('Replica').value
     $('Canvas').hidden=true
     $('Rmsd').textContent=$('Selected').textContent=''
@@ -166,6 +186,7 @@ export function mountPlayback(io,projects=()=>[],onMotion=null) {
     const pages=s.pages
     if(!pages.has(start)) {
       const request={id:s.id,token:s.meta.token,replica:s.replica,align:s.align,start}
+      if(s.fitIds)request.fitIds=s.fitIds
       const pending=io.compute('playback',request).then(data=>decodePage(s.meta,request,data))
       pages.set(start,pending)
       pending.catch(()=>{if(pages.get(start)===pending)pages.delete(start)})
@@ -184,16 +205,30 @@ export function mountPlayback(io,projects=()=>[],onMotion=null) {
     if(index<0||index>=meta.frames) return stop()
     if(!s.pages.has(start)) message('Loading frame '+(index+1)+'…')
     try {
-      const page=await pageAt(s,start)
+      const a=s.anchor
+      let page
+      if(a&&a.index===index&&s.replica===a.replica){
+        const request={id:s.id,token:meta.token,replica:s.replica,align:s.align,start:index,block:a.block}
+        if(s.fitIds)request.fitIds=s.fitIds
+        page=decodePage(meta,request,await io.compute('playback',request))
+      }else page=await pageAt(s,start)
       if(session!==s||seq!==s.seq) return
       const rmsd=page.apply(s.model,index)
       s.index=index
       $('Transport').hidden=$('Canvas').hidden=false
       if(!s.view) s.view=new Viewport($('Canvas'),{pick})
-      if(!s.view.model) s.view.setModel(s.model,options())
+      if(!s.view.model){
+        if(s.tracked)s.view.compoundMatch={model:s.model,atoms:s.tracked}
+        s.view.setModel(s.model,options())
+      }
       else {
         s.view.rebuild(true)
         if(reset) s.view.fit()
+      }
+      if(s.frame?.pocket&&reset){
+        $('Pocket').disabled=!s.align
+        s.view.dockOverlay({sphere:s.align?s.frame.pocket:null})
+        if(s.align)focusPocket()
       }
       updateSelection()
       const time=timeAt(meta,index)
@@ -233,7 +268,15 @@ export function mountPlayback(io,projects=()=>[],onMotion=null) {
       return [r.chain,r.name+' '+r.number+r.icode,atom.name].filter(Boolean).join(' ')
     })
     $('Clear').hidden=!ids.length
-    if(!ids.length) $('Selected').textContent='Pick an atom to track displacement. Shift-click a second atom for distance.'
+    if(!ids.length&&session.frame?.pocket){
+      const {anchor,index,replica,frame,tracked,align}=session,p=frame.pocket
+      const here=anchor.index===index&&anchor.replica===replica
+      const value=here&&align&&p.value!=null?' · '+frame.label.replace(' (Å³)','')+' '+Number(p.value.toFixed(4))+' Å³':''
+      const group=!tracked.length?'':' · Orange · '+tracked.length+(p.omitted?' omitted in comparison':' center atom'+(tracked.length===1?'':'s'))
+      $('Selected').textContent=(align?'Pocket sphere · radius '+p.radius+' Å':'Enable Fit to show the pocket sphere')+group+value
+    }
+    else if(!ids.length&&session.tracked)$('Selected').textContent='Orange · '+session.frame.label+' · '+session.tracked.length+' mapped atom'+(session.tracked.length===1?'':'s')
+    else if(!ids.length) $('Selected').textContent='Pick an atom to track displacement. Shift-click a second atom for distance.'
     else if(ids.length===2) $('Selected').textContent=text.join(' ↔ ')+'   '+measure(model,ids)+'  ·  input '+measure(source,ids)
     else {
       const a=model.atoms[ids[0]],b=source.atoms[ids[0]]
@@ -272,6 +315,13 @@ export function mountPlayback(io,projects=()=>[],onMotion=null) {
     session.view.update({residueColors:null})
     updateSelection()
   }
+  $('Track').hidden=!onTrack
+  $('Track').onclick=()=>{
+    stop()
+    if(session?.meta)onTrack({id:session.id,token:session.meta.token,replica:session.replica,
+      picked:session.ids.map(i=>i+1),job:session.frame?.track,metric:session.frame?.metric,
+      timePs:timeAt(session.meta,session.index)-session.meta.eq})
+  }
   $('Helicity').hidden=!onMotion
   $('Helicity').onclick=()=>{
     stop()
@@ -286,6 +336,12 @@ export function mountPlayback(io,projects=()=>[],onMotion=null) {
     if(session.view) $('Canvas').focus({preventScroll:true})
   }
   $('Fit').onclick=()=>session.view?.fit()
+  function focusPocket(){
+    if(!session?.align||!session.frame?.pocket)return
+    const {center,radius}=session.frame.pocket
+    session.view?.fitGrid({center,size:Array(3).fill(2*radius+3)})
+  }
+  $('Pocket').onclick=focusPocket
   $('Image').onclick=async()=>{
     const s=session
     if(!s.view) return
@@ -316,7 +372,7 @@ export function mountPlayback(io,projects=()=>[],onMotion=null) {
     }
   }
   document.addEventListener('keydown',e=>{
-    if(!session||e.defaultPrevented||document.querySelector('dialog[open]')) return
+    if(!session||e.defaultPrevented||document.querySelector('dialog[open]:not([data-workspace-docked])')) return
     if(e.key==='Escape') {e.preventDefault();close()}
     else if(e.target.closest('#trajCanvas')&&!e.ctrlKey&&!e.altKey&&!e.metaKey) {
       const key={ArrowLeft:'Back',ArrowRight:'Next',Space:'Play'}[e.code]

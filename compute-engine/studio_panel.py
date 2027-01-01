@@ -16,7 +16,7 @@ import time
 import studio_devices as devices
 import studio_fleet as fleet
 
-ACTIONS = frozenset(('motion','siteRefine','siteResult','foldResult','evaluation','plans','catalog','structurePreview','search','fetch','import','submit','recover','deviceList',
+ACTIONS = frozenset(('chemistry','motion','track','siteRefine','siteResult','foldResult','evaluation','plans','catalog','structurePreview','search','fetch','import','submit','recover','deviceList',
                      'deviceProbe','deviceSave','deviceRemove','deviceAdd',
                      'colabStatus','colabConnect','colabSwitch'))
 RATE = re.compile(r'(\d+(?:\.\d+)?)\s*ns/day\b')
@@ -155,7 +155,7 @@ def _fleet(choices,items,campaign,measurements):
         if key=='auto':
             continue
         source={'local':'Local','colab':'Cloud'}.get(key,'SSH')
-        linked=[j for j in items if (j['assigned'] or j['target'])==key]
+        linked=[j for j in items if (j['assigned'] or j['target'])==key and j['state'] not in ('Complete','Failed','Cancelled','Interrupted')]
         linked.extend(j for j in campaign if j['host']==key)
         active=[j for j in linked if j['state'] in ACTIVE and not j.get('idle')]
         reserved=any(j.get('idle') or j['state'] in ('Resuming','Waiting for GPU') for j in linked)
@@ -199,12 +199,15 @@ def read_queue(q):
             if job['device']=='gpu' and job['lastRate'] and when>rates.get(job['assigned'],(0,))[0]:
                 rates[job['assigned']]=(when,job['lastRate'])
             items.append(job)
+    import studio_tracked
+    studio_tracked.append(q,items,history)
+    summary=dict(name=snapshot.get('summaryName','Queue progress'),
+                 **{k:snapshot.get(k,0 if k=='percent' else '') for k in ('percent','total','remaining','note')})
     return dict(connected=True,devices=choices,items=items,campaign=campaign,history=history,backups=backups,
                 fleet=_fleet(choices,items,campaign,rates),backupTitle=snapshot.get('backupTitle','Outputs'),
                 free=round(snapshot['free'],1),updated=snapshot['updated'],stale=view.get('stale',False),
                 waiting=view.get('waiting',0),paused=view['paused'],status=view['status'],
-                summary=dict(name=snapshot.get('summaryName','Queue progress'),
-                             **{k:snapshot.get(k,0 if k=='percent' else '') for k in ('percent','total','remaining','note')}))
+                summary=studio_tracked.overview(items,campaign,summary,ACTIVE))
 
 
 def _open_path(q,req):
@@ -277,8 +280,86 @@ def _catalog(q,req,result):
             saved['fastest']=bool(fleet.policy(c,saved['id'])['fastest'])
 
 
+def _boltz_review(q,req):
+    # Read-time checks belong here: the inference module is part of the
+    # frozen plan fingerprint. Historical plans must keep the same input ID.
+    import studio_boltz as b
+    key=req.get('id')
+    if not key or 'plan' in req or 'preview' in req:
+        reply=b.reports(q,req)
+        if isinstance(reply,dict) and reply.get('host') and 'preflight' in reply:
+            import studio_paired_remote
+            try:
+                reply['preflight']['sshCPU']=studio_paired_remote.destination()
+            except (OSError,ValueError,KeyError,TypeError,RuntimeError):
+                pass
+        return reply
+    with q.db() as c:
+        row=c.execute("SELECT id,params FROM jobs WHERE id=? AND kind=? AND state='Complete'",
+                      (key,b.KIND)).fetchone()
+    plan=json.loads(row['params']).get('planKey') if row else None
+    if not plan:
+        return b.reports(q,req)
+
+    # The sealed JSON contains the recorded byte digests. Check both
+    # saved outputs, including an unscorable pose retained for diagnosis.
+    receipt=b.reports(q,dict(req,model=None))
+    report=receipt['report']
+    invalid='Recorded evaluation arms or pose references changed.'
+    b.require(isinstance(report,dict) and report.get('planKey')==plan
+              and report.get('arms')==list(b.panel.ARMS) and isinstance(report.get('direct'),dict),invalid)
+    models=report['direct'].get('models')
+    records=report.get('records')
+    issues=report.get('issues')
+    tags={'complex_'+arm for arm in b.panel.ARMS}
+    b.require(isinstance(models,dict) and models and set(models)<=set(b.panel.ARMS)
+              and isinstance(records,dict) and set(records)==tags
+              and isinstance(issues,dict) and set(issues)==tags-{'complex_'+arm for arm in models},invalid)
+    folder=q.folder(row)
+    b.require(isinstance(key,str) and re.fullmatch('[0-9a-f]{32}',key) and
+              folder.resolve()==q.HOME.resolve()/'jobs'/key,'Evaluation folder unavailable.')
+    selected=req.get('model')
+    response=None
+    for arm in b.panel.ARMS:
+        tag='complex_'+arm
+        digest=records[tag]
+        if arm in models:
+            model=models[arm]
+            b.require(isinstance(model,dict) and model.get('tag')==tag and model.get('sha256')==digest,invalid)
+        else:
+            b.require(isinstance(issues[tag],str),invalid)
+            if digest is None:
+                continue  # Inference failed before producing any file.
+        b.require(isinstance(digest,str) and re.fullmatch('[0-9a-f]{64}',digest),invalid)
+        path=folder/(tag+'.cif')
+        changed='Saved evaluation pose unavailable or changed: '+tag+'.'
+        try:
+            b.require(not path.is_symlink() and path.is_file() and path.resolve().parent==folder.resolve()
+                      and 0<path.stat().st_size<=b.panel.LIMIT,changed)
+            with path.open('rb') as stream:
+                data=stream.read(b.panel.LIMIT+1)
+        except OSError as exc:
+            raise ValueError(changed) from exc
+        b.require(0<len(data)<=b.panel.LIMIT and b.sha(data)==digest,changed)
+        if selected==tag and arm in models:
+            response=dict(model=data.decode('utf8'),sha256=digest)
+    if selected:
+        b.require(response is not None,'The requested model failed geometry checks.')
+        return response
+    with q.db() as db:
+        extra=q.setting(db,'boltz-quality:'+key)
+    if extra:
+        checks=json.loads(extra)
+        receipt['structureChecks']={arm:r for arm,r in checks.items()
+            if arm in b.panel.ARMS and records.get('complex_'+arm)==r.get('model')}
+    return receipt
+
+
 def _request(q,req):
     action=req.get('action')
+    if action=='track':
+        import studio_track
+        return studio_track.request(q,req)
     if action=='motion':
         import studio_motion
         return studio_motion.request(q,req)
@@ -287,9 +368,14 @@ def _request(q,req):
     if action.startswith('colab') and not fleet.has_cloud():
         raise ValueError('Colab is not installed in this Scheduler.')
     if action=='evaluation':
+        if req.get('tracked') is not None:
+            import studio_tracked
+            return studio_tracked.report(q,req['tracked'],req.get('kind'))
+        if req.get('kind')=='prepare_conformers':
+            import studio_conformers
+            return studio_conformers.reports(q,req)
         if req.get('kind')=='analysis_boltz':
-            import studio_boltz
-            return studio_boltz.reports(q,req)
+            return _boltz_review(q,req)
         if req.get('kind')=='analysis_state_study':
             import studio_state_study
             return studio_state_study.reports(q,req)
@@ -355,6 +441,10 @@ def request(q,operation,req):
         q.change(action,key,req.get('confirm') is True)
         return dict(message='Task updated.')
     if operation=='move':
+        with q.db() as c:
+            row=c.execute("SELECT params FROM jobs WHERE id=? AND kind='analysis_boltz'",(key,)).fetchone()
+        if row and json.loads(row['params']).get('planKey'):
+            raise ValueError('This paired evaluation is frozen on the original device.')
         return fleet.move(q,key,req.get('target'),req.get('fastest',False))
     if operation=='ensemble':
         import studio_ensemble

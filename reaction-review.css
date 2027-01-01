@@ -1,0 +1,51 @@
+#reactionReview{padding:0;width:min(1250px,97vw);height:min(860px,94vh);max-height:94vh;font-size:14px;color:var(--ink)}
+#reactionReview[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#reactionReview :is(header,footer,.rrRow){display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#reactionReview :is(header,footer){height:auto;padding:10px 14px;background:var(--shade);font-size:14px}
+#reactionReview :is(h2,h3,#rrStatus){flex:1;min-width:110px;overflow-wrap:anywhere}
+#reactionReview h3{font-size:15px}
+#rrBody{display:grid;grid-template-columns:clamp(270px,28%,350px) minmax(0,1fr);overflow:hidden}
+#rrBody aside{display:grid;grid-template-rows:minmax(0,1fr) auto;border-right:1px solid var(--line);overflow:hidden}
+#rrInputs,#rrView{padding:15px;overflow:auto;min-width:0;line-height:1.45;overflow-wrap:anywhere;user-select:text;overscroll-behavior:contain}
+#rrActions{padding:12px 15px;border-top:1px solid var(--line)}
+#rrRun{width:100%}
+#reactionReview :is(#rrInputs,#rrReference,#rrBuilder,#rrWelcome,#rrResult,#rrMetrics,#rrParts,#rrChanges,#rrConversions,.rrInputRole)>*+*{margin-top:10px}
+#reactionReview :is(#rrWarnings,#rrMetrics,#rrConversions,#rrNotes):empty{display:none}
+#reactionReview :is(#rrInputs,#rrBuilder) textarea{font:13px/1.45 var(--mono);width:100%;display:block;resize:vertical;min-height:44px}
+#rrInputs select{max-width:100%;flex:1;min-width:110px}
+#rrInputs input[type=number]{width:55px}
+#reactionReview small{display:block;font-size:13px;line-height:1.4;color:var(--muted)}
+#rrInputs .rrRow small{min-width:70px;flex:1}
+#reactionReview details{border-block:1px solid var(--line);padding:10px 0}
+#reactionReview summary{font-weight:600;cursor:pointer;color:var(--green)}
+#rrView{background:#f6f9fa}
+#rrView:focus-visible{outline-offset:-3px}
+#rrWelcome,#rrBuilder,#rrResult{border:1px solid var(--line);background:white;border-radius:6px;min-width:0;padding:14px}
+#rrImage{display:block;width:100%;height:auto;max-height:clamp(155px,24vh,240px);object-fit:contain}
+#rrValidation,#rrWarnings,#rrMetrics{border-radius:4px;padding:9px 12px}
+#rrValidation strong{margin-right:12px}
+#rrValidation.rrPass{background:var(--light);color:var(--green)}
+#rrValidation.rrWarn,#rrWarnings{color:#78400f;background:#fff2dd}
+#rrWarnings p+p,#rrNotes details p,#rrConversions details p{margin-top:6px}
+#rrMetrics{background:var(--shade)}
+#rrMetrics .rrRow>div{flex:1;display:grid;grid-template-columns:1fr auto;min-width:160px;gap:3px}
+#rrMetrics meter{width:100%;height:9px;grid-column:1/-1}
+#rrChanges table{border-collapse:collapse;width:100%;text-align:left;table-layout:fixed;font-size:13px}
+#rrChanges :is(th,td){padding:6px;border-bottom:1px solid var(--rule);vertical-align:top}
+#rrChanges th{background:var(--shade);font-weight:600}
+#rrChanges th:nth-child(-n+2){width:17%}
+#rrChanges .rrStereo{background:#f0f8ff}
+#rrParts section{border-left:3px solid #a9cdc6;padding-left:12px}
+#rrParts code{display:block;font:13px/1.5 var(--mono);color:#174956;white-space:pre-wrap;overflow-wrap:anywhere}
+#rrParts .rrRow small{flex:1;min-width:115px}
+#rrStatus.rrError{color:#973a0d}
+#rrStatus{font-size:13px}
+#rrBuilder .rrInputRole{padding-bottom:8px;border-bottom:1px solid var(--line)}
+#rrBuilder .rrInputRole button{background:var(--light);color:var(--green)}
+@media(max-width:710px),(max-height:470px){
+ #reactionReview[open],#rrBody,#rrBody aside{display:block;overflow:auto}
+ #rrBody aside{border:0}
+ #rrInputs{max-height:270px}
+ #reactionReview :is(header,footer){padding:7px 10px}
+ #rrStatus{flex-basis:100%}
+}

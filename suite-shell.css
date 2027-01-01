@@ -1,0 +1,291 @@
+/* Peptide Studio • central drafting workspace. Keep canvas, packet readers
+   and specialist dialog layouts independent of the workspace chrome. */
+:root {
+  --ink:#16333c; --muted:#4b626a; --teal:#006b62; --green:#00554f; --light:#deefeb;
+  --line:#c7d4d6; --rule:#dee6e6; --paper:#fff; --shade:#f3f7f6; --bar:#112f38;
+  --mono:"Cascadia Mono",Consolas,monospace;
+  --shell-panel:#f8faf9; --shell-wash:#edf3f2; --shell-accent:#86ddc8;
+  --shell-warning:#83500f; --shell-focus:#00778a;
+  font-family:"Segoe UI Variable Text","Segoe UI Variable","Segoe UI",sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+body>#suiteHeader {min-width:0;container:docked / inline-size;isolation:isolate;background:var(--paper)}
+#suiteHeader .tabbar {height:40px;gap:4px;padding:4px 11px 0;background:var(--bar);color:#f0f6f5}
+#suiteHeader .brand {display:flex;gap:8px;padding:0 14px 4px 2px;font-size:15px;letter-spacing:-.2px;font-weight:640;flex:none}
+#suiteHeader .brand svg {display:block;color:var(--shell-accent)}
+#suiteHeader .tabbar>button {margin-bottom:4px;color:#e6f1f2;font-size:13px;height:30px;padding:0 9px;gap:6px}
+#suiteHeader .tabbar>button:hover,#suiteHeader .tabbar>button[aria-expanded=true] {background:#294f56;color:#fff}
+#suiteHeader .tabbar>button[aria-expanded=true] {color:#b1f0df}
+#suiteHeader .tabbar>button[data-menu] {margin-inline:0 auto;padding-inline:6px}
+#suiteHeader .tabbar #tabs {flex:0 1 auto;min-width:0;gap:3px}
+#suiteHeader .project {min-width:105px;border-radius:4px 4px 0 0;padding-inline:1px 5px;gap:2px;box-shadow:inset 1px 0 #ffffff24}
+#suiteHeader .project:not(.active):hover {background:#254951}
+#suiteHeader .project.active {background:white;color:var(--ink);box-shadow:inset 0 3px var(--shell-accent)}
+#suiteHeader .project.active [role=tab] {font-weight:650}
+#suiteHeader .project [role=tab] {gap:7px;padding-inline:10px 5px}
+#suiteHeader .project [role=tab] svg {opacity:.85}
+#suiteHeader .project [data-action=close] {min-height:25px;min-width:25px;opacity:.82}
+#suiteHeader .project .dirty {width:6px;height:6px;background:#f3c46d}
+#suiteHeader .project.active .dirty {background:#ab660b}
+#suiteHeader #commandBrowser {justify-content:start;gap:9px;min-width:202px;text-align:left;border:1px solid #547179;background:#21434b;color:#f4fafb}
+#suiteHeader #commandBrowser:hover {background:#2c5159;border-color:#a0bfbe}
+#suiteHeader #commandBrowser kbd {margin-left:auto;font:11px/1.45 var(--mono);color:#d6e5e7}
+#suiteBar {height:44px;gap:3px;overflow:hidden;padding:0 11px;flex-wrap:nowrap;justify-content:flex-start;border-bottom:1px solid var(--line)}
+#suiteBar>button {display:inline-flex;color:var(--ink);min-height:31px;gap:6px;font-size:13px;padding:0 8px;margin:0;flex:none;border-radius:4px;font-weight:550}
+#suiteBar>button>svg {display:block;color:#335b65}
+#suiteBar>button>svg:last-child:not(:only-child) {color:#536d71}
+#suiteBar>button:has(>svg:only-child) {min-width:31px;padding:0 6px}
+#suiteBar .split {margin-inline:5px;height:18px;flex:none}
+#suiteBar .flex {min-width:0;flex:1}
+#suiteBar>button:hover:enabled,#suiteContext button:hover:enabled {background:#e8efef;color:var(--green)}
+#suiteBar>button[aria-expanded=true],#suiteBar>button:is([data-action=left],[data-action=right])[aria-pressed=true] {color:var(--green);background:var(--light)}
+#suiteBar>button[aria-expanded=true] svg,#suiteBar>button:is([data-action=left],[data-action=right])[aria-pressed=true] svg {color:var(--green)}
+#suiteCategories {display:flex;align-items:center;flex-wrap:nowrap;gap:2px;min-width:max-content;flex:none}
+#suiteCategories>button {display:inline-flex;justify-content:center;align-items:center;gap:9px;flex:none;margin:0;padding:0 12px;font-size:13px;font-weight:600;line-height:1.2;min-height:31px;color:var(--ink);border-radius:3px;white-space:nowrap}
+#suiteCategories>button::after {content:"";width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-1px) rotate(45deg);opacity:.75}
+#suiteCategories>button:hover {color:var(--green);background:var(--light)}
+#suiteCategories>button[aria-expanded=true] {background:var(--teal);color:white}
+#suiteCategories>button[aria-expanded=true]::after {transform:translateY(1px) rotate(225deg);opacity:1}
+#suiteBar[data-fit=compact] #suiteCategories>button {padding-inline:7px;gap:6px;font-size:12.5px}
+#suiteBar:is([data-fit=tiny],[data-fit=narrow]) {padding-inline:4px;gap:1px}
+#suiteBar:is([data-fit=tiny],[data-fit=narrow]) .split {display:none}
+#suiteBar:is([data-fit=tiny],[data-fit=narrow])>button {min-width:26px;padding-inline:4px}
+#suiteBar:is([data-fit=tiny],[data-fit=narrow]) #suiteCategories {gap:0}
+#suiteBar:is([data-fit=tiny],[data-fit=narrow]) #suiteCategories>button {padding-inline:5px;gap:5px;font-size:12px}
+#suiteBar:is([data-fit=tiny],[data-fit=narrow]) #suiteCategories>button::after {width:4px;height:4px}
+#suiteBar[data-fit=narrow] #suiteCategories>button {padding-inline:3px;font-size:11.5px}
+#suiteBar[data-fit=narrow] #suiteCategories>button::after {display:none}
+#suiteBar[data-fit=narrow] {overflow-x:auto;scrollbar-width:thin}
+#suiteBar>button:disabled {opacity:.65}
+#suiteContext,#suiteScope,#suiteNext {display:flex;align-items:center;min-width:0}
+#suiteContext {min-height:35px;gap:7px;padding:2px 12px 2px 15px;border-bottom:1px solid var(--line);background:var(--shell-wash);color:#26474f;font-size:12.5px}
+#suiteScope {gap:9px;white-space:nowrap;overflow:hidden;flex:0 1 auto}
+#suiteScope>* {overflow:hidden;text-overflow:ellipsis;flex:none}
+#suiteEntry {flex:0 1 auto;max-width:22cqw;font-weight:650;font-size:13px;letter-spacing:.02px}
+#suiteScope #suiteRev {font:12px var(--mono);color:#52696e}
+#suiteScope #suiteAddress {border-left:1px solid #b1c5c7;padding-left:10px;font:600 13px var(--mono);color:var(--green);max-width:22cqw}
+#suiteMarkedCount {font-variant-numeric:tabular-nums;color:#42616a}
+#suiteContext .flex {flex:1 0 0}
+#suiteContext button {font-size:12.5px;font-weight:550;color:var(--green);padding:0 8px;min-height:28px;gap:5px;border-radius:3px}
+#suiteContext #suiteClear {color:#455f69;gap:3px;padding-inline:5px;border:1px solid #c7d6d8;background:#fff}
+#suiteClear svg {width:14px;height:14px}
+#suiteNext {gap:1px;flex:none}
+#suiteNext:has(button)::before {content:"Suggested";color:var(--muted);font-size:12px;margin-right:4px}
+#suiteContext #suiteContextMore {gap:3px;position:relative;padding-left:12px}
+#suiteContextMore::before {content:"";position:absolute;left:0;height:17px;border-left:1px solid #afc7c8}
+#suiteContext[data-preview=yes] {background:#fff4db;border-color:#dbc7a2}
+#suiteContext[data-preview=yes] :is(#suiteMarkedCount,#suiteRev) {color:var(--shell-warning);font-weight:640}
+#suiteActions {position:fixed;z-index:94;min-width:min(298px,96vw);width:min(348px,96vw);max-height:min(560px,82vh);padding:0 5px 6px;background:white;border:1px solid #aebfc3;border-radius:5px;box-shadow:0 5px 12px #13313d1c;overflow:auto;overscroll-behavior:contain}
+#suiteActions .suiteMenuHead {position:sticky;top:0;z-index:1;padding:10px 13px 9px;background:var(--shade);border-bottom:1px solid var(--line);margin:0 -5px 4px}
+#suiteActions h3 {font-size:14px}
+#suiteActions p {font-size:12px;margin-top:3px;color:var(--muted);overflow-wrap:anywhere}
+#suiteActions h4 {margin:5px 9px 1px;padding:7px 0 1px;border-top:1px solid var(--rule);font-size:11px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;font-weight:600}
+#suiteActions h4:first-of-type {border-top:none;padding-top:2px}
+#suiteActions button {display:grid;grid-template-columns:19px minmax(0,1fr) auto;min-height:33px;width:100%;padding:6px 9px;gap:2px 8px;align-items:center;text-align:left;white-space:normal;font-size:13px;font-weight:500;line-height:1.4;scroll-margin-top:82px}
+#suiteActions button svg {grid-column:1;grid-row:1;color:var(--teal)}
+#suiteActions button span {grid-column:2;grid-row:1}
+#suiteActions kbd {grid-column:3;color:var(--muted);font:12px var(--mono)}
+#suiteActions button small {grid-column:2/-1;font-size:12px;font-weight:400;color:var(--shell-warning)}
+#suiteActions button[aria-disabled=true] {cursor:default;color:#50646d}
+#suiteActions button[aria-disabled=true] svg {color:#697b82}
+#suiteActions button[aria-pressed=true] span::after {content:"  ·  On";font-weight:640}
+#suiteActions button:focus-visible,#suiteActions button:not([aria-disabled=true]):hover {background:var(--light)}
+#menu {box-shadow:0 5px 12px #13313d1c;border-radius:5px;border-color:#afc5c9}
+#menu .wsScopeText {padding:8px 10px;background:var(--shade);border-bottom:1px solid var(--rule);font-size:12px;margin-bottom:5px}
+#menu button {min-height:32px}
+/* Structure tree and inspector */
+body>main {background:var(--paper)}
+#structure,#inspector {background:#fff;--pad:15px}
+#structure>h2 {height:39px;padding-block:0;border-bottom:1px solid var(--line);background:var(--shell-panel);position:sticky;top:0;z-index:2;font-size:14px}
+#structure #modelName {font-size:17px;font-weight:650;letter-spacing:-.18px}
+#structure #description {font-size:12.5px;color:#3c5660;line-height:1.46}
+#structure #source {font-size:12px;color:#44616a;line-height:1.45}
+#structure #details {padding-block:13px}
+#structure .sectionHead {padding-top:11px}
+#structure .chain {border-radius:3px;min-height:34px}
+#structure .chain.active {background:var(--light);box-shadow:inset 3px 0 var(--teal)}
+#structure .chain .swatch,#inspector .swatch {border-radius:2px}
+#structure .chain b {font-size:13px}
+#structure #extras {background:var(--shell-panel)}
+:is(#structure,#inspector) h4 {font-size:11.5px;letter-spacing:.7px;color:#48606a}
+#inspector #identity {padding-block:13px}
+#inspector #identity h3 {font-size:18px;letter-spacing:-.2px}
+#inspector #identity code,#inspector .contact .distance,#inspector .angle {font-variant-numeric:tabular-nums}
+#inspector #cadTools {padding-block:7px}
+#inspector #cadTools.suiteDuplicate {display:none}
+#inspector #suiteContents {padding-bottom:8px}
+#wpContent #suiteContents {--pad:12px}
+#suiteContents .sectionHead {flex-wrap:wrap;gap:3px}
+#suiteContents .sectionHead span {font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--muted)}
+#suiteContents .siteFilters {padding:0 var(--pad) 9px;display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+#suiteContents .siteFilters :is(select,input){width:100%;height:30px;font-size:12.5px}
+#suiteContents .siteMatches button {display:grid;grid-template-columns:17px minmax(0,1fr) 36px auto;gap:6px;align-items:center;width:100%;padding-inline:var(--pad);border-top:1px solid var(--rule);border-radius:0;text-align:left;min-height:32px}
+#suiteContents .siteMatches button:is(:hover,[aria-current=true]) {background:var(--light)}
+#suiteContents .siteMatches button[aria-current=true] {color:var(--green);box-shadow:inset 3px 0 var(--teal)}
+#suiteContents .siteMatches button[aria-current=true] code {font-weight:650}
+#suiteContents .siteMatches button :is(b,code) {font:13px var(--mono);overflow:hidden;text-overflow:ellipsis}
+#suiteContents .siteMatches button b {font-weight:600}
+#suiteContents .siteMatches button svg {color:var(--teal)}
+#suiteContents .siteMatches>small {display:block;padding:5px var(--pad)}
+#suiteContents .sitePage {display:flex;justify-content:space-between;border-top:1px solid var(--rule);padding:3px 7px 0}
+#suiteContents .sitePage button {font-size:12px;color:var(--green)}
+#inspector #cadTools button {min-height:28px}
+#inspector #geometry {background:var(--shell-panel);padding-block:12px}
+#inspector #neighbors .contact {min-height:34px;border-color:var(--rule)}
+#inspector .contact:hover {background:var(--light)}
+#inspector #neighbors .distance {font-size:12.5px;font-weight:600}
+#inspector #neighbors .pair {font-size:12px;color:var(--muted)}
+/* Molecular canvas and its directly manipulable controls */
+#scene {container:canvasArea / inline-size;--edge:12px}
+#scene .overlay {background:#fffffff2;border:1px solid #bdced0;border-radius:5px;padding:2px;box-shadow:0 1px 2px #1938420b}
+#scene .overlay button {min-height:29px;border-radius:3px;font-size:12.5px;gap:5px}
+#scene .overlay button[aria-pressed=true] {background:var(--light);color:#00554d;box-shadow:inset 0 0 0 1px #aacfc5}
+#scene #representation select {color:#1e424b;cursor:pointer;font-size:12.5px}
+#scene #viewport:focus-visible {outline:2px solid var(--shell-focus);outline-offset:-2px}
+/* Ruler, sequence search and coordinate readout */
+#sequence {background:white;border-top:1px solid #bacacc}
+#sequence .sequenceHead {height:39px;gap:10px}
+#sequence .sequenceHead>button {font-size:13px;letter-spacing:0}
+#sequence .search {height:29px;border-radius:4px}
+#sequence #scope {height:28px}
+#sequence #strip {padding-bottom:3px;height:61px;gap:1px}
+#sequence #strip button {border-radius:0;font-size:14px}
+#sequence #strip small {font-size:11.5px;color:#485d67;line-height:15px}
+#sequence #strip b {border-width:2px;font-weight:600}
+#sequence #strip button.selected b {background:var(--teal);color:#fff;border-color:var(--green);border-radius:2px}
+#sequence #strip button.inRange:not(.selected) b {color:#14373b;outline:1px solid #467975;outline-offset:-1px}
+#sequence #strip .key {font-size:13px;border-right:1px solid var(--rule)}
+body>footer {height:26px;background:var(--shell-wash);border-color:var(--line);color:#3b555e;font-size:12px}
+body>footer :is(#counts,#selected) {font:12px var(--mono)}
+body>footer #selected {color:var(--green);font-weight:600}
+/* Shared suite surfaces. Avoid qualified selectors inside task-specific grids. */
+#patientDesk #pcHeader {background:#edf3f2;border-color:var(--line)}
+#pcHeader>strong {letter-spacing:-.15px;font-weight:640}
+#pcHeader #pcViews button[aria-pressed=true] {color:var(--green);background:#fff;border-color:var(--teal)}
+#patientDesk :is(#pcSummary,#pcPins) {background:var(--shell-panel)}
+#patientDesk #pcResize {background:#dde8e7;border-color:#bacbcc}
+#patientDesk #pcGrip::after {background:#587a7c}
+:is(#agentDock,#suiteDock) :is(.hmHead,.queueTitle) {background:var(--shell-wash);border-color:var(--line);min-height:40px}
+:is(#agentDock,#suiteDock) :is(.hmHead,.queueTitle) h2 {font-weight:650;font-size:14px}
+#agentDock .hmSite {background:var(--shell-panel);color:#3c5860}
+#suiteDock #queueTabs [aria-selected=true] {color:var(--green);border-color:var(--teal)}
+/* Tiny edge handles overlay the model. Neither tab reserves a column.
+   The handle is part of the button, so it works during pointer capture too. */
+body > :is(#hmToggle,#queueToggle):not([hidden]) {
+  position:fixed;z-index:10;top:clamp(78px,var(--edge-y),calc(100% - 78px));
+  --handle:12px;transform:translateY(-50%);
+  clip-path:inset(calc(50% - 22px) var(--clip-right) calc(50% - 22px) var(--clip-left) round 5px);
+  transition:clip-path 125ms ease-out;
+  display:flex;flex-direction:column;align-items:center;gap:6px;width:58px;padding:6px 1px 12px;
+  border:1px solid #b0c2ca;background:var(--bar);color:white;box-shadow:none;
+  font-size:12px;font-weight:600;line-height:1;touch-action:none;user-select:none;overflow:visible
+}
+body > #hmToggle:not([hidden]) {
+  left:0;--edge-y:var(--agent-y,50%);--clip-left:0px;--clip-right:calc(100% - var(--handle));border-left:0;border-radius:0 9px 9px 0
+}
+body > #queueToggle:not([hidden]) {
+  right:0;--edge-y:var(--compute-y,50%);--clip-right:0px;--clip-left:calc(100% - var(--handle));border-right:0;border-radius:9px 0 0 9px
+}
+body > :is(#hmToggle,#queueToggle)::before {
+  content:"";position:absolute;top:50%;transform:translateY(-50%);width:var(--handle);height:44px;z-index:1;
+  box-sizing:border-box;border-left:2px solid #16a690;border-radius:0 5px 5px 0;
+  background:var(--bar) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 12'%3E%3Cpath d='m1.5 1.5 4.5 4.5-4.5 4.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/8px 12px no-repeat;
+  box-shadow:0 0 0 1px #ffffff99;transition:opacity 110ms linear
+}
+body > #hmToggle::before {left:0}
+body > #queueToggle::before {right:0;transform:translateY(-50%) scaleX(-1)}
+body > #hmToggle.hmBusy::before {background-color:#007460}
+body > :is(#hmToggle,#queueToggle):not([hidden]):is(:hover,:focus-visible,:active) {
+  clip-path:inset(0 round 8px)
+}
+body > :is(#hmToggle,#queueToggle):is(:hover,:focus-visible,:active)::before {opacity:0}
+body > :is(#hmToggle,#queueToggle):focus-visible {outline:2px solid #77ead3;outline-offset:-3px}
+body > #queueToggle span {display:block;writing-mode:vertical-rl;letter-spacing:.4px}
+body > #queueToggle svg {width:54px;height:auto;flex:none;pointer-events:none}
+body > #hmToggle .hmPortrait {width:46px;height:46px}
+@media (pointer:coarse) {
+  body > :is(#hmToggle,#queueToggle):not([hidden]) {--handle:16px}
+}
+@media (prefers-reduced-motion:reduce) {
+  body > :is(#hmToggle,#queueToggle):not([hidden]),body > :is(#hmToggle,#queueToggle)::before {transition:none}
+}
+body>dialog {border-color:#b4c7ca;border-radius:6px;box-shadow:0 10px 32px #0f2f3933}
+body>dialog::backdrop {background:#0d292f59}
+body>dialog :is(input:not([type=radio],[type=checkbox],[type=range]),select,textarea):not(:disabled):focus-visible {outline:2px solid var(--shell-focus);outline-offset:1px}
+body>dialog :is(input,select,textarea)[aria-invalid=true] {border-color:#9c3f27;outline:1px solid #9c3f27}
+:is(#suiteHeader,#suiteActions,#menu,#structure,#inspector,#scene,#sequence,#agentDock,#suiteDock,#patientDesk,dialog) :is(button,select,summary,input,textarea,[tabindex]):focus-visible {outline:2px solid var(--shell-focus);outline-offset:-2px}
+#suiteHeader .tabbar :is(button,[tabindex]):focus-visible,#suiteHeader #suiteCategories button[aria-expanded=true]:focus-visible,
+#suiteHeader .project.active button:focus-visible {outline-color:var(--shell-focus)}
+/* Reflow around actual remaining workspace width including docked panes. */
+@container docked (width < 1210px) {
+  #suiteBar {gap:2px;padding-inline:8px}
+  #suiteBar>button {padding-inline:6px;gap:4px}
+  #suiteBar .split {margin-inline:3px}
+  #suiteHeader #commandBrowser {min-width:0}
+  #suiteHeader #commandBrowser kbd {display:none}
+  #suiteContext {gap:4px;padding-inline:9px}
+  #suiteNext::before {display:none}
+  #suiteScope {gap:7px}
+}
+@container docked (width < 1030px) {
+  #suiteHeader .brand {gap:6px;padding-right:7px}
+  #suiteHeader .tabbar>button {padding-inline:6px;gap:4px}
+  #suiteNext button svg {display:none}
+  #suiteEntry {max-width:15cqw}
+  #suiteContext button {padding-inline:5px}
+  #suiteClear span {display:none}
+  #suiteScope #suiteAddress {padding-left:7px}
+}
+@container docked (width < 860px) {
+  #suiteHeader .brand>span,#suiteHeader .tabbar>button:is(#plotToggle,#projectTableButton)>span {display:none}
+  #suiteHeader .tabbar>button:is(#plotToggle,#projectTableButton)>svg {display:block}
+  #suiteHeader .project {min-width:88px}
+  #suiteBar {gap:1px}
+  #suiteBar .split {display:none}
+  #suiteBar>button {padding-inline:6px;font-size:12.5px;gap:2px}
+  #suiteNext button:nth-child(n+3) {display:none}
+  #suiteContext {font-size:12px}
+  #suiteContext #suiteEntry {max-width:14cqw}
+  #suiteContext #suiteMarkedCount {max-width:13cqw}
+  #suiteContext button {font-size:12px}
+  #sequence .sequenceHead {gap:4px}
+}
+@container docked (width < 710px) {
+  #suiteHeader .tabbar {padding-inline:6px;gap:2px}
+  #suiteHeader .tabbar>button {min-width:29px}
+  #suiteHeader .tabbar #commandBrowser span {display:none}
+  #suiteNext button:nth-child(n+2) {display:none}
+  #suiteContext #suiteContextMore {padding-left:8px}
+  #suiteContext #suiteEntry {max-width:12cqw}
+  #suiteContext #suiteMarkedCount {max-width:16cqw}
+  #suiteContext #suiteScope {gap:5px}
+  #sequence .sequenceHead {gap:3px}
+}
+@container docked (width < 550px) {
+  #suiteHeader .tabbar #patientToggle span,#suiteNext {display:none}
+  #suiteContext #suiteEntry {max-width:16cqw}
+}
+@container canvasArea (width < 540px) {
+  #scene .overlay button {font-size:12px;padding-inline:5px;gap:3px}
+  #scene .overlay button svg,#scene #representation svg {display:none}
+  #scene #representation .selectBox select {padding-inline:4px;max-width:97px}
+}
+@container canvasArea (width < 375px) {
+  #scene #camera button {font-size:0;gap:0;padding:0 5px;min-width:28px}
+  #scene #camera button svg {display:block}
+  #scene #representation .selectBox select {max-width:84px;font-size:12px}
+}
+#suiteHeader[data-dense=yes] .tabbar {height:34px;padding-top:2px}
+#suiteHeader[data-dense=yes] .tabbar>button {margin-bottom:2px}
+#suiteHeader[data-dense=yes] #suiteBar {height:36px}
+#suiteHeader[data-dense=yes] #suiteContext {min-height:31px;padding-block:1px}
+body:has(>#suiteHeader[data-dense=yes]) :is(#inspector,#structure) {--pad:11px}
+body:has(>#suiteHeader[data-dense=yes]) #scene {--edge:7px}
+body:has(>#suiteHeader[data-dense=yes]) #sequence .sequenceHead {height:33px}
+body:has(>#suiteHeader[data-dense=yes])>footer {height:22px}
+body:has(>#patientDesk:not([hidden])[data-lower=tiny]) #suiteContext {display:none}
+@media(prefers-reduced-motion:reduce){
+  :is(#suiteHeader,#suiteActions,#menu,#structure,#inspector,#scene,#sequence,#agentDock,#suiteDock,#patientDesk,dialog) * {
+    animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important
+  }
+}

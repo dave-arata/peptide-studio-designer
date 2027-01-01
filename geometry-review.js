@@ -153,7 +153,7 @@ function inspect(box,c,a,report,metric,best){
 }
 
 export function geometryReview({io},payload={}){
-  if(document.querySelector('dialog[open]'))return
+  if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return
   document.querySelector('#geometryReview')?.remove()
   if(!document.getElementById('gvStyle'))document.head.append(Object.assign(el('link'),{
     rel:'stylesheet',id:'gvStyle',href:new URL('./geometry-review.css',import.meta.url).href}))

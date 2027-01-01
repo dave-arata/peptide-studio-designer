@@ -18,7 +18,7 @@ const tabs={tasks:'Tasks',queue:'Queue',history:'History',backups:'Backups'}
 const shell=`
   <div class="queueTitle">
     <h2>Compute Scheduler</h2>
-    <button id="queuePlans" aria-label="Research Campaigns" title="Research Campaigns">Plans</button>
+    <button id="queuePlans" aria-label="Investigator Campaigns" title="Open Campaigns in Investigator">Plans</button>
     <button id="queueSettings" aria-label="Settings" title="Scheduler settings" data-symbol="settings"><span>Settings</span></button>
     <button id="queueRefresh" aria-label="Refresh tasks" title="Refresh tasks (F5)" data-symbol="refresh"></button>
     <button id="queueDetach" aria-label="Detach Scheduler" title="Open Scheduler in a separate window" data-symbol="detach"></button>
@@ -51,6 +51,7 @@ const shell=`
     <div id="queueMetadata"></div>
     <div class="queueMetric"><progress id="queueProgress" max="100" aria-label="Task progress"></progress><b></b></div>
     <div id="queueCheckpoint"></div><p id="queueInfo"></p>
+    <details id="queueSteps" hidden><summary></summary><ol></ol></details>
     <div id="queueActions"></div>
     <details id="queueRoute"><summary>Change compute source</summary>
       <label for="queueSource">Use device</label><select id="queueSource"></select>
@@ -107,6 +108,8 @@ function labelFor(action,item){
   if(action==='geometryReview')return 'Open ligand study'
   if(action==='flexReview')return 'Open ranking study'
   if(action==='dockingAudit')return 'Open docking diagnostics'
+  if(action==='featureTrack')return 'Open feature chart'
+  if(action==='conformers')return 'Inspect conformers'
   if(action==='recoveryReview')return 'Open recovery report'
   if(action==='motionReview')return 'Open motion report'
   if(action==='release'){
@@ -132,6 +135,50 @@ function campaignPrompt(job,action){
     (['Paused','Interrupted'].includes(job.state)?'':info+' ')+(action==='cancel'?'Saved data will be retained.':'Other jobs will continue.'),label]
 }
 
+// Store only the edge position. A drag must never toggle a parked or hidden pane.
+function movableComputeTab(button){
+  const place=fraction=>{
+    const y=Math.max(.02,Math.min(.98,fraction))
+    button.style.setProperty('--compute-y',100*y+'%')
+    return y
+  }
+  const saved=Number(localStorage.getItem('computeTabY'))
+  if(saved>0&&saved<1)place(saved)
+  let start=0,center=0,moved=false,position
+  button.addEventListener('pointerdown',event=>{
+    if(!event.isPrimary||event.button!==0)return
+    start=event.clientY
+    const rect=button.getBoundingClientRect()
+    center=rect.top+rect.height/2
+    moved=false
+    button.setPointerCapture(event.pointerId)
+  })
+  button.addEventListener('pointermove',event=>{
+    if(!button.hasPointerCapture(event.pointerId))return
+    const dy=event.clientY-start
+    if(!moved&&Math.abs(dy)<5)return
+    moved=true
+    position=place((center+dy)/innerHeight)
+  })
+  button.addEventListener('lostpointercapture',()=>{
+    if(moved)localStorage.setItem('computeTabY',String(position))
+  })
+  button.addEventListener('click',event=>{
+    if(moved&&event.detail){
+      event.stopImmediatePropagation()
+      moved=false
+    }
+  },true)
+  button.addEventListener('keydown',event=>{
+    if(!event.shiftKey||!['ArrowUp','ArrowDown'].includes(event.key))return
+    event.preventDefault()
+    event.stopPropagation()
+    const rect=button.getBoundingClientRect()
+    const y=place((rect.top+rect.height/2+(event.key==='ArrowDown'?24:-24))/innerHeight)
+    localStorage.setItem('computeTabY',String(y))
+  })
+}
+
 // Both views use the same queue API, no background process belongs to this pane.
 export function setupPane(host={}) {
   const floating=document.body.classList.contains('queueWindow')
@@ -142,12 +189,13 @@ export function setupPane(host={}) {
   const at=id=>$('#'+id)
   const list=at('queueList'),detail=at('queueDetail'),status=at('queueStatus'),global=at('queueGlobal')
   const source=at('queueSource'),fast=at('queueFastest'),route=at('queueRoute'),confirm=at('queueConfirm')
-  let machineId=null,recovered=0,mode,tab='tasks',selected=null,desired=null,current=null,data=null,pollTimer,request=0,busy=false
+  let manualMachine=false,machineId=null,recovered=0,mode,tab='tasks',selected=null,desired=null,current=null,data=null,pollTimer,request=0,busy=false
   let lastRoute='',lastActions='',lastRows='',lastGlobal='',dismiss
   const visible=()=>!panel.hidden
   at('queueDetach').hidden=floating
   at('queueDock').hidden=!floating
   panel.querySelectorAll('[data-symbol]').forEach(b=>b.prepend(svg(b.dataset.symbol)))
+  if(!floating&&toggle)movableComputeTab(toggle)
   const present=floating?null:registerDock(panel,toggle,'Compute Scheduler')
   function message(text='',error=false) {
     clearTimeout(dismiss)
@@ -227,8 +275,12 @@ export function setupPane(host={}) {
     mode=value
     const open=floating?mode==='detached':mode==='docked'
     if(toggle)toggle.dataset.floating=mode==='detached'?'yes':'no'
+    const fromTab=toggle===document.activeElement
+    const fromPane=panel.contains(document.activeElement)
     panel.hidden=!open
     present?.()
+    if(open&&fromTab)at(tab+'Tab')?.focus({preventScroll:true})
+    if(!open&&fromPane&&toggle&&!toggle.hidden)toggle.focus({preventScroll:true})
     if(!open){++request;clearTimeout(pollTimer);return}
     recall()
     if(!data)empty('Reading task queue…')
@@ -278,6 +330,7 @@ export function setupPane(host={}) {
     return b
   }
   function openRecord(){
+    if(current?.tracked&&current.hasReport&&current.kind==='analysis_boltz')return command('boltzReview')
     if(current?.record&&current.record.canOpen)command(tab==='backups'?'backup':'results')
   }
   function renderList(items) {
@@ -320,6 +373,7 @@ export function setupPane(host={}) {
     $('.machineName',b).prepend(svg(icons[d.source]?d.source:'SSH'))
     b.onclick=()=>{
       if(busy)return
+      manualMachine=true
       machineId=d.id
       selected=null
       render()
@@ -343,18 +397,21 @@ export function setupPane(host={}) {
   function renderOverview(){
     if(!at('queueFleet'))beginOverview()
     const fleet=taskDevices(data)
-    const machine=fleet.find(d=>d.id===machineId)||fleet.find(d=>d.active)||fleet[0]
+    const remembered=fleet.find(d=>d.id===machineId)
+    const machine=manualMachine&&remembered||remembered?.active&&remembered||fleet.find(d=>d.active)||remembered||fleet[0]
     machineId=machine?.id
     const tasks=machine?.tasks||[]
-    const item=tasks.find(j=>j.id===selected)||tasks[0]
+    const rememberedJob=tasks.find(j=>j.id===selected)
+    const item=rememberedJob&&(!finished(rememberedJob)||!machine.active)?rememberedJob:tasks[0]
     selected=item?.id
-    const meta=data.summary||{}
+    const meta=item?.tracked&&!finished(item)?{name:item.name,percent:item.pct,total:item.completed,remaining:item.state}:data.summary||{}
     text(at('queueStudy'),meta.name||'Task progress')
     text(at('queueTotal'),meta.total||'')
     text(at('queueRemaining'),meta.remaining||'')
     text(at('queueActive'),fleet.filter(d=>d.active).length+' / '+fleet.length+' active')
-    text(at('queueStudyNote'),meta.note||'')
-    at('queueStudyNote').hidden=!meta.note
+    const note=meta.note===item?.message?'':meta.note
+    text(at('queueStudyNote'),note||'')
+    at('queueStudyNote').hidden=!note
     $('.queueOverview progress').value=percentage(meta.percent)
     text($('.queueOverview b'),metric({pct:meta.percent}))
     const machines=at('queueMachines')
@@ -391,7 +448,7 @@ export function setupPane(host={}) {
       text($('#machineFacts strong'),machine.name||machine.gpu)
       const status=[machine.status,machine.idleOnly?'Only run while idle':''].filter(Boolean).join(' · ')
       text($('#machineFacts p'),status)
-      $('#machineFacts p').hidden=!status
+      $('#machineFacts p').hidden=!status||status===item?.name
     }
     renderDetail(item)
   }
@@ -444,21 +501,24 @@ export function setupPane(host={}) {
     if(record){
       if(item.playable)actions.push('play')
       if(record.canOpen)actions.push(tab==='backups'?'backup':'results')
-      if(tab==='history'&&record.sourceId)actions.push('repeat','template')
-    }else if(!item.campaign&&tab==='queue'){
+      if(tab==='history'&&record.sourceId&&!item.tracked)actions.push('repeat','template')
+    }else if(!item.campaign&&!item.tracked&&tab==='queue'){
       if(item.canEdit)actions.push('edit')
       actions.push('copy')
     }
     if(item.tool==='loops'&&item.state==='Complete'&&(!record||item.jobId))actions.unshift('loopReview')
+    const tracks=item.kind==='analysis_feature_track'
+    const shapes=item.kind==='prepare_conformers'
     const recovery=item.kind==='analysis_blind_recovery'
     const audit=item.kind==='analysis_docking_audit'
     const flex=item.kind==='analysis_flex_validation'
-    const boltz=item.kind==='analysis_boltz'
+    const boltz=item.kind==='analysis_boltz'&&(!item.tracked||item.hasReport)
     const states=item.kind==='analysis_state_study'
     const context=item.kind==='analysis_context_study'
     const geometry=item.kind==='analysis_geometry_study'
-    const canReview=(recovery||audit||flex||geometry||context||states||boltz||motionTab(item))&&item.state==='Complete'&&(!record||tab==='history'&&item.jobId)
-    if(canReview)actions.unshift(boltz?'boltzReview':states?'stateReview':context?'contextReview':geometry?'geometryReview':flex?'flexReview':audit?'dockingAudit':recovery?'recoveryReview':'motionReview')
+    const hasViewer=boltz||!item.tracked&&(tracks||shapes||recovery||audit||flex||geometry||context||states||motionTab(item))
+    const canReview=hasViewer&&item.state==='Complete'&&(!record||tab==='history'&&item.jobId)
+    if(canReview)actions.unshift(tracks?'featureTrack':shapes?'conformers':boltz?'boltzReview':states?'stateReview':context?'contextReview':geometry?'geometryReview':flex?'flexReview':audit?'dockingAudit':recovery?'recoveryReview':'motionReview')
     if(item.canLog)actions.push('log')
     if(!record&&item.canOpen)actions.push('output')
     const key=JSON.stringify([tab,item.id,actions,item.state,item.target,item.up,item.down])
@@ -477,7 +537,7 @@ export function setupPane(host={}) {
         b.textContent=name
         if(action==='play')b.prepend(svg('play'))
         if(action==='cancel')b.className='queueCancel'
-        if(['boltzReview','stateReview','contextReview','geometryReview','flexReview','dockingAudit','recoveryReview','motionReview','loopReview','play','pause','hold','release','resume','backup'].includes(action)||action==='results'&&!canReview&&!item.playable&&item.tool!=='loops')b.className='primary'
+        if(['boltzReview','stateReview','contextReview','geometryReview','flexReview','dockingAudit','recoveryReview','motionReview','featureTrack','loopReview','play','pause','hold','release','resume','backup'].includes(action)||action==='results'&&!canReview&&!item.playable&&item.tool!=='loops')b.className='primary'
       }
       b.onclick=()=>command(action)
       return b
@@ -496,21 +556,40 @@ export function setupPane(host={}) {
     text($('#queueIdentity strong'),title)
     $('#queueIdentity strong').title=title
     text($('#queueIdentity span'),item.idle?'Waiting for idle':item.state)
-    const id=item.campaign?(item.role||'Campaign'):(item.designer&&item.revision!=null?'r'+item.revision+' · ':'')+item.id.slice(0,8)
+    const id=item.tracked?'Monitored':item.campaign?(item.role||'Campaign'):(item.designer&&item.revision!=null?'r'+item.revision+' · ':'')+item.id.slice(0,8)
     const next=item.pendingTarget && data.devices.find(d=>d.id===item.pendingTarget)
     text(at('queueMetadata'),rec?[rec.taskType,rec.stamp].filter(Boolean).join(' · '):
       [id,item.campaign?'':item.title,deviceOf(item,data.devices)+(next?' → '+next.name:'')].filter(Boolean).join(' · '))
     at('queueMetadata').title=item.id
     at('queueProgress').value=percentage(item.pct)
     text($('#queueDetail .queueMetric b'),metric(item))
-    $('#queueDetail .queueMetric').hidden=!!rec||(finished(item)&&item.state!=='Complete')
+    const inOverview=tab==='tasks'&&item.tracked&&!finished(item)
+    $('#queueDetail .queueMetric').hidden=!!rec||inOverview||(finished(item)&&item.state!=='Complete')
     at('queueCheckpoint').hidden=!item.checkpoint || item.checkpoint==='—'
     text(at('queueCheckpoint'),item.checkpoint?(item.campaign?'Checkpoint':'Saved locally')+' · '+item.checkpoint:'')
     const rates=[Number(item.rate)>0?item.rate+' ns/day':'',item.eta&&item.eta!=='—'?'ETA '+item.eta:'',item.memory,
       item.campaign&&Number.isFinite(item.completed)?item.completed.toFixed(2)+' ns':''].filter(Boolean)
-    const info=rec?rec.detail:[rates.join(' · '),item.message].filter(Boolean).join('\n')
+    const prefix=item.completed+' · '
+    const message=inOverview&&item.completed&&item.message?.startsWith(prefix)?item.message.slice(prefix.length):item.message
+    const info=rec?rec.detail:[rates.join(' · '),message].filter(Boolean).join('\n')
     text(at('queueInfo'),info||'')
     at('queueInfo').hidden=!info
+    const parts=at('queueSteps'),steps=item.steps||[]
+    parts.hidden=!steps.length
+    if(changed)parts.open=false
+    if(steps.length){
+      text($('summary',parts),inOverview?'Task steps ('+steps.length+')':item.completed||'Task steps')
+      const ol=$('ol',parts)
+      while(ol.children.length>steps.length)ol.lastChild.remove()
+      steps.forEach((s,i)=>{
+        const li=ol.children[i]||ol.appendChild(document.createElement('li'))
+        if(!li.children.length)li.append(document.createElement('b'),document.createElement('span'))
+        text(li.children[0],s.label)
+        text(li.children[1],[s.state,s.detail].filter(Boolean).join(' · '))
+        li.dataset.state=s.state
+      })
+      parts.title='Reported by a separate worker. Status only.'
+    }
     renderActions(item)
     renderRoute(item)
     detail.dataset.state=item.state
@@ -528,6 +607,7 @@ export function setupPane(host={}) {
   function switchTab(key){
     if(!status.classList.contains('queueError'))message()
     tab=key
+    manualMachine=false
     desired=selected=machineId=null
     render()
     list.scrollTop=0
@@ -605,10 +685,7 @@ export function setupPane(host={}) {
         if(!path)return
         if(kind==='connect')return message('Compute engine connected.')
       }
-      if(kind==='plans'){
-        const {openCampaigns}=await import('./campaigns.js')
-        await openCampaigns(io,{monitor:true})
-      }else if(kind==='settings'){
+      if(kind==='settings'){
         const {openSettings}=await import('./compute-settings.js')
         await openSettings(io,opts)
       }else{
@@ -629,7 +706,7 @@ export function setupPane(host={}) {
     if(busy||confirm.open||!data?.connected)return
     const job=current
     const all=action==='pauseQueue'||action==='startQueue'
-    if(!all&&!job)return
+    if(!all&&(!job||job.tracked&&action!=='boltzReview'))return
     if(action==='loopReview')return send('loopReview',{id:job.jobId||job.id,revision:job.revision})
     if(action==='boltzReview')return send('boltzReview',{id:job.jobId||job.id})
     if(action==='stateReview')return send('stateReview',{id:job.jobId||job.id})
@@ -637,6 +714,8 @@ export function setupPane(host={}) {
     if(action==='geometryReview')return send('geometryReview',{id:job.jobId||job.id})
     if(action==='flexReview')return send('flexReview',{id:job.jobId||job.id})
     if(action==='dockingAudit')return send('dockingAudit',{id:job.jobId||job.id})
+    if(action==='featureTrack')return send('featureTrack',{id:job.jobId||job.id})
+    if(action==='conformers')return send('conformers',{id:job.jobId||job.id})
     if(action==='recoveryReview')return send('recoveryReview',{id:job.jobId||job.id})
     if(action==='motionReview')return send('motionReview',{id:job.jobId||job.id,tab:motionTab(job)})
     if(action==='play')return send('play',job.analysisSource?
@@ -695,7 +774,7 @@ export function setupPane(host={}) {
   at('queueDock').onclick=()=>{remember();send('dock')}
   at('queueHide').onclick=()=>send('hide')
   at('queueRefresh').onclick=()=>refresh(true)
-  at('queuePlans').onclick=()=>dialog('plans')
+  at('queuePlans').onclick=()=>send('campaigns')
   at('queueSettings').onclick=()=>dialog('settings')
   at('queueNew').onclick=()=>dialog('editor')
   at('queueDesign').onclick=()=>send('new')
@@ -711,7 +790,7 @@ export function setupPane(host={}) {
     list.scrollTop=0
   }
   const shortcut=e=>{
-    if(!visible()||busy||document.querySelector('dialog[open]'))return
+    if(!visible()||busy||document.querySelector('dialog[open]:not([data-workspace-docked])'))return
     const key=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey
     if(key==='f5')refresh(true)
     else if(ctrl&&key==='n')dialog('editor')
@@ -735,48 +814,60 @@ export function setupPane(host={}) {
       refresh()
     }
     if(floating)return
+    if(event.action==='campaigns'){
+      if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return host.toast('Finish the open dialog to switch to Campaigns.',true)
+      return host.send('campaigns',{monitor:true})
+    }
     if(event.action==='new'){
-      if(!document.querySelector('dialog[open]'))host.send('scheduler')
-      else document.querySelector('dialog[open]').focus()
+      if(!document.querySelector('dialog[open]:not([data-workspace-docked])'))host.send('scheduler')
+      else document.querySelector('dialog[open]:not([data-workspace-docked])').focus()
     }
     if(event.action==='loopReview'){
-      if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog before reviewing a prediction.',true)
+      if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return host.toast('Close the open dialog before reviewing a prediction.',true)
       return host.send('loopReview',{id:event.id,revision:event.revision})
     }
     if(event.action==='boltzReview'){
-      if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog to review the prediction.',true)
+      if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return host.toast('Close the open dialog to review the prediction.',true)
       return host.send('boltzReview',{jobId:event.id})
     }
     if(event.action==='stateReview'){
-      if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog to review the ligand states.',true)
+      if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return host.toast('Close the open dialog to review the ligand states.',true)
       return host.send('stateReview',{jobId:event.id})
     }
     if(event.action==='contextReview'){
-      if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog to review the receptor study.',true)
+      if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return host.toast('Close the open dialog to review the receptor study.',true)
       return host.send('contextReview',{jobId:event.id})
     }
     if(event.action==='geometryReview'){
-      if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog to review the ligand study.',true)
+      if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return host.toast('Close the open dialog to review the ligand study.',true)
       return host.send('geometryReview',{jobId:event.id})
     }
     if(event.action==='flexReview'){
-      if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog to review ranking.',true)
+      if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return host.toast('Close the open dialog to review ranking.',true)
       return host.send('flexReview',{jobId:event.id})
     }
     if(event.action==='dockingAudit'){
-      if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog to review docking diagnostics.',true)
+      if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return host.toast('Close the open dialog to review docking diagnostics.',true)
       return host.send('dockingAudit',{jobId:event.id})
     }
+    if(event.action==='featureTrack'){
+      if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return host.toast('Close the open dialog before reviewing the trajectory.',true)
+      return host.send('featureTrack',{job:event.id})
+    }
+    if(event.action==='conformers'){
+      if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return host.toast('Close the open dialog to inspect conformers.',true)
+      return host.send('conformers',{job:event.id})
+    }
     if(event.action==='recoveryReview'){
-      if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog to review recovery.',true)
+      if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return host.toast('Close the open dialog to review recovery.',true)
       return host.send('recoveryReview',{jobId:event.id})
     }
     if(event.action==='motionReview'){
-      if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog before reviewing motion.',true)
+      if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return host.toast('Close the open dialog before reviewing motion.',true)
       return host.send('motionStudio',{tab:event.tab,jobId:event.id})
     }
     if(event.action==='play'){
-      if(document.querySelector('dialog[open]'))return host.toast('Close the open dialog before playing a trajectory.',true)
+      if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return host.toast('Close the open dialog before playing a trajectory.',true)
       window.dispatchEvent(new CustomEvent('studio-playback',{detail:{id:event.id,analysis:event.analysis}}))
     }
   })
@@ -787,4 +878,7 @@ export function setupPane(host={}) {
   return {show:()=>send('show'),hide:()=>send('hide')}
 }
 
-if(document.body.classList.contains('queueWindow'))setupPane()
+if(document.body.classList.contains('queueWindow')){
+  setupPane()
+  import('./contextual-help.js').then(({mountContextualHelp})=>mountContextualHelp(document))
+}

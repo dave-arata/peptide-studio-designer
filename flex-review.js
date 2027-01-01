@@ -107,7 +107,7 @@ function inspect(box,c,a,report){
 }
 
 export function flexReview({io},payload={}){
-  if(document.querySelector('dialog[open]'))return
+  if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return
   document.querySelector('#flexReview')?.remove()
   if(!document.getElementById('fvStyle'))document.head.append(Object.assign(el('link'),{
     rel:'stylesheet',id:'fvStyle',href:new URL('./flex-review.css',import.meta.url).href}))

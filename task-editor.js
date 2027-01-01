@@ -2,6 +2,8 @@ import {groupOf,visibleValues,valuesFor,eligibleOutputs,structureOptions,repairM
 import {projectTerms,relatedTerms,localExamples,coordinateTrace} from './pdb-context.js'
 import {states,describeHit,explorerGuide,entryConversation} from './explorer.js'
 import {submitted} from './agent-effects.js'
+import {localPresets,presetInput} from './task-presets.js'
+import {compatibleOutputs} from './campaign-flow.js'
 
 function node(tag,text='',props={}) {
   return Object.assign(document.createElement(tag),{textContent:text},props)
@@ -163,7 +165,9 @@ export async function browse(request,{archiveRequest,cachedProtein,project=false
   const state=select('taskState',states)
   const change=node('input','',{id:'taskChange',type:'text',maxLength:9,placeholder:'G696A'})
   const site=control('Substitution',change)
-  const controlsByKey={family,method,chains,resolution,sort,query,field,limit,state,change}
+  const assembly=select('taskAssembly',[['','Any assembly'],['one','Monomer'],['many','Multimer'],['partner','Distinct proteins']])
+  const coverage=node('input','',{id:'taskCoverage',type:'text',maxLength:32,placeholder:'Q16288:680-700',title:'Exact UniProt accession and position or interval. Sequence alignment does not guarantee resolved coordinates.'})
+  const controlsByKey={family,method,chains,resolution,sort,query,field,limit,state,change,assembly,coverage}
   function patch(p){for(const [key,value] of Object.entries(p))if(Object.hasOwn(controlsByKey,key))controlsByKey[key].value=value}
   patch(defaults)
   if(chart){
@@ -197,13 +201,14 @@ export async function browse(request,{archiveRequest,cachedProtein,project=false
     if(chart.variants.length>1)extra.append(variants)
     extra.append(model)
   }
+  extra.append(control('Assembly',assembly),control('UniProt region',coverage))
   const controls=box('teInline',source,field,query,search,online)
   const hint=node('p','',{className:'teFilterHint'})
   function explore(item){
     source.value='archive'
     field.value=item.field||''
     query.value=item.query||''
-    for(const el of [family,method,chains,resolution,sort,limit,state])el.value=''
+    for(const el of [family,method,chains,resolution,sort,limit,state,assembly,coverage])el.value=''
     if(item.family)family.value=item.family
     if(item.limit)limit.value=item.limit
     if(item.chains)chains.value=item.chains
@@ -386,7 +391,10 @@ export async function browse(request,{archiveRequest,cachedProtein,project=false
       ['Ligand details',d.compounds.slice(0,8).map(c=>[c.id,c.name,c.drugbank].filter(Boolean).join(' · ')).join(' / ')],
       ['Molecules',hit.names],['Protein chains · lengths',hit.chains],['Source organisms',hit.organisms],
       ['Released',hit.date],['Deposited atoms',hit.atoms?.toLocaleString()],
-      ['Other components',hit.components],['Coordinates',hit.bundled?'Bundled example':'RCSB · downloaded on request']]
+      ['Other components',hit.components],['Biological assemblies',hit.assemblies?.map(a=>[a.id,a.description,a.proteins!=null?a.proteins+' protein types':''].filter(Boolean).join(' · ')).join(' / ')],
+      ['UniProt alignment',hit.mappings?.map(m=>(m.chains||'')+' · '+m.ref+' · '+m.segments.map(s=>s.start+'–'+s.end).join(', ')).join(' / ').slice(0,1100)],
+      ['Coverage limits',hit.mappings?.length?'Aligned sequence can include unresolved residues. Opening loads deposited coordinates, which can differ from an assembly.':''],
+      ['Coordinates',hit.bundled?'Bundled example':'RCSB · downloaded on request']]
     for(const [key,value] of rows)if(value)info.append(node('dt',key),node('dd',value))
     caption.textContent=hit.protein?'Load the first model from the PDB to see a trace.':'No protein chains available.'
     for(const child of results.children)child.setAttribute('aria-pressed',String(child===entry))
@@ -406,7 +414,7 @@ export async function browse(request,{archiveRequest,cachedProtein,project=false
     const settings={source:source.value,method:method.value,chains:chains.value,sort:sort.value,
       family:family.value,resolution:resolution.value}
     const send=suggested()?request:archiveRequest
-    if(!suggested())Object.assign(settings,{field:field.value,limit:limit.value,state:state.value,...(state.value==='exact'?{change:variant()}:{})})
+    if(!suggested())Object.assign(settings,{field:field.value,limit:limit.value,state:state.value,assembly:assembly.value,coverage:coverage.value.trim(),...(state.value==='exact'?{change:variant()}:{})})
     try {
       const response=await send({action:'search',start:offset,query:term,filters:settings})
       if(!m.dialog.open||ticket!==responseToken)return
@@ -468,8 +476,10 @@ export async function browse(request,{archiveRequest,cachedProtein,project=false
     sync()
     m.report('Select Search to apply the new filters.')
   }
+  coverage.oninput=edited
+  coverage.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();void find(0)}}
   change.oninput=edited
-  for(const input of [source,field,family,method,resolution,chains,sort,limit,state])input.onchange=()=>{
+  for(const input of [source,field,family,method,resolution,chains,sort,limit,state,assembly])input.onchange=()=>{
     if(suggested()&&sort.value==='newest')sort.value=''
     edited()
     if(suggested()||input===source||(input===state&&!defer&&state.value!=='exact'))void find(0)
@@ -504,11 +514,16 @@ export async function openTask(io,options={}) {
     body.replaceChildren()
     report('Loading available tasks…')
     try {
-      const data=await request({action:'catalog',saved,adapt})
+      const data=planStage&&options.planCatalog?.planOnly ? structuredClone(options.planCatalog) : await request({action:'catalog',saved,adapt})
       if(!dialog.open)return
       if(!data.types?.length)throw Error('No available task types. Check this Scheduler installation.')
       if(saved&&!data.saved)throw Error('The original task could not be loaded.')
-      build(planStage?{...data,canColab:false,saved:initial}:data)
+      const local=['library_search','library_build'].includes(options.presetKind)&&initial?.kind===options.presetKind
+      if(local&&initial.params?.mode==='Reviewed variations'&&!data.types.find(t=>t.id==='library_build')?.fields.some(f=>f.key==='variation_sha'))
+        throw Error('The selected Scheduler needs the structure variations update. The task was not submitted.')
+      if(local&&initial.params?.mode==='Multi-site combinations'&&!data.types.find(t=>t.id==='library_build')?.fields.some(f=>f.key==='combination_sha'))
+        throw Error('The selected Scheduler needs the multi-site library update. The task was not submitted.')
+      build(planStage?{...data,canColab:false,saved:initial}:local?{...data,saved:initial}:data)
     }catch(e){
       report(e.message,true)
       body.replaceChildren(button('Try again',load))
@@ -531,7 +546,42 @@ export async function openTask(io,options={}) {
     actions.prepend(hold.label)
     actions.append(save)
     const description=node('p')
-    const presetRow=row('Parameter preset',preset)
+    const presetName=node('input','',{id:'taskPresetName',type:'text',maxLength:54,placeholder:'Preset name',autocomplete:'off'})
+    presetName.setAttribute('aria-label','Personal preset name')
+    const remove=button('Delete preset',()=>changePreset(true),'taskPresetDelete')
+    const personalize=node('details','',{className:'tePersonal'})
+    personalize.append(node('summary','Save a personal preset'),presetName,box('teShortcuts',
+      button('Save preset',()=>changePreset(false),'taskPresetSave'),remove),
+      node('p','Saved on this computer for this task type. Includes numbers, checkboxes and menu choices. Files, free text and computers stay out.'))
+    const reset=button('Reset settings',()=>{
+      preset.value='default'
+      presetName.value=''
+      remove.disabled=true
+      renderFields(presetInput(spec,values,{}))
+      report('Restored default settings. Kept files and text inputs.')
+    },'taskReset')
+    const presetRow=row('Parameter preset',preset,'',[box('teShortcuts',reset,personalize)])
+    let personal=[]
+    function listPresets(){
+      for(const opt of Array.from(preset.options))if(opt.value.startsWith('local-'))opt.remove()
+      try{personal=localPresets(localStorage,spec)}catch{personal=[]}
+      personal.forEach((p,i)=>preset.add(new Option('Personal · '+p.name,'local-'+i)))
+      remove.disabled=!preset.value.startsWith('local-')
+    }
+    function changePreset(deleting){
+      const item=personal[Number(preset.value.split('-')[1])]
+      const label=deleting?item?.name:presetName.value.trim()
+      if(!label){presetName.focus();report('Choose or name a preset first.',true);return}
+      if((deleting||personal.some(x=>x.name===label))&&!confirm((deleting?'Delete':'Replace')+' preset “'+label+'”?'))return
+      try{
+        localPresets(localStorage,spec,{name:label,remove:deleting,values:visibleValues(spec,values)})
+        listPresets()
+        preset.value=deleting?'default':'local-'+personal.findIndex(x=>x.name===label)
+        remove.disabled=deleting
+        presetName.value=deleting?'':label
+        report(deleting?'Preset removed. Current parameters kept.':'Saved on this computer for '+spec.title+'.')
+      }catch(e){report(e.message,true)}
+    }
     const destination=row('Compute on',target,'',[fast.label])
     const info=node('p','',{className:'teRoute'})
     destination.lastElementChild.append(info)
@@ -575,21 +625,28 @@ export async function openTask(io,options={}) {
       preset.replaceChildren(new Option('Default settings','default'))
       presets.forEach((p,i)=>preset.add(new Option(p.name,String(i))))
       if(savedCopy)preset.add(new Option(data.adapted?'Transferred settings':'Saved task settings','saved',true,true))
-      presetRow.hidden=!presets.length&&!savedCopy
+      presetName.value=''
+      personalize.open=false
+      listPresets()
+      presetRow.hidden=false
       preferred=savedCopy?old.target||'':''
       fast.input.checked=!!(savedCopy&&!data.adapted&&old.fastest)
       renderFields(savedCopy?old.params:{})
     }
+    function numericDefault(field){return ['int','float'].includes(field.kind)&&field.default!=null}
     function renderFields(patch) {
       values=valuesFor(spec,patch)
+      // Only the frozen-plan workflow can issue or reuse evaluation receipts.
+      if(spec.id==='analysis_boltz')delete values.planKey
       portable=values.portable
       controls=new Map()
       fields.replaceChildren(node('h3','Parameters'))
-      for(const field of spec.fields) {
+      for(const field of [...spec.fields].sort((a,b)=>Number(!!a.optional)-Number(!!b.optional))) {
         const {key,label,kind}=field
+        if(spec.id==='analysis_boltz'&&(key==='planKey'||key==='molBlock'&&!values[key]))continue
         const id='taskField-'+key
         const extra=[]
-        let input,clearOutput=()=>{}
+        let input,clearOutput=()=>{},refreshOutput
         if(kind==='choice') {
           input=select(id,field.options.map(s=>[s,s]),values[key])
         }else if(kind==='peptide') {
@@ -600,16 +657,47 @@ export async function openTask(io,options={}) {
             const local=button('Open PDB…',()=>pickStructure(key,false),'taskImport-'+key)
             extra.push(box('teShortcuts',online,local))
           }
+        }else if(spec.id==='library_search'&&key==='query'){
+          input=node('textarea','',{id,rows:3,value:values[key],maxLength:131072})
+        }else if(spec.id==='analysis_boltz'&&key==='molBlock'){
+          input=node('textarea','',{id,readOnly:true,rows:3,value:values[key]})
+          extra.push(button('Clear embedded ligand',()=>{renderFields({...values,molBlock:''})}))
         }else if(kind==='bool') {
           input=node('input','',{id,type:'checkbox',checked:values[key]})
         }else{
           const numeric=kind==='int'||kind==='float'
-          input=node('input','',{id,type:numeric?'number':'text',value:values[key],maxLength:4096})
+          input=node('input','',{id,type:numeric?'number':'text',value:values[key],maxLength:field.maxLength||4096})
           if(numeric) {
             input.step=kind==='int'?1:'any'
             if(field.min!=null)input.min=field.min
             if(field.max!=null)input.max=field.max
             input.title=[field.min,field.max].filter(x=>x!=null).join(' – ')
+          }
+          if(spec.id==='analysis_feature_track'&&key==='parent'){
+            extra.push(button('Choose trajectory and atoms…',async()=>{
+              try{
+                const {openFeatureTrack}=await import('./feature-track.js')
+                if(!dialog.open||spec.id!=='analysis_feature_track')return
+                openFeatureTrack({io,draft:params=>{
+                  if(!dialog.open||spec.id!=='analysis_feature_track')throw Error('Reopen the tracking task.')
+                  renderFields({...values,...params})
+                  report('Sampling and atom map attached. Check the settings before saving.')
+                }},{params:{...values}})
+              }catch(e){report(e.message,true)}
+            },'taskFeatureTrack'))
+          }
+          if(spec.id==='prepare_conformers'&&key==='plan_file'){
+            extra.push(button('Choose molecules and settings…',async()=>{
+              try{
+                const {openConformerLab}=await import('./conformer-lab.js')
+                if(!dialog.open||spec.id!=='prepare_conformers')return
+                openConformerLab({io,draft:params=>{
+                  if(!dialog.open||spec.id!=='prepare_conformers')throw Error('Reopen the conformer task.')
+                  renderFields({...values,...params})
+                  report('Reviewed settings attached. Check the destination before saving.')
+                }})
+              }catch(e){report(e.message,true)}
+            },'taskConformerLab'))
           }
           if(kind==='folder'||kind==='file') {
             const outputs=kind==='folder'?eligibleOutputs(data.outputs||[],key):[]
@@ -627,7 +715,29 @@ export async function openTask(io,options={}) {
             }
           }
         }
-        if(planStage&&['folder','file','peptide'].includes(kind)&&priorStages.length){
+        if(planStage&&['folder','file','peptide'].includes(kind)&&priorStages.length&&data.artifacts?.version===1){
+          const upstream=select(id+'Upstream')
+          upstream.setAttribute('aria-label','Compatible campaign outputs for '+label)
+          let last=''
+          refreshOutput=()=>{
+            const choices=compatibleOutputs(data.artifacts,priorStages,spec.id,key,values)
+            const stamp=JSON.stringify(choices)
+            if(stamp!==last){
+              upstream.replaceChildren(new Option(choices.length?'Use a compatible output…':'No compatible output yet',''),
+                ...choices.map(([v,t])=>new Option(t,v)))
+              upstream.disabled=!choices.length
+              last=stamp
+            }
+            upstream.value=choices.some(([v])=>v===values[key])?values[key]:''
+          }
+          upstream.onchange=()=>{
+            const path=upstream.value
+            if(kind==='peptide'&&!Array.from(input.options).some(o=>o.value===path))input.add(new Option(path||'Choose a protein…',path))
+            input.value=path
+            read()
+          }
+          extra.push(upstream)
+        }else if(planStage&&['folder','file','peptide'].includes(kind)&&priorStages.length){
           const upstream=select(id+'Upstream',[['','Use an earlier stage…'],...priorStages.map(s=>['@'+s.id,s.id+' · '+s.name])])
           upstream.setAttribute('aria-label','Use a campaign output for '+label)
           const suffix=node('input','',{type:'text',placeholder:kind==='folder'?'Relative folder (optional)':'Relative file, e.g. structure.pdb'})
@@ -656,7 +766,21 @@ export async function openTask(io,options={}) {
           extra.push(upstream,suffix)
         }
         input.required=!field.optional&&kind!=='bool'
-        const line=row(label,input,field.help,extra)
+        const line=row(label+(field.optional?' (optional)':''),input,field.help,extra)
+        const validation=node('p','',{id:id+'Error',className:'teParamError',hidden:true})
+        validation.setAttribute('role','alert')
+        input.setAttribute('aria-errormessage',validation.id)
+        input.addEventListener('invalid',()=>{
+          validation.textContent=input.validationMessage
+          validation.hidden=false
+          input.setAttribute('aria-invalid','true')
+        })
+        const clearError=()=>{validation.hidden=true;input.removeAttribute('aria-invalid')}
+        input.addEventListener('input',clearError)
+        input.addEventListener('change',clearError)
+        if(numericDefault(field))line.lastElementChild.append(node('p','Default '+field.default+
+          (field.min!=null&&field.max!=null?' · Range '+field.min+'–'+field.max:'')))
+        line.lastElementChild.append(validation)
         if(kind==='folder'||kind==='file') {
           const picker=button('Browse…',async()=>{
             try {
@@ -679,11 +803,90 @@ export async function openTask(io,options={}) {
           update()
         }
         input.addEventListener(input.tagName==='SELECT'||kind==='bool'?'change':'input',read)
-        controls.set(key,{input,line,field,clearOutput})
+        controls.set(key,{input,line,field,clearOutput,refreshOutput})
         fields.append(line)
       }
+      if(data.artifacts?.chemistry?.[spec.id])chemistryControls()
       update()
       body.scrollTop=0
+    }
+    function chemistryControls(){
+      const output=node('div','',{role:'status',className:'teChemResult'})
+      const actions=box('teShortcuts')
+      const label=()=>JSON.stringify(visibleValues(spec,values))
+      let last=null,ticket=0
+      const requestCheck=async(op,button)=>{
+        button.disabled=true
+        const id=++ticket,stamp=last=label()
+        output.textContent=op==='preview'?'Reading a sample on this computer…':'Checking the local chemistry environment…'
+        const current=()=>id===ticket&&output.isConnected&&stamp===label()&&last===stamp
+        try{
+          const r=await request({action:'chemistry',op,...op==='preview'?{params:JSON.parse(stamp)}:{}})
+          if(!current())return
+          output.replaceChildren()
+          if(op==='capabilities'){
+            output.append(node('strong','RDKit '+r.rdkit+' · '+r.descriptors+' registered properties'),
+              node('p',r.build+' · Interface '+r.version),
+              node('p','Modules found · '+Object.keys(r.optional).filter(k=>r.optional[k]).join(', ')),
+              node('p','Unavailable · '+(Object.keys(r.optional).filter(k=>!r.optional[k]).join(', ')||'None listed')),
+              node('p','Up to '+r.limits.states+' states, '+r.limits.conformersPerState+' shapes per state and '+r.limits.poseMappings+' pose mappings.'))
+            for(const device of data.devices||[]){
+              const enabled=device.types?.includes(spec.id)
+              output.append(node('p',device.name+' · '+(!enabled?'Unsupported route':device.id==='local'?'Local runtime': 'Eligible route · remote RDKit build unverified')))
+            }
+            return
+          }
+          if(r.variation){
+            const {mode,rule,total,limit,warnings}=r.variation
+            output.append(node('p',[mode,rule,'Limit '+limit,total==null?'Total unknown':total+' possible attempts'].filter(Boolean).join(' · ')))
+            for(const warning of warnings)output.append(node('small',warning))
+          }
+          if(r.enumeration){
+            const {total,count,skipped_by_cap}=r.enumeration
+            output.append(node('p',count+' of '+total+' combinations · '+skipped_by_cap+' beyond the cap. Each attempt is counted before duplicate and invalid checks.'))
+          }
+          if(r.columns.length){
+            const menus=box('teShortcuts')
+            for(const k of ['smiles_column','id_column']){
+              const c=controls.get(k)
+              if(!c||c.line.hidden)continue
+              const chooser=select(c.input.id+'Mapping',[['',c.field.label+'…'],...r.columns.map(n=>[n,n])])
+              chooser.setAttribute('aria-label','Pick '+c.field.label)
+              if(r.columns.includes(c.input.value))chooser.value=c.input.value
+              chooser.onchange=()=>{
+                if(!chooser.value)return
+                c.input.value=chooser.value
+                c.input.dispatchEvent(new Event('input',{bubbles:true}))
+              }
+              menus.append(chooser)
+            }
+            output.append(menus)
+          }
+          output.append(node('p',r.mappingError||('First '+r.sampled+' records · RDKit '+r.rdkit+(r.more?' · More records will be checked by Scheduler.':''))))
+          if(!r.rows.length)return
+          const table=node('table')
+          table.setAttribute('aria-label','Sampled molecule records')
+          const header=table.createTHead().insertRow()
+          for(const name of ['Row','Identifier','Status','Structure or issue'])header.append(node('th',name))
+          const tbody=table.createTBody()
+          for(const record of r.rows){
+            const tr=tbody.insertRow()
+            for(const v of [record.record,record.id,record.status,record.reason||(record.duplicate_of?'Same as row '+record.duplicate_of:record.smiles)])tr.insertCell().textContent=v??'—'
+          }
+          output.append(table)
+        }catch(e){if(current())output.textContent=e.message}
+        finally{button.disabled=false}
+      }
+      if(spec.id==='library_build')actions.append(button('Preview records',e=>requestCheck('preview',e.currentTarget),'taskPreviewLibrary'))
+      actions.append(button('Check RDKit',e=>requestCheck('capabilities',e.currentTarget),'taskChemCheck'))
+      fields.append(box('teChem',actions,output))
+      const stale=()=>{
+        if(!last||last===label())return
+        last=null
+        const picker=output.querySelector('.teShortcuts')
+        output.replaceChildren(...(picker?[picker]:[]),node('p','Settings changed. Check the sample again.'))
+      }
+      controls.get(spec.id==='library_build'?'file':spec.fields[0].key).refreshChem=stale
     }
     function fillStructures(input,field) {
       const value=values[field.key]
@@ -694,7 +897,7 @@ export async function openTask(io,options={}) {
         input.add(item)
       }
       if(field.allowPdb) {
-        input.add(new Option('Browse Peptide Database…','@database'))
+        if(!data.planOnly)input.add(new Option('Browse Peptide Database…','@database'))
         input.add(new Option('Open local PDB file…','@import'))
       }
       input.value=value
@@ -710,7 +913,7 @@ export async function openTask(io,options={}) {
           body.inert=true
           save.disabled=true
           report('Checking protein coordinates…')
-          path=(await request({action:'import',path:file})).path
+          path=data.planOnly?file:(await request({action:'import',path:file})).path
         }
         if(!path||!input.isConnected)return
         controls.get(key).clearOutput()
@@ -725,9 +928,11 @@ export async function openTask(io,options={}) {
     function update() {
       report('')
       const visible=visibleValues(spec,values)
-      for(const [key,{line,input}] of controls) {
+      for(const [key,{line,input,refreshOutput,refreshChem}] of controls) {
         line.hidden=!(key in visible)
         input.disabled=line.hidden
+        if(!line.hidden)refreshOutput?.()
+        refreshChem?.()
         if(input.tagName==='SELECT')input.title=input.value
       }
       const route=routes(data,spec,values)
@@ -755,7 +960,7 @@ export async function openTask(io,options={}) {
       fast.label.title='Compare measured GPU speed and switch at a verified checkpoint when the expected gain is at least 20%.'
       save.textContent=planStage?'Save stage':edit?'Save changes':cloud?'Add held notebook':'Add to queue'
       const device=data.devices.find(d=>d.id===target.value)
-      const notes=[]
+      const notes=data.planOnly?['Planning only. Local files and hardware will be checked when Scheduler is connected.']:[]
       routeLabel.textContent=selected?(cloud?'Free Colab T4':(device?.name||'Automatic')+' · '+(route.gpu?'GPU':'CPU')):''
       routeLabel.title=selected?.name||''
       if(!selected)report(choices.length>1?'That computer no longer supports this setup. Select another computer.':'No computer supports this procedure. Check Settings.',true)
@@ -767,6 +972,17 @@ export async function openTask(io,options={}) {
         if(device.idleOnly)notes.push('Waits for '+device.minutes+' idle minutes.')
       }
       if(values.source==='Extend a Studio dynamics job')notes.push('Native continuation requires the original computer and platform.')
+      if(spec.id==='analysis_boltz'&&values.study==='Predict complex'){
+        const check=data.boltzPreflight?.[values.platform]
+        if(check){
+          notes.push(...check.issues)
+          notes.push('Cache '+check.cache+' · '+(check.diskGiB??'Unknown')+' GiB free · '+(check.ramGiB??'Unknown')+' GiB available RAM.')
+        }else if(values.platform.includes('SSH')){
+          notes.push('The Linux host receives the sequence and ligand SMILES. Reference files stay on this computer.')
+        }else if(values.platform==='Export Colab notebook'){
+          notes.push('The notebook includes your sequence and ligand SMILES. You choose whether to upload it.')
+        }
+      }
       if(data.canColab&&spec.id==='md_dynamics'&&route.gpu&&!route.choices.some(d=>d.id==='colab'))
         notes.push('For a free T4, select a saved project model or a PDB with a Studio preparation.')
       if(/\.pdb$/i.test(values.peptide)) {
@@ -822,6 +1038,16 @@ export async function openTask(io,options={}) {
     dialog.oncancel=e=>{if(saving)e.preventDefault()}
     types.onchange=selectType
     preset.onchange=()=>{
+      remove.disabled=!preset.value.startsWith('local-')
+      if(!remove.disabled){
+        const entry=personal[Number(preset.value.slice(6))]
+        if(!entry)return
+        presetName.value=entry.name
+        renderFields(presetInput(spec,values,entry.settings))
+        report('Personal preset applied. Check the inputs and destination.')
+        return
+      }
+      presetName.value=''
       const chosen=spec.presets?.[Number(preset.value)]
       if(!savedCopy&&[spec.title,...(spec.presets||[]).map(p=>p.name)].includes(name.value))
         name.value=chosen?.name||spec.title

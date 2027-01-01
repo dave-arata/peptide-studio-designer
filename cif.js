@@ -3,15 +3,15 @@
  * References: https://mmcif.wwpdb.org/docs/user-guide/guide.html
  *             https://www.iucr.org/resources/cif/spec/version1.1/cifsyntax
  *
- * One data block, first coordinate model, author identifiers preferred.
- * The document and exporter currently require PDB-compatible IDs and ranges.
- * Reject overflows and ambiguous atom identities rather than aliasing them.
- * Retain the full original input in the project. This is not a lossless
- * CIF writer, dictionary validator or assembly generator. Secondary ranges
- * annotate the document only. PDB CONECT stores endpoints and, by convention,
+ * One data block, first coordinate model by default. The editor may opt in to
+ * deterministic chain aliases. Match links against original IDs in either
+ * namespace. Keep deposited coordinates and metadata in the project source.
+ * See cif-io.js for the mmCIF export and assembly handling. PDB CONECT
+ * stores endpoints and, by convention,
  * integer ligand multiplicities. It cannot preserve all chemical metadata.
  */
 import {AA,parsePDB,toPDB} from './model.js'
+import {cifChainNames} from './deposited-chains.js'
 const standard=new Set(Object.values(AA))
 
 function* tokens(text) {
@@ -47,7 +47,7 @@ function* tokens(text) {
 }
 
 const wanted=new Set(['_atom_site','_struct','_struct_conn','_struct_conf','_struct_sheet_range',
-  '_entry','_chem_comp_bond','_pdbx_struct_mod_residue'])
+  '_entry','_chem_comp_bond','_pdbx_struct_mod_residue','_entity','_entity_poly','_struct_asym'])
 export function readRows(text,consume,categories=wanted) {
   const it=tokens(text), scalars=new Map(), used=new Set()
   const next=()=>it.next().value
@@ -115,11 +115,11 @@ function collect(map,id,item) {
   map.get(id).push(item)
 }
 
-function coordinateReader(warnings) {
+function coordinateReader(warnings,aliases,modelId) {
   const m={atoms:[],residues:[],header:[],conect:[]}
   const models=new Set(), seen=new Set(), atomNames=new Set(), labels=new Set()
   const atomLookup=new Map(), residueLookup=new Map(), components=new Map()
-  let last='', segment=0, lastChain, lastLabel, firstModel, lastSequence, lastComp
+  let last='', segment=0, lastChain, lastLabel, firstModel=modelId, lastSequence, lastComp
   function add(a) {
     const model=a.pdbx_pdb_model_num??'1'
     integer(model,'model number')
@@ -131,7 +131,8 @@ function coordinateReader(warnings) {
     if (group!=='ATOM' && group!=='HETATM') throw Error('Unsupported mmCIF atom group.')
     if (!a.group_pdb) warnings.add('Missing group_PDB values were interpreted as ATOM records.')
     if (!a.auth_seq_id || !a.auth_asym_id) warnings.add('Missing author IDs were replaced with label IDs.')
-    const chain=field(a.auth_asym_id??a.label_asym_id,1,'chain ID')
+    const author=a.auth_asym_id??a.label_asym_id
+    const chain=field(aliases.get(author)??author,1,'chain ID')
     const number=integer(a.auth_seq_id??a.label_seq_id,'residue number')
     const resName=field(a.auth_comp_id??a.label_comp_id,3,'residue name')
     const icode=a.pdbx_pdb_ins_code==null?'':field(a.pdbx_pdb_ins_code,1,'insertion code')
@@ -141,13 +142,14 @@ function coordinateReader(warnings) {
     if (serial<1 || serial>99999 || number< -999 || number>9999)
       throw Error('Atom or residue number is outside the PDB range supported by this build.')
     const identity=key(chain,number,icode,resName)
-    const label=a.label_asym_id??chain
+    const label=a.label_asym_id??author
     const comp=a.label_comp_id??resName
     if (identity!==last) {
       if (seen.has(identity)) throw Error('Non-contiguous or ambiguous residues in mmCIF.')
       seen.add(identity)
       if (last && (chain!==lastChain || label!==lastLabel)) segment++
-      const residue={chain,number,icode,name:resName,hetero:group==='HETATM',segment}
+      const residue={chain,number,icode,name:resName,hetero:group==='HETATM',segment,
+        cif:{chain,author,label,sequence:a.label_seq_id,comp,name:resName,entity:a.label_entity_id}}
       m.residues.push(residue)
       atomNames.clear()
       labels.clear()
@@ -166,15 +168,15 @@ function coordinateReader(warnings) {
     const atom={name,element,serial,altloc,ri:m.residues.length-1,
       x:numeric(a.cartn_x,'Cartn_x'),y:numeric(a.cartn_y,'Cartn_y'),z:numeric(a.cartn_z,'Cartn_z'),
       occupancy:numeric(a.occupancy??'1','occupancy'),bfactor:numeric(a.b_iso_or_equiv??'0','B factor'),
-      charge:charge(a.pdbx_formal_charge)}
+      charge:charge(a.pdbx_formal_charge),cifLabel:a.label_atom_id??name,cifName:name}
     m.atoms.push(atom)
     // Connections can mix label atom names with author chain and sequence IDs.
     // Retain both namespaces until all connection endpoints have been checked.
-    const ref={serial,icode,altloc,ri:atom.ri,auth_asym_id:chain,auth_seq_id:String(number),auth_comp_id:resName,
+    const ref={serial,icode,altloc,ri:atom.ri,auth_asym_id:author,auth_seq_id:String(number),auth_comp_id:resName,
       auth_atom_id:name,label_asym_id:label,label_seq_id:a.label_seq_id,
       label_comp_id:comp,label_atom_id:a.label_atom_id??name}
     if (atomNames.size===1) {
-      collect(residueLookup,key('auth',chain,ref.auth_seq_id),ref)
+      collect(residueLookup,key('auth',author,ref.auth_seq_id),ref)
       if (a.label_seq_id!=null) collect(residueLookup,key('label',label,a.label_seq_id),ref)
     }
     const labelKey=key(ref.label_atom_id,altloc)
@@ -232,12 +234,13 @@ function connections(m,atomLookup,rows,warnings) {
     const [a,b]=['ptnr1','ptnr2'].map(prefix=>partner(row,prefix,atomLookup))
     if (!a || !b || a.serial===b.serial || !compatible(a,b))
       throw Error('Unresolved mmCIF '+kind+' link. Check chain, residue and alternate-location IDs.')
-    if (row.pdbx_value_order && !/^sing$/i.test(row.pdbx_value_order))
-      warnings.add('mmCIF link endpoints retained. Link bond orders are omitted in PDB export.')
+    const order=['sing','doub','trip'].indexOf((row.pdbx_value_order??'sing').toLowerCase())+1
+    if (!order) warnings.add('Only integer mmCIF link orders can be exported to PDB.')
     const pair=pairKey(a.serial,b.serial)
     if (seen.has(pair)) continue
     seen.add(pair)
-    m.conect.push([a.serial,b.serial],[b.serial,a.serial])
+    for(let i=0;i<(order||1);i++)m.conect.push([a.serial,b.serial],[b.serial,a.serial])
+    ;(m.cifLinks??=[]).push({a:a.serial,b:b.serial,kind})
   }
   return seen
 }
@@ -333,16 +336,37 @@ function secondary(m,lookup,rows,warnings) {
   }
 }
 
-export function parseCIF(text) {
+// Reserve every ordinary chain first so a later ID can never shadow an alias.
+function chainMapping(text,chosen) {
+  const all=new Set(),mapping=new Map()
+  readRows(text,(_,row)=>{
+    const model=row.pdbx_pdb_model_num??'1'
+    chosen??=model
+    if(model===chosen)all.add(row.auth_asym_id??row.label_asym_id)
+  },new Set(['_atom_site']))
+  const free=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'].filter(id=>!all.has(id))
+  for(const author of all)if(author?.length>1){
+    if(!free.length)throw Error('Insufficient single-character chain IDs. Choose a smaller assembly.')
+    field(author,128,'author chain ID')
+    mapping.set(author,free.shift())
+  }
+  return mapping
+}
+
+export function parseCIF(text,{mapChains=false,modelId}={}) {
   if (typeof text!=='string') throw Error('Expected mmCIF text.')
+  if(modelId!=null)modelId=String(modelId)
+  const aliases=mapChains?chainMapping(text,modelId):new Map()
   const links=[],ranges=[],bonds=[],modified=[],warnings=new Set()
-  const {m,atomLookup,residueLookup,components,models,add}=coordinateReader(warnings)
+  const {m,atomLookup,residueLookup,components,models,add}=coordinateReader(warnings,aliases,modelId)
   let title,entry
   const annotations={}
+  const chainNames=cifChainNames()
   const fields={_entity:'pdbx_description',_entity_src_gen:'pdbx_gene_src_scientific_name',
     _entity_src_nat:'pdbx_organism_scientific',_exptl:'method',_refine:'ls_d_res_high',
     _em_3d_reconstruction:'resolution'}
   const block=readRows(text,(category,row)=>{
+    if(category!=='_atom_site')chainNames.add(category,row)
     if(Object.hasOwn(fields,category)){
       const field=fields[category],value=row[field]
       if(value){
@@ -361,7 +385,8 @@ export function parseCIF(text) {
     if (category==='_struct_sheet_range') ranges.push([row,'sheet'])
   })
   if (!m.atoms.length) throw Error('No _atom_site coordinates found in mmCIF.')
-  if (models.size>1) warnings.add('Imported the first of '+models.size+' models.')
+  if (models.size>1) warnings.add(modelId==null?'Imported the first of '+models.size+' models.':'Imported model '+modelId+' from '+models.size+' models.')
+  if(aliases.size)warnings.add('Chain aliases in Designer and PDB export · '+[...aliases].map(([id,alias])=>id+' → '+alias).join(', '))
   const pairs=connections(m,atomLookup,links,warnings)
   componentBonds(m,components,bonds,pairs,warnings)
   modifications(m,residueLookup,modified,entry,warnings)
@@ -371,12 +396,16 @@ export function parseCIF(text) {
   if (m.atoms.some((a,i)=>['x','y','z','occupancy','bfactor'].some(k=>model.atoms[i][k]!==a[k])))
     warnings.add('PDB export rounds coordinates to 0.001 Å and occupancy and B factors to two decimals. The project keeps the imported precision.')
   for (let i=0;i<m.atoms.length;i++) Object.assign(model.atoms[i],m.atoms[i])
+  if(model.residues.length!==m.residues.length)throw Error('Ambiguous mmCIF residue boundaries.')
+  model.residues.forEach((r,i)=>{r.cif=m.residues[i].cif})
+  model.cif={entry:entry||null,models:[...models],model:modelId??models.values().next().value,aliases:[...aliases],links:m.cifLinks??[]}
+  model.cif.chainNames=chainNames.resolve(m.residues)
   model.title=title?.replace(/\s+/g,' ').trim() || block.toUpperCase() || 'Imported mmCIF'
   model.archive={...annotations,'entry.id':[entry||block]}
   secondary(model,residueLookup,ranges,warnings)
   if (bonds.length && m.residues.some(r=>!r.hetero && standard.has(r.name)))
     warnings.add('Standard amino acids in ATOM records use editable protein templates. Component bond orders for those residues are omitted.')
-  warnings.add('mmCIF coordinate subset. Assemblies, anisotropic factors and other source metadata are omitted. Secondary ranges stay in the project only.')
+  warnings.add('The working model contains a coordinate subset. Use mmCIF review to inspect assemblies and export options.')
   model.warnings.push(...warnings)
   return model
 }

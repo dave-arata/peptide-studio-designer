@@ -3,6 +3,11 @@
   display:flex;flex-direction:column;overflow:hidden;font-variant-numeric:tabular-nums;--rr-pad:17px
 }
 #recoveryReview :is(header,.rrActions),#rrScope {display:flex;align-items:center;gap:10px;padding:10px var(--rr-pad);flex:none}
+#rrBreakdown .rrResultActions{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#rrBreakdown table{font-size:12px;margin-top:6px}
+#rrBreakdown :is(th,td){white-space:normal;padding:4px 5px}
+#rrBreakdown details :is(summary,p){font-size:12px}
+#rrPoses .rrDiagnosis{border-left:3px solid var(--teal);padding:6px 10px;background:var(--shade);line-height:1.45}
 #rrTitle {margin:0 auto 0 0}
 #recoveryReview label {display:flex;align-items:center;gap:7px;min-width:0}
 #recoveryReview header label {flex:1;max-width:430px;justify-content:end}

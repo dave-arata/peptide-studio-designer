@@ -3,11 +3,18 @@
 const path=require('node:path')
 // New Scheduler operations must be classified explicitly. Never treat an
 // unrecognized docking action as a read, even in a full-access session.
-function acceptsCompute(full,op,data){
+function pinnedPreview(data,pin){
+  if(!Array.isArray(pin?.records)||pin.records.length<1||pin.records.length>8)return false
+  if(!pin.records.every((r,i)=>r?.id==='C'+(i+1)&&typeof r.text==='string'&&r.text.length<=131072&&Object.keys(r).length===2))return false
+  const params={op:'search',mode:'all',records:pin.records,fingerprint:'Morgan',metric:'Tanimoto',
+    timeout:5,radius:2,bits:2048,chirality:true,counts:false,cache:false}
+  return require('node:util').isDeepStrictEqual(data,{action:'chemistry',op:'series',params})
+}
+function acceptsCompute(full,op,data,pin){
   const action=data?.action,write=full===true
   if(op==='queue'||op==='playback')return action===undefined
   if(op==='change')return write&&action==='release'&&!data.confirm
-  if(op==='request')return action==='catalog'||(write&&action==='submit')
+  if(op==='request')return action==='catalog'||(write&&action==='submit')||action==='chemistry'&&pinnedPreview(data,pin)
   if(op==='docking')return ['list','result','states-status'].includes(action)||
     (write&&['submit','states-submit'].includes(action))
   if(op==='partner')return ['list','result'].includes(action)||(write&&action==='submit')
@@ -67,7 +74,7 @@ module.exports=function({handle,owner,cancel}){
       if(task.stopped)return false
       if(channel==='assistant')return ['ask','settings','cancel'].includes(op)
       if(channel==='scheduler')return ['location','history','status'].includes(op)||task.data.full===true&&op==='submit'
-      if(channel==='compute')return acceptsCompute(task.data.full,op,data)
+      if(channel==='compute')return acceptsCompute(task.data.full,op,data,task.data.pin)
       return ['example','suite-roadmap','pdb-archive','cached-protein','fetch-id'].includes(channel)
     }
   }

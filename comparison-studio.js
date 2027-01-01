@@ -1,4 +1,4 @@
-import {compare,freezeComparison,joinComparison,comparisonCSV,templates,kinds} from './comparison-model.js'
+import {compare,freezeComparison,joinComparison,comparisonCSV,evidenceInventory,inventoryCSV,templates,kinds} from './comparison-model.js'
 import study from './comparison-study.json' with {type:'json'}
 
 const label=(tag,value,cls)=>{
@@ -30,8 +30,12 @@ const appendRow=(t,cells)=>{
   return row
 }
 const initial=[
-  '<header><h2 id="cvTitle">Prediction comparison</h2><button id="cvImport" class="outline" aria-expanded="false" aria-controls="cvInputs">Compare my data…</button>',
+  '<header><h2 id="cvTitle">Prediction comparison</h2><button id="cvInventory" class="outline" aria-expanded="false" aria-controls="cvInventoryView">All panels</button><button id="cvImport" class="outline" aria-expanded="false" aria-controls="cvInputs">Compare my data…</button>',
   '<button id="cvExport" class="primary">Save de-identified CSV</button><button id="cvDone">Done</button></header>',
+  '<section id="cvInventoryView" hidden aria-labelledby="cvInventoryTitle"><div><h3 id="cvInventoryTitle">Evidence by endpoint</h3><span id="cvHeld"></span></div>',
+  '<p>Each row uses its own endpoint and units. Lower error is better. Select an endpoint to inspect its sources and exclusions.</p>',
+  '<div id="cvInventoryRows" tabindex="0" aria-label="Comparison inventory"></div>',
+  '<p>Errors weight each family equally. Percentages show mismatch rates. Parameter and convergence flags are author declarations. The comparison tables contain no original simulation logs.</p></section>',
   '<section id="cvInputs" hidden><div><b>1. Model and baseline</b><p>Prepare one row per case. Freeze the predictions before loading observations.</p>',
   '<button class="outline" id="cvPredTemplate">Template</button><button id="cvFreeze" class="primary">Freeze predictions…</button></div>',
   '<div><b>2. Independent observations</b><p id="cvHash">Use the same case, endpoint and units. Give each replicate a distinct ID.</p>',
@@ -85,7 +89,8 @@ export function openComparison({io},payload={}){
     $('Filter').value='all'
     $('Heading').textContent=r.panel.endpoint
     $('Count').textContent=r.usable+' / '+r.planned+' compared · '+count(r.grouped.length,'family','families')+(r.rows.some(x=>x.development)?' · '+r.rows.filter(x=>x.development).length+' development':'')
-    $('Caption').textContent=r.panel.kind==='recovery'?'1 = recovered · 0 = missed · Correct compares the forecast to the result':
+    $('Caption').textContent=r.context?.crossAssay?'SPR − thermophoresis · change from each assay’s WT in nM':
+      r.panel.kind==='recovery'?'1 = recovered · 0 = missed · Correct compares the forecast to the result':
       r.bin?(r.panel.kind==='aggregation'?'1 = high aggregation class':'Positive = reference match'):'Signed error = prediction − measurement · '+r.panel.unit
     overview()
     status(r.panel.kind==='recovery'?'A correct forecast of a missed pose is a true negative. Seeds share a complex.':
@@ -100,24 +105,82 @@ export function openComparison({io},payload={}){
     title.append(label('span','Lower is better'))
     plot.append(title)
     const max=Math.max(r.model.mean||0,r.baseline.mean||0,Number.EPSILON)
-    for(const [k,s] of [['Model',r.model],['Baseline',r.baseline]]){
+    for(const [k,s] of [[r.context?.crossAssay?'SPR':'Model',r.model],['Baseline',r.baseline]]){
       const meter=label('meter')
       meter.max=max;meter.min=0;meter.value=s.mean||0
-      meter.setAttribute('aria-label',k+' mean absolute error')
+      meter.setAttribute('aria-label',k+(r.bin?' mismatch rate':' mean absolute error'))
       const line=label('div',k)
       line.append(meter,label('strong',r.bin?percent(s.mean):fmt(s.mean)))
       plot.append(line)
     }
     const sub=r.bin?count(r.falseMatches,'false positive')+' · '+count(r.missed,'false negative'):
-      'Baseline − model   '+sign(r.gain.mean)+'   ·   95% CI   '+range(r.gain)
+      'Baseline − '+(r.context?.crossAssay?'SPR':'model')+' error   '+sign(r.gain.mean)+'   ·   95% CI   '+range(r.gain)
     plot.append(label('small',sub))
     $('Gate').textContent=r.holds.length?'Evidence held':reviewed?'Review recorded':'Review required'
     $('Gate').classList.toggle('cvAlert',!reviewed)
   }
+  function showInventory(open){
+    $('InventoryView').hidden=!open
+    $('Layout').hidden=$('Bar').hidden=open
+    $('Inventory').textContent=open?'Back to cases':'All panels'
+    $('Inventory').setAttribute('aria-expanded',open)
+    $('Export').textContent=open?'Save overview CSV':'Save de-identified CSV'
+    if(!open){status('Select a case for details or Evidence for the review criteria.');return}
+    $('Inputs').hidden=true
+    $('Import').setAttribute('aria-expanded','false')
+    const inventory=evidenceInventory(panels)
+    $('Held').textContent=inventory.filter(x=>x.holds.length).length+' of '+inventory.length+' panels held'
+    const t=table('Evidence by comparison endpoint',['Endpoint and source','Compared','Error','Baseline','Interpretation and limits'])
+    const stack=(top,bottom)=>{
+      const div=label('div')
+      div.append(top,label('small',bottom))
+      return div
+    }
+    for(const x of inventory){
+      const b=label('button',kinds[x.kind])
+      b.id='cvInspect'+x.index
+      b.setAttribute('aria-label','Inspect '+kinds[x.kind]+' · '+panels[x.index].endpoint)
+      b.onclick=()=>{
+        showInventory(false)
+        if(+$('Panel').value!==x.index)load(x.index)
+        detail('Review')
+        $('Review').focus()
+      }
+      const rate=x.metric==='Mismatch rate',format=rate?percent:fmt
+      const totals=x.usable+' / '+x.planned
+      const denominator=count(x.families,'family','families')+(x.development?' · '+x.development+' dev':'')
+      const notes=label('div')
+      const gate=label('strong',x.holds.length?'Held':reviewed&&panels[x.index]===report.panel?'Review recorded':'Review required')
+      notes.append(gate,' · ')
+      if(x.recovered!=null){
+        notes.append(x.recovered+' / '+x.usable+' poses recovered · '+x.hits+' / '+x.usable+' correct forecasts')
+      }else if(x.context?.crossAssay){
+        notes.append(count(x.nonbinders,'non-binder')+' · '+x.missingSPR+' SPR unavailable')
+      }else if(x.model!=null&&x.baseline!=null&&x.model>x.baseline){
+        notes.append('Baseline has lower error.')
+      }else if(x.context){
+        notes.append(x.context.endpoint)
+      }else notes.append(x.holds[0]||'Check the source records.')
+      let evidence
+      if(x.context?.crossAssay)evidence='Two measured assays. No modeled affinity.'
+      else if(x.parameters&&!x.local)evidence='Published estimates. Parameter and convergence logs unavailable.'
+      else if(x.parameters)evidence=x.parameters.pass+' parameter passes · '+x.convergence.pass+' convergence passes · '+x.repeatedPredictions+' cases with model repeats.'
+      else if(x.kind==='recovery')evidence='Forecast confidence and pose recovery are separate outcomes.'
+      else if(x.kind==='aggregation')evidence=x.context?'Retrospective cutoff. No independent calibration.':'Check measurement conditions.'
+      else evidence='Geometric control. No measured activity.'
+      notes.append(label('small',evidence))
+      const tr=appendRow(t,[stack(b,x.context?.method||x.source+' · '+panels[x.index].endpoint),
+        stack(totals,denominator),stack(format(x.model),rate?'Mismatch':x.unit),format(x.baseline),notes])
+      tr.dataset.kind=x.kind
+    }
+    $('InventoryRows').replaceChildren(t)
+    $('InventoryRows').scrollTop=0
+    status('Overview CSV uses panel aliases and retains the reasons for each hold.')
+  }
   function rows(){
     const r=report,filter=$('Filter').value
     const filtered=r.rows.filter(x=>filter==='all'||(filter==='evaluated'?!x.code:filter==='held'?x.code:x.hit===false))
-    const t=table('Cases · '+r.panel.unit,['Case','Observed','Model','Baseline',r.bin?'Correct':'Error','Assessment'])
+    const t=table('Cases · '+r.panel.unit,['Case',r.context?.crossAssay?'MST':'Observed',r.context?.crossAssay?'SPR':'Model','Baseline',r.bin?'Correct':'Error','Assessment'])
     const start=perPage*page,list=filtered.slice(start,start+perPage)
     if(!list.includes(current))current=list[0]
     for(const x of list){
@@ -161,24 +224,26 @@ export function openComparison({io},payload={}){
       if(!d){note('Choose an available case.');return}
       put('small',d.family+' · '+(d.development?'Development':d.unplanned?'Unplanned':p.cases[d.index-1].split==='test'?'Held out':'Reference'),'cvKicker')
       heading(d.id)
-      put('p',d.result+(d.reason?' · '+d.reason:''),d.hit?'cvOK':'cvAlert')
+      put('p',r.context?.crossAssay&&d.reason?d.reason:d.result+(d.reason?' · '+d.reason:''),d.hit?'cvOK':'cvAlert')
       const t=table('Replicate estimates',['Source','Mean','n','95% CI'])
-      for(const [name,s] of [['Observed',d.observed],['Model',d.pred]])appendRow(t,[name,fmt(s.mean),s.n,range(s)])
+      for(const [name,s] of [[r.context?.crossAssay?'Thermophoresis (MST)':'Observed',d.observed],[r.context?.crossAssay?'SPR':'Model',d.pred]])appendRow(t,[name,fmt(s.mean),s.n,range(s)])
       host.append(t)
       if(d.excluded)note(count(d.excluded,'excluded measurement')+'. The remaining values are descriptive only.')
       if(d.mismatches?.length)note('Different units · '+d.mismatches.slice(0,10).map(m=>fmt(m.value)+' '+m.unit).join(', ')+(d.mismatches.length>10?' …':''))
-      note('Values in '+p.unit+'. Intervals require at least two independent repeats. Prediction and observation counts are separate.')
-      if(['binding','energy','stability'].includes(p.kind))put('p','Parameters '+d.parameters+'  ·  Convergence '+d.convergence)
+      note('Values in '+p.unit+'. Intervals require at least two independent repeats. Counts reflect values supplied in this table.')
+      if(r.context?.crossAssay)note(r.context.scope)
+      else if(['binding','energy','stability'].includes(p.kind))put('p','Reported parameters '+d.parameters+'  ·  Convergence '+d.convergence)
       if(d.confidence!=null)put('p',(r.bin?'Confidence in predicted class':'Confidence within tolerance')+' · '+percent(d.confidence))
-      heading(p.kind==='recovery'?'Benchmark and method':'Assay and method')
+      heading(['recovery','pocket','scaffold'].includes(p.kind)?'Benchmark and method':'Assay and method')
       put('p',p.source)
       note(p.method)
       if(p.reference)put('p',p.reference,'cvReference')
     }else if(next==='Families'){
       heading('Family-level comparison')
-      note('Baseline absolute error minus model absolute error. A positive difference favors the model. All values use '+p.unit+'.')
+      note(r.context?.crossAssay?'Positive gain means SPR changes track thermophoresis changes more closely than the zero-change baseline. Values use nM.':
+        'Baseline absolute error minus model absolute error. A positive difference favors the model. All values use '+p.unit+'.')
       put('p','Difference   '+sign(r.gain.mean)+'   ·   95% CI   '+range(r.gain),'cvOK')
-      const t=table('Family-level mean absolute errors',['Family','n','Model','Baseline','Gain'])
+      const t=table('Family-level mean absolute errors',['Family','n',r.context?.crossAssay?'SPR':'Model','Baseline','Gain'])
       for(const g of r.grouped.slice(0,100))appendRow(t,[g.family,g.n,fmt(g.model),fmt(g.baseline),sign(g.gain)])
       host.append(t)
       if(r.grouped.length>100)note('First 100 families shown. All contribute to the interval and export.')
@@ -191,7 +256,8 @@ export function openComparison({io},payload={}){
         const recovered=r.rows.filter(row=>!row.code&&row.observed.mean===1).length
         put('p',recovered+' / '+r.usable+' poses recovered · '+r.hits+' / '+r.usable+' correct forecasts')
         note('A confident forecast of no recovery can be correct. Repeated trials on one complex do not measure performance on new complexes.')
-      }else put('p',count(r.hits,'hit')+' · '+count(r.usable-r.hits,'miss','misses')+' · '+count(r.failures,'failed prediction'))
+      }else if(r.context?.crossAssay)put('p',r.usable+' comparable assay pairs · '+(r.planned-r.usable)+' unavailable pairs. No confidence forecasts were supplied.')
+      else put('p',count(r.hits,'hit')+' · '+count(r.usable-r.hits,'miss','misses')+' · '+count(r.failures,'failed prediction'))
       const t=table('Calibration bins',['Probability','n','Forecast','Observed'])
       for(const b of r.bins)appendRow(t,[percent(b.low)+'–'+percent(b.low+.25),b.n,percent(b.predicted),percent(b.actual)])
       host.append(t)
@@ -201,12 +267,32 @@ export function openComparison({io},payload={}){
     }else{
       heading('Evidence review')
       put('p',reviewed?'Local review recorded':r.eligible?'Independent review required':'Descriptive use only',reviewed?'cvOK':'cvAlert')
+      if(r.context){
+        heading(r.context.method)
+        put('p',r.context.endpoint)
+        note(r.context.scope)
+        if(p.reference)put('p',p.reference,'cvReference')
+      }
+      const planned=r.rows.filter(x=>!x.code)
+      if(!r.bin){
+        const model=planned.filter(x=>x.pred.n>=2).length,outcomes=planned.filter(x=>x.observed.n>=2).length
+        const sources=r.context?.crossAssay?['SPR','thermophoresis']:['model','observations']
+        note('Compared cases with repeated values · '+sources[0]+' '+model+' / '+r.usable+' · '+sources[1]+' '+outcomes+' / '+r.usable+'. Counts reflect supplied rows only.')
+      }
+      if(!r.context?.crossAssay&&['energy','stability','binding'].includes(p.kind)){
+        const flags=table('Reported quality flags',['Check','Pass','Fail','Unknown'])
+        for(const [k,name] of [['parameters','Parameters'],['convergence','Convergence']])
+          appendRow(flags,[name,...['pass','fail','unknown'].map(v=>planned.filter(x=>x[k]===v).length)])
+        host.append(flags)
+        note('These flags summarize the compared rows. Original parameter files and convergence traces are unavailable in this table.')
+      }
       if(r.holds.length){
         const list=label('ul')
         for(const hold of r.holds)list.append(label('li',hold))
         host.append(list)
       }
-      note('Review independent family assignments, assay conditions, ligand parameters and replicate convergence before interpreting any score. A local review records your decision for this panel only.')
+      note(r.context?.crossAssay?'Review assay conditions, WT reference values and missing experimental outcomes before interpreting agreement.':
+        'Review independent family assignments, assay conditions, ligand parameters and replicate convergence before interpreting any score. A local review records your decision for this panel only.')
       const rules=label('details')
       rules.append(label('summary','Review criteria'),label('p','At least five families, complete matching, supported units and a positive lower bound on improvement over baseline are required. Continuous outcomes need at least two repeats. Binary comparisons need positive and negative references. Energy, stability and binding also require model repeats and complete parameter and convergence checks.'),
         label('p','All compared cases need confidence forecasts, with both hits and misses and a Brier score below 0.25. These are software review rules. They do not validate the underlying science.'))
@@ -233,12 +319,14 @@ export function openComparison({io},payload={}){
     }
   }
   for(const k of ['Case','Families','Calibration','Review'])$(k).onclick=()=>detail(k)
+  $('Inventory').onclick=()=>{if(!busy)showInventory($('InventoryView').hidden)}
   $('Gate').onclick=()=>{detail('Review');$('Review').focus()}
   $('Panel').onchange=()=>load(+$('Panel').value)
   $('Filter').onchange=()=>{page=0;rows()}
   $('Previous').onclick=()=>{page--;rows()}
   $('Next').onclick=()=>{page++;rows()}
   $('Import').onclick=()=>{
+    if(!$('InventoryView').hidden)showInventory(false)
     $('Inputs').hidden=!$('Inputs').hidden
     $('Import').setAttribute('aria-expanded',!$('Inputs').hidden)
   }
@@ -246,7 +334,13 @@ export function openComparison({io},payload={}){
     const file=await io.write('csv',name,data,null)
     status(file?'CSV saved.':'Export canceled.')
   }
-  $('Export').onclick=protect(()=>save('Prediction comparison',comparisonCSV(report,reviewed)))
+  $('Export').onclick=protect(async()=>{
+    $('Export').disabled=true
+    try{
+      if($('InventoryView').hidden)await save('Prediction comparison',comparisonCSV(report,reviewed))
+      else await save('Evidence overview',inventoryCSV(panels))
+    }finally{$('Export').disabled=false}
+  })
   $('PredTemplate').onclick=protect(()=>save('Prediction template',templates.predictions))
   $('ObsTemplate').onclick=protect(()=>save('Measurement template',templates.observations))
   const pick=kind=>globalThis.location?.search==='?proof=1'?globalThis.proof.comparisonFixtures?.[kind]:io.evidenceOpen(kind)

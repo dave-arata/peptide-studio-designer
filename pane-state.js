@@ -24,7 +24,7 @@ export function destinations(devices,type,{platform,replicas,interval,production
   })
 }
 export function jobActions(job, history=false) {
-  if(!job)return []
+  if(!job||job.tracked)return []
   if(job.campaign)return (job.actions||[]).filter(x=>['resume','pause','cancel'].includes(x))
   if(history||finished(job)) return canPlay(job)?['play']:[]
   switch(job.state){
@@ -46,10 +46,10 @@ export function queueGroups(data){
   for(const item of campaign) (finished(item)?history:queue).push(item)
   return {queue,history}
 }
-export const reorderable=job=>['Held','Paused','Queued'].includes(job.state)
+export const reorderable=job=>!job.tracked&&['Held','Paused','Queued'].includes(job.state)
 // A suspended local worker retains its Running state until the dispatcher
 // resumes it. Count it as waiting and prefer genuinely live work in Tasks.
-const waiting=job=>job.idle||['Queued','Resuming','Waiting for GPU'].includes(job.state)
+const waiting=job=>job.idle||job.state==='Paused'||job.state==='Offline'||job.state==='Waiting'||['Queued','Resuming','Waiting for GPU'].includes(job.state)
 export function queueCounts(items) {
   const counts={active:0,waiting:0,held:0}
   for(const job of items) {

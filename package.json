@@ -1,7 +1,9 @@
 {
   "name": "peptide-studio-designer",
   "productName": "Peptide Studio - Designer",
-  "version": "0.34.0",
+  "version": "1.0.0",
+  "releaseChannel": "candidate",
+  "investigatorVersion": "1.0.0",
   "description": "Offline peptide, protein and antibody structure editor",
   "type": "module",
   "main": "main.cjs",
@@ -16,6 +18,6 @@
     "three": "0.180.0"
   },
   "devDependencies": {
-    "electron": "^42.0.0"
+    "electron": "42.11.18"
   }
 }

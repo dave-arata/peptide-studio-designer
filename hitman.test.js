@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {pluginCommands,messagesForModel,toolList,anchor,matches} from './hitman.js'
+import {pluginCommands,messagesForModel,toolList,anchor,matches,actionState,watchSidebar,followSidebar} from './hitman.js'
 
 const ctx={
   selection:'H · TYR 100',kind:'antibody',revision:4,
@@ -49,4 +49,49 @@ test('tool approvals expire on stale model, preview, selection or revision',()=>
   assert.equal(matches(stamp,doc,{...ctx,revision:5}),false)
   doc.options.marked.push(3)
   assert.equal(matches(stamp,doc,ctx),false)
+})
+test('completed manual actions stay Done or Applied as their own changes invalidate pending approvals',()=>{
+  const doc={model:{},options:{selected:2}},stamp=anchor(doc,ctx)
+  const action={id:'focus'},rename={id:'rename-chains',auto:false}
+  const list={...ctx,tools:[...ctx.tools,rename]}
+  assert.equal(actionState(action,stamp,doc,list),'Run')
+  assert.equal(actionState(rename,stamp,doc,list),'Review')
+  doc.chainNames={H:'Heavy chain'}
+  assert.equal(actionState(rename,stamp,doc,list),'Stale')
+  assert.equal(actionState({...rename,done:true},stamp,doc,list),'Applied')
+  assert.equal(actionState({...action,done:true},stamp,doc,list),'Done')
+  assert.equal(actionState(action,stamp,doc,list),'Stale')
+})
+
+test('background sidebar watcher only observes user activity and releases listeners',()=>{
+  const listeners=new Map(),active={dataset:{panelTool:'inspect'}}
+  const doc={
+    querySelector:s=>s.startsWith('#inspectorGrid')?active:null,
+    addEventListener:(type,fn)=>listeners.set(type,fn),
+    removeEventListener:(type,fn)=>{if(listeners.get(type)===fn)listeners.delete(type)}
+  }
+  const watch=watchSidebar(doc)
+  assert.ok(watch.quiet())
+  listeners.get('change')({isTrusted:false,target:{}})
+  listeners.get('input')({isTrusted:true,target:{closest:()=>true}})
+  assert.ok(watch.quiet())
+  active.dataset.panelTool='review'
+  assert.equal(watch.quiet(),false)
+  active.dataset.panelTool='inspect'
+  listeners.get('pointerdown')({isTrusted:true,target:{closest:()=>false}})
+  assert.equal(watch.quiet(),false)
+  watch.end()
+  assert.equal(listeners.size,0)
+})
+
+test('background sidebar navigation defers in busy tabs and never replays on cancellation or invalid keys',async()=>{
+  const runs=[]
+  const callbacks={cancelled:()=>false,available:key=>key==='measure',quiet:()=>true,open:async key=>runs.push(key)}
+  const handoff=(options={},sidebar='measure')=>followSidebar([{receipts:[{sidebar,status:'Done'}]}],{...callbacks,...options})
+  assert.equal(await handoff(),undefined)
+  assert.equal((await handoff({quiet:()=>false})).sidebar,'measure')
+  assert.equal((await handoff({open:async()=>{throw Error('No longer available')}})).sidebar,'measure')
+  assert.equal(await handoff({cancelled:()=>true}),undefined)
+  assert.equal(await handoff({},'plugin'),undefined)
+  assert.deepEqual(runs,['measure'])
 })

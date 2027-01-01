@@ -21,6 +21,22 @@ module.exports=async({win,run,idClick,action,capture,wait,assert,saved,deliver,c
   await fit()
   const n=await run('cvPanel.options.length')
   assert.equal(n,7)
+  await idClick('cvInventory')
+  await ready("!cvInventoryView.hidden&&cvInventoryRows.querySelectorAll('tbody tr').length===7")
+  assert.match(await run("cvInventoryRows.querySelector('[data-kind=binding]').innerText"),/6 non-binders .*1 SPR unavailable/)
+  assert.ok(await run("cvInventoryRows.innerText.includes('2 / 12 poses recovered')&&cvInventoryRows.innerText.includes('10 / 12 correct forecasts')"))
+  await capture('ws40-evidence-inventory')
+  await idClick('cvExport')
+  await ready("!cvExport.disabled&&cvStatus.innerText.includes('CSV saved')")
+  assert.match(await fs.readFile(saved(),'utf8'),/panel_alias/)
+  await idClick('cvInspect3')
+  assert.ok(await run("cvPanel.value==='3'&&cvReview.getAttribute('aria-pressed')==='true'&&cvInventoryView.hidden"))
+  await choose('cvFilter','held')
+  assert.equal(await run("cvRows.innerText.split('Non-binder').length-1"),6)
+  assert.equal(await run("cvRows.innerText.split('SPR unavailable').length-1"),1)
+  await capture('ws40-assay-limits')
+  await choose('cvFilter','all')
+
   let recoveryChecked=false
   for(let i=0;i<n;i++){
     await choose('cvPanel',i)

@@ -1,7 +1,9 @@
 # Peptide Studio – Designer
 ## Product roadmap and prioritized feature checklist
 
-[Combined suite roadmap and acceptance tests](SUITE-ROADMAP.md)
+[Launch checklist and proposed milestones](SUITE-ROADMAP.md#launch-roadmap) · [RDKit release plan](SUITE-ROADMAP.md#rdkit-in-peptide-studio) · [RDKit coverage](#rdkit-coverage) · [Competitive comparison](SUITE-ROADMAP.md#competitive-comparison)
+
+The [unified checklist](SUITE-ROADMAP.md) sets current priorities. The [unified 1.0.0 candidate](RELEASE-CANDIDATE.md) includes the offline campaign editor and [release evidence](SUITE-ROADMAP.md#release-decision). Sign-off for public distribution is pending.
 
 Designer is a free, open-source desktop CAD application for **peptides, proteins and antibodies**. All three use the same project, coordinate model, editing tools and comparison workspace. The integrated Compute Scheduler owns long jobs and remote devices. Opening, editing and saving a local structure must work offline without a Scheduler, paid service or user account.
 
@@ -9,13 +11,81 @@ Designer is a free, open-source desktop CAD application for **peptides, proteins
 
 The boxes below are acceptance criteria. Check a box only when the complete item passes a repeatable test. Partial implementations belong in release notes. The first milestone below records the original design goal.
 
+## Designer 0.42.0 and Investigator 0.29.0 · Windows preview
+
+- Use the [Windows setup and recovery guide](WINDOWS-PREVIEW.md) for a local install and rollback. Code signing and separate standard-user tests remain open.
+- **File → Suite roadmap → Five-minute tour** uses bundled examples. **Compare → Assay series → Open offline example** loads a verified saved result directly.
+- [RDKit inventory and support](RDKIT-SUPPORT.md) and [independent assay check](ASSAY-REVIEW-CHECK.md) record the current software evidence.
+
+## Designer 0.41.0 and Investigator 0.28.0 · Assay review
+
+- Open **Compare → Assay series → Try grouped split**. Set aside whole groups of related structures before inspecting the scores. Review each assignment and exclusion, then save the split as a CSV.
+- **Share** can carry up to eight linked Scheduler searches, original atom matches, plot data, fingerprints and ranking settings. Preview the redacted contents before exporting a v2 review. Saved v1 reports remain readable.
+- Follow the [assay guide](ASSAY-SERIES.md) or run the [offline review exercise](examples/assay-review/README.md). The examples use synthetic measurements. Independent human review remains open.
+
+## Designer 0.40.0 and Investigator 0.27.0 · Recovery and trajectory review
+
+- Paired recovery review reopens a saved evaluation offline and recomputes the first-attempt counts from individual rows. A separate Python reader checks the same file without Designer or Scheduler. The bundled six-target example contains synthetic measurements.
+- The comparison overview reviews the seven retrospective reference panels by endpoint. It distinguishes cross-assay agreement from modeled affinity and lists measured pose recovery separately from forecast accuracy. Original simulation records and prospective validation remain outstanding.
+
+- Track trajectory features reads completed Designer dynamics on the local CPU. Its chart links each sampled time to the original coordinates with a verified atom map and alignment. Saved reports retain gaps and failed measurements. Pocket charts compare aligned free volume before and after atom omission. Each chart can open the verified frame and its sphere, the linked preparation and simulation, or a helicity setup with the same sampling. The offline ring and replay checks exercise consistency across the geometry tools. Independent validation remains pending.
+
+- Pharmacophore builder supports 2D fingerprints, one-pose 3D feature matching and reviewed two-way transfers with Easy-Scaffold.
+- 3D properties & charges links per-site charge and surface overlays to atom tables, shape measurements and five descriptor families. Methods and unavailable values accompany the export.
+- Compare poses & shapes preserves input-frame errors alongside ligand fits, per-atom distances, torsions, feature matches and volume overlap. The local pair comparison is available from Commands, Docking and Conformer lab.
+- Conformer lab reviews up to 16 source records, prepares checked states on a local Scheduler worker and links each shape to geometry, cluster, energy and convergence data.
+- Blinded complex recovery separates lower-ranked hits, absent retained hits and failed measurements. Inspect individual seeds and export per-track totals.
+- The paired evaluation planner saves a checksum-bound target register, exclusions, overlap notes, comparison budget and pose recovery criterion. Check inputs through Predict complex, then use Evaluation plan.
+- The Scheduler tests cover a synthetic paired job and tagged history. Real targets, model execution and independent reproduction remain open in [V01–V07](SUITE-ROADMAP.md).
+
+## Designer 0.39.0 and Investigator 0.26.0 · Peptide chemistry
+
+- View bond geometry, explicit links, D and L residues, termini, definitions and limits on simulation preparation.
+- Preview a single peptide from FASTA or HELM. Unsupported conversions retain the source and explain the information loss.
+- Review layout constraints and overlap, keep the source sketch with the draft and inspect the same model after reopening a workspace.
+- Annotate a bound ligand, inspect functional groups and record a reviewed match. Use the sketch overlay to review core atoms, allowed attachments and exit directions.
+- Cut and rejoin mapped pieces, compare R-groups, inspect reaction atom maps and check a small sample before sending a capped library to Scheduler.
+- Return to the starting scaffold geometry to add a Campaigns inspection. Review the saved sketch, region occupancy, angles and local packing. Compare Cα RMSF across matched simulations, inspect per-run variation and locate a residue in Designer.
+- Review structure variations, verify the sample in Scheduler and resume a capped batch. See the [combined checklist](SUITE-ROADMAP.md) for the acceptance checks.
+
+## Designer 0.38.0 and Investigator 0.25.0 · Protein and compound comparisons
+
+- Compare observed sequences, coverage and geometry across open models. Inspect antibody pairs and developability flags. Pin a verified source revision to an Investigator chart.
+- Inspect CDR-H3 search and ranking outcomes separately. Return to a measured loop or open a saved partner pose and its contact sites.
+- Search the current ligand, compare stereoisomers, inspect similarity contributions, pin a common-core alignment and draft a campaign from selected compounds.
+- See the [user guide](README.md) and the [release checks](SUITE-ROADMAP.md#designer-0380-and-investigator-0250--protein-and-compound-comparisons) for tested workflows and outstanding limits.
+
+## Designer 0.37.0 and Investigator 0.24.0 · Molecular identity and workspace controls
+
+- Use Commands to search grouped tools and find actions for a selected residue or ligand. Reuse task parameters with local presets.
+- Review a coordinate export and open deposited models, assemblies or crystal neighbors in their own entries.
+- Inspect preparation issues, reverse proposals and return to an atom from a plot or an Investigator pin.
+- Draw a molecule, check its identity, review chemistry changes and compare a pair of structures. Run library registration in Scheduler.
+- Review [laptop performance](SCALE-RESULTS.md) and the [first-use protocol](USABILITY.md). See the [suite checklist](SUITE-ROADMAP.md#launch-roadmap) for limits and remaining tests.
+
+## Designer 0.36.0 and Investigator 0.23.0 · Reusable pipelines
+
+- Connect declared outputs by type, branch tasks, set skip and approval conditions and preview job limits.
+- Reuse unchanged, verified results while preserving the original run. Review input lineage and restart requirements in Runs.
+- Export portable templates, remap files and devices, and inspect local queue data or a saved coordinator dashboard.
+- Preview RDKit library imports, map CSV columns, quarantine invalid rows and resume verified batches with a source ledger.
+
+See the [suite checklist](SUITE-ROADMAP.md#launch-roadmap) for local test results and remaining remote checks.
+
+## Designer 0.35.0 and Investigator 0.22.0 · Campaigns and direct complex prediction
+
+- [x] **Investigator.** Edit and recover a campaign without selecting a patient. Open the same tab from docked and detached Scheduler windows. Compare two local inspections and correct a missing input.
+- [x] **Designer.** Check a sequence and ligand directly, then save a physics-enabled prediction as a campaign stage. Preserve the saved docking workflow for optional reranking.
+- [ ] **Live prediction.** Test fresh models with real weights on each supported device. See B08 in the [suite checklist](SUITE-ROADMAP.md#launch-roadmap) for the remaining checks.
+
 ## Designer 0.34.0 and Investigator 0.21.0 · Boltz-2 and contact comparison
 
 - [x] **Prediction and ranking.** Prepare public Chai-1 and Boltz-2 inputs in Scheduler. Use a separate Boltz-2 runtime for local or Linux inference. Run both physics settings with a shared budget. Allow notebook export and result import. Fit a predicted receptor to a completed Vina search, check ligand identity and symmetry, and preserve the original scores alongside the new order.
 - [x] **Sampling controls.** Repeat chemical states with matched seeds, compare 16 and 48 embeddings, vary assumed state weights and check the effect of water and zinc clearance on the fixed pose pool. All four clearance rules recovered 1 of 12 first poses. Keep the current default.
 - [x] **Investigator.** Rotate two to four contact views together, follow links to individual atoms, change the reference pose, and retain the observation, receptor revision and available preparation records.
-- [x] **Paired study.** Freeze five additional public complexes, input hashes and the 2 Å cutoff. Score after recording every prediction, including failed attempts. Monitor a detached Linux study and export the results.
-- [ ] **Acceptance.** Finish the ten CPU predictions, report successes and failures by family, and test native Windows, CUDA and a live Colab session. Direct pose recovery does not establish whether agreement improves Vina ranking.
+- [x] **Paired study.** Freeze five additional public complexes, input hashes and the 2 Å cutoff. Score after recording every prediction, including failed attempts. Export completed results.
+- [x] **Compute Scheduler.** Show independent workers in Tasks, Queue and History. Show progress, input status and elapsed time when available. Preserve the last count after a connection loss.
+- [ ] **Acceptance.** Report successes and failures by family and test native Windows, CUDA and a live Colab session. Direct pose recovery does not establish whether agreement improves Vina ranking.
 
 ## Designer 0.33.0 · Ligand states and site preparation
 
@@ -141,12 +211,17 @@ The project table now keeps the model, variant and experimental reference togeth
 | 0.28.0 | Compare global and symmetric partner docking results and test recovery on unfamiliar complexes. | Report clustered poses and independent failures. |
 | 0.29.0 | Determine which pocket, scaffold and energy measurements support predictions. | Compare against held-out observations in Investigator. |
 | 0.30.0 | Move an entire project between installations and recover interrupted campaigns. | Verify offline restoration and worker reconnection. |
+| **0.39.0** | Inspect peptide chemistry and sketch constraints. | Preserve closed and modified topology and decline lossy exports. |
+| **0.38.0** | Compare variants, antibody loops and compound series. | Reopen the measured sites and review a reproducible subset in Campaigns. |
+| **0.37.0** | Draw and inspect a molecule, open an assembly and find the source of a measurement. | Round-trip coordinates, link atom selection and compare identity policies. |
+| **0.36.0** | Branch and reuse campaigns, import libraries and open coordinator snapshots. | Reuse two verified results with zero new jobs. Recover an interrupted import and reconcile every row. |
+| **0.35.0** | Build a campaign inside Investigator or request a complex directly. | Recover an offline draft and keep physics enabled for new direct predictions. |
 | **0.34.0** | Compare Boltz-2 with and without physics potentials. | Preserve original pose ranks, receptor identity and atom-level links. |
 | **0.33.0** | Review ligand states, site geometry and receptor alignment. | Reproduce a sealed panel and verify pose records for one Investigator observation. |
 | **0.32.0** | Compare alternative receptors, partner chains and fixed-pose scoring. | Keep independent reference coordinates out of searches and preserve original pose ranks. |
 | **0.31.0** | Compare conformer sampling and docking scores across new complexes. | Verify symmetry and convergence separately from pose recovery. |
 
-The [suite checklist](SUITE-ROADMAP.md#proposed-releases-in-order) defines a release test for each row. The [BioLuminate manual comparison](BIOLUMINATE-GAPS.md) links gaps to printed pages and current source. These are proposed targets. The numbered P0–P3 items below track broader goals across releases.
+See the [release history](SUITE-ROADMAP.md#proposed-releases-in-order) for the earlier checks and the [1.0 roadmap](SUITE-ROADMAP.md#roadmap-to-10) for upcoming work. The [manual comparison](BIOLUMINATE-GAPS.md) records the 0.20 baseline. The numbered items below describe the longer-term design goals.
 
 **Every release** keeps selection, preview and undo local. Send long calculations through Compute Scheduler with the original revision, settings and input identities. Check each supported worker type separately. Research Campaigns should be able to repeat a supported task without needing the editor open.
 
@@ -155,7 +230,7 @@ The [suite checklist](SUITE-ROADMAP.md#proposed-releases-in-order) defines a rel
 - [x] Run Designer and Scheduler in the suite while keeping queue workers independent of the window.
 - [x] Open the Fab complex, ubiquitin and Trp-cage in three independent tabs. Branch, reorder and restore projects with their cameras, edit histories and selections.
 - [x] Read PDB, a PDB-compatible subset of mmCIF, and single-record FASTA. Fetch legacy PDB files by accession. Save a versioned project and reload its geometry.
-- [x] Render cartoon, backbone, stick and sphere views. Orbit, pan, zoom, fly with WASD, drag to look, boost, rise, descend, pick atoms and focus on a selection.
+- [x] Render cartoon, backbone, stick and sphere views. Orbit, pan, zoom, fly with WASD or arrows, drag to look, boost, rise, descend, pick atoms and focus on a selection.
 - [x] Measure distances, angles and torsions. Link sequence search, structure, chain visibility and the residue inspector. Export coordinates, PNG images and interface contact tables.
 - [x] Build idealized linear peptides, preview a residue substitution and check very close atom pairs. Apply, overlay, undo and redo substitutions and change backbone angles.
 - [x] Assign chain roles and CDR ranges. Show the six reference-mapped loops in the Fab example. Verify its 110 cross-chain residue pairs within 4 Å against exhaustive distances.
@@ -340,11 +415,11 @@ Collect completion rate, median active time, mistakes, recovery time, required e
 
 ## P0 · Architecture and first usable workspace
 
-- [ ] **01. Independent desktop app.** Separate executable, shortcut, preferences and error logs. Run beside the Scheduler. Closing Designer must leave simulations and queues alone. First target Windows, then Linux and macOS.
+- [ ] **01. Single desktop suite.** One Peptide Studio installer and shortcut open Designer, Investigator, Campaigns and Compute Scheduler. Closing the window leaves supported background jobs running. Test clean installation, upgrade and rollback under R01–R02.
 - [ ] **02. Preserve molecular identity.** Model assemblies, chains, sequence positions, author residue numbers, insertion codes, alternate locations, atoms, bonds, stereochemistry, modifications and coordinate sets. Give items persistent IDs. Keep original data intact and expose any ambiguity or loss.
 - [ ] **03. Tabs and files.** New, open, duplicate, reorder and close multiple projects. Preserve camera, selections, representation, unsaved status and undo history per tab. Add versioned native projects, autosave, crash recovery and atomic writes. Support PDB and [PDBx/mmCIF](https://mmcif.wwpdb.org/), FASTA, database retrieval and loss-aware export.
 - [ ] **04. Interactive 3D viewport.** Cartoon, backbone, sticks, spheres and surface. Pick atoms, residues, chains and regions. Frame the selection or whole assembly. Isolate a radius, clip a section, hide water, label sites and color by chain, chemistry, confidence or secondary structure.
-- [ ] **05. Two control schemes.** Default CAD orbit with pan, zoom and pivot. FPS fly mode uses WASD, click-drag to look, Space up, Ctrl down and Shift for speed. A click selects. Esc cancels or releases capture. F frames selection. Support remapping, sensitivity and trackpads. Stop moving on focus loss. Typing and shortcuts never steer the camera.
+- [ ] **05. Two control schemes.** Default CAD orbit with pan, zoom and pivot. FPS fly mode uses WASD or arrows, click-drag to look, Space up, Ctrl down and Shift for speed. A click selects. Esc cancels or releases capture. F frames selection. Support remapping, sensitivity and trackpads. Stop moving on focus loss. Typing and shortcuts never steer the camera.
 - [ ] **06. One selection across views.** Synchronize the chain tree, sequence strip, 3D view and inspector. Search by residue or motif. Add multi-select, named selections and visible keyboard hints. Make every major action available without memorizing shortcuts.
 - [ ] **07. Inspection.** Measure distance, angle and torsion. Show neighboring residues, interchain contacts, hydrogen bonds, disulfides, clashes and missing atoms with definitions and units. Save annotations and export tables or a clean figure.
 - [ ] **08. Reversible edits.** Preview, apply, cancel, undo and redo mutations and geometry edits. Branch a design, overlay parent and variant and list exactly what changed. Reject invalid geometry and label approximate coordinates.
@@ -391,4 +466,68 @@ Collect completion rate, median active time, mistakes, recovery time, required e
 | Preparation | Review `studio_dynamics.py` before any handoff. Its imported-structure path can remove other chains and heterogens and replace nonstandard residues. A complex needs a preservation-aware path. |
 | Analysis and exchange | Reuse compatible parts of `studio_pdb.py`, `studio_measurements.py` and `studio_trajectory.py`. Retain native mmCIF data during import. `studio_screening.py` provides rigid-receptor Vina searches. Evaluate macromolecular docking separately. |
 
-**Development order.** Use the [proposed release sequence](#proposed-releases-after-0200) to plan work. Test each shared tool with a peptide, a multichain protein and an antibody. Keep the original structure and the revision sent to Scheduler recoverable.
+**Development order.** Use the [suite release sequence](SUITE-ROADMAP.md#roadmap-to-10) to plan work. Test each shared tool with a peptide, a multichain protein and an antibody. Keep the original structure and the revision sent to Scheduler recoverable.
+
+## RDKit coverage
+
+Use the [suite release plan](SUITE-ROADMAP.md#rdkit-in-peptide-studio) for milestones and [the upgrade checklist](SUITE-ROADMAP.md#launch-roadmap) for status. In **Save & share → Suite roadmap**, filter to **Remaining work** and search **RDKit** plus an ID, release or feature. The table below maps capabilities to those same items so there is only one set of checkboxes.
+
+### What to reuse from Designer 0.39.0
+
+Python filenames below refer to the bundled worker sources under `compute-engine/`. The installer places the worker in its own runtime directory.
+
+| Available today | Boundary that matters for planning | Source |
+| --- | --- | --- |
+| Commands → Search & compare compounds | Local 64-record preview, property panels, fingerprint comparison, atom contributions, common-core alignment, framework groups and representative selection. | `series.js`, `series-workspace.js`, `studio_series.py` |
+| Scheduler → Compound search and comparison | Stream CSV or SDF. Retain at most 512 ranked hits. Send checked preview rows as a verified local input to Campaigns. | `studio_series.py`, `studio_subset.py` |
+| Peptide formats and structural alerts | Bounded graph checks and conversion previews, rule catalog matches, custom SMARTS and traceable atom assignments. | `peptide-formats.js`, `studio_peptide_formats.py`, `studio_chem_alerts.py` |
+| Designer ligand library | Load a multi-record V2000 SDF, edit placement, retain supported SD fields and export MOL/SDF. The general reader does not cover V3000 or query structures. | [Ligand handling](ligand.js) |
+| Predict complex and Campaigns | Accept a molecular string or a ligand alongside a protein. This covers input for a specific job. The editor and compound browser can provide reviewed copies. | [Prediction](boltz-review.js) and [Campaigns](campaigns.js) |
+| Open → New molecule | Draw and validate a single graph, compare a pair, inspect stereo, try preparation steps and export a reviewed record. A single 3D preview does not replace conformer sampling. | `chem-editor.js`, `studio_chem_editor.py` |
+| Scheduler → Molecular library | Eight optional identity policies preserve every source row in registration.csv. Preview and stream SDF or SMILES CSV with gzip support, remove canonical duplicates or combine fragments at one marked site. Resume verified batches and review the source ledger. The table includes molecular weight, calculated logP, polar surface area and heavy-atom count. | `studio_library.py` |
+| Docking → Ligands → Prepare ligand states & ring conformers | One reviewed V2000 ligand with 2–256 atoms, up to eight states and five shapes per state on the local CPU. Includes rule-based ionization alternatives, RDKit tautomers, ETKDGv3 and MMFF94s. No pH-dependent populations. | [Controls](ligand-states.js), `studio_ligand_states.py` and `studio_microstates.py` |
+| Pose and assay comparisons | A graph-based pose comparator handles symmetry with a 4,096-map limit. Other workflows have different matching rules. A rank comparison already accepts paired values. Check the method on each route before sharing a result. | `studio_pose.py` and `studio_library.py` |
+
+**Study-only work.** Murcko frameworks, Morgan similarity and common-core searches now accept arbitrary project or file records. A project script, a benchmark panel or an internal calculation does not count as a complete general-purpose action.
+
+### Capability inventory
+
+The development environment inspected for this plan contained **RDKit 2026.09.3** with **217** entries in its 2D descriptor registry. A worker can have a different version or different optional modules. Discover its registry at run time and record descriptor versions. The number of available properties can change with the build.
+
+The 26 rows below account for **129 module and package names** from the local Python distribution. Count each immediate module or package under `rdkit.Chem` and each other top-level family under `rdkit` once. Use Python and native extension files, excluding package initializers and caches. Subpackages roll up under their parent names. This is a family-level planning audit. K51 and K68 require checking individual public operations, optional builds and changes between releases. Legacy wrappers and test helpers can share a maintained equivalent or a regression test.
+
+| Research area | RDKit names to check | Work beyond today's tools | Suite IDs |
+| --- | --- | --- | --- |
+| Worker and runtime | `rdBase`, `RDConfig`, `RDLogger`, `RDPaths`, `RDRandom`, `AllChem` | A docking environment exists. Record available extensions, warnings, seeds and compatible workers. | K01–K06 |
+| Files and record streams | `Suppliers`, `FastSDMolSupplier`, `PropertyMol`, `rdMolProcessing`, `rdmolfiles`, `ChemUtils` | Extend SDF and SMILES input with row recovery, parallel reads and property retention. Test each conversion direction separately. | K02–K06, K10, K56 |
+| Graphs and topology | `rdchem`, `rdmolops`, `Graphs`, `Randomize`, `rdDetermineBonds` | Extend the ligand viewer with direct graph editing, graph traversal, bond-order review and identity checks after atom reordering. | K07–K12 |
+| 2D drawings | `Draw`, `rdDepictor`, `rdCoordGen`, `rdAbbreviations`, `TemplateAlign` | Reuse aligned depictions from research exports. Add live editing, legends, atom links and figure sheets. | K07–K09, K21, K47 |
+| Interchange | `rdMolInterchange`, `rdSLNParse`, `rdChemDraw` | Add structured JSON and optional specialist formats. Record which metadata and query features survive export. | K10, K56 |
+| Stereochemistry | `rdCIPLabeler`, `EnumerateStereoisomers`, `rdEnumerateStereoisomers` | Expand the existing checks into editable, inspectable assignments, ambiguity review and controlled enumeration. | K13, K16 |
+| Cleanup and identity | `MolStandardize`, `SaltRemover`, `RegistrationHash`, `rdMolHash`, `inchi`, `rdinchi`, `MolKey` | Generalize the current tautomer and duplicate checks. Make grouping rules visible and preserve the raw records. | K14–K16, K35 |
+| Queries and indexes | `rdqueries`, `rdGeneralizedSubstruct`, `rdTautomerQuery`, `rdSubstructLibrary`, `FragmentMatcher` | Make query editing, atom highlights, chirality controls and saved searches available throughout the suite. | K17–K19 |
+| Descriptors | `Descriptors`, `rdMolDescriptors`, `Crippen`, `EState`, `Fragments`, `GraphDescriptors`, `Lipinski`, `MolSurf`, `QED`, `SpacialScore`, `SATIS` | Extend the property table with discoverable descriptors, atom typing, provenance and error reporting. | K11, K25, K41 |
+| Fingerprint search | `Fingerprints`, `rdFingerprintGenerator`, `MACCSkeys`, `AtomPairs`, `DataStructs` | Provide preset and advanced representations, bit provenance, similarity, count vectors and bulk comparison. | K19–K21 |
+| Additional similarities | `Avalon`, `rdMHFPFingerprint`, `Fraggle`, `ReducedGraphs`, `rdReducedGraphs` | Evaluate specialist methods and explain which data and comparisons each supports. | K57 |
+| Scaffold and core analysis | `Scaffolds`, `MCS`, `fmcs`, `rdFMCS`, `rdRascalMCES` | Reuse study-specific comparisons. Group legacy common-core interfaces under the supported implementation and retain method differences. | K22–K23 |
+| Clustering and diverse selections | `SimDivFilters`, `DataManip` | Add distance matrices, representative sampling, visual clustering and reproducible selections. | K21, K24 |
+| Molecular series | `rdRGroupDecomposition`, `rdMMPA` | Compare substituents and matched pairs with mapped atoms, unmatched entries and linked measurements. | K30, K44–K45 |
+| Fragment tools | `BRICS`, `Recap`, `FragmentCatalog`, `rdfragcatalog`, `BuildFragmentCatalog`, `MolCatalog`, `rdMolCatalog` | Manual and BRICS cuts, first-level RECAP, labeled reassembly, site tables and R-groups. Full catalog API coverage is pending. | K27–K30 |
+| Reactions and enumeration | `rdChemReactions`, `rdMolEnumerator`, `rdDeprotect`, `SimpleEnum`, `EnumerateHeterocycles` | Reaction review, conversion checks and capped mapped-site combinations are available. Single-step built-in reactions, heterocycle and deprotection rules, positional variation, link nodes and repeating units have bounded previews and batches. Arbitrary user reaction execution remains outside this workflow. | K31–K32 |
+| Functional groups and alerts | `FunctionalGroups`, `FilterCatalog`, `rdfiltercatalog` | Combine named and custom catalogs. Link each flag to the matched atoms and rule version. | K33–K34 |
+| Embedding and energies | `DistanceGeometry`, `rdDistGeom`, `ChemicalForceFields`, `ForceField`, `rdForceFieldHelpers` | Conformer lab supports bounded batches, coordinate anchors, geometric restraints and separate MMFF94, MMFF94s and UFF runs. It reports failures, actual iterations and convergence. | K35–K37 |
+| Geometry and motion | `Geometry`, `Numerics`, `rdMolTransforms`, `rdMolAlign`, `TorsionFingerprints`, `rdtrajectory` | Original-frame RMSD, explicit atom maps, symmetry, least squares, TFD and O3A are available for single 3D pairs. Scheduler reads bounded frame batches from completed Designer trajectories and reopens verified chart points. Other trajectory formats remain open. | K36, K38, K42–K43, K56 |
+| Shape and surface | `Descriptors3D`, `rdFreeSASA`, `rdShapeAlign`, `rdShapeHelpers`, `rdGaussianShape`, `Subshape` | Pair comparison includes weighted overlap, shape Tanimoto, directional protrusion, USR, USRCAT and feature sites. The 3D inspector adds area, inertia, PBF and vector descriptors. Specialist Gaussian and subshape methods remain open. | K39–K41, K58 |
+| Feature models | `ChemicalFeatures`, `rdChemicalFeatures`, `rdMolChemicalFeatures`, `Features`, `FeatMaps`, `FeatFinderCLI`, `Pharm2D`, `Pharm3D` | Gobbi Pharm2D and editable 3D patterns support site matching, distance limits, exclusions and a reviewed Easy-Scaffold exchange. Custom definitions and specialist feature-map scoring remain open. | K39–K40, K58 |
+| Charges and fields | `rdPartialCharges`, `rdMIF`, `rdEHTTools` | Inspect Gasteiger and supported MMFF charge models. Calculated fields and approximate electronic results remain open. | K41, K59 |
+| Libraries and databases | `Dbase`, `MolDb`, `VLib`, `rdSynthonSpaceSearch` | Use Scheduler and Campaigns for streams and filters. Keep database and combinatorial search adapters optional. | K03–K04, K19, K61–K64 |
+| Statistics and models | `ML` | Map clustering, scoring, information theory, data transforms and descriptor analysis to reproducible comparisons. Review legacy algorithms individually. | K24, K46, K66–K67 |
+| Data exchange and extensions | `PandasPatcher`, `PandasTools`, `Contrib` | Check optional dependencies, dataset rights, reference results and experimental status before exposing each adapter. | K63, K65–K68 |
+| Compatibility and maintenance | `DSViewer`, `PyMol`, `ShowMols`, `sping`, `utils`, `Data`, `TestRunner`, `conftest` | Map viewing utilities to native views or explicit adapters. Cover legacy renderers, support data, logging and test helpers in packaging and regression checks. | K09, K51–K54, K67–K68 |
+
+### How to verify an upgrade
+
+1. Compare the installed module and descriptor inventories with the previous supported build. Record added, changed, unavailable and removed operations. Consult the [Python API index](https://www.rdkit.org/docs/api-docs.html), [module index](https://www.rdkit.org/docs/py-modindex.html), [RDKit Book](https://www.rdkit.org/docs/RDKit_Book.html) and [compatibility notes](https://www.rdkit.org/docs/BackwardsIncompatibleChanges.html).
+2. For each family, identify the actual command, supported inputs and outputs, optional packages, limits and a repeatable success and failure example. Review the [C++ interface](https://www.rdkit.org/docs/GettingStartedInC%2B%2B.html) and [PostgreSQL cartridge](https://www.rdkit.org/docs/Cartridge.html) independently of the Python installation.
+3. Check identity, stereo, mapping and units before numerical comparisons. Publish the tolerance and explain expected differences between versions. Reopen previous results without silently regenerating them.
+4. Assign a release and a checklist ID to every uncovered user operation. Mark the item complete in the suite checklist only when the installed application can reproduce the result with the stated limitations.

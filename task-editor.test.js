@@ -102,3 +102,19 @@ test('cloud submissions are held, portable and limited to compatible T4 paramete
   assert.equal(launch({}).params.portable,true)
   for(const patch of [{replicas:2},{interval:10},{production_ns:26}])assert.throws(()=>launch(patch),/free T4/)
 })
+
+test('complex prediction takes direct inputs and retains physics when the source changes',()=>{
+  const fields=['study','sequence','smiles','ligandFile','molBlock','platform','physics','referenceProtein','referenceLigand']
+    .map(key=>({key,default:''}))
+  fields.push({key:'job',when:{study:'Rank saved Vina poses'}})
+  const spec={id:'analysis_boltz',title:'Boltz-2',fields}
+  const p=valuesFor(spec,{study:'Predict complex',sequence:'PEPTIDE',smiles:'CCO',physics:'With potentials',platform:'CPU',job:'ignored'})
+  const payload=patch=>submission(spec,{...p,...patch},{name:'',target:'local'}).params
+  assert.equal(payload({platform:'CUDA'}).physics,'With potentials')
+  assert.equal(payload({}).job,undefined)
+  assert.throws(()=>payload({sequence:'A_B'}),/amino acids/)
+  assert.throws(()=>payload({smiles:''}),/one ligand/)
+  assert.throws(()=>payload({ligandFile:'input.sdf'}),/one ligand/)
+  assert.throws(()=>payload({referenceProtein:'protein.pdb'}),/reference files/)
+  assert.equal(payload({study:'Rank saved Vina poses',sequence:''}).job,'ignored')
+})

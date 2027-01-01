@@ -66,7 +66,7 @@ module.exports=function register({handle,dialog,window,userData,writeSafe}) {
     if(mode==='managed'){
       if(!process.env.LOCALAPPDATA||!path.isAbsolute(process.env.LOCALAPPDATA))throw Error('No suite engine directory is configured.')
       const folder=await checkRoot(path.join(process.env.LOCALAPPDATA,'Peptide Studio','Compute'))
-      if(!/^0\.\d+\.\d+$/.test((await fs.readFile(path.join(folder,'suite-engine.version'),'utf8').catch(()=>'' )).trim()))
+      if(!/^(?:0|1)\.\d+\.\d+$/.test((await fs.readFile(path.join(folder,'suite-engine.version'),'utf8').catch(()=>'' )).trim()))
         throw Error('Re-run the Peptide Studio installer to finish setting up the suite compute engine.')
       await writeSafe(settings,JSON.stringify({root:folder}))
       return folder
@@ -111,11 +111,38 @@ module.exports=function register({handle,dialog,window,userData,writeSafe}) {
     return true
   })
   handle('compute',async (action,data={})=>{
-    if(!['queue','move','change','playback','ensemble','docking','partner','pick','request','campaign','open'].includes(action)||!data||typeof data!=='object'||Array.isArray(data))
+    if(!['queue','move','change','playback','ensemble','docking','partner','pick','request','campaign','open','scaffoldInput','combinationExample'].includes(action)||!data||typeof data!=='object'||Array.isArray(data))
       throw Error('Unknown compute operation.')
     const folder=await root()
     if(!folder&&action==='queue')return {connected:false,paused:false,items:[],devices:[],campaign:[]}
-    if(!folder)throw Error('The compute engine is unavailable. Check Scheduler settings.')
+    if(!folder&&action!=='pick')throw Error('The compute engine is unavailable. Check Scheduler settings.')
+    if(action==='combinationExample'){
+      const {exampleCSV}=await import('./combination-review-model.js')
+      const dir=path.join(userData,'chemistry-examples')
+      await fs.mkdir(dir,{recursive:true})
+      const file=path.join(dir,'fragments-'+sha(exampleCSV).slice(0,12)+'.csv')
+      try{await fs.writeFile(file,exampleCSV,{flag:'wx',mode:0o600})}
+      catch(e){if(e.code!=='EEXIST')throw e}
+      const stat=await fs.lstat(file)
+      if(!stat.isFile()||stat.isSymbolicLink()||stat.size!==Buffer.byteLength(exampleCSV)||await fs.readFile(file,'utf8')!==exampleCSV)
+        throw Error('The local combination example was modified. Choose a reviewed CSV instead.')
+      return file
+    }
+    if(action==='scaffoldInput'){
+      const {pdb}=data
+      if(typeof pdb!=='string'||pdb.length>1000000||!pdb.startsWith('REMARK 950 PSK1 ')||
+          !/^ATOM  /m.test(pdb)||!/\nEND\n$/.test(pdb)||/[^\x20-\x7e\n]/.test(pdb))
+        throw Error('Choose a valid sketch inspection input.')
+      const dir=path.join(userData,'scaffold-inputs')
+      await fs.mkdir(dir,{recursive:true})
+      const sum=sha(pdb),file=path.join(dir,'draft-'+sum+'.pdb')
+      try{await fs.writeFile(file,pdb,{flag:'wx',mode:0o600})}
+      catch(e){if(e.code!=='EEXIST')throw e}
+      const stat=await fs.lstat(file)
+      if(!stat.isFile()||stat.isSymbolicLink()||stat.size!==pdb.length||sha(await fs.readFile(file))!==sum)
+        throw Error('Stored sketch input changed. Check the campaign input folder.')
+      return {file,sha256:sum}
+    }
     if(action==='pick'){
       if(!['folder','file','key','pdb'].includes(data.kind))throw Error('Choose a file or directory.')
       const dir=data.kind==='folder',key=data.kind==='key'
@@ -130,7 +157,7 @@ module.exports=function register({handle,dialog,window,userData,writeSafe}) {
     }
     const reply=await run(path.join(folder,'.venv','Scripts','python.exe'),'handoff.py',
       {version:3,action,data},[folder])
-    if(action==='queue')refreshSSH(folder,reply.fleet,data.refreshDevices===true)
+    if(action==='queue'&&!data.readOnly&&process.env.PEPTIDE_STUDIO_OFFLINE!=='1')refreshSSH(folder,reply.fleet,data.refreshDevices===true)
     return reply
   })
   handle('scheduler',async (action,data)=>{

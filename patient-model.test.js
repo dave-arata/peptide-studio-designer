@@ -62,3 +62,18 @@ test('chart persistence preserves scans, source pins, missing measurements and o
     assert.equal(store.request('read',{id:blank('Other').id}),null)
   }finally{store.close();rmSync(folder,{recursive:true,force:true})}
 })
+
+test('Investigator pins retain exact atom/model targets and accept older residue-only pins',async()=>{
+  const d=makeProject({kind:'sequence',shape:'extended',sequence:'AGV'})
+  d.options.selected=1
+  d.options.atom=d.model.residues[1].atoms[1]
+  const p=JSON.parse(JSON.stringify(await residuePin(d,'rama')))
+  assert.equal(p.target.atom.serial,d.model.atoms[d.options.atom].serial)
+  assert.ok(await verifyPoint(d,p))
+  assert.equal(await verifyPoint(d,{...p,modelId:'different'}),false)
+  p.target.atom.serial+=100
+  assert.equal(await verifyPoint(d,p),false)
+  delete p.target
+  delete p.modelId
+  assert.ok(await verifyPoint(d,p))
+})

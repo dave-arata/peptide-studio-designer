@@ -369,7 +369,7 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
       const history=(await api.history()).filter(j=>j.kind==='loops')
       const previous=history.find(j=>j.id===id)
       if(requested&&!previous)throw Error('This result is unavailable on the current revision.')
-      const current=previous&&await api.job('loops','status',previous.settings)
+      const current=previous&&await api.job('loops','status',previous.settings,previous.id)
       if(previous&&current?.id!==previous.id)throw Error('A different job now uses this plan. Refresh and select the newer job.')
       return {list,history,current}
     },({list,history,current})=>{
@@ -380,11 +380,8 @@ export function loopTool({body,actions,doc,api,run,apply,fail,clearError,dialog,
       else if(devices.some(d=>d.id==='auto'))get('Device').value='auto'
       if(!devices.length)get('Device').add(new Option('Scheduler unavailable',''))
       get('Jobs').replaceChildren(new Option('New prediction · '+history.length+' saved jobs',''))
-      const seen=new Set()
       for(const item of history){
-        if(seen.has(item.key))continue
-        seen.add(item.key)
-        const o=new Option(caption(item),item.id)
+        const o=new Option(caption(item)+' · '+item.id.slice(0,8),item.id)
         o.dataset.key=item.key
         get('Jobs').add(o)
       }

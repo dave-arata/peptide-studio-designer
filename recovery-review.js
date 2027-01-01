@@ -1,3 +1,4 @@
+import {diagnostics,diagnosticsCSV} from './recovery-diagnostics.js'
 import {listRecovery,queueRecovery,readRecovery,recoveryCSV} from './recovery-api.js'
 
 const label=(tag,text,cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls})
@@ -24,7 +25,7 @@ const layout=[
   '<button id="rrSubmit" class="primary">Queue repeat · local CPU</button></div>'].join('')
 
 export function recoveryReview({io,act},payload={}){
-  if(document.querySelector('dialog[open]'))return
+  if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return
   document.querySelector('dialog#recoveryReview:not([open])')?.remove()
   if(!document.getElementById('recoveryStyle'))document.head.append(Object.assign(document.createElement('link'),{
     rel:'stylesheet',id:'recoveryStyle',href:new URL('./recovery-review.css',import.meta.url).href}))
@@ -46,7 +47,7 @@ export function recoveryReview({io,act},payload={}){
   }
   const filtered=()=>report.rows.filter(r=>$('Split').value==='all'||$('Split').value===r.split)
   function cases(){
-    const rows=filtered()
+    const rows=filtered(),audit=diagnostics(report)
     if(!rows.includes(selected))selected=rows.find(r=>r.split==='test')||rows[0]
     $('List').replaceChildren()
     for(const [track,title] of [['antibody','Antibody complexes'],['ligand','Ligand complexes']]){
@@ -80,6 +81,30 @@ export function recoveryReview({io,act},payload={}){
       }
       $('List').append(summary,table)
     }
+    const stats=label('div','','rrNotes')
+    stats.id='rrBreakdown'
+    const counts=document.createElement('table')
+    counts.setAttribute('aria-label','Outcomes by split and complex type')
+    const body=head(counts,['Track','Targets','First','Top 5','Lower hit','No hit','Failed'])
+    for(const g of audit.groups.filter(g=>$('Split').value==='all'||g.split===$('Split').value)){
+      const tr=body.insertRow()
+      const name=(g.track==='antibody'?'Antibody':'Ligand')+' · '+(g.split==='test'?'Held out':'Dev.')
+      for(const text of [name,g.targets,g.top1+'/'+g.planned,g.top5+'/'+g.planned,g.ranking,g.search,g.noPose])
+        tr.insertCell().textContent=text
+    }
+    const controls=label('div','','rrResultActions')
+    const download=label('button','Full diagnostic CSV','outline')
+    download.id='rrDiagnosisCSV'
+    download.onclick=protect(async()=>{
+      const file=await io.write('csv','Pose recovery diagnostics',diagnosticsCSV(report),null)
+      status(file?'Diagnostic CSV saved for all splits and seeds.':'Export canceled.')
+    })
+    controls.append(label('b','Search and ranking'),download)
+    stats.append(controls,counts,label('p','First and Top 5 count runs. Three seeds repeat each target. At most five poses were saved per run. Lower hit means a qualifying pose ranked below first. No hit means every retained pose missed.'))
+    const more=label('details','')
+    more.append(label('summary','Counting rules and limits'),...audit.limitations.map(t=>label('p',t)))
+    stats.append(more)
+    $('List').append(stats)
     const notes=label('div','','rrNotes')
     notes.append(label('b','Reading the panel'),
       label('p','A hit is the first-ranked pose at or below '+report.threshold+' Å RMSD. The Failed column counts execution or measurement errors. These runs count as misses. Best shows the lowest RMSD across all returned poses and seeds.'),
@@ -127,6 +152,15 @@ export function recoveryReview({io,act},payload={}){
       $('Seeds').append(b)
     }
     const a=attempts.find(t=>t.seed===seed)
+    const outcome=diagnostics(report).cases.find(c=>c.code===r.code).attempts.find(x=>x.seed===a.seed)
+    const diagnosis=label('p',{
+      hit:'First-ranked pose meets the cutoff.',
+      ranking:'Ranking miss. The first qualifying pose was rank '+outcome.firstHit+'.',
+      search:'None of the '+outcome.count+' retained poses met the cutoff. Reordering these poses alone cannot recover a hit.',
+      noPose:'No usable pose. This run stays in the denominator.'
+    }[outcome.status],'rrDiagnosis')
+    diagnosis.id='rrOutcome'
+    $('Poses').append(diagnosis)
     if(a.reason)$('Poses').append(label('p',a.reason,'rrWarn'))
     if(!a.poses.length)return
     const table=document.createElement('table')

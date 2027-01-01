@@ -1,0 +1,20 @@
+#measurePanel { padding:11px; font-size:12px; overflow-wrap:anywhere }
+#mpReading {
+  display:block; margin:0 0 9px; padding:7px 9px; line-height:1.35;
+  color:var(--green); border-left:3px solid var(--teal); background:var(--light);
+  font-size:14px; font-weight:620; font-variant-numeric:tabular-nums; user-select:text;
+}
+#mpPicks {
+  margin:0 0 10px; padding-left:21px; font-variant-numeric:tabular-nums; user-select:text;
+}
+#mpPicks:empty { display:none }
+#mpPicks li { padding:2px 0 2px 2px }
+#mpPicks li::marker { color:var(--teal); font-weight:650 }
+#mpHint { margin:11px 0 8px; padding-top:10px; border-top:1px solid var(--line); color:var(--muted) }
+#measurePanel .mpFields {
+  display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 9px; margin-bottom:10px;
+}
+#measurePanel .mpFields label { font-weight:550 }
+#measurePanel .mpFields select { width:100%; min-width:0 }
+#measurePanel .mpActions { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:6px }
+#measurePanel .mpActions button { min-width:0; padding:0 3px; font-size:12px }

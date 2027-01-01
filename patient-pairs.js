@@ -90,7 +90,7 @@ export function localCandidates(doc,s,chart){
   }
   if(!refs.length||doc.cursor!==0)return []
   const match={target:refs.map(l=>({chains:l[12]}))}
-  return matchingSites(refs.join('\n'),doc,match,s.mutation).map(m=>({...m,origin:'PDB reference'}))
+  return matchingSites(text,doc,match,s.mutation,s.accession).map(m=>({...m,origin:'PDB reference'}))
 }
 const node=(tag,text,cls)=>{
   const el=document.createElement(tag)

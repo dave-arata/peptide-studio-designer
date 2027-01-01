@@ -1,0 +1,81 @@
+module.exports=async({win,run,idClick,action,capture,wait,assert,choose,waitFor})=>{
+  assert.equal(process.env.PEPTIDE_STUDIO_OFFLINE,'1')
+  win.webContents.session.webRequest.onBeforeRequest({urls:['https://*/*','http://*/*']},(_,done)=>done({cancel:true}))
+  win.setContentSize(1366,768)
+  win.webContents.focus()
+  await wait(500)
+  const check=async expr=>{
+    for(let i=0;i<40;i++){
+      if(await run('!!('+expr+')'))return
+      await wait(100)
+    }
+    await capture('ws46-guides-error')
+    throw Error(expr+' '+await run("document.querySelector('dialog:modal')?.innerText.slice(0,500)||[inspector.innerText.slice(0,200),document.getElementById('hmLog')?.innerText.slice(-220)].join(' ')"))
+  }
+  const press=selector=>run("document.querySelector("+JSON.stringify(selector)+").click()")
+  const key=k=>run("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:"+JSON.stringify(k)+",bubbles:true,cancelable:true}));true")
+  const fits="contextGuide.offsetHeight>0&&contextGuide.getBoundingClientRect().right<=innerWidth&&contextGuide.getBoundingClientRect().bottom<=innerHeight&&contextGuide.scrollWidth<=contextGuide.clientWidth+1"
+  const open="document.getElementById('contextGuide')"
+  for(const id of ['suiteHeader','sequence','scene','structure']){
+    await press('[data-context-help='+id+']')
+    await check(open+"&&"+fits)
+    if(id==='structure'){
+      await check("contextGuide.innerText.includes('F2')")
+      await capture('ws46-chain-guide')
+    }
+    await key('Escape')
+    await check('!'+open)
+    await key('F1')
+    await check(open+'&&'+fits)
+    await key('Escape')
+  }
+  await press('[data-suite-menu=file]')
+  await check("suiteActions.querySelector('[data-suite-action=new]')&&suiteActions.querySelector('[data-help-command=preferences]')")
+  await press('[data-suite-action=preferences]')
+  await check("document.querySelector('[data-context-help=preferencesDialog]')")
+  await idClick('prefTabDisplay')
+  await idClick('prefWater')
+  await press('[data-context-help=preferencesDialog]')
+  await check(open+'&&'+fits)
+  await key('Escape')
+  await check("!"+open+"&&preferencesDialog.open&&prefWater.checked")
+  await idClick('prefCancel')
+  await press('[data-panel-tool=byProperty]')
+  await check("document.getElementById('psGroup')&&!workspacePanel.hidden&&!document.querySelector('dialog:modal')&&wpContent.scrollWidth<=wpContent.clientWidth+2")
+  await choose('psGroup','charged')
+  await choose('psWithin',await run("Array.from(psWithin.options).find(o=>o.text==='Chain H').value"))
+  await idClick('psSelect')
+  await check("proof.current().options.marked.length>5&&proof.current().options.marked.every(i=>{const r=proof.current().model.residues[i];return r.chain==='H'&&'DEKR'.includes(r.letter)})")
+  const n=await run("proof.current().options.marked.length")
+  await check('psSelect.getBoundingClientRect().bottom<=wpContent.getBoundingClientRect().bottom')
+  await capture('ws46-select')
+  await idClick('toolHelp')
+  await check("!toolHelpBody.hidden&&toolHelpBody.innerText.includes('Charged')")
+  await key('Escape')
+  await check("toolHelpBody.hidden&&psGroup.value==='charged'")
+  await choose('psMethod','remove')
+  await choose('psGroup','positive')
+  await idClick('psSelect')
+  await check("proof.current().options.marked.length<"+n+"&&proof.current().options.marked.length>0")
+  await choose('psMethod','add')
+  await idClick('psSelect')
+  await check("proof.current().options.marked.length==="+n)
+  await idClick('suiteInspect')
+  await idClick('hmToggle')
+  await check("document.querySelector('[data-context-help=hmPane]')")
+  await press('[data-context-help=hmPane]')
+  await check(open+'&&'+fits)
+  await key('Escape')
+  await idClick('hmAgent')
+  const ask=async text=>{
+    await run("hmInput.value="+JSON.stringify(text)+";hmInput.dispatchEvent(new Event('input'));hmSend.click();true")
+    await waitFor('!hmSend.hidden')
+    await check("!document.querySelector('.hmReceipt.failed,.hmError')")
+  }
+  await ask('Select hydrophobic residues in chain L')
+  await check("proof.current().options.marked.length>4&&proof.current().options.marked.every(i=>proof.current().model.residues[i].chain==='L')")
+  await ask('Open sidebar byProperty')
+  if(await run("!!document.querySelector('#hmLog .hmVisit')"))await press('#hmLog .hmVisit')
+  await check("document.querySelector('[data-panel-tool=byProperty]').getAttribute('aria-pressed')==='true'")
+  console.log('GUIDES_OK Click, keyboard, draft retained, inline selection, matching residues, background agent, sidebar handoff')
+}

@@ -37,7 +37,7 @@ def _bundle(inputs, arms, seed, samples):
     _check(type(seed) is int and 1 <= seed <= 2147483647 and type(samples) is int and 1 <= samples <= 5,
            'Invalid Boltz seed or sample count.')
     _check(type(inputs) is dict and 1 <= len(inputs) <= 8 and
-           all(type(stem) is str and re.fullmatch('(?:[0-9][A-Z0-9]{3}|docking)', stem) and
+           all(type(stem) is str and re.fullmatch('(?:[0-9][A-Z0-9]{3}|docking|complex)', stem) and
                type(raw) is bytes and 0 < len(raw) <= 128_000 and b'\0' not in raw
                for stem, raw in inputs.items()), 'Invalid Boltz target names or inputs.')
     _check(type(arms) in (tuple, list) and 1 <= len(arms) <= 2 and

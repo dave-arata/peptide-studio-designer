@@ -4,6 +4,17 @@ import {chi1Angle,setChi1} from './packing.js'
 // The command registry contains review and preview actions only. No edit, file,
 // queue submission or model-generation API is reachable by an arbitrary id.
 const catalog={
+  peptideReview:['Peptide chemistry','Inspect covalent links, stereochemistry and terminal groups.'],
+  peptideFormats:['Sequence formats','Review a FASTA, sequence or HELM record before conversion.'],
+  fragments:['Fragments & R-groups','Cut and rejoin a molecule or compare substituents across a series.'],
+  chemAlerts:['Structural alerts','Inspect functional groups and alerts for the selected molecule.'],
+  series:['Compare compounds','Search project ligands by substructure or similarity.'],
+  proteinPanel:['Compare proteins','Align chains and compare variants or antibody pairs.'],
+  loopAnalysis:['Loop and interface results','Inspect CDR-H3 sampling, ranking and partner contacts.'],
+  chemEditor:['Edit molecule','Review this ligand on a separate RDKit drawing.'],
+  boltzReview:['Predict complex','Review a protein and ligand for Boltz-2 prediction.'],
+  inspectStructure:['Inspect structure','Check source records, hydrogen contacts and neighbors.'],
+  correspondence:['Align and compare','Compare this entry with another structure.'],
   focus:['Focus selection','Frame the selected sites in the viewer.'],
   fit:['Fit model','Frame the visible structure.'],
   conformation:['Conformation','Adjust a dihedral and overlay the original coordinates.'],
@@ -32,7 +43,7 @@ const catalog={
   review:['Structure review','Check geometry and browse revision history.'],
   compare:['Compare revision','Overlay the previous geometry.'],
   surfaceArea:['Surface area','Review surface analysis settings.'],
-  campaigns:['Research Campaigns','Open reusable workflows in Scheduler.'],
+  campaigns:['Research Campaigns','Build or inspect a pipeline in Investigator.'],
   scaffold:['Easy-Scaffold','Design a block layout over a colored Å grid.'],
   evidence:['Evidence','Browse linked study records and results.'],
   queue:['Compute Scheduler','Show tasks and available compute devices.']
@@ -97,7 +108,7 @@ export function selectionContext(d){
     if(o.pocket)add('isolate')
     if(multi)add('focus','saveSelection','variantBatch')
     if(region&&!multi)add('loops','antibodyLibrary')
-    if(r?.hetero&&!/^(HOH|WAT|H2O|DOD)$/.test(r.name))add('pockets')
+    if(r?.hetero&&!/^(HOH|WAT|H2O|DOD)$/.test(r.name))add('pockets','chemEditor','chemAlerts','fragments','series','boltzReview','contacts5','correspondence')
     if(flexible)add('conformation')
     if(r)add('shell5','focus','shell8','contacts5','measure','saveSelection')
     else add('fit','review','prepare')
@@ -106,8 +117,8 @@ export function selectionContext(d){
     if(d.reference)add('compare')
     if(chains>1)add('interfaceView','partner')
     if(antibody)add('antibodyLibrary','loops','fab','pairReview','numbering')
-    if(r&&!r.hetero)add('edit','variantBatch')
-    add('pockets','docking','prepare','surfaceArea','workbench','repair','review','fit','measure','campaigns','queue','evidence','scaffold')
+    if(r&&!r.hetero)add('inspectStructure','edit','peptideReview','proteinPanel','variantBatch')
+    add('proteinPanel','series','loopAnalysis','pockets','docking','prepare','surfaceArea','workbench','repair','review','fit','measure','campaigns','queue','evidence','scaffold')
     recommended.push(...[...ids].slice(0,3))
   }
   const tools=[...ids].map(id=>{

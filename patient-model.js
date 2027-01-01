@@ -1,3 +1,4 @@
+import {plotModelId,locatePlotTarget} from './residue-plots-model.js'
 import {split} from './assays.js'
 import {hashText,inspectionPDB,revisionLineage} from './observation-link.js'
 const letters='ACDEFGHIKLMNPQRSTVWY'
@@ -13,24 +14,35 @@ export function classify(row,gene,change){
   const compounds=(row.compounds||[]).filter(c=>c.weight>=150)
   return {target,exact,reference,label,compounds,drug:compounds.some(c=>c.drugbank)}
 }
-export function matchingSites(text,doc,model,change){
+export function matchingSites(text,doc,model,change,accession=''){
   const parts=/^([ACDEFGHIKLMNPQRSTVWY])(\d+)([ACDEFGHIKLMNPQRSTVWY])$/.exec(change)
   if(!parts)return []
   const [,from,pos,to]=parts
   const chains=model.target.flatMap(c=>(c.chains||'').split(/,\s*/))
-  const aligned=new Set()
+  const aligned=new Set(),ambiguous=new Set()
   for(const line of text.split(/\r?\n/)){
     if(!line.startsWith('DBREF ')||line.slice(26,32).trim()!=='UNP')continue
     const chain=line[12],start=+line.slice(14,18),end=+line.slice(20,24)
+    if(+pos>=start&&+pos<=end&&accession&&line.slice(33,41).trim()!==accession){
+      ambiguous.add(chain)
+      continue
+    }
     if(chains.includes(chain)&&+pos>=start&&+pos<=end&&start===+line.slice(55,60)&&end===+line.slice(62,67))aligned.add(chain)
   }
   // An author number is only a candidate address. Never commit an edit on this evidence.
-  return doc.model.residues.flatMap((r,ri)=>!r.hetero&&!r.icode&&aligned.has(r.chain)&&
+  return doc.model.residues.flatMap((r,ri)=>!r.hetero&&!r.icode&&aligned.has(r.chain)&&!ambiguous.has(r.chain)&&
     +r.number===+pos&&[from,to].includes(r.letter)?[{ri,label:r.chain+' '+r.name+' '+pos,letter:r.letter,to}]:[])
 }
 export async function verifyPoint(d,p){
   if(!d||d.preview||d.entryId!==p.entryId||d.cursor!==p.revision)return false
   const r=d.model.residues[p.site.ri]
+  if(p.modelId!=null&&plotModelId(d)!==p.modelId)return false
+  if(p.target){
+    try{
+      const resolved=locatePlotTarget([d],p.target)
+      if(resolved.changed||resolved.ri!==p.site.ri||p.target.metric!==p.metric)return false
+    }catch{return false}
+  }
   return !!r&&['chain','number','icode','name'].every(k=>String(r[k]??'')===String(p.site[k]??''))&&
     p.structureHash===await hashText(inspectionPDB(d.model))&&p.lineage===await revisionLineage(d)
 }
@@ -130,6 +142,12 @@ export function parseRows(text,hasImage,defaults={}){
         if(!row[k]||!(+row[k]>=0&&+row[k]<=1))fail('Use all three native grid fractions from 0 to 1.')
         s[k]=+row[k]
       }
+    }
+    if(row.uncertainty_mm){
+      const mm=Number(row.uncertainty_mm)
+      if(s.x==null||!Number.isFinite(mm)||mm<=0||mm>10000)
+        fail('Supply native coordinates and a positive specimen uncertainty in mm.')
+      s.uncertaintyMm=mm
     }
     sites.push(s)
   })

@@ -19,7 +19,7 @@ import studio_protocols as protocols
 ROOT=Path(__file__).resolve().parent
 HOME=ROOT/'runs/studio-queue'
 PY={'main':ROOT/'.venv/Scripts/python.exe','dock':ROOT/'.dockenv/Scripts/python.exe'}
-MODULES=('studio_boltz','studio_site_sensitivity','studio_cofold_pilot','studio_state_study','studio_ligand_states','studio_context_study','studio_geometry_study','studio_flex_validation','studio_docking_audit','studio_recovery','studio_modes','studio_motion','studio_site_refine','studio_variant_fold','studio_evaluation','studio_template_check','studio_volume','studio_loops','studio_variants','studio_surface','studio_partner_task','studio_designer','studio_ensemble','studio_dynamics','studio_structure','studio_measurements','studio_visuals','studio_screening','studio_library')
+MODULES=('studio_boltz','studio_site_sensitivity','studio_cofold_pilot','studio_state_study','studio_ligand_states','studio_context_study','studio_geometry_study','studio_flex_validation','studio_docking_audit','studio_recovery','studio_modes','studio_motion','studio_track','studio_site_refine','studio_variant_fold','studio_evaluation','studio_template_check','studio_volume','studio_loops','studio_variants','studio_surface','studio_partner_task','studio_designer','studio_ensemble','studio_dynamics','studio_structure','studio_measurements','studio_visuals','studio_screening','studio_library','studio_series','studio_conformers')
 TERMINAL=('Complete','Failed','Cancelled','Interrupted')
 ACTIVE=('Running','Pausing','Cancelling')
 ROWS="""SELECT j.*,COALESCE(r.target,'local') AS target,COALESCE(r.assigned,'') AS assigned,
@@ -82,12 +82,20 @@ def parse(f,v):
         if not (path.is_file() if kind=='file' else path.is_dir()):
             raise ValueError('Choose an existing '+kind+' for '+label+'.')
         return str(path)
-    if len(s)>4096 or '\x00' in s:
+    if f.get('key')=='molBlock' or (f.get('key')=='query' and 'M  END' in s):
+        s=str(v).replace('\r\n','\n')  # The first MDL title line may be blank.
+    if len(s)>f.get('maxLength',4096) or '\x00' in s:
         raise ValueError('Invalid value for '+label+'.')
     return s
 
 
 def validate(spec,values):
+    host=None
+    if spec['id']=='analysis_boltz' and 'pairHost' in values:
+        values=dict(values)
+        host=values.pop('pairHost')
+        if not isinstance(host,str) or not host:
+            raise ValueError('Select the SSH CPU explicitly.')
     fields=spec['fields']
     p={f['key']:f['default'] for f in fields}
     if set(values)-set(p):
@@ -108,7 +116,10 @@ def validate(spec,values):
     if not PY[spec['env']].is_file():
         raise ValueError('The computing environment is unavailable.')
     module=importlib.import_module(spec['module'])
-    if hasattr(module,'validate'):
+    if host:
+        import studio_paired_remote
+        studio_paired_remote.validate(spec['id'],p,host)
+    elif hasattr(module,'validate'):
         module.validate(spec['id'],p)
     return p
 
@@ -180,6 +191,10 @@ def view():
         row['title']=engines.get(row['taskType'],{}).get('title',row['title'])
         row['caption']=devices.label(row,config)
         row['params']=json.loads(r['params'])
+        if r['kind']=='analysis_boltz' and row['params'].get('planKey'):
+            row['planned']=True
+            if row['params'].get('pairHost'):
+                row['caption']='SSH CPU · '+row['params']['pairHost'].split('@')[-1]
         row['finished']=r['state'] in TERMINAL
         row['stamp']=time.strftime('%b %d, %I:%M %p',time.localtime(r['updated']))
         row['folder']=str(folder(r))
@@ -209,6 +224,24 @@ def wake():
                  stdin=sp.DEVNULL,stdout=log,stderr=log,creationflags=sp.CREATE_NO_WINDOW)
 
 
+def _paired_attempt(c,p):
+    # The read and insert must share the same BEGIN IMMEDIATE transaction.
+    # The slot remains spent even if the first attempt failed or was canceled.
+    tag=p['planKey']
+    slot=tag.rsplit('.',1)[0]+'.'
+    if not 1<=int(slot.split('.')[1])<=32:
+        raise ValueError('Choose a registered evaluation row from 1 to 32.')
+    for item in c.execute("SELECT id,state,params FROM jobs WHERE kind='analysis_boltz' AND params LIKE ? ORDER BY created,seq",
+                          ('%'+slot+'%',)):
+        saved=json.loads(item['params'])
+        prior=saved.get('planKey','')
+        if not prior.startswith(slot):
+            continue
+        if prior!=tag or any(saved.get(k)!=p[k] for k in ('platform','seed','physics','samples')):
+            raise ValueError('This evaluation row already has different inputs or settings. Review the first attempt.')
+        return dict(id=item['id'],created=False,state=item['state'])
+
+
 def submit(req, *, designer=None, campaign=None):
     import studio_link
     import studio_devices as devices
@@ -216,6 +249,10 @@ def submit(req, *, designer=None, campaign=None):
     spec=engines[req['kind']]
     task=engines[protocols.family(req['kind'])]
     p=validate(spec,req['params'])
+    paired=spec['id']=='analysis_boltz' and bool(p.get('planKey'))
+    if paired and (req.get('hold') is not True or req.get('target','local')!='local' or req.get('edit')
+                   or req.get('fastest') or designer is not None or campaign is not None):
+        raise ValueError('Submit paired evaluations as new held local tasks from the frozen plan.')
     device='cpu' if p.get('platform')=='CPU' else spec['resource']
     if spec['id']=='analysis_boltz' and p.get('platform')!='CUDA':
         device='cpu'
@@ -228,6 +265,10 @@ def submit(req, *, designer=None, campaign=None):
     target=req.get('target','local')
     with db(True) as c:
         devices.check_target(target,spec['id'],p,c)
+        if paired:
+            previous=_paired_attempt(c,p)
+            if previous:
+                return previous
         if designer is not None:
             if state!='Held' or req.get('edit'):
                 raise ValueError('Designer jobs require a held submission.')
@@ -243,6 +284,8 @@ def submit(req, *, designer=None, campaign=None):
             old=c.execute('SELECT * FROM jobs WHERE id=?',(req['edit'],)).fetchone()
             if not old or old['state'] not in ('Held','Queued') or folder(old).exists():
                 raise ValueError('The job has already started. Use Duplicate for a new run.')
+            if old['kind']=='analysis_boltz' and json.loads(old['params']).get('planKey'):
+                raise ValueError('This paired evaluation is frozen. Duplicate it for a separate prediction.')
             key,seq=old['id'],old['seq']
         c.execute('INSERT OR REPLACE INTO jobs VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
             (key,seq,spec['id'],task['title'],name,json.dumps(p),device,int(spec.get('pausable',False)),
@@ -260,7 +303,7 @@ def submit(req, *, designer=None, campaign=None):
     # A submission receipt is the only authority for undo. A matched snapshot
     # or an edit belongs to the original submitter, even while still held.
     receipt={'id':key}
-    if designer is not None or req.get('receipt') is True:
+    if paired or designer is not None or req.get('receipt') is True:
         receipt['created']=not bool(req.get('edit'))
     if state=='Queued' and campaign is None:
         try:
@@ -312,6 +355,9 @@ def request(req):
     action=req['action']
     if action.startswith(('device',)):
         return devices.request(req)
+    if action=='chemistry':
+        import studio_artifacts
+        return studio_artifacts.local_request(sys.modules[__name__],req)
     if action=='plans':
         return studio_campaigns.request(sys.modules[__name__],req)
     if action=='catalog':
@@ -333,11 +379,17 @@ def request(req):
         if selection and selection['kind']=='dock_vina' and not req.get('adapt') and source.startswith('job:'):
             import studio_ligand
             studio_ligand.standalone(sys.modules[__name__],selection)
+        if selection and selection['kind']=='analysis_boltz' and selection['params'].get('planKey'):
+            # Repeat, copy and template are ordinary predictions outside the register.
+            selection['params']=dict(selection['params'],planKey='')
+            selection['params'].pop('pairHost',None)
         result=protocols.catalog_reply(engines,selection,req.get('adapt') is True)
         import studio_ensemble
         studio_ensemble.populate(result,sys.modules[__name__])
         import studio_motion
         studio_motion.populate(result,sys.modules[__name__])
+        import studio_artifacts
+        result['artifacts']=studio_artifacts.contract({t['id']:t for t in result['types']})
         return dict(result,recent=recent,devices=devices.list_devices())
     if action in ('siteRefine','siteResult'):
         import studio_site_refine

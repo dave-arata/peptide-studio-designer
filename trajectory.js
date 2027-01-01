@@ -48,7 +48,8 @@ export function decodePage(meta,request,data) {
   if(request.token!==meta.token||!Number.isSafeInteger(start)||start<0||start>=meta.frames||
     !meta.replicas.includes(replica)||typeof align!=='boolean')
     throw Error('Invalid trajectory page request. Reopen the simulation.')
-  const count=Math.min(meta.chunk,meta.frames-start)
+  const count=request.block?1:Math.min(meta.chunk,meta.frames-start)
+  if(request.block&&data.block!==request.block)throw Error('Trajectory block identity could not be verified.')
   if(data.token!==meta.token||data.replica!==replica||data.align!==align||data.start!==start||
      !Array.isArray(data.rmsd)||data.rmsd.length!==count||!data.rmsd.every(r=>Number.isFinite(r)&&r>=0))
     throw Error('The trajectory changed. Reopen it from Compute Scheduler.')

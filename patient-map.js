@@ -168,7 +168,9 @@ export function createPatientMap(host,{select}={}) {
   function description(entry){
     const {site,mutation,rna,point,shared}=entry
     return [on('biopsy')&&site.label,site.gene,mutation,rna&&('log₂FC '+site.expression),
-      'Voxel '+point.map(n=>n+1).join(', '),shared>1&&shared+' findings here. Use Locate to choose.'].filter(Boolean).join(' · ')
+      'Specimen marker at voxel '+point.map(n=>n+1).join(', '),
+      site.uncertaintyMm?'Reported uncertainty '+site.uncertaintyMm+' mm':'Location uncertainty unknown',
+      'Bulk assays apply to the specimen',shared>1&&shared+' findings here. Use Locate to choose.'].filter(Boolean).join(' · ')
   }
   function mark(node,projected) {
     const w=node.clientWidth,h=node.clientHeight,three=node===model

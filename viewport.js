@@ -528,6 +528,10 @@ export class Viewport {
     const sites = o.marked.length ? o.marked : [o.selected]
     const active = new Set(marked)
     if (shown(o.atom)) active.add(o.atom)
+    // An open query can highlight several atoms. Keep this outside project state.
+    if(this.compoundMatch?.model===model){
+      for(const id of this.compoundMatch.atoms)if(shown(id))active.add(id)
+    }
     const chosen=o.layers?.selected||sites.flatMap(i=>this.visible[i]?model.residues[i].atoms:[])
     const ids = [...new Set([...chosen.filter(shown), ...active])]
     const style=o.layers?.base?.style||o.style
@@ -545,12 +549,36 @@ export class Viewport {
   }
 
   // Keep the search grid and candidate poses out of picking and project edits.
-  dockOverlay({grid,record,reference,cloud,lines=[],backbone=[]}) {
+  dockOverlay({grid,sphere,record,reference,cloud,lines=[],backbone=[]}) {
     if(!this.guides) {
       this.guides=new THREE.Group()
       this.scene.add(this.guides)
     }
     dispose(this.guides)
+    if(sphere){
+      const {center,radius}=sphere
+      const guide=new THREE.Group()
+      guide.position.fromArray(center)
+      const color=0x007b87
+      const points=Array.from({length:96},(_,i)=>{
+        const angle=2*Math.PI*i/96
+        return new V(radius*Math.cos(angle),radius*Math.sin(angle),0)
+      })
+      for(const [x,y] of [[0,0],[Math.PI/2,0],[0,Math.PI/2]]){
+        const ring=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points),
+          new THREE.LineBasicMaterial({color,transparent:true,opacity:.85,depthWrite:false}))
+        ring.rotation.set(x,y,0)
+        guide.add(ring)
+      }
+      const axes=[new V(1,0,0),new V(0,1,0),new V(0,0,1)]
+      const arm=Math.min(.4,radius*.25)
+      const cross=axes.flatMap(axis=>[axis.clone().multiplyScalar(-arm),axis.multiplyScalar(arm)])
+      guide.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cross),
+        new THREE.LineBasicMaterial({color,transparent:true,depthTest:false,depthWrite:false})))
+      guide.add(new THREE.Mesh(new THREE.SphereGeometry(radius,48,24),
+        new THREE.MeshBasicMaterial({color,transparent:true,opacity:.07,depthWrite:false})))
+      this.guides.add(guide)
+    }
     if(grid) {
       const cube=new THREE.BoxGeometry(...grid.size)
       const border=new THREE.LineSegments(new THREE.EdgesGeometry(cube),
@@ -706,8 +734,12 @@ export class Viewport {
     const dt = Math.min(.06,(now-(this.lastFrame || now))/1000)
     this.lastFrame = now
     if (this.keys.size && this.options.mode === 'fly' && this.hasFocus()) {
-      const pressed = code => +this.keys.has(code)
-      const delta = new V(pressed('KeyD')-pressed('KeyA'),0,pressed('KeyS')-pressed('KeyW')).applyQuaternion(this.camera.quaternion)
+      // Keep physical keys independent so releasing W never cancels a held ↑.
+      const pressed = (code,alias) => Number(this.keys.has(code)||this.keys.has(alias))
+      const delta = new V(
+        pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),0,
+        pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp')
+      ).applyQuaternion(this.camera.quaternion)
       delta.y += pressed('Space') - +(this.down && now >= this.down)
       if (delta.lengthSq()) {
         this.autoFit = false
@@ -854,16 +886,16 @@ export class Viewport {
       this.request()
     },{passive:false})
     on(this.host,'keydown',e => {
-      if (!this.hasFocus() || e.defaultPrevented || e.metaKey || e.altKey) return
+      if (!this.hasFocus() || e.defaultPrevented || e.isComposing || e.metaKey || e.altKey) return
       if (e.code === 'Escape') {
         this.release()
-        document.activeElement.blur()
         return
       }
       // In flight, descending and moving forward must never close a project.
       // A quick Ctrl+S can still save before descent starts.
       // Leave Ctrl+A to the workspace. Plain A still strafes in flight.
-      const flying=this.options.mode==='fly' && ['KeyW','KeyD','Space','ShiftLeft','ShiftRight'].includes(e.code)
+      const arrow=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)
+      const flying=this.options.mode==='fly' && (arrow||['KeyW','KeyD','Space','ShiftLeft','ShiftRight'].includes(e.code))
       const backing=this.options.mode==='fly' && e.code==='KeyS' &&
         (this.keys.has('KeyS') || (this.down && performance.now()>=this.down))
       if (e.ctrlKey && !e.code.startsWith('Control') && !flying && !backing) {
@@ -875,18 +907,28 @@ export class Viewport {
         e.preventDefault()
         return
       }
-      if (this.options.mode !== 'fly' || !['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','ControlRight'].includes(e.code)) return
+      if (this.options.mode !== 'fly' || (!arrow&&!['KeyW','KeyA','KeyS','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','ControlRight'].includes(e.code))) return
       if (e.code.startsWith('Control')) {
         if (!e.repeat) this.down = performance.now()+110
       } else if (!e.code.startsWith('Shift')) e.preventDefault()
+      // Refocusing the canvas while a key is held is not a new movement.
+      if (e.repeat) return
       this.keys.add(e.code)
       this.request()
+    })
+    // The document gets first refusal on Escape for previews and measurements.
+    on(window,'keydown',e => {
+      if (e.code==='Escape' && !e.repeat && !e.isComposing && !e.defaultPrevented &&
+          e.target===document.activeElement && this.hasFocus()) e.target.blur()
     })
     on(window,'keyup',e => {
       this.keys.delete(e.code)
       if (!this.keys.has('ControlLeft') && !this.keys.has('ControlRight')) this.down = 0
     })
-    on(this.host,'focusout',() => this.release())
+    on(this.host,'focusout',e => {
+      // Mouse-look moves focus from the viewport to its canvas during flight.
+      if (e.relatedTarget!==canvas && e.relatedTarget!==this.host) this.release()
+    })
     on(window,'blur',() => this.release())
     on(document,'visibilitychange',() => this.release())
     if (this.scheduleResize) on(window,'resize',this.scheduleResize)

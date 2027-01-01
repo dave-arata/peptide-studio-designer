@@ -126,7 +126,7 @@ function surface(canvas,draw,onpick){
 }
 
 export async function openMotionStudio(ctx,payload={}){
-  if(document.querySelector('dialog[open]'))return
+  if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return
   document.querySelector('dialog#motionStudio:not([open])')?.remove()
   if(!document.getElementById('motionStudioStyle'))document.head.append(Object.assign(node('link'),{
     id:'motionStudioStyle',rel:'stylesheet',href:new URL('./motion-studio.css',import.meta.url).href}))
@@ -330,7 +330,9 @@ export async function openMotionStudio(ctx,payload={}){
           <div id="msPlot"><div id="msYAxis" aria-label="Residue ordinal"><span>1</span><b>Residue</b><span></span></div>
             <canvas id="msGridCanvas" role="img" aria-label="Helicity by residue and sampled frame. Use the frame slider and residue list to inspect cells."></canvas></div>
           <div class="msAxis"><span id="msFirst"></span><span>Production time (ps)</span><span id="msLast"></span></div>
-          <div class="msLine" id="msReading"><b id="msSite"></b><span id="msState"></span><span class="flex"></span><button id="msJump" class="outline">Open frame</button></div>
+          <div class="msLine" id="msReading"><b id="msSite"></b><span id="msState"></span><span class="flex"></span>
+            <button id="msTrack" class="outline" title="Set up measurements for these replicas and sampling times">Track features</button>
+            <button id="msJump" class="outline">Open frame</button></div>
         </div>
         <div id="msRight">
           <div class="msLine"><b>Residues</b><span class="flex"></span><input id="msFilter" type="search" placeholder="Chain, name or site" aria-label="Filter residues"></div>
@@ -434,6 +436,7 @@ export async function openMotionStudio(ctx,payload={}){
       $('Last').textContent=nfmt(first+(count-1)*step)
       const available=dynamics.some(source=>source.id===r.parent&&source.token===r.token&&source.replicas.includes(replica))
       $('Jump').disabled=!run.times.length||!available
+      $('Track').disabled=!available
       $('Jump').title=!available?'The original trajectory is unavailable on this installation.':'Open the verified saved frame in Designer'
       const missing=run.missing.map(m=>m.startPs===m.endPs?m.startPs:m.startPs+'–'+m.endPs)
       $('Missing').hidden=!missing.length
@@ -462,6 +465,12 @@ export async function openMotionStudio(ctx,payload={}){
       b.append(node('b','Replica '+run.replica),node('strong',pct(run.fraction)),node('small',nfmt(run.times.length)+' frames'))
       $('ReplicaBar').append(b)
     }
+    $('Track').onclick=protect(async()=>{
+      pause()
+      const {parent:id,token,runs,startPs,endPs,every}=r
+      dialog.close()
+      await act('featureTrack',{id,token,runs:runs.map(a=>a.replica),startPs,endPs,every})
+    })
     $('Jump').onclick=protect(async()=>{
       pause()
       const frame={id:r.parent,token:r.token,replica,timePs:currentRun.times[index]}
@@ -569,8 +578,10 @@ export async function openMotionStudio(ctx,payload={}){
         $('Start').max=$('End').max=source.production
         $('Start').value=initial?options.startPs??0:0
         $('End').value=initial?options.endPs??source.production:source.production
+        $('Every').value=initial?options.every??1:1
+        const include=i=>Array.isArray(options.runs)?options.runs.includes(i):options.replica==null||options.replica===i
         $('Runs').replaceChildren(...source.replicas.map(i=>{
-          const input=Object.assign(node('input'),{type:'checkbox',value:i,checked:!initial||options.replica==null||options.replica===i})
+          const input=Object.assign(node('input'),{type:'checkbox',value:i,checked:!initial||include(i)})
           const l=node('label')
           l.append(input,String(i))
           return l

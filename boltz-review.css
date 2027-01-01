@@ -1,18 +1,43 @@
-#boltzReview[open] {display:flex;flex-direction:column;width:min(1000px,96vw);max-width:none;max-height:94vh;height:min(635px,94vh);font-variant-numeric:tabular-nums;overflow:hidden;color:#213f4b;font-size:13px;line-height:1.48;background:white}
+#boltzReview[open] {display:flex;flex-direction:column;width:min(1000px,96vw);max-width:none;max-height:94vh;height:min(700px,94vh);font-variant-numeric:tabular-nums;overflow:hidden;color:#213f4b;font-size:13px;line-height:1.48;background:white}
 #boltzReview :is(header,footer) {flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 17px;height:auto;border-color:#cddce0}
 #boltzReview header {border-bottom:1px solid #cededf}
 #boltzReview h2 {font-size:18px;margin:0}
 #bzSubtitle,#bzStatus {flex:1;color:#476273}
 #bzStatus {min-width:145px;max-height:58px;overflow:auto;overflow-wrap:anywhere}
-#boltzReview #bzContent {min-height:0;flex:1;display:grid;grid-template-columns:minmax(285px,34%) 1fr}
+#boltzReview #bzContent {min-height:0;flex:1;display:grid;grid-template-columns:minmax(315px,38%) 1fr}
+#boltzReview #bzContent.bzSingle {grid-template-columns:1fr}
+#boltzReview #bzContent.bzSingle #bzResults {width:100%}
+#boltzReview #bzResults {overflow-wrap:anywhere}
 #boltzReview section {min-width:0;overflow:auto;user-select:text;padding:17px 19px}
+#boltzReview [hidden] {display:none!important}
 #bzSetup {background:#f3f8f9;border-right:1px solid #cededf}
 #boltzReview h3 {font-size:16px;margin:0 0 8px;overflow-wrap:anywhere}
 #boltzReview p {margin:7px 0 14px;overflow-wrap:anywhere}
-#boltzReview label {display:flex;flex-direction:column;align-items:stretch;gap:5px;font-size:12px;font-weight:600;margin-bottom:12px}
+#boltzReview label {display:flex;flex-direction:column;align-items:stretch;gap:5px;font-size:12px;font-weight:600;margin-bottom:10px}
 #boltzReview :is(input,select){width:100%;min-width:0;font-weight:400;font-size:13px;min-height:30px;color:#203f4d}
 #boltzReview .bzLine {display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#bzRun {width:100%;min-height:32px}
+#bzRun,#bzCampaign,#bzCheck {min-height:32px}
+#bzCheck {width:100%;margin-top:10px}
+#bzSummary {padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid #cededf}
+#bzSummary h3 {margin-bottom:3px}
+#bzSetup details {margin:8px 0 12px}
+#bzSetup summary,#bzResults summary {font-size:12px;font-weight:600;cursor:pointer;color:#176562}
+#bzSetup details[open] summary,#bzResults details[open] summary {margin-bottom:9px}
+#bzDirect textarea {display:block;width:100%;max-width:100%;height:46px;resize:vertical;color:#163645;background:white;padding:5px 8px;box-sizing:border-box;border:1px solid #bdcdd1;border-radius:4px;font:12px/1.4 Consolas,monospace;overflow-wrap:anywhere}
+#bzDirect textarea[readonly] {background:#eaf1f4}
+#bzDirect small {display:block;margin:4px 0 11px;overflow-wrap:anywhere}
+#bzDirect label {margin-bottom:5px}
+#bzReference button,#bzLigandFile {height:auto;max-width:100%;white-space:normal;overflow-wrap:anywhere;margin:2px}
+#bzMode {display:flex;gap:2px;align-items:center;border-bottom:1px solid #bbcdd2;margin-bottom:12px}
+#bzMode button {flex:1;background:none;padding:7px 3px;border:0;border-bottom:3px solid transparent;border-radius:0}
+#bzMode button[aria-pressed=true] {border-bottom-color:#087870;color:#075f53;font-weight:600}
+#bzMode button:hover {background:#e3efef}
+#boltzReview .bzActions {display:flex;gap:8px;flex-wrap:wrap}
+#boltzReview .bzFacts {display:grid;grid-template-columns:minmax(92px,26%) 1fr;gap:5px 12px;margin:10px 0 14px;font-size:12px}
+#boltzReview .bzFacts dt {color:#4b6371}
+#boltzReview .bzFacts dd {min-width:0;margin:0;overflow-wrap:anywhere}
+#bzPreview:not(:empty) {border-left:3px solid #0a766a;background:#f2f9f8;padding:1px 12px;margin-bottom:14px}
+#bzRequirements p {margin:6px 0;font-size:12px}
 #boltzReview :is(.bzFine,#bzHelp,small,footer) {color:#4b6371;font-size:12px}
 #boltzReview #bzFile {display:block;overflow-wrap:anywhere}
 #boltzReview .bzWarn,#boltzReview #bzStatus.bzWarn {color:#94451b}
@@ -21,13 +46,45 @@
 #boltzReview tr>:first-child {text-align:left}
 #boltzReview th {background:#eaf1f4;color:#254c5e;font-size:12px}
 #boltzReview tbody tr:hover {background:#f3faf9}
-#boltzReview :is(select,button,input):focus-visible {outline:2px solid #147baa;outline-offset:2px}
-#boltzReview progress {height:15px;width:100%;accent-color:#007571}
+#boltzReview :is(select,button,input,textarea,summary):focus-visible {outline:2px solid #147baa;outline-offset:2px}
 #boltzReview tbody button {padding:2px 8px}
 #bzBody {padding-top:8px}
 @media(max-width:760px){
  #boltzReview #bzContent {display:flex;flex-direction:column;overflow:auto}
  #boltzReview section {flex:none;overflow:auto;padding:12px}
  #bzSetup {border-bottom:1px solid #cededf;border-right:none}
- #bzResults {order:-1}
+ #boltzReview #bzResults {width:100%}
 }
+#evalPlan[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:min(975px,96vw);max-width:none;max-height:94vh;padding:0;color:#213f4b;background:white;font:13px/1.5 system-ui;font-variant-numeric:tabular-nums}
+#evalPlan [hidden]{display:none!important}
+#evalPlan :is(header,footer,.epForm){display:flex;gap:9px;align-items:center;flex-wrap:wrap;height:auto}
+#evalPlan :is(header,footer){padding:10px 18px;background:var(--shade)}
+#evalPlan :is(h2,h3){font-weight:600;margin:0}
+#evalPlan h2{flex:1;font-size:17px}
+#evalPlan h3{font-size:14px;margin-top:14px}
+#evalPlan section{overflow:auto;padding:16px 20px;user-select:text}
+#evalPlan p{margin:3px 0 9px}
+#evalPlan :is(p,td,code,#epStatus){overflow-wrap:anywhere}
+#evalPlan .epForm{align-items:end;margin:10px 0}
+#evalPlan label{display:grid;font-weight:600;gap:4px;flex:1;min-width:140px;font-size:12px}
+#evalPlan label:has(#epScope){flex:4;min-width:min(100%,315px)}
+#evalPlan #epScope{box-sizing:border-box;width:100%;min-height:60px;line-height:1.35;resize:vertical;font:400 13px/1.4 system-ui;padding:6px 8px;color:inherit;border:1px solid var(--line);border-radius:4px}
+#evalPlan :is(input,select){font-size:13px;width:100%;min-width:0;min-height:30px}
+#evalPlan :is(small,#epInput,#epStatus){color:#456373;font-size:12px}
+#evalPlan #epStatus{flex:1;min-width:135px}
+#evalPlan #epStatus.epError{color:#923d19}
+#epPanels,#epLoading{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#epPanels{border-block:1px solid var(--line);padding:10px 0;margin:9px 0}
+#epPanels>div{min-width:210px;flex:1}
+#evalPlan #epHint{margin:2px 0 0;color:#456373;font-size:12px}
+#epLoading progress{flex:1;accent-color:var(--teal)}
+#epRows>details{margin:5px 0}
+#evalPlan #epRows td{min-width:50px}
+#evalPlan .epTable{overflow:auto}
+#evalPlan table{width:100%;border-collapse:collapse;text-align:left;margin:8px 0}
+#evalPlan :is(th,td){padding:6px 8px;vertical-align:middle;border-bottom:1px solid var(--line);min-width:64px;max-width:250px}
+#evalPlan th{background:var(--shade)}
+#epLocked{border-left:3px solid var(--teal);padding-left:10px;margin:12px 0}
+#evalPlan details{margin-top:12px}
+#evalPlan summary{font-weight:600;color:var(--green)}
+#evalPlan :focus-visible{outline:2px solid #147baa;outline-offset:2px}

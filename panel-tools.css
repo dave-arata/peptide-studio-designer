@@ -1,0 +1,136 @@
+/* The panel owns the title and scope in both layouts. The original dialog
+   retains its fields, form state, status messages and action buttons. */
+#wpContent > #toolDialog > .toolHeader { display:none }
+#wpContent > #toolDialog .toolControls { flex:1 1 auto; min-height:105px }
+#wpExpanded[open]:has(#toolDialog[data-tool=peptideTools]) {
+  width:min(510px,94vw); height:min(470px,90vh)
+}
+#wpExpanded[open]:has(#toolDialog[data-tool=differences]) { width:min(810px,94vw) }
+#wpExpanded[open]:has(#toolDialog[data-tool=surfaceArea]) { width:min(720px,94vw) }
+
+#inspector #toolDialog {
+  font-size:12.5px; overflow-wrap:anywhere;
+  & #toolBody { padding:11px; gap:10px }
+  & button { min-width:0; min-height:28px; padding:3px 6px; font-size:12px; white-space:normal }
+  & .toolField { gap:3px }
+  & :is(.toolField, .saHistory) :is(input,select) {
+    width:100%; min-width:0; padding-inline:4px; font-size:12px; text-overflow:ellipsis
+  }
+  & :is(#toolBusy,#toolError) { margin:0 9px 8px; padding:6px 8px; font-size:12px }
+  & .dialogButtons {
+    display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px;
+    align-items:end; padding:8px 9px
+  }
+  & #toolActions { display:grid; grid-template-columns:minmax(0,1fr); gap:3px }
+  & .dialogButtons:has(.toolButtons :only-child[hidden]) { grid-template-columns:1fr }
+  & .dialogButtons button { min-height:30px }
+  & .toolSite { gap:3px 8px; flex-wrap:wrap; padding-bottom:8px }
+  & .toolSite b { font-size:13px }
+  & .toolNote { line-height:1.45 }
+}
+#inspector [data-tool=peptideTools] .toolNote:not(:last-child) {
+  border-left:3px solid #bf8739; background:#fff6e8; color:var(--shell-warning);
+  padding:7px 9px
+}
+
+/* Keep the scroll thumb inside the existing body padding, clear of Compute. */
+body:has(> #queueToggle:not([hidden])) #inspector :is(#toolDialog .toolControls, #peptideFormats .pfGrid, #cifReview .crBody) {
+  margin-inline-end:12px
+}
+body:has(> #queueToggle:not([hidden])) #inspector :is(#toolDialog #toolBody, #peptideFormats section, #cifReview .crBody) {
+  padding-inline:9px 3px
+}
+#toolDialog .panelSetup > summary {
+  font-weight:600; color:var(--green); cursor:pointer; line-height:24px
+}
+#toolDialog .panelSetup[open] > :not(summary) { margin-top:7px }
+#inspector .compareResults .numberMapping, #inspector .saPager {
+  position:sticky; top:0; z-index:1; background:white; padding-block:4px;
+  border-bottom:1px solid var(--line)
+}
+#inspector #compareTable tr { scroll-margin-top:83px }
+#inspector #saRows tr { scroll-margin-top:41px }
+#inspector #compareTable tbody button { scroll-margin-top:83px }
+#inspector #saRows tbody button { scroll-margin-top:41px }
+@container inspection (height < 435px) {
+  #inspector .compareResults .numberMapping, #inspector .saPager {position:static}
+}
+/* Comparison settings, fit summary and site filtering */
+#inspector #toolDialog .compareFields {
+  grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr); gap:8px 6px; align-items:end
+}
+#inspector #toolDialog .compareFields .toolField:first-child { grid-column:1/-1 }
+#inspector #toolDialog .compareResults {
+  grid-template-columns:minmax(0,1fr); gap:8px
+}
+#inspector .compareCustom { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px }
+#inspector .compareCustom :is(.toolNote,button) { grid-column:1/-1 }
+#inspector #compareSummary { display:grid; gap:2px; padding:7px 9px; line-height:1.4 }
+#inspector #toolDialog .numberMapping { display:grid; grid-template-columns:minmax(0,1fr); gap:5px }
+#inspector #toolDialog .numberMapping .toolField { gap:6px }
+#inspector #compareOrder { flex:1 }
+#inspector #toolDialog .numberMapping .toolRow { gap:2px; flex-wrap:wrap }
+#inspector #compareRange { flex:auto; font-variant-numeric:tabular-nums }
+
+/* Surface settings, saved results and totals */
+#inspector #toolDialog .saHeading { gap:3px }
+#inspector .saSettings { grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); gap:8px }
+#inspector .saSettings label:last-child { grid-column:1/-1 }
+#inspector .saHistory { gap:5px }
+#inspector .saHistory select { flex:1 0 100% }
+#inspector .saHistory button { flex:1 1 auto }
+#inspector #saState { padding:7px 9px }
+#inspector #saResult { grid-template-columns:minmax(0,1fr) }
+#inspector .saStats {
+  grid-template-columns:minmax(0,1fr); gap:4px; background:var(--light); padding:8px 9px
+}
+#inspector .saStats div { display:flex; align-items:baseline; justify-content:space-between; gap:6px }
+#inspector .saStats b { font-size:13px; font-variant-numeric:tabular-nums; flex-shrink:0 }
+#inspector #saPage { text-align:center }
+
+/* Each narrow row starts with its site and continues with labelled values.
+   Keep the real column headers in the accessibility tree. Expand restores
+   the original tables, including their sticky headers and sort order. */
+#inspector .compareResults .numberScroll, #inspector #saRows {
+  height:auto; max-height:none; overflow:visible;
+  border:1px solid var(--line); border-radius:4px; scrollbar-gutter:auto
+}
+#inspector :is(#compareTable,#saRows table) {
+  display:block; font-size:12px; line-height:1.4;
+  & thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  & tbody { display:block }
+  & tbody tr {
+    display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center;
+    padding:3px 8px 6px; gap:1px 5px
+  }
+  & tbody tr+tr { border-top:1px solid var(--line) }
+  & tbody tr:is(:hover,:focus-within) { background:var(--shade) }
+  & tbody :is(td,th) { border:0; padding:0; white-space:normal; min-width:0 }
+  & tbody button { font-weight:600; padding-inline:4px; margin-left:-4px; color:var(--green) }
+  & tbody td:where(:not(:first-child)) {
+    display:flex; align-items:baseline; justify-content:space-between;
+    gap:6px; text-align:right; grid-column:1/-1
+  }
+  & tbody td::before { flex:none; color:var(--muted); font:12px/1.4 "Segoe UI",sans-serif }
+}
+#inspector #compareTable tbody {
+  & td:nth-child(2) { grid-column:2; justify-content:flex-end; font-weight:600 }
+  & td:nth-child(3)::before { content:"Cα shift (Å)" / "" }
+  & td:nth-child(4)::before { content:"Side RMSD (Å)" / "" }
+  & td:nth-child(5)::before { content:"Gained" / "" }
+  & td:nth-child(6)::before { content:"Lost" / "" }
+  & td[colspan] { grid-column:1/-1; padding:6px 0; font-family:"Segoe UI",sans-serif }
+}
+#inspector #saSites td:first-child { grid-column:1/-1 }
+#inspector #saSites td:nth-child(2)::before { content:"Exposed (Å²)" / "" }
+#inspector #saSites td:nth-child(3)::before { content:"Chain alone (Å²)" / "" }
+#inspector #saSites td:nth-child(4)::before { content:"Buried (Å²)" / "" }
+
+/* Link the active viewport residue to its row in either layout. Keep the
+   filled button distinct from the pale background used for substitutions. */
+#wpContent :is(#compareTable,#saRows table) tbody tr[aria-current=true] {
+  background:var(--light); box-shadow:inset 3px 0 var(--teal)
+}
+#wpContent :is(#compareTable,#saRows table) tbody tr[aria-current=true] button {
+  color:white; background:var(--teal)
+}

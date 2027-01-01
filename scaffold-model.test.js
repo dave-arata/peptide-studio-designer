@@ -4,8 +4,58 @@ import {addToFace,amino,exampleRegions,snapSizes,initialReference,surfaceSites,h
 import {aminoBlocks,aminoCodes,requirementFor,sequenceFor} from './scaffold-amino.js'
 import {layouts} from './layout-core.js'
 import {buildPeptide} from './model.js'
+import {inspectMarker,reviewLayout,toleranceBounds,draftContext} from './scaffold-model.js'
+import {normalizeProperties} from './entry-properties.js'
 const model=buildPeptide('GAKLSDW','helix')
 const state={grid:5,seed:17,regions:[{kind:'flexible',min:[-1,2,3],size:[10,5,2]}]}
+test('Marker inspection clips negative coordinates and reports overlapping sites separately from tolerance',()=>{
+  const cell=[-1,0,0],ref={grid:.5,sites:new Map([[cell.join(','),{cell,ri:4}]])}
+  const box={kind:'flexible',min:[-.5,0,0],size:[1,1,1],tolerance:2}
+  assert.deepEqual(inspectMarker(box,ref),{cells:8,overlaps:[cell],sites:[4]})
+  assert.equal(inspectMarker({...box,kind:'avoid'},ref),null)
+  assert.deepEqual(toleranceBounds(box,ref.grid),{min:[-2.5,-2,-2],size:[5,5,5]})
+  assert.deepEqual(inspectMarker({...box,size:[10000,10000,10000]},ref),{limited:true})
+  const coarse=region({...box,amino:'ALA',tolerance:2.5})
+  assert.equal(toleranceBounds(coarse,5),null)
+  assert.equal(toleranceBounds(coarse,1).min[0],-2.5)
+  assert.equal(toleranceBounds({...coarse,priority:'excluded'},5).min[0],-3)
+})
+test('Shape inspector agrees with the unchanged residue voxelizer at all snap sizes',()=>{
+  for(const grid of snapSizes){
+    const r=region({kind:'nonpolar',amino:'LEU',direction:'-Z',min:[-.5,2.5,-1],size:[1,1,1]})
+    const [best]=layouts({grid,seed:17,regions:[r],occupied:[]})
+    const ref={grid,sites:new Map(best.cells.map(cell=>[cell.join(','),{cell,ri:8}]))}
+    const audit=inspectMarker(r,ref)
+    assert.equal(audit.cells,best.blocks)
+    assert.equal(audit.overlaps.length,audit.cells)
+    assert.deepEqual(audit.sites,[8])
+  }
+})
+test('Review separates missing targets and actual route collisions and keeps an independent draft sketch',async()=>{
+  const regions=[
+    {kind:'flexible',min:[0,0,0],size:[1,1,1]},
+    {kind:'donor',priority:'optional',min:[2,0,0],size:[1,1,1]},
+    {kind:'avoid',min:[2,0,0],size:[1,1,1]}
+  ]
+  const plan={grid:1,seed:5,regions}
+  const [best]=layouts({...plan,occupied:[]})
+  const ref={grid:1,sites:new Map()}
+  const review=reviewLayout(plan,ref,best)
+  assert.deepEqual(review.rows.map(x=>x.status),['met','missed','excluded'])
+  assert.deepEqual(review.rows[0].position,[.5,.5,.5])
+  assert.match(review.rows[1].reason,/excluded region 3/)
+  assert.equal(review.clashes.length,0)
+  const digest=await identity(model),ctx=draftContext(plan,digest,best,review,8)
+  assert.deepEqual(normalizeProperties(ctx.review),ctx.review)
+  assert.equal(ctx.review['Unmatched regions'],'2')
+  assert.equal(ctx.review['Scaffold reference revision'],8)
+  assert.deepEqual(readSketches(ctx.sourceSketch)[digest],plan)
+  plan.regions[0].min[0]=10
+  assert.equal(ctx.sourceSketch[digest].regions[0].min[0],0)
+  ref.sites.set('0,0,0',{ri:2})
+  assert.equal(reviewLayout(plan,ref,best).clashes.length,1)
+  assert.equal(best.overlap,0)
+})
 test('Voxelization uses signed Cartesian floors, closest residue and non-water heavy atoms',()=>{
   const sample={residues:[{name:'ALA'},{name:'MET'},{name:'HOH'}],atoms:[
     {ri:0,x:-.01,y:0,z:0,element:'C'},{ri:1,x:-2,y:2,z:2,element:'C'},

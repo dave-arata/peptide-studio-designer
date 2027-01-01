@@ -1,3 +1,5 @@
+import {helpForCommand,commandHelpBody} from './menu-help.js'
+import {scopeLabel} from './workspace-tools.js'
 // Dialogs render observed data only. Computation, persistence, and edits belong
 // to the controller passed to openTool. Closing a dialog drops pending results.
 import {preflight,inspectionTargets,dynamicsPreview,complexPreview} from './preflight.js'
@@ -11,6 +13,7 @@ import {pairReview} from './pair-review.js'
 import {fabWorkbench} from './fab-workbench.js'
 import {variantBatch} from './variant-batch.js'
 import {surfaceArea} from './area.js'
+import {contactsPanel,pocketsPanel} from './priority-tools.js'
 import {defineRegions,availableDefinitions,availableLabels,schemeNames} from './antibody-regions.js'
 import {benchmark} from './benchmark.js'
 
@@ -23,9 +26,11 @@ const tools = {
   benchmark:['Experimental pose recovery',benchmark],
   partner:['Protein partner docking',partner],
   docking:['Ligands and docking',docking],
-  pockets:['Ligands and docking',docking],
+  pockets:['Find binding pockets',pocketsPanel],
+  neighbors:['Contacts and neighbors',contactsPanel],
+  interfaces:['Chain interfaces',contactsPanel],
   workbench:['Edit structure',workbench],
-  repair:['Edit structure',workbench],
+  repair:['Repair geometry',workbench],
   numbering:['Compute Scheduler', scheduler],
   peptideTools:['Peptide chemistry', chemistry],
   relax:['Compute Scheduler', scheduler],
@@ -73,25 +78,33 @@ const chainName=id=>'Chain '+(id || '–')
 const residueName=r=>r?chainName(r.chain)+' · '+r.name+' '+r.number+(r.icode||''):'No residue selected'
 const setHidden=(node,hidden=true)=>{ node.hidden=hidden; return node }
 
-export function openTool(action,doc,api,preset) {
+const inlineOnly=new Set(['repair','neighbors','interfaces','pockets'])
+const sidebarTools=new Set(['peptideTools','differences','surfaceArea',...inlineOnly])
+
+export function openTool(action,doc,api,preset,panel,workspace={}) {
   if (!Object.hasOwn(tools,action)) throw Error('Unknown tool.')
   const previous=document.getElementById('toolDialog')
-  if (previous?.open) return
+  if(previous?.open){
+    if(!panel?.isOpen(previous)||previous.querySelector('#toolCancel').disabled)return
+    if(previous.dataset.tool===action&&preset==null)return panel.open(previous)
+    panel.close(previous,{focus:false})
+  }
   previous?.remove()
+  const docked=panel&&sidebarTools.has(action)
   const [title,build]=tools[action]
   const dialog=identified('dialog','toolDialog')
   dialog.dataset.tool=action
   dialog.setAttribute('aria-labelledby','toolTitle')
   const heading=identified('h2','toolTitle',title)
-  const name=el('span',doc.name,'toolName')
-  name.title=doc.name
+  const name=el('span',scopeLabel(doc),'toolName')
+  name.title=name.textContent
   const close=button('toolClose','×',()=>dialog.close())
   close.className='toolClose'
   close.setAttribute('aria-label','Close '+title)
   const header=group('header','toolHeader',heading,name,close)
   const body=identified('div','toolBody')
   const actions=identified('div','toolActions')
-  const cancel=button('toolCancel','Cancel',()=>dialog.close())
+  const cancel=button('toolCancel',docked?'Close':'Cancel',()=>dialog.close())
   const controls=group('fieldset','toolFields',body)
   const scroller=group('div','toolControls',controls)
   const buttons=group('fieldset','toolButtons',actions)
@@ -101,6 +114,32 @@ export function openTool(action,doc,api,preset) {
   error.setAttribute('role','alert')
   const footer=group('div','dialogButtons',cancel,buttons)
   dialog.append(header,scroller,busy,error,footer)
+  const info=!docked&&helpForCommand(action)
+  if(info){
+    const guide=commandHelpBody(info)
+    guide.id='toolDialogHelp'
+    guide.tabIndex=0
+    guide.hidden=true
+    const toggle=button('toolDialogInfo','?',()=>{
+      guide.hidden=!guide.hidden
+      toggle.setAttribute('aria-expanded',String(!guide.hidden))
+      if(!guide.hidden)guide.focus({preventScroll:true})
+      else toggle.focus({preventScroll:true})
+    })
+    toggle.title='Help for '+title+' (F1)'
+    toggle.setAttribute('aria-label','Help for '+title)
+    toggle.setAttribute('aria-expanded','false')
+    toggle.setAttribute('aria-controls',guide.id)
+    header.insertBefore(toggle,close)
+    header.after(guide)
+    dialog.addEventListener('keydown',e=>{
+      if(e.key==='F1'||(e.key==='Escape'&&!guide.hidden)){
+        e.preventDefault()
+        e.stopPropagation()
+        toggle.click()
+      }
+    })
+  }
   dialog.addEventListener('close',()=>dialog.remove(),{once:true})
   dialog.addEventListener('cancel',event=>{ if (cancel.disabled) event.preventDefault() })
   const clearError=()=>{error.hidden=true;error.textContent=''}
@@ -111,6 +150,7 @@ export function openTool(action,doc,api,preset) {
   function lock(active,commit) {
     controls.disabled=buttons.disabled=active
     close.disabled=cancel.disabled=active && commit
+    if(docked)panel.setBusy(dialog,active&&commit)
     busy.hidden=!active
     dialog.setAttribute('aria-busy',String(active))
   }
@@ -131,13 +171,33 @@ export function openTool(action,doc,api,preset) {
     }
   }
   const apply=(message,work)=>run(message,work,()=>dialog.close(),true)
-  const start=build({body,actions,doc,api,run,apply,clearError,fail,dialog,cancel,action,preset})
+  // Keep the result list and filters in place while reviewing multiple sites.
+  function locate(index){
+    if(!docked)return apply('Focusing site…',()=>api.inspect(index))
+    try {clearError();api.inspect(index);panel.dock(dialog)}
+    catch(err){fail(err.message)}
+  }
+  function markSite(){
+    for(const row of body.querySelectorAll('tr[data-residue]')){
+      const selected=Number(row.dataset.residue)===doc.options.selected
+      if(selected)row.setAttribute('aria-current','true')
+      else row.removeAttribute('aria-current')
+    }
+  }
+  let follow,cleanup
+  const start=build({body,actions,doc,api,run,apply,clearError,fail,dialog,cancel,action,preset,
+    workspace,onExit:fn=>{cleanup=fn},docked,
+    locate,markSite,followSelection:fn=>{follow=fn}})
   document.body.append(dialog)
-  dialog.showModal()
+  if(docked)panel.open(dialog,{title,expandable:!inlineOnly.has(action),onClose:()=>{cleanup?.();dialog.remove()},onUpdate:()=>{
+    if(follow)follow()
+    else markSite()
+  }})
+  else dialog.showModal()
   if (start) start()
 }
 
-function differences({body,actions,api,run,apply,clearError,doc,preset}) {
+function differences({body,actions,api,run,locate,markSite,clearError,doc,preset}) {
   const refs=api.references()
   const ref=identified('select','compareSource')
   refs.forEach((r,i)=>ref.add(new Option(r.label,String(i))))
@@ -211,8 +271,13 @@ function differences({body,actions,api,run,apply,clearError,doc,preset}) {
   const range=identified('small','compareRange')
   let start=0,rows=[],result,reference
   const pageSize=80
-  const prev=button('comparePrev','Previous',()=>{start-=pageSize;draw()})
-  const next=button('compareNext','Next',()=>{start+=pageSize;draw()})
+  function movePage(delta){
+    start+=delta*pageSize
+    draw()
+    if(body.closest('#inspector'))pager.scrollIntoView({block:'start'})
+  }
+  const prev=button('comparePrev','Previous',()=>movePage(-1))
+  const next=button('compareNext','Next',()=>movePage(1))
   const pager=group('div','toolRow',range,prev,next)
   const filters=group('div','numberMapping',label('Sites',order),pager)
   const table=identified('table','compareTable')
@@ -226,7 +291,9 @@ function differences({body,actions,api,run,apply,clearError,doc,preset}) {
   const results=group('section','compareResults',summary,filters,area)
   const save=button('compareExport','Export all sites as CSV',()=>run('Writing comparison…',()=>api.exportComparison(result,reference),()=>{}),true)
   actions.append(save)
-  body.append(fields,custom,results,info)
+  const options=group('details','panelSetup',el('summary','Reference and fit'),fields,custom)
+  options.open=true
+  body.append(options,results,group('details','panelSetup',el('summary','How sites are matched'),info))
   const distance=v=>v==null?'—':v.toFixed(3)
   function draw(){
     tbody.replaceChildren()
@@ -242,12 +309,14 @@ function differences({body,actions,api,run,apply,clearError,doc,preset}) {
       tbody.append(group('tr','',msg))
     }
     for (const r of rows.slice(start,end)) {
-      const link=button('compareSite'+r.ri,(r.chain||'–')+' '+r.site,()=>apply('Focusing site…',()=>api.inspect(r.ri)))
+      const link=button('compareSite'+r.ri,(r.chain||'–')+' '+r.site,()=>locate(r.ri))
       const name=r.from===r.to?r.to:r.from+' → '+r.to
       const tr=group('tr',r.from===r.to?'':'changed',group('th','',link),el('td',name),
         el('td',distance(r.ca)),el('td',distance(r.side)),el('td',r.gained.join(', ')||'—'),el('td',r.lost.join(', ')||'—'))
+      tr.dataset.residue=r.ri
       tbody.append(tr)
     }
+    markSite()
   }
   function filter(){
     if(!result)return
@@ -483,8 +552,8 @@ function selectedSite(doc) {
   return {ri,r,caption}
 }
 
-function chemistry({body,actions,doc,api,apply,clearError}) {
-  const {ri,r,caption}=selectedSite(doc)
+function chemistry({body,actions,doc,api,apply,clearError,followSelection}) {
+  let {ri,r,caption}=selectedSite(doc)
   const kind=identified('select','chemKind'),partner=identified('select','chemPartner')
   const operations=[
     ['invert','Invert stereochemistry · L → D','Invert the selected standard L residue. Glycine has no chiral α carbon.'],
@@ -495,19 +564,31 @@ function chemistry({body,actions,doc,api,apply,clearError}) {
   ]
   for (const [value,label] of operations) kind.add(new Option(label,value))
   const sulfur=res=>doc.model.atoms[res?.atoms.find(i=>doc.model.atoms[i].name==='SG')]
-  const selectedS=sulfur(r)
-  doc.model.residues.forEach((item,index)=>{
-    if (index===ri || item.hetero || item.name!=='CYS') return
-    const s=sulfur(item)
-    const distance=s && selectedS ? ' · '+Math.hypot(s.x-selectedS.x,s.y-selectedS.y,s.z-selectedS.z).toFixed(2)+' Å':''
-    partner.add(new Option(residueName(item)+distance,String(index)))
+  function partners(){
+    const selectedS=sulfur(r)
+    partner.replaceChildren()
+    doc.model.residues.forEach((item,index)=>{
+      if (index===ri || item.hetero || item.name!=='CYS') return
+      const s=sulfur(item)
+      const distance=s && selectedS ? ' · '+Math.hypot(s.x-selectedS.x,s.y-selectedS.y,s.z-selectedS.z).toFixed(2)+' Å':''
+      partner.add(new Option(residueName(item)+distance,String(index)))
+    })
+  }
+  partners()
+  followSelection(()=>{
+    if(doc.options.selected===ri)return
+    ri=doc.options.selected
+    r=doc.model.residues[ri]
+    caption.querySelector('b').textContent=residueName(r)
+    partners()
+    update()
   })
   const pair=label('Partner cysteine · S–S distance',partner)
   const description=el('p')
   const caution=setHidden(note(''))
   const applyEdit=button('chemApply','Apply edit',()=>{
     const rj=kind.value==='disulfide'?Number(partner.value):undefined
-    apply('Applying chemistry edit…',()=>api.chemistry(kind.value,rj))
+    apply('Applying chemistry edit…',()=>api.chemistry(kind.value,rj,ri))
   },true)
   function update() {
     clearError()
@@ -515,7 +596,7 @@ function chemistry({body,actions,doc,api,apply,clearError}) {
     const closure=kind.value==='disulfide'
     pair.hidden=!closure || !partner.options.length || r?.name!=='CYS'
     let issue=''
-    if (!r || r.hetero) issue='Close this window and select a standard polymer residue.'
+    if (!r || r.hetero) issue='Select a standard residue in the structure or sequence.'
     else if (closure && r.name!=='CYS') issue='Select a cysteine in the structure first.'
     else if (closure && !partner.options.length) issue='The structure has no other cysteine.'
     else if (['acetyl','amide'].includes(kind.value) && !doc.model.generated)

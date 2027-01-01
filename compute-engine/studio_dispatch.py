@@ -70,7 +70,12 @@ def worker(key,name):
     module=q.importlib.import_module(spec['module'])
     import studio_link
     frozen=studio_link.before(q,key,p)
-    module.run(ticket['kind'],p,out)
+    if ticket['kind']=='analysis_boltz' and p.get('pairHost'):
+        import studio_paired_remote
+        if not studio_paired_remote.run(ticket['kind'],p,out):
+            return
+    else:
+        module.run(ticket['kind'],p,out)
     if ticket['kind']=='analysis_boltz':
         module.seal(q,key,out)
     if ticket['kind']=='analysis_state_study':
@@ -178,7 +183,8 @@ def start(r,d):
     ticket=out/'task.json'
     if ticket.exists():
         prior=json.loads(ticket.read_bytes())
-        restartable=r['pausable'] or (target!='local' and (out/'paused').is_file())
+        recover_pair=(r['kind']=='analysis_boltz' and p.get('pairHost') and (out/'paired-ticket.json').is_file())
+        restartable=r['pausable'] or recover_pair or (target!='local' and (out/'paused').is_file())
         if not restartable or prior['params']!=p or prior['id']!=r['id'] or prior['kind']!=r['kind']:
             raise RuntimeError('Task parameters changed. Duplicate the job to get a new folder.')
         if prior.get('target','local')!=target:
@@ -284,7 +290,7 @@ def progress(c,r,proc,handle,config):
             c.execute('UPDATE routes SET idle=1 WHERE id=?',(key,))
             q.setstate(c,key,state,'Idle policy · Waiting for a safe stopping point.')
     if state in ('Pausing','Cancelling') and code is None:
-        if host!='local' or r['pausable'] or not handle:
+        if host!='local' or r['pausable'] or not handle or (r['kind']=='analysis_boltz' and json.loads(r['params']).get('pairHost')):
             (out/'pause.request').touch(exist_ok=True)
             if state=='Cancelling' and host!='local':
                 (out/'cancel.request').touch(exist_ok=True)
@@ -365,6 +371,9 @@ def tick(active):
                 if key not in active:
                     if r['assigned'] not in ('','local','colab') and r['kind'] in devices.REMOTE:
                         reattach(c,r,config,active)
+                    elif (r['state']=='Running' and r['kind']=='analysis_boltz' and
+                          json.loads(r['params']).get('pairHost') and (q.folder(r)/'paired-ticket.json').is_file()):
+                        q.setstate(c,key,'Queued','Reconnecting to the original SSH CPU ticket.')
                     else:
                         q.setstate(c,key,'Interrupted','Monitor stopped. Check the original device and files before restarting.')
                 elif q.setting(c,'pause')!='1' and active[key][0].poll() is None and fleet.consider(c,r,busy,config):

@@ -93,6 +93,32 @@ function prepare(m,{scope=null,removeWaters=false,stripH=false,bond=null,choices
 }
 
 export const applyPreparation=(model,edit)=>prepare(model,edit).next
+export function preparationChecks(m){
+  // Author numbers alone cannot establish a missing loop. Flag discontinuities
+  // for source review without inserting residues into a working model.
+  const rows=[],metals=new Set('LI NA K MG CA MN FE CO NI CU ZN CD HG PT AU AG CR SR BA PB AL'.split(' '))
+  function add(ri,reason){rows.push({ri,site:siteLabel(m.residues[ri]),reason})}
+  let prior=null
+  for(const [i,r] of m.residues.entries()){
+    const atoms=r.atoms.map(id=>m.atoms[id])
+    const alt=[...new Set(atoms.map(a=>a.altloc).filter(Boolean))]
+    if(alt.length)add(i,'Alternate positions '+alt.join(', ')+'. Check occupancies before choosing coordinates.')
+    if(atoms.some(a=>a.occupancy<=0))add(i,'Zero occupancy. Check whether this site belongs in the model.')
+    if(!r.hetero){
+      if(prior&&r.chain===prior.chain&&r.segment===prior.segment&&r.number>prior.number+1)
+        add(i,'Numbering gap after '+prior.number+prior.icode+'. Check the deposition for unresolved residues or a numbering change.')
+      const names=new Set(atoms.map(a=>a.name))
+      const missing=['N','CA','C','O'].filter(a=>!names.has(a))
+      if(missing.length)add(i,'Missing backbone atoms '+missing.join(', ')+'. Review geometry and local repair options.')
+      if(!amino.has(r.name))add(i,'Modified residue. Verify the template and force-field support.')
+      prior=r
+    }else if(!water(r)){
+      if(atoms.some(a=>metals.has(a.element.toUpperCase())))add(i,'Metal site. Verify coordination, formal charge and parameters.')
+      else if(!r.ligand&&atoms.length>1)add(i,'Component without a ligand record. Check bond orders and external links.')
+    }
+  }
+  return rows
+}
 export function preparationPreview(doc,params){
   const {model}=doc
   const {next,states,removedAtoms,waters,hydrogens,lost,bondChange}=prepare(model,params)
@@ -118,6 +144,7 @@ export function preparationPreview(doc,params){
     if(chain.totals.Check||chain.totals.Replace)issues.push('Review nonstandard chemistry in single-chain preparation.')
   }catch(error){issues.push('Scheduler export unsupported. '+error.message)}
   const report={format:'designer-preparation',version:1,source:{name:doc.name,entryId:doc.entryId,revision:doc.cursor},
+    reviewSites:preparationChecks(model),
     scope:params.scope?.map(i=>address(model.residues[i]))??'All sites',atomsBefore:model.atoms.length,atomsAfter:next.atoms.length,
     watersRemoved:waters,hydrogensRemovedOutsideDroppedWaters:hydrogens,removedAtoms,conectEndpointsRemovedWithAtoms:lost,
     bondChange,refinement:params.refinement??'Unresolved',sideChainProposals:states,unresolved,issues,scheduler,

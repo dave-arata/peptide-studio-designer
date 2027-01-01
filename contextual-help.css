@@ -1,0 +1,54 @@
+/* Match the ? affordance already used in the category menus. Keep the
+   target larger than the outline and inherit contrast from dark headers. */
+body :is(#suiteBar,#queuePane,#hmPane,#scene,#sequence,#structure,#pcHeader,#campaignEditor,#residuePlots,dialog) button.contextHelp,
+body #playContext button.contextHelp {
+  display:inline-grid;place-items:center;flex:0 0 25px;
+  width:25px;height:25px;min-width:25px;min-height:25px;
+  margin:0;padding:0;border:0;border-radius:4px;
+  background:transparent;color:inherit;vertical-align:middle;
+}
+body button.contextHelp > span {
+  display:grid;place-items:center;width:17px;height:17px;
+  margin:0;padding:0;line-height:1;border:1.35px solid currentColor;border-radius:50%;
+  color:inherit;font:600 12px/1 "Segoe UI",sans-serif;letter-spacing:0;
+}
+body #structure h2 button.contextHelp {margin-left:auto}
+body #sequence .sequenceHead button.contextHelp {margin-inline:-5px}
+/* In a two-action header, group the guide with Close on the right. */
+body dialog header > h2:first-child + button.contextHelp:has(+ button:last-child),
+body #preferencesDialog header button.contextHelp {margin-left:auto}
+body :is(#suiteBar,#queuePane,#hmPane,#scene,#sequence,#structure,#pcHeader,#campaignEditor,#residuePlots,dialog) button.contextHelp:is(:hover,:focus-visible,[aria-expanded=true]),
+body #playContext button.contextHelp:is(:hover,:focus-visible,[aria-expanded=true]) {
+  background:var(--teal);color:white;
+}
+#contextGuide[popover] {
+  position:fixed;inset:auto;z-index:5000;
+  margin:0;padding:0;width:min(365px,calc(100vw - 16px));height:auto;
+  max-height:calc(50vh - 25px);overflow:auto;overscroll-behavior:contain;
+  border:1px solid #a9c3c7;border-radius:6px;
+  background:var(--paper);color:var(--ink);
+  box-shadow:0 4px 14px #1438402b;
+  font:13px/1.4 "Segoe UI",sans-serif;text-align:left;white-space:normal;
+}
+#contextGuide:focus-visible {outline:2px solid var(--teal);outline-offset:-2px}
+#contextGuide .contextGuideHead {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  position:sticky;top:0;padding:5px 5px 5px 12px;background:var(--paper);
+}
+#contextGuide .contextGuideHead strong {font-size:14px;color:var(--ink)}
+#contextGuide .contextGuideHead button {
+  margin:0;padding:0;min-width:27px;min-height:27px;color:var(--green);
+  font:18px/1 "Segoe UI",sans-serif;border:0;
+}
+#contextGuide .contextGuideHead button:hover {background:var(--light)}
+#contextGuide .commandHelpBody {margin:0;padding:10px 13px;border-inline-start:3px solid var(--teal)}
+#contextGuide .commandHelpBody p {font-size:13px;margin:0;color:var(--ink)}
+#contextGuide .commandHelpBody dl {display:block;margin:0}
+#contextGuide .commandHelpBody dt {margin-top:8px;color:var(--green)}
+#contextGuide .commandHelpBody dd {margin:0;white-space:normal;color:var(--ink)}
+@media (forced-colors:active){
+  body button.contextHelp[aria-expanded=true],#contextGuide {outline:2px solid Highlight}
+}
+@media print{
+  body button.contextHelp,#contextGuide {display:none!important}
+}

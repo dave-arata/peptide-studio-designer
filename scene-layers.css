@@ -1,18 +1,24 @@
 #structure>h2 {justify-content:space-between;flex-shrink:0}
 #structure #layersToggle {color:var(--teal);font-size:12px;font-weight:600;gap:4px;padding:0 5px}
-#structure.layersOpen>:not(h2,#sceneLayers){display:none}
-#structure.layersOpen {width:clamp(222px,19vw,292px);max-width:30vw}
-#sceneLayers {font-size:12px;overflow:auto;min-height:0;flex:1}
-#sceneLayers section {padding:8px 12px;border-bottom:1px solid var(--rule);display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
+#structure #layersToggle[aria-expanded=true] {background:var(--light)}
+#sceneLayers {font-size:12px;overflow:auto;min-height:0;flex:1;line-height:1.4}
+#sceneLayers section {padding:10px;border-bottom:1px solid var(--rule);display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+#sceneLayers h4 {font-size:12px;font-weight:600;color:var(--ink)}
+body:has(> #queueToggle:not([hidden])) #inspector #sceneLayers {margin-inline-end:12px}
+body:has(> #queueToggle:not([hidden])) #inspector #sceneLayers section {padding-inline:9px 3px}
 #sceneLayers section>div,#sceneLayers label {display:flex;align-items:center;gap:6px;min-width:0}
 #sceneLayers section>div {justify-content:space-between}
 #sceneLayers select,#sceneLayers input:not([type=checkbox],[type=color]) {min-width:0;flex:1}
-#sceneLayers button {min-height:27px;padding-inline:7px;color:var(--teal)}
+#sceneLayers button {min-width:0;min-height:28px;padding-inline:5px;font-size:12px;color:var(--green)}
+#sceneLayers :is(select,input:not([type=checkbox],[type=color],[type=range])) {width:100%;padding-inline:4px;font-size:12px;text-overflow:ellipsis}
+#sceneLayers :is(#layersNear,#layersFar) {accent-color:var(--teal);width:100%}
 #sceneLayers .primary {color:white}
-#sceneLayers button#layersDelete {color:#912623}
+#sceneLayers :is(#layersDelete,#layersDeleteNow) {color:#912623}
+#sceneLayers #layersConfirm {padding:7px;display:grid;gap:6px;overflow-wrap:anywhere;background:#fff4ee;border-inline-start:3px solid #b7602d}
+#layersConfirm>div {display:flex;gap:5px}
 #sceneLayers input[type=color] {height:30px;width:34px;padding:1px;cursor:pointer}
 #sceneLayers input[type=number] {max-width:50px}
 #sceneLayers output {min-width:28px;text-align:right;font-variant-numeric:tabular-nums}
-#sceneLayers small {overflow-wrap:anywhere}
+#sceneLayers small {font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 #sceneLayers #layersStatus:not(:empty) {position:sticky;bottom:0;color:var(--ink);background:var(--light);border-top:1px solid #c2dfdb;padding:8px 12px}
 @media(max-width:1100px){#structure>h2 {padding-inline:9px}#structure #layersToggle svg{display:none}}

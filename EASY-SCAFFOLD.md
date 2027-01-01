@@ -23,7 +23,7 @@
 | 4 · Paint | Assign the chosen requirement to another region. |
 | 5 · Pick | Sample the requirement of a region. |
 | Right drag, middle drag, wheel | Orbit, pan and zoom. Use the view cube to align to an axis. |
-| Fly | Right-drag to look while moving with WASD, Space to rise, Ctrl to descend and Shift for speed. The editor starts with the current Designer camera mode. |
+| Fly | Right-drag to look while moving with WASD or the arrow keys, Space to rise, Ctrl to descend and Shift for speed. The editor starts with the current Designer camera mode. |
 | F, Ctrl+Z, Ctrl+Y | Fit the view, undo and redo. |
 | Ctrl+S, Ctrl+O | Save and reopen a sketch in Easy-Scaffold. |
 

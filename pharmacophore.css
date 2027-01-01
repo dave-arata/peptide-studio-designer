@@ -1,0 +1,66 @@
+#pharmacophoreBuilder[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;width:min(1240px,97vw);height:min(860px,96vh);max-width:none;max-height:none;overflow:hidden;background:white;font:13px/1.4 'Segoe UI',sans-serif;color:var(--ink);padding:0}
+#pharmacophoreBuilder :is(header,footer,.ph4Row,#ph4Inputs){display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px}
+#pharmacophoreBuilder :is(header,footer){padding:10px 16px;background:var(--shade);height:auto}
+#pharmacophoreBuilder footer{border-top:1px solid var(--line)}
+#pharmacophoreBuilder h2{margin-right:15px;font-size:18px}
+#pharmacophoreBuilder :is(label,input,select){margin:0;min-width:0}
+#pharmacophoreBuilder label{display:flex;align-items:center;gap:6px}
+#pharmacophoreBuilder select{width:auto;max-width:100%}
+#pharmacophoreBuilder .ph4Flex,#ph4Status{flex:1}
+#ph4Status{font-size:12.5px;color:var(--muted);min-width:170px;max-height:65px;overflow:auto;overflow-wrap:anywhere;user-select:text}
+#ph4Inputs{padding:10px 16px;border-bottom:1px solid var(--line)}
+#ph4Inputs label{font-weight:600}
+#ph4Inputs :is(.ph4Ref,.ph4Pro){flex:1}
+#ph4Inputs :is(.ph4Ref,.ph4Pro) select{flex:1;width:0;color:var(--ink)}
+#ph4Inputs .ph4Ref{color:#00655f}
+#ph4Inputs .ph4Pro{color:#a34c02}
+#ph4Inputs :is(.ph4Ref,.ph4Pro)::before{content:"";width:10px;height:10px;border-radius:50%;background:#00756f;flex:none}
+#ph4Inputs .ph4Pro::before{background:#cb660e}
+#ph4Body{display:grid;min-height:0;grid-template-columns:minmax(0,1.15fr) minmax(440px,1fr);user-select:text;overflow:auto}
+#ph4Left,#ph4Right,#ph4Panel{display:flex;flex-direction:column;min-width:0;min-height:0;gap:10px;overflow:auto;padding:13px 16px}
+#ph4Right{border-left:1px solid var(--line);padding:0;gap:0}
+#ph4Right nav{padding:12px 12px 9px;border-bottom:1px solid var(--rule);gap:5px}
+#ph4Right nav button[aria-pressed=true]{background:var(--teal);color:white}
+#ph4Info{color:var(--green);font-weight:600}
+#ph4Scene{position:relative;min-height:245px;flex:1;background:#f7fafb;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+#ph4Canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none}
+#ph4Empty{max-width:350px;min-height:100%;padding:15px;display:flex;align-items:center;justify-content:center;text-align:center;gap:13px;flex-direction:column;margin:auto;color:var(--muted)}
+#ph4Empty strong{font-size:16px;font-weight:600;color:var(--ink)}
+#ph4Left .ph4Row{gap:8px}
+#ph4Legend label{font-size:12.5px}
+#ph4Legend{justify-content:space-between!important}
+#ph4Audit,#pharmacophoreBuilder .ph4Help{color:var(--muted);font-size:12.5px}
+#pharmacophoreBuilder details{overflow-wrap:anywhere}
+#pharmacophoreBuilder summary{color:var(--green);font-weight:600}
+#pharmacophoreBuilder details p{margin-top:6px}
+#ph4Placer{border-top:1px solid var(--rule);padding-top:8px}
+#ph4Picked{color:var(--green);margin-right:auto;font-weight:600}
+#ph4Panel{flex:1;padding:14px 16px;overflow-wrap:anywhere}
+#ph4Panel :is(h3,strong){font-size:14px;font-weight:600}
+#ph4Panel .ph4Row>strong:first-child{margin-right:auto}
+#ph4Panel .ph4Table{overflow:auto;min-height:80px;position:relative;max-height:340px;flex:0 1 auto}
+#ph4Panel table{border-spacing:0;min-width:100%;font-size:12.5px;white-space:nowrap;line-height:1.34;font-variant-numeric:tabular-nums}
+#ph4Panel :is(th,td){padding:2px 6px;text-align:right;border-bottom:1px solid var(--rule)}
+#ph4Panel th{padding:6px;position:sticky;top:0;z-index:1;background:var(--shade);font-weight:600}
+#ph4Panel :is(th,td):nth-child(-n+2){text-align:left}
+#ph4Panel table button{min-height:25px;padding:0 4px;font-weight:600;color:var(--green)}
+#ph4Panel tr:hover{background:var(--shade)}
+#ph4Panel .ph4Chosen{background:var(--light)}
+#ph4Panel :is(.ph4Missing,.ph4Missing button){color:#702c89}
+#ph4Panel .ph4Editor{display:grid;gap:10px;padding:12px;background:#f4f8f9;border:1px solid var(--rule);border-radius:5px}
+#ph4Panel input[type=number]{width:86px}
+#ph4Panel :is(#ph4Delete,#ph4SetRange){margin-left:auto}
+#pharmacophoreBuilder .ph4Bad{color:#973b16}
+#pharmacophoreBuilder .ph4Good{color:var(--green)}
+#ph4Panel[inert]{opacity:.65}
+@media(max-width:960px){
+  #ph4Body{display:block}
+  #ph4Left,#ph4Right,#ph4Panel{overflow:visible}
+  #ph4Left{min-height:480px}
+  #ph4Right{border-top:1px solid var(--line)}
+  #ph4Inputs :is(.ph4Ref,.ph4Pro){flex-basis:42%}
+}
+@media(max-height:675px){
+  #ph4Left,#ph4Right,#ph4Panel{overflow:visible;min-height:max-content}
+  #ph4Body{grid-auto-rows:max-content}
+}

@@ -168,7 +168,7 @@ function plot(canvas,rows,metric,selected){
 }
 
 export async function openVariantReview(ctx,payload={}){
-  if(document.querySelector('dialog[open]'))return
+  if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return
   // close events are asynchronous. An immediate reopen must not duplicate IDs.
   document.querySelector('dialog#variantReview:not([open])')?.remove()
   const {current,docs,io,act}=ctx,doc=current()

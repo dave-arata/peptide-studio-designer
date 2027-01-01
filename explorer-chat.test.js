@@ -7,11 +7,12 @@ const entry={code:'1abc',title:'Example record',names:'Example enzyme',compounds
   privateData:'never-send',chart:'never-send',sequence:'never-send',actions:['never-send']}
 const request={code:'1ABC',entry,question:'Which chains?',workspace:'never-send'}
 
-test('provider receives only public fields, current conversation and a read-only context',async()=>{
+for(const provider of ['claude','kimi','example'])test(provider+' receives only public fields, current conversation and a read-only context',async()=>{
   const calls=[]
   const agent=async(op,args)=>{
     calls.push({op,args})
-    return op==='settings'?{provider:'example'}:{text:'Chain A',actions:[{id:'side-effect'}]}
+    return op==='settings'?{provider,[provider+'Model']:'never-send',[provider+'Reasoning']:'never-send'}:
+      {text:'Chain A',actions:[{id:'side-effect'}]}
   }
   const history=[{role:'assistant',text:'orphan'}, {role:'user',text:'First question',chart:'never-send'},
     {role:'assistant',text:'First answer'}]

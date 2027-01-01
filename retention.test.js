@@ -92,11 +92,13 @@ const cif=['data_synthetic','loop_',...columns.map(f=>'_atom_site.'+f),
 
 test('mmCIF label and author endpoints resolve independently to the intended conformer',()=>{
   const m=parseCIF(cif)
-  assert.deepEqual(m.conect,[[4,6],[6,4]])
+  // The source repeats the same double bond. Preserve multiplicity two in
+  // CONECT, and keep just one neighbor in the display graph.
+  assert.deepEqual(m.conect,[[4,6],[4,6],[6,4],[6,4]])
   assert.deepEqual(edges(m,4),[6])
   assert.equal(m.atoms.at(-1).x,1.24567)
   assert.ok(m.warnings.some(w=>w.includes('rounds')))
-  assert.ok(m.warnings.some(w=>w.includes('bond orders')))
+  assert.ok(!m.warnings.some(w=>w.includes('Link bond orders are omitted')))
   const copy=parsePDB(toPDB(m))
   assert.equal(copy.atoms.at(-1).name,'OX')
   assert.equal(copy.atoms.at(-1).charge,'1-')

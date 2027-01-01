@@ -20,7 +20,29 @@ export async function suiteRoadmap(io){
   const find=id=>dialog.querySelector('#suite'+id)
   const search=find('Search'),state=find('State'),list=find('Items')
   const el=(tag,label)=>{const n=document.createElement(tag);n.textContent=label;return n}
+  const tour=find('Tour')
+  let guide=null
   function render(){
+    if(guide){
+      list.replaceChildren()
+      let section
+      for(const row of guide.split(/\r?\n/)){
+        if(row.startsWith('## ')){
+          section=el('section','')
+          section.dataset.tour=''
+          section.append(el('h3',plain(row.slice(3))))
+          list.append(section)
+        }else if(section&&row.trim()){
+          const p=el('p','')
+          for(const [i,part] of row.split('**').entries()){
+            p.append(i%2?el('strong',plain(part)):plain(part))
+          }
+          section.append(p)
+        }
+      }
+      list.scrollTop=0
+      return
+    }
     const terms=search.value.toLowerCase().trim().split(/\s+/)
     let completed=0,total=0
     list.replaceChildren()
@@ -43,10 +65,34 @@ export async function suiteRoadmap(io){
     find('Count').textContent=total?completed+' done · '+(total-completed)+' open':'No matches'
     list.scrollTop=0
   }
+  function setPage(contents){
+    guide=contents
+    dialog.querySelector('.suiteControls').hidden=!!guide
+    find('Title').textContent=guide?'Peptide Studio in five minutes':'Peptide Studio suite roadmap'
+    tour.textContent=guide?'Back to checklist':'Five-minute tour'
+    tour.setAttribute('aria-pressed',String(!!guide))
+    list.setAttribute('aria-label',guide?'Offline tour':'Development checklist')
+    render()
+  }
+  const instance=Symbol()
+  dialog.tourInstance=instance
+  tour.onclick=async()=>{
+    if(guide){setPage(null);search.focus();return}
+    tour.disabled=true
+    try{
+      const contents=await io.tour()
+      if(!dialog.open||dialog.tourInstance!==instance)return
+      setPage(contents)
+      list.focus()
+    }catch{
+      if(dialog.tourInstance===instance)find('Count').textContent='Tour unavailable. Verify the installation.'
+    }finally{if(dialog.tourInstance===instance)tour.disabled=false}
+  }
+  tour.disabled=false
   search.value=state.value=''
   search.oninput=state.onchange=render
   find('Close').onclick=()=>dialog.close()
-  render()
+  setPage(null)
   dialog.showModal()
   search.focus()
 }

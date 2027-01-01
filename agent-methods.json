@@ -1,0 +1,5 @@
+[
+  {"id":"chem-properties","label":"Calculate properties","description":"Calculate molecular weight, polar surface area, estimated log P and hydrogen bond counts for the pinned molecules. Read-only RDKit preview.","auto":true},
+  {"id":"chem-similarity","label":"Compare similarity","description":"Compare the first pinned molecule with each other record by chiral Morgan radius 2, 2048 bits and Tanimoto. Read-only RDKit preview.","auto":true},
+  {"id":"chem-scaffolds","label":"Compare scaffolds","description":"Group pinned molecules by identical RDKit Murcko framework. Acyclic and failed records are separate. Read-only local preview.","auto":true}
+]

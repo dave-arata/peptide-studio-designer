@@ -158,7 +158,7 @@ function review(host,result){
 }
 
 export function openTemplateStudio(ctx,payload={}){
-  if(document.querySelector('dialog[open]'))return
+  if(document.querySelector('dialog[open]:not([data-workspace-docked])'))return
   const {current,docs,act,io,add,makeProject}=ctx
   const doc=current(),parent=doc.model
   if(doc.preview)throw Error('Finish the active mutation preview first.')
@@ -275,7 +275,7 @@ export function openTemplateStudio(ctx,payload={}){
     const target=value('Target')
     dialog.close()
     try{await act(command)}
-    finally{if(current()&&!document.querySelector('dialog[open]'))openTemplateStudio(ctx,{target})}
+    finally{if(current()&&!document.querySelector('dialog[open]:not([data-workspace-docked])'))openTemplateStudio(ctx,{target})}
   })
   $('Build').onclick=safe(()=>{
     guard()
